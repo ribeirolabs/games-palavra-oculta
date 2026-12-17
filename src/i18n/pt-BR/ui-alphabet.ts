@@ -1,0 +1,17 @@
+const messages = {
+  group: "Letras",
+  call: "Pedir a letra {letter}",
+  unused: "{letter}",
+  correct: "{letter}: certa",
+  wrong: "{letter}: errada",
+  banned: "{letter}: proibida",
+  removed: "{letter}: eliminada",
+};
+
+declare module "../../engine/types" {
+  interface Messages {
+    "ui-alphabet": typeof messages;
+  }
+}
+
+export default messages;
