@@ -1,0 +1,16 @@
+import { tv } from "tailwind-variants";
+
+export const stage = tv({
+  slots: {
+    root: "flex size-full flex-col",
+    area: "relative flex min-h-0 flex-1 items-center justify-center overflow-hidden texture-stone",
+    canvas: "relative h-[1080px] w-[1920px] shrink-0",
+    players:
+      "absolute top-0 left-1/2 flex max-w-[1720px] -translate-x-1/2 items-start border-t-4 border-brass-420",
+    word: "absolute top-[304px] right-[100px] left-[100px] flex h-[390px] flex-col items-center justify-center",
+    info: "absolute top-[702px] right-[100px] left-[100px] flex h-[72px] items-center justify-center",
+    footer: "absolute inset-x-0 bottom-0 h-[296px]",
+    overlay: "absolute inset-0",
+    controls: "shrink-0",
+  },
+});
