@@ -11,6 +11,7 @@ type Key =
   | "faceDown.label"
   | "faceDown.title"
   | "faceDown.oneOfFour"
+  | "faceDown.nobodyKnows"
   | "faceDown.reveal";
 
 declare module "../../engine/types" {
@@ -37,8 +38,8 @@ export default {
 
   "faceDown.label": "Verso da carta de defesa",
   "faceDown.title": "Defesa virada para baixo",
-  "faceDown.oneOfFour":
-    "É uma destas quatro.\nNinguém sabe qual é, nem o dono.",
+  "faceDown.oneOfFour": "É uma destas quatro.",
+  "faceDown.nobodyKnows": "Ninguém sabe qual é, nem o dono.",
   "faceDown.reveal": "Ela se revela quando o dono é atacado.",
 
   "block.name": "Bloqueio",
@@ -65,7 +66,7 @@ export default {
   "banned-letter.short": "No fim da sua vez, proíba uma letra por uma volta.",
   "banned-letter.when": "No fim da sua vez, depois de um erro.",
   "banned-letter.effect":
-    "Escolha uma letra que ninguém pediu ainda. Ninguém mais pode pedi-la até a sua próxima vez começar ou a rodada acabar.",
+    "Escolha uma letra que ninguém pediu ainda. Ninguém mais pode pedi-la até quando seria a sua próxima vez, ou até a rodada acabar.",
   "banned-letter.ifMiss": "",
   "banned-letter.points": "",
   "banned-letter.limits":
