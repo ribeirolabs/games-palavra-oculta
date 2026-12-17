@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { nameIsFree } from "../names";
 import type {
   ActionHandlers,
   GameState,
@@ -45,21 +46,7 @@ export function newLobby(): GameState {
   };
 }
 
-/** Owner: no blank names and no two players with the same name. */
-const nameKey = (name: string) => name.trim().toLocaleLowerCase("pt-BR");
-
-/** A name that isn't blank and that no other player has. */
-export function nameIsFree(
-  players: Player[],
-  name: string,
-  except?: PlayerId,
-): boolean {
-  const key = nameKey(name);
-  return (
-    key !== "" &&
-    !players.some((p) => p.id !== except && nameKey(p.name) === key)
-  );
-}
+export { nameIsFree };
 
 export function canStartGame(state: GameState): boolean {
   return (

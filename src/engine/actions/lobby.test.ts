@@ -476,4 +476,20 @@ describe("lobby", () => {
     expect(canStartGame(lobbyWith("Bia", " "))).toBe(false);
     expect(canStartGame(lobbyWith("Bia", "BIA "))).toBe(false);
   });
+
+  it("names clash in the lobby ignoring case, accents and spaces", () => {
+    const state = lobbyWith("Ana Lu");
+    for (const name of ["analu", "Aná Lu"]) {
+      expect(act(state, { type: "addPlayer", name })).toBe(state);
+    }
+  });
+
+  it("a renamed clash stops the game from starting", () => {
+    const state = act(lobbyWith("Ana Lu", "Bia"), {
+      type: "renamePlayer",
+      player: "p2",
+      name: "ANA LU",
+    });
+    expect(canStartGame(state)).toBe(false);
+  });
 });
