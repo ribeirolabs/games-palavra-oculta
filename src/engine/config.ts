@@ -56,8 +56,8 @@ export const config = {
   pressureSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
-  // Pending G1: the scope gives a range, not a value
-  afterMissSeconds: { min: 3, max: 5 },
+  // Scope: cards.md (owner's answer to G1)
+  afterMissSeconds: 5,
   // Scope: screens.md (lobby)
   minPlayers: 2,
   // Scope: screens.md (lobby)
