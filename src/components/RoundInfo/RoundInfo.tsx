@@ -54,6 +54,7 @@ export function RoundInfo({ hint, round, gameEnd, worth }: RoundInfoProps) {
     <p className="flex items-baseline justify-center gap-7.5 font-ui text-[28px] font-bold whitespace-nowrap">
       {items.map((item, i) => (
         <Fragment key={item.label}>
+          {i > 0 && <span className="sr-only">, </span>}
           {i > 0 && (
             <svg
               aria-hidden="true"
