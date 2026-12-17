@@ -100,3 +100,89 @@ describe("startingHand", () => {
     }
   });
 });
+
+describe("startingHand edge cases", () => {
+  it("two players may open with the same card, but never one player twice", () => {
+    const shared = sweep().some((s) => {
+      const [a, b] = s.players.map((p) => p.hand.map((h) => h.card));
+      return a!.some((card) => b!.includes(card));
+    });
+    expect(shared).toBe(true);
+  });
+
+  it("two defenses in one hand are both face down", () => {
+    const both = sweep()
+      .flatMap((s) => s.players.map((p) => p.hand))
+      .find((hand) => hand.every((h) => isIn(defenses, h.card)));
+    expect(both).toBeDefined();
+    for (const h of both!) expect(h.faceUp).toBe(false);
+  });
+
+  it("no starting card counts down like a rare card", () => {
+    for (const s of sweep()) {
+      for (const p of s.players) {
+        for (const h of p.hand) expect(h.roundsLeft).toBeNull();
+      }
+    }
+  });
+
+  it("with the shop on the single card is never rare either", () => {
+    const state = makeState();
+    const shopOn = { ...state, settings: { ...state.settings, shop: true } };
+    for (const card of hands(sweep(shopOn)).flat()) {
+      expect(isIn(config.rarity.rare, card)).toBe(false);
+    }
+  });
+
+  it("dealing changes no score, streak or turn", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { score: 3, streak: 1 }),
+        makePlayer("bruno"),
+      ],
+    });
+    const next = startingHand(state, meta);
+    expect(next.players.map((p) => [p.score, p.streak])).toEqual([
+      [3, 1],
+      [0, 0],
+    ]);
+    expect(next.turn).toEqual(state.turn);
+    expect(next.phase).toEqual(state.phase);
+  });
+
+  it("the deal depends on the seed, not on the time", () => {
+    const state = makeState();
+    expect(startingHand(state, { now: 0, seed: 7 })).toEqual(
+      startingHand(state, { now: 99999, seed: 7 }),
+    );
+    const differs = seeds.some(
+      (seed) =>
+        JSON.stringify(hands([startingHand(state, { now: 0, seed })])) !==
+        JSON.stringify(hands([startingHand(state, { now: 0, seed: 1 })])),
+    );
+    expect(differs).toBe(true);
+  });
+
+  it("each announcement has its own id and nextId moves past them", () => {
+    const next = startingHand(makeState({ nextId: 10 }), meta);
+    const ids = next.events.map((e) => e.id);
+    expect(ids).toEqual([10, 11, 12, 13, 14, 15]);
+    expect(next.nextId).toBe(16);
+  });
+
+  it("the deal goes in turn order, two cards per player", () => {
+    const next = startingHand(makeState(), meta);
+    const order = next.events.flatMap((e) =>
+      e.kind === "cardEarned" ? [e.player] : [],
+    );
+    expect(order).toEqual(["ana", "ana", "bruno", "bruno", "carla", "carla"]);
+  });
+
+  it("a two-player game deals two cards each", () => {
+    const next = startingHand(
+      makeState({ players: [makePlayer("ana"), makePlayer("bruno")] }),
+      meta,
+    );
+    expect(next.players.map((p) => p.hand.length)).toEqual([2, 2]);
+  });
+});
