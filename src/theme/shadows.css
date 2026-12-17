@@ -73,8 +73,10 @@
   --text-shadow-drop-5: 0 5px 0 rgb(0 0 0 / 0.6);
   --text-shadow-drop-5-soft: 0 5px 0 rgb(0 0 0 / 0.55);
   --text-shadow-gold: 0 3px 0 #2a2010;
+}
 
-  /* Filters */
+/* inline: Tailwind wraps a static drop shadow in one drop-shadow(var(...)), which breaks multi-layer values. */
+@theme static inline {
   --drop-shadow-gold: 0 3px 0 #2a2010, 0 8px 14px rgb(0 0 0 / 0.6);
   --drop-shadow-glow-attack: 0 0 13px rgb(255 90 66 / 0.9);
 }
