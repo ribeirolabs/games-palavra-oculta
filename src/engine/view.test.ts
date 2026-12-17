@@ -728,3 +728,40 @@ describe("card details", () => {
     expect(publicView(details({ cardDetails: null })).cardDetails).toBeNull();
   });
 });
+
+describe("cursed and blocked marks", () => {
+  const marks = (state: GameState) =>
+    publicView(state).players.map(({ id, cursed, blocked }) => ({
+      id,
+      cursed,
+      blocked,
+    }));
+
+  it("a player is marked cursed or blocked by a card's hook", () => {
+    fake("curse", {
+      mark: (_, player) =>
+        player === "bruno" ? "cursed" : player === "carla" ? "blocked" : null,
+    });
+    expect(marks(makeState())).toEqual([
+      { id: "ana", cursed: false, blocked: false },
+      { id: "bruno", cursed: true, blocked: false },
+      { id: "carla", cursed: false, blocked: true },
+    ]);
+  });
+
+  it("no hook marks nobody", () => {
+    fake("double", {});
+    for (const mark of marks(makeState()))
+      expect(mark).toMatchObject({ cursed: false, blocked: false });
+  });
+
+  it("two hooks can mark one player twice over", () => {
+    fake("curse", { mark: (_, p) => (p === "bruno" ? "cursed" : null) });
+    fake("block", { mark: (_, p) => (p === "bruno" ? "blocked" : null) });
+    expect(marks(makeState())[1]).toEqual({
+      id: "bruno",
+      cursed: true,
+      blocked: true,
+    });
+  });
+});

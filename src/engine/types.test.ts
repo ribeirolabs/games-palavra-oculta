@@ -143,4 +143,12 @@ describe("types", () => {
       Extract<Action, { type: "shopChoose" }>["option"]
     >().toEqualTypeOf<ShopOption | null>();
   });
+
+  it("lets a card mark a player cursed or blocked", () => {
+    expectTypeOf<
+      ReturnType<NonNullable<CardDefinition["mark"]>>
+    >().toEqualTypeOf<"cursed" | "blocked" | null>();
+    expectTypeOf<PublicPlayer["cursed"]>().toEqualTypeOf<boolean>();
+    expectTypeOf<PublicPlayer["blocked"]>().toEqualTypeOf<boolean>();
+  });
 });

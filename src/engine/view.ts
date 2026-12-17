@@ -82,12 +82,17 @@ export function publicView(state: GameState): PublicView {
     phase: state.phase,
     settings,
     roundNumber: state.roundNumber,
-    players: state.players.map(({ hand, streak, ...player }) => ({
-      ...player,
-      hand: hand.map(publicCard),
-      streak: settings.shop ? null : streak,
-      maxWrongGuesses: maxWrongGuessesOf(state, player.id),
-    })),
+    players: state.players.map(({ hand, streak, ...player }) => {
+      const marks = allCards().map((c) => c.mark?.(state, player.id) ?? null);
+      return {
+        ...player,
+        hand: hand.map(publicCard),
+        streak: settings.shop ? null : streak,
+        maxWrongGuesses: maxWrongGuessesOf(state, player.id),
+        cursed: marks.includes("cursed"),
+        blocked: marks.includes("blocked"),
+      };
+    }),
     tiles: tiles(state),
     category: round && settings.hints ? round.category : null,
     prizePosition: round?.prizePosition ?? null,

@@ -138,6 +138,8 @@ export interface CardDefinition {
   guessMissed?(state: GameState, player: PlayerId): GameState;
   maxWrongGuesses?(state: GameState, player: PlayerId, base: number): number;
   roundEnd?(state: GameState): GameState;
+  /** The label a player's panel shows while this card's effect is on them. */
+  mark?(state: GameState, player: PlayerId): "cursed" | "blocked" | null;
 }
 
 /**
@@ -471,6 +473,9 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   streak: number | null;
   /** After Extra Life and other hooks; computed by engine-public-view. */
   maxWrongGuesses: number;
+  /** From the cards' `mark` hooks, so the view runs no card rule. */
+  cursed: boolean;
+  blocked: boolean;
 };
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
