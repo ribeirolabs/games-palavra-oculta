@@ -1,0 +1,63 @@
+// Tunable numbers of the game, in one place.
+// Labels: "Proposed" = tune in playtesting, "Scope" = stated by the scope,
+// "Pending G<n>" = placeholder for an open question; build no rule on it yet.
+export const config = {
+  // Scope (cards.md): cards a player can hold
+  handSize: 3,
+  // Proposed (cards.md): which card has which rarity
+  rarity: {
+    common: [
+      "remove-1-letter",
+      "second-chance",
+      "shield",
+      "deflect",
+      "pressure",
+      "banned-letter",
+    ],
+    uncommon: [
+      "block",
+      "double",
+      "x-ray",
+      "extra-life",
+      "reverse",
+      "capture",
+      "curse",
+      "card-steal",
+    ],
+    rare: ["cut-in", "all-or-nothing", "toll", "remove-3-letters"],
+  },
+  // Scope (cards.md): rounds a rare card stays in hand
+  rareExpiryRounds: 3,
+  // Scope (getting-cards.md): cards at the start, fewer with the shop on
+  startingHand: { default: 2, withShop: 1 },
+  // Scope (getting-cards.md): correct letters in a row that earn a card
+  streakLength: { default: 3, max: 5 },
+  // Proposed: chance a streak card is rare
+  streakRareChance: 1 / 3,
+  // Proposed: rarity odds of the prize letter's card
+  prizeOdds: { common: 0.6, uncommon: 0.3, rare: 0.1 },
+  // Proposed: chance the last-place card is rare
+  lastPlaceRareChance: 1 / 10,
+  // Scope: first round the last-place card is given
+  lastPlaceFromRound: 2,
+  // Scope: first round the shop opens
+  shopFromRound: 2,
+  // Scope: seconds each player has in the shop
+  shopSeconds: 15,
+  // Scope: shop prices in points
+  shopPrices: { defense: 2, common: 2, uncommon: 4, rare: 7 },
+  // Scope: fraction of letters that must stay hidden (v1 uses half; Q3, G17)
+  hiddenLimit: 0.5,
+  // Scope (technical.md): seconds left when the turn timer warns
+  timerWarningSeconds: 15,
+  // Scope (cards.md): turn seconds under Pressure
+  pressureSeconds: 5,
+  // Pending G1: the scope gives a range, not a value
+  defenseCountdownSeconds: { min: 3, max: 5 },
+  // Pending G1: the scope gives a range, not a value
+  afterMissSeconds: { min: 3, max: 5 },
+  // Pending G4
+  minPlayers: 2,
+  // Pending G4: only the design shows it
+  maxPlayers: 8,
+} as const;
