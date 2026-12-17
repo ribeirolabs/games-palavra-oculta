@@ -85,3 +85,50 @@ export const stage = tv({
     key: "rounded-[7px] border border-current px-2.5 text-[22px] leading-[30px] opacity-80",
   },
 });
+
+/** The admin moment, from `host-panel` ("Escolhendo o alvo de um ataque", "Desvio"): the 1000×636 center under its header row. */
+export const admin = tv({
+  slots: {
+    root: "relative h-[636px] w-[1000px] font-ui",
+    cancel:
+      "absolute top-10 right-0 flex h-13 cursor-pointer items-center gap-2.5 rounded-[10px] border-2 border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 px-3.5 text-[20px] leading-[1.1] font-bold whitespace-nowrap text-cream-100 shadow-drop-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] font-normal opacity-80",
+    card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
+    owner: "text-[20px] leading-[25px] whitespace-nowrap text-brass-305",
+    tiles: "absolute top-[140px] left-[240px] flex gap-3",
+  },
+});
+
+export const tile = tv({
+  slots: {
+    root: "flex h-[404px] w-[178px] flex-none flex-col items-center justify-between rounded-[14px] border-2 p-5 font-ui",
+    name: "max-w-full truncate font-title text-[36px] leading-[43px] font-medium whitespace-nowrap",
+    score: "text-[72px] leading-[90px] font-bold whitespace-nowrap",
+    label: "max-w-full truncate text-[18px] leading-[22px] whitespace-nowrap",
+    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] opacity-80",
+    spacer: "h-6",
+  },
+  variants: {
+    dim: {
+      true: {
+        root: "border-iron-800 bg-stone",
+        name: "text-iron-440",
+        score: "text-iron-440",
+        label: "text-iron-440",
+      },
+      false: {
+        root: "border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 text-cream-100 shadow-drop-4",
+        name: "text-cream-100",
+        score: "text-white",
+        label: "text-cream-300",
+      },
+    },
+    pickable: {
+      true: {
+        root: "cursor-pointer focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { dim: false, pickable: false },
+});

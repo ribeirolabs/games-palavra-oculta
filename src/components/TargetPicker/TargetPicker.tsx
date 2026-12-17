@@ -10,7 +10,7 @@ import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
 import { WordBoard } from "../WordBoard/WordBoard";
-import { row, stage } from "./variants";
+import { admin, row, stage, tile } from "./variants";
 
 export interface TargetPickerProps {
   /** The card being aimed: the attack, or Deflect when `redirect`. */
@@ -173,6 +173,62 @@ function CancelIcon({ size }: { size: number }) {
   );
 }
 
+function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
+  const unavailable = choice.kind === "unavailable";
+  const dim = player.out || unavailable;
+  const s = tile({ dim, pickable: choice.kind === "pickable" });
+  const label = unavailable
+    ? t("ui-target-picker.unavailable")
+    : player.out
+      ? t("ui-target-picker.isOut")
+      : player.blocked
+        ? t("i18n-cards.block.name")
+        : player.cursed
+          ? t("i18n-cards.curse.name")
+          : next
+            ? t("ui-target-picker.nextToPlay")
+            : "\u00a0";
+
+  const content = (
+    <>
+      <span className={s.name()}>{player.name}</span>
+      <span className={s.score()}>{player.score}</span>
+      <span className={s.label()}>{label}</span>
+      {choice.kind === "pickable" ? (
+        <span aria-hidden="true" className={s.key()}>
+          {choice.key}
+        </span>
+      ) : (
+        <span className={s.spacer()} />
+      )}
+    </>
+  );
+
+  return choice.kind === "pickable" && onPick ? (
+    <button
+      type="button"
+      aria-label={t(
+        redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
+        { name: player.name },
+      )}
+      aria-keyshortcuts={String(choice.key)}
+      onClick={() => onPick(player.id)}
+      className={s.root()}
+    >
+      {content}
+    </button>
+  ) : (
+    <div aria-disabled={unavailable || undefined} className={s.root()}>
+      {content}
+    </div>
+  );
+}
+
+// The admin tiles' room right of the card, and their pitch: four fit, more shrink.
+const TILES_WIDTH = 760;
+const TILE_PITCH = 190;
+const TILE_GAP = 12;
+
 // The rows' box and pitch in `tv-attack`: four rows fill the 580 px above the band.
 const ROWS_WIDTH = 780;
 const ROWS_HEIGHT = 580;
@@ -191,6 +247,7 @@ export function TargetPicker({
   pickable,
   onPick,
   onCancel,
+  layout = "stage",
   tiles = [],
   prizePosition = null,
   turnTimer = null,
@@ -198,6 +255,62 @@ export function TargetPicker({
 }: TargetPickerProps) {
   const listed = players.filter((p) => p.id !== chooser);
   const chooserName = players.find((p) => p.id === chooser)?.name ?? chooser;
+  const listItem = (Item: typeof PlayerRow) =>
+    listed.map((player) => (
+      <Item
+        key={player.id}
+        player={player}
+        choice={choiceOf(player.id, pickable, onPick !== undefined)}
+        next={player.id === nextPlayer}
+        redirect={redirect}
+        onPick={onPick}
+      />
+    ));
+
+  if (layout === "admin") {
+    const a = admin();
+    const tilesZoom = Math.min(
+      1,
+      TILES_WIDTH / (TILE_PITCH * listed.length - TILE_GAP),
+    );
+    return (
+      <div
+        role="region"
+        aria-label={t("ui-target-picker.region")}
+        className={a.root()}
+      >
+        {onCancel && (
+          <button
+            type="button"
+            aria-keyshortcuts="Escape"
+            onClick={onCancel}
+            className={a.cancel()}
+          >
+            <CancelIcon size={22} />
+            <span>{t("ui-target-picker.cancel")}</span>
+            <span aria-hidden="true" className={a.key()}>
+              {t("ui-target-picker.keyEsc")}
+            </span>
+          </button>
+        )}
+        <div className={a.card()}>
+          <Card card={{ faceDown: false, card, roundsLeft: null }} />
+          <div className={a.owner()}>
+            {t(
+              redirect
+                ? "ui-target-picker.defenseOf"
+                : "ui-target-picker.cardOf",
+              { name: chooserName },
+            )}
+          </div>
+        </div>
+        <div className={a.tiles()} style={{ zoom: tilesZoom }}>
+          {listItem(AdminTile)}
+        </div>
+      </div>
+    );
+  }
+
   const s = stage();
 
   // More than four rows shrink as one block; the width stays, so rows only get shorter.
@@ -249,16 +362,7 @@ export function TargetPicker({
       <div className={s.caption()}>{t(`i18n-cards.${card}.short`)}</div>
 
       <div className={s.rows()} style={{ zoom, width: ROWS_WIDTH / zoom }}>
-        {listed.map((player) => (
-          <PlayerRow
-            key={player.id}
-            player={player}
-            choice={choiceOf(player.id, pickable, onPick !== undefined)}
-            next={player.id === nextPlayer}
-            redirect={redirect}
-            onPick={onPick}
-          />
-        ))}
+        {listItem(PlayerRow)}
       </div>
 
       <div className={s.band()} />
