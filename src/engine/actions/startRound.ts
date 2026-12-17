@@ -1,4 +1,5 @@
 import { words, type WordEntry } from "../../words";
+import { config } from "../config";
 import { createRng, pick, type Rng } from "../rng";
 import type { ActionHandlers, ActionMeta, GameState, PlayerId } from "../types";
 import { setPauseReason } from "../timer";
@@ -14,7 +15,10 @@ export function pickWord(rng: Rng, used: readonly string[]): WordEntry {
   return pick(rng, fresh.length > 0 ? fresh : words);
 }
 
-/** getting-cards.md: the star is on a letter, never a vowel. */
+/**
+ * getting-cards.md: the star is on a letter, never a vowel. Only called when
+ * the round's star roll hits (`config.prizeStarChance`).
+ */
 export function pickPrizePosition(word: string, rng: Rng): number | null {
   const consonants = Array.from(word.normalize("NFC")).flatMap((_, i) => {
     const letter = letterAt(word, i);
@@ -34,7 +38,8 @@ function nextStarter(state: GameState): PlayerId {
 }
 
 /**
- * The next round with a fresh word, before its first turn. Scores, hands,
+ * The next round with a fresh word, before its first turn. After the word,
+ * a roll decides whether it gets a prize star (getting-cards.md). Scores, hands,
  * effects, waiting cards and pauses carry over; a carried streak is frozen
  * (rules.md, Streaks).
  */
@@ -48,7 +53,8 @@ export function newRound(state: GameState, meta: ActionMeta): GameState {
     round: {
       word,
       category,
-      prizePosition: pickPrizePosition(word, rng),
+      prizePosition:
+        rng() < config.prizeStarChance ? pickPrizePosition(word, rng) : null,
       prizeLost: false,
       revealed: [],
       called: [],

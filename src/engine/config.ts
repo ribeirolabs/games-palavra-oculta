@@ -42,6 +42,8 @@ export const config = {
   startingHandOdds: { common: 2 / 3, uncommon: 1 / 3 },
   // Proposed: rarity odds of the prize letter's card
   prizeOdds: { common: 0.6, uncommon: 0.3, rare: 0.1 },
+  // Proposed (getting-cards.md, owner decision 84): chance a word gets a prize star
+  prizeStarChance: 1 / 3,
   // Proposed: chance the last-place card is rare
   lastPlaceRareChance: 1 / 10,
   // Scope: first round the last-place card is given

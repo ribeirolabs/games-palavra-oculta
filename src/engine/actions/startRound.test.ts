@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import type { WordEntry } from "../../words";
+import { config } from "../config";
 import { createRng } from "../rng";
 import { reduce } from "../reduce";
 import type { CardDefinition, GameState, PlayerId } from "../types";
@@ -26,6 +27,12 @@ function useWords(...entries: WordEntry[]) {
   list.splice(0, list.length, ...entries);
 }
 
+// The real config object; `as const` is only a type, so tests can set it.
+const chance = config.prizeStarChance;
+function setStarChance(value: number) {
+  (config as { prizeStarChance: number }).prizeStarChance = value;
+}
+
 beforeEach(() => {
   useWords(...sample);
 });
@@ -33,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   list.length = 0;
   cards.length = 0;
+  setStarChance(chance);
 });
 
 const seeds = (count: number) => Array.from({ length: count }, (_, i) => i);
@@ -90,6 +98,103 @@ describe("word and star", () => {
 
   it("a word with no consonant has no star", () => {
     expect(pickPrizePosition("aí", createRng(0))).toBeNull();
+  });
+
+  const starOf = (seed: number) =>
+    newRound(afterRound("ana"), { now: 1000, seed }).round?.prizePosition;
+
+  it("one seed gives a star", () => {
+    // Seed 2 is the first seed from 0 up whose round has a star at 1 / 3.
+    const position = starOf(2);
+    expect(position).toEqual(expect.any(Number));
+    const round = newRound(afterRound("ana"), { now: 1000, seed: 2 }).round;
+    const letter = letterAt(round?.word ?? "", position ?? -1);
+    expect(letter).not.toBeNull();
+    expect(["A", "E", "I", "O", "U"]).not.toContain(letter);
+  });
+
+  it("another seed gives none", () => {
+    // Seed 0 is the first seed from 0 up whose round has no star at 1 / 3.
+    expect(starOf(0)).toBeNull();
+  });
+
+  it("about one word in three gets a star", () => {
+    const starred = seeds(300).filter((seed) => starOf(seed) !== null);
+    const share = starred.length / 300;
+    expect(share).toBeGreaterThanOrEqual(0.25);
+    expect(share).toBeLessThanOrEqual(0.42);
+  });
+
+  it("the chance is read from config", () => {
+    setStarChance(1);
+    for (const seed of seeds(50)) expect(starOf(seed)).not.toBeNull();
+    setStarChance(0);
+    for (const seed of seeds(50)) expect(starOf(seed)).toBeNull();
+  });
+
+  it("a star from the roll is still never on a vowel", () => {
+    useWords({ word: "pão de queijo", category: "food" });
+    setStarChance(1);
+    for (const seed of seeds(100)) {
+      expect([0, 4, 7, 11]).toContain(starOf(seed));
+    }
+  });
+
+  it("the roll doesn't change the word", () => {
+    for (const seed of seeds(50)) {
+      const round = newRound(afterRound("ana"), { now: 1000, seed }).round;
+      expect(round?.word).toBe(
+        pickWord(createRng(seed, "startRound"), []).word,
+      );
+    }
+  });
+
+  it("the same seed rolls the same star", () => {
+    for (const seed of seeds(30)) expect(starOf(seed)).toBe(starOf(seed));
+  });
+
+  it("a starless round's letters earn no prize card", () => {
+    useWords({ word: "pão de queijo", category: "food" });
+    setStarChance(0);
+    let state = start(afterRound("ana"));
+    expect(state.round?.prizePosition).toBeNull();
+    const events: GameState["events"] = [];
+    for (const letter of ["P", "D", "Q", "J"] as const) {
+      state = reduce(state, { type: "callLetter", letter, now: 2000, seed: 1 });
+      events.push(...state.events);
+    }
+    expect(state.round?.revealed).toEqual(
+      expect.arrayContaining([0, 4, 7, 11]),
+    );
+    expect(events).not.toContainEqual(
+      expect.objectContaining({ kind: "cardEarned", source: "prize" }),
+    );
+  });
+
+  it("a starless round's word guess earns no prize card", () => {
+    useWords({ word: "pão de queijo", category: "food" });
+    setStarChance(0);
+    const state = reduce(start(afterRound("ana")), {
+      type: "guessWord",
+      guess: "pão de queijo",
+      now: 2000,
+      seed: 1,
+    });
+    expect(state.phase).toMatchObject({
+      kind: "roundEnd",
+      end: { kind: "guessed" },
+    });
+    expect(state.events).not.toContainEqual(
+      expect.objectContaining({ kind: "cardEarned", source: "prize" }),
+    );
+  });
+
+  it("a word with no consonant has no star even when the roll hits", () => {
+    useWords({ word: "aí", category: "food" });
+    setStarChance(1);
+    const next = start(afterRound("ana"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.round).toMatchObject({ word: "aí", prizePosition: null });
   });
 });
 
