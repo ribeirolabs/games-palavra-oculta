@@ -1,0 +1,288 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect } from "storybook/test";
+
+import { IncomingCard } from "../components/IncomingCard/IncomingCard";
+import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
+import { RoundInfo } from "../components/RoundInfo/RoundInfo";
+import { Stage } from "../components/Stage/Stage";
+import { StageFooter } from "../components/StageFooter/StageFooter";
+import { StreakTray } from "../components/StreakTray/StreakTray";
+import { WordBoard } from "../components/WordBoard/WordBoard";
+import { toHeldCard } from "../engine/hand";
+import type {
+  CardId,
+  CardSource,
+  GameState,
+  Letter,
+  MessageKey,
+  Player,
+  PublicView,
+} from "../engine/types";
+import { publicView } from "../engine/view";
+import { positionsOf } from "../engine/word";
+import { makePlayer, makeRound, makeState } from "../fixtures";
+import { t } from "../i18n";
+import { AnimationLayer } from ".";
+import EarnCardAnimation from "./anim-earn-card";
+
+// Developer text, not game text.
+
+/**
+ * The TV's stage for the view after the event, as TvScreen draws it. The
+ * full-hand choice shows once the animation is done (wire-incoming-card).
+ */
+function TvStage({ view, done }: { view: PublicView; done: boolean }) {
+  const current = view.turn?.player ?? null;
+  const hand = view.players.find((p) => p.id === current)?.hand ?? [];
+  const pending = done ? view.pendingCards[0] : undefined;
+  const owner = view.players.find((p) => p.id === pending?.player);
+  return (
+    <Stage
+      players={
+        <PlayerRow>
+          {view.players.map((player) => {
+            const isCurrent = player.id === current;
+            return (
+              <PlayerPanel
+                key={player.id}
+                player={player}
+                layout="tv"
+                role={
+                  isCurrent
+                    ? "current"
+                    : player.id === view.nextPlayer
+                      ? "next"
+                      : undefined
+                }
+                maxWrongLetters={view.settings.maxWrongLetters}
+                streak={
+                  isCurrent &&
+                  player.streak !== null && (
+                    <StreakTray
+                      streak={player.streak}
+                      length={view.settings.streakLength}
+                    />
+                  )
+                }
+              />
+            );
+          })}
+        </PlayerRow>
+      }
+      word={
+        <WordBoard
+          look="stage"
+          tiles={view.tiles}
+          prizePosition={view.prizePosition}
+        />
+      }
+      info={
+        <RoundInfo
+          hint={
+            view.category === null
+              ? null
+              : t(`categories.${view.category}` as MessageKey)
+          }
+          round={view.roundNumber}
+          gameEnd={view.settings.gameEnd}
+          worth={view.wordValue}
+        />
+      }
+      footer={<StageFooter letters={view.letters} hand={hand} />}
+      overlay={
+        pending &&
+        owner && (
+          <IncomingCard
+            playerName={owner.name}
+            card={pending.card}
+            source={pending.source}
+            hand={owner.hand}
+            step="choose"
+          />
+        )
+      }
+    />
+  );
+}
+
+function Replay({ view }: { view: PublicView }) {
+  const [run, setRun] = useState(0);
+  const [done, setDone] = useState(false);
+  const [event] = view.events;
+  return (
+    <main className="relative h-[1080px] w-[1920px]">
+      <TvStage view={view} done={done} />
+      <AnimationLayer>
+        {event && !done && (
+          <EarnCardAnimation
+            key={run}
+            event={event}
+            view={view}
+            onDone={() => setDone(true)}
+          />
+        )}
+      </AnimationLayer>
+      <button
+        type="button"
+        className="absolute top-2 left-2 z-50 bg-white px-2"
+        onClick={() => {
+          setDone(false);
+          setRun(run + 1);
+        }}
+      >
+        Replay
+      </button>
+    </main>
+  );
+}
+
+const up = toHeldCard;
+
+/** A round of `word` with `letters` called; the ones in the word are revealed. */
+function round(word: string, letters: string, prizePosition: number | null) {
+  const called = [...letters.toUpperCase()] as Letter[];
+  return makeRound({
+    word,
+    category: "places",
+    called,
+    revealed: called.flatMap((letter) => positionsOf(word, letter)),
+    prizePosition,
+    startingPlayer: "bia",
+  });
+}
+
+// The tv-round sample, after the event: Nina to play, Davi next.
+const players: Player[] = [
+  makePlayer("bia", { name: "Bia", score: 14, hand: [up("double")] }),
+  makePlayer("leo", { name: "Leo", score: 9, hand: [up("card-steal")] }),
+  makePlayer("nina", {
+    name: "Nina",
+    score: 17,
+    roundPoints: 4,
+    wrongLetters: 1,
+    hand: [up("block")],
+  }),
+  makePlayer("davi", { name: "Davi", score: 6, hand: [up("pressure")] }),
+  makePlayer("rui", { name: "Rui", score: 12 }),
+];
+
+/** The view after `player` earned `card` from `source`; a full hand keeps it pending. */
+function earned(
+  player: string,
+  card: CardId,
+  source: CardSource,
+  options: { fullHand?: boolean; people?: Player[]; prize?: boolean } = {},
+): PublicView {
+  const { fullHand = false, people = players, prize = false } = options;
+  const state: GameState = makeState({
+    players: people.map((p) =>
+      p.id !== player
+        ? p
+        : fullHand
+          ? { ...p, hand: [up("block"), up("x-ray"), up("shield")] }
+          : { ...p, hand: [...p.hand, up(card)] },
+    ),
+    // "aeroporto" with the prize on its revealed "p" when the star was found
+    round: round("aeroporto", prize ? "aotp" : "aot", prize ? 4 : 6),
+    roundNumber: 3,
+    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    pendingCards: fullHand ? [{ id: 1, player, card, source }] : [],
+    events: [{ id: 2, kind: "cardEarned", player, card, source, fullHand }],
+    nextId: 3,
+  });
+  return publicView(state);
+}
+
+const meta = {
+  title: "Animations/EarnCard",
+  component: Replay,
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof Replay>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The reference: Nina completes three and the Vida extra card comes out of the tray. */
+export const Streak: Story = {
+  args: { view: earned("nina", "extra-life", "streak") },
+};
+
+/** The star becomes the Dobro card. */
+export const Prize: Story = {
+  args: { view: earned("nina", "double", "prize", { prize: true }) },
+};
+
+/** Davi isn't the current player: the card goes to his name. */
+export const LastPlace: Story = {
+  args: { view: earned("davi", "toll", "lastPlace") },
+};
+
+/** The defense back pops in and never turns; no defense id in the DOM. */
+export const FaceDownDefense: Story = {
+  args: { view: earned("davi", "reverse", "lastPlace") },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.innerHTML).not.toContain(
+      t("i18n-cards.reverse.name"),
+    );
+    await expect(canvasElement.innerHTML).not.toContain("reverse");
+  },
+};
+
+/** Rare back, then the rare face with its pips. */
+export const RareCard: Story = {
+  args: { view: earned("nina", "all-or-nothing", "streak") },
+};
+
+/** Stolen: pops in at the center and drops into the thief's hand. */
+export const Steal: Story = {
+  args: { view: earned("nina", "x-ray", "steal") },
+};
+
+export const FullHandStreak: Story = {
+  args: {
+    view: earned("nina", "extra-life", "streak", { fullHand: true }),
+  },
+};
+
+export const FullHandPrize: Story = {
+  args: {
+    view: earned("nina", "double", "prize", { fullHand: true, prize: true }),
+  },
+};
+
+export const FullHandDefense: Story = {
+  args: {
+    view: earned("nina", "deflect", "prize", { fullHand: true, prize: true }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.innerHTML).not.toContain(
+      t("i18n-cards.deflect.name"),
+    );
+    await expect(canvasElement.innerHTML).not.toContain("deflect");
+  },
+};
+
+/** A last-place card into a small panel. */
+export const EightPlayers: Story = {
+  args: {
+    view: earned("lia", "toll", "lastPlace", {
+      people: [
+        ...players,
+        ...["Caio", "Lia", "Maria Eduarda Albuquerque"].map((name) =>
+          makePlayer(name.toLowerCase(), { name, score: 3 }),
+        ),
+      ],
+    }),
+  },
+};
+
+/** A shop card plays in anim-shop: nothing drawn here. */
+export const Skipped: Story = {
+  args: { view: earned("nina", "x-ray", "shop") },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('[aria-hidden="true"] section'),
+    ).toBeNull();
+  },
+};
