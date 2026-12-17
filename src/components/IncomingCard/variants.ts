@@ -7,9 +7,8 @@ export const incoming = tv({
     veil: "absolute inset-0",
     /** 186×252 at 2.3×: 428×580, centered at x 960. */
     newCard: "absolute top-[240px] left-[746px]",
-    /** The design's "Qual carta sai?" block; the reveal's caption uses the same place. */
-    caption:
-      "absolute top-[568px] left-[1129px] w-[791px] text-center font-bold text-balance",
+    /** The design's "Qual carta sai?" block; the reveal's caption sits right of the card. */
+    caption: "absolute top-[568px] text-center font-bold text-balance",
     title: "text-[68px]/[80px] text-white",
     line: "text-[38px]/[50px] text-brass-305",
     handCard: "absolute top-[804px]",
@@ -17,8 +16,15 @@ export const incoming = tv({
   },
   variants: {
     step: {
-      reveal: { veil: "bg-iron-975/82" },
-      choose: { veil: "bg-iron-975/93" },
+      reveal: {
+        veil: "bg-iron-975/82",
+        /** Right of the big card (it ends at x 1174). */
+        caption: "left-[1190px] w-[700px]",
+      },
+      choose: {
+        veil: "bg-iron-975/93",
+        caption: "left-[1129px] w-[791px]",
+      },
     },
     // tailwind-merge isn't installed, so size and place live only here.
     big: {
