@@ -9,6 +9,7 @@ import type {
   GameState,
   PlayerId,
 } from "../types";
+import { reduceWith } from "../reduce";
 import handlers, { canPlayCard } from "./playCard";
 
 // Fake definitions, so these tests don't depend on the real card files.
@@ -419,5 +420,156 @@ describe("playCard after a miss and out of turn", () => {
   it("Cut In is played outside your own turn", () => {
     const state = holding({ ana: ["cut-in"] });
     expect(play(state, "ana", "cut-in")).toBe(state);
+  });
+});
+
+describe("playCard edge cases", () => {
+  it("a card played between letters doesn't reopen Cut In", () => {
+    const state = holding(
+      { ana: ["double"], bruno: ["cut-in"] },
+      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
+    );
+    const next = play(state, "ana", "double");
+    expect(play(next, "bruno", "cut-in")).toBe(next);
+  });
+
+  it("after Second Chance on a wrong letter, Cut In stays closed", () => {
+    const state = afterMiss({ ana: ["second-chance"], bruno: ["cut-in"] }, [
+      "second-chance",
+    ]);
+    const kept = play(state, "ana", "second-chance", 2000);
+    expect(play(kept, "bruno", "cut-in", 3000)).toBe(kept);
+  });
+
+  it("after Second Chance on a wrong first word guess, Cut In is still open", () => {
+    const state = afterMiss(
+      { ana: ["second-chance"], bruno: ["cut-in"] },
+      ["second-chance"],
+      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 } },
+    );
+    const kept = play(state, "ana", "second-chance", 2000);
+    expect(play(kept, "bruno", "cut-in", 3000).phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
+  });
+
+  it("after Second Chance, the other after-miss card waits for the next miss", () => {
+    const state = afterMiss({ ana: ["second-chance", "banned-letter"] }, [
+      "second-chance",
+      "banned-letter",
+    ]);
+    const kept = play(state, "ana", "second-chance", 2000);
+    expect(play(kept, "ana", "banned-letter", 3000)).toBe(kept);
+    expect(handOf(kept, "ana")).toEqual(["banned-letter"]);
+  });
+
+  it("a second player can Cut In after the first Cut In missed", () => {
+    // bruno's card is spent and ana's turn continues with no letter called.
+    const state = holding({ carla: ["cut-in"] });
+    expect(play(state, "carla", "cut-in").phase).toEqual({
+      kind: "cutInGuess",
+      player: "carla",
+    });
+  });
+
+  it("nobody can Cut In while a Cut In guess is being made", () => {
+    const state = holding(
+      { carla: ["cut-in"] },
+      { phase: { kind: "cutInGuess", player: "bruno" } },
+    );
+    expect(play(state, "carla", "cut-in")).toBe(state);
+  });
+
+  it("Cut In waits for the full-hand choice and closed card details", () => {
+    const waiting = holding(
+      { bruno: ["cut-in"] },
+      {
+        pendingCards: [
+          { id: 1, player: "ana", card: "curse", source: "streak" },
+        ],
+      },
+    );
+    expect(play(waiting, "bruno", "cut-in")).toBe(waiting);
+    const details = holding(
+      { bruno: ["cut-in"] },
+      { cardDetails: { owner: "bruno", index: 0 } },
+    );
+    expect(play(details, "bruno", "cut-in")).toBe(details);
+  });
+
+  it("no card at all once the round has ended, in the shop or on the podium", () => {
+    const phases: GameState["phase"][] = [
+      { kind: "roundEnd", end: { kind: "completed" } },
+      {
+        kind: "shop",
+        order: ["ana", "bruno", "carla"],
+        index: 0,
+        option: null,
+      },
+      { kind: "podium", winners: ["ana"] },
+      { kind: "lobby" },
+    ];
+    for (const phase of phases) {
+      const state = holding({ ana: ["double"], bruno: ["cut-in"] }, { phase });
+      expect(play(state, "ana", "double")).toBe(state);
+      expect(play(state, "bruno", "cut-in")).toBe(state);
+    }
+  });
+
+  it("a face-down defense can't be played on your own turn", () => {
+    const state = holding({});
+    state.players[0]!.hand = [
+      { card: "capture", faceUp: false, roundsLeft: null },
+    ];
+    expect(play(state, "ana", "capture")).toBe(state);
+  });
+
+  it("the last card in the hand can be played, leaving it empty", () => {
+    const state = holding({});
+    state.players[0]!.hand = [
+      { card: "double", faceUp: true, roundsLeft: null },
+    ];
+    expect(handOf(play(state, "ana", "double"), "ana")).toEqual([]);
+  });
+
+  it("playing a card never changes a score", () => {
+    const state = holding({ ana: ["double", "block"], bruno: ["cut-in"] });
+    state.players = state.players.map((p, i) => ({
+      ...p,
+      score: 5 + i,
+      roundPoints: i,
+    }));
+    for (const next of [
+      play(state, "ana", "double"),
+      play(state, "ana", "block"),
+      play(state, "bruno", "cut-in"),
+    ]) {
+      expect(next.players.map((p) => [p.score, p.roundPoints])).toEqual([
+        [5, 0],
+        [6, 1],
+        [7, 2],
+      ]);
+    }
+  });
+
+  it("the same card with the same time and seed gives the same game", () => {
+    const state = holding({ ana: ["double", "block"] });
+    expect(play(state, "ana", "double", 500, 3)).toEqual(
+      play(state, "ana", "double", 500, 3),
+    );
+  });
+
+  it("a refused card is not recorded as the last action", () => {
+    const state = holding({ bruno: ["double"] });
+    const next = reduceWith(handlers, state, {
+      type: "playCard",
+      player: "bruno",
+      card: "double",
+      now: 0,
+      seed: 0,
+    });
+    expect(next).toBe(state);
+    expect(next.lastAction).toBeNull();
   });
 });
