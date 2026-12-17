@@ -1,7 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+// Loaded before the mocked modules: shop.ts imports reduce, which loads this
+// action, and an action loaded inside a mock's own loading gets the original.
 import { reduce } from "../reduce";
-import type { GameEndMode, GameState, Phase, PlayerId } from "../types";
+import { lastPlaceCard } from "../getting/last-place";
+import { openShop } from "../getting/shop";
+import { giveCard } from "../hand";
+import type { CardId, GameEndMode, GameState, Phase, PlayerId } from "../types";
+
+vi.mock("../getting/last-place", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../getting/last-place")>();
+  return { ...actual, lastPlaceCard: vi.fn(actual.lastPlaceCard) };
+});
+vi.mock("../getting/shop", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../getting/shop")>();
+  return { ...actual, openShop: vi.fn(actual.openShop) };
+});
+
+beforeEach(() => {
+  vi.mocked(lastPlaceCard).mockClear();
+  vi.mocked(openShop).mockClear();
+});
 
 const meta = { now: 1000, seed: 1 };
 
@@ -125,5 +144,116 @@ describe("ending the game by its mode", () => {
       cardDetails: { owner: "ana", index: 0 },
     });
     expect(next(state)).toBe(state);
+  });
+});
+
+const rare = (card: CardId, roundsLeft: number) => ({
+  card,
+  faceUp: true,
+  roundsLeft,
+});
+
+const handOf = (state: GameState, id: PlayerId) =>
+  state.players.find((p) => p.id === id)?.hand ?? [];
+
+const withShop = { ...sampleSettings, shop: true };
+
+describe("between rounds", () => {
+  it("the next round starts with the shop off", () => {
+    const state = atRoundEnd();
+    const after = next(state);
+    expect(after.phase.kind).toBe("turn");
+    expect(after.roundNumber).toBe(2);
+    expect(after.usedWords).toHaveLength(1);
+    expect(after.round?.word).toBe(after.usedWords[0]);
+  });
+
+  it("rare cards count down once at the round end", () => {
+    const after = next(
+      atRoundEnd({
+        players: [
+          makePlayer("ana", {
+            hand: [rare("toll", 2), rare("cut-in", 1)],
+          }),
+          makePlayer("bruno"),
+        ],
+      }),
+    );
+    expect(after.phase.kind).toBe("turn");
+    expect(handOf(after, "ana")).toEqual([rare("toll", 1)]);
+  });
+
+  it("the rare cards count down before last place gets a card", () => {
+    next(
+      atRoundEnd({
+        players: [
+          makePlayer("ana", { hand: [rare("toll", 2)] }),
+          makePlayer("bruno"),
+        ],
+      }),
+    );
+    const given = vi.mocked(lastPlaceCard).mock.calls[0]?.[0];
+    expect(given && handOf(given, "ana")).toEqual([rare("toll", 1)]);
+  });
+
+  it("a rare card from last place keeps all 3 rounds", () => {
+    vi.mocked(lastPlaceCard).mockImplementationOnce((s) =>
+      giveCard(s, "ana", "toll", "lastPlace"),
+    );
+    const after = next(atRoundEnd());
+    expect(after.phase.kind).toBe("turn");
+    expect(handOf(after, "ana")).toEqual([rare("toll", 3)]);
+  });
+
+  it("the last-place card shows", () => {
+    const after = next(
+      atRoundEnd({ players: scored({ ana: 10, bruno: 2, carla: 10 }) }),
+    );
+    expect(after.phase.kind).toBe("turn");
+    expect(after.events).toContainEqual(
+      expect.objectContaining({
+        kind: "cardEarned",
+        player: "bruno",
+        source: "lastPlace",
+      }),
+    );
+  });
+
+  it("with the shop on, the shop comes after the last-place card", () => {
+    const after = next(
+      atRoundEnd({
+        settings: withShop,
+        players: scored({ ana: 10, bruno: 2, carla: 10 }),
+      }),
+    );
+    const last = vi.mocked(lastPlaceCard).mock;
+    const shop = vi.mocked(openShop).mock;
+    expect(last.invocationCallOrder[0]).toBeLessThan(
+      shop.invocationCallOrder[0] ?? 0,
+    );
+    expect(shop.calls[0]?.[0]).toBe(last.results[0]?.value);
+    expect(after.phase.kind).toBe("shop");
+    expect(after.roundNumber).toBe(1);
+  });
+
+  it("a card bought in the shop keeps all 3 rounds", () => {
+    const shop = next(atRoundEnd({ settings: withShop }));
+    expect(shop.phase.kind).toBe("shop");
+    let after = giveCard(shop, "ana", "toll", "shop");
+    for (let i = 0; i < 3; i++) {
+      after = reduce(after, { type: "shopSkip", ...meta });
+    }
+    expect(after.phase.kind).toBe("turn");
+    expect(handOf(after, "ana")).toEqual([rare("toll", 3)]);
+  });
+
+  it("a card already waiting holds the next round", () => {
+    const state = atRoundEnd({
+      pendingCards: [
+        { id: 50, player: "ana", card: "block", source: "streak" },
+      ],
+    });
+    expect(next(state)).toBe(state);
+    expect(lastPlaceCard).not.toHaveBeenCalled();
   });
 });
