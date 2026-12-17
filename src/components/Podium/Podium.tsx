@@ -88,7 +88,7 @@ export function Podium({ players }: PodiumProps) {
   const zoom = Math.min(1, MAX_WIDTH / natural);
   const winnersCenter =
     span(left) + (left.length ? GAP : 0) + span(winners) / 2;
-  const raysLeft = 960 + (winnersCenter - natural / 2) * zoom;
+  const raysOffset = (winnersCenter - natural / 2) * zoom;
 
   const topScore = Math.max(...players.map((p) => p.score));
   // One name formats as itself.
@@ -104,13 +104,18 @@ export function Podium({ players }: PodiumProps) {
 
   return (
     <div className={s.root()}>
-      <div aria-hidden="true" className={s.light()} style={{ left: raysLeft }}>
+      <div
+        aria-hidden="true"
+        className={s.light()}
+        style={{ left: `calc(50% + ${raysOffset}px)` }}
+      >
         <div className={s.glow()} />
         <div className={s.rays()} />
       </div>
       <svg
         aria-hidden="true"
         viewBox="0 0 1920 1080"
+        preserveAspectRatio="xMidYMin meet"
         className="absolute inset-0 size-full"
       >
         {diamonds.map(([d, fill, opacity]) => (

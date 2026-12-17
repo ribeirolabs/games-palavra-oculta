@@ -6,7 +6,7 @@ import { tv } from "tailwind-variants";
 export const roundEnd = tv(
   {
     slots: {
-      root: "relative flex h-[1080px] w-[1920px] flex-col items-center overflow-hidden texture-stone",
+      root: "relative flex size-full flex-col items-center overflow-hidden texture-stone",
       // Centered behind the word; size and top per kind.
       light: "absolute left-1/2 -translate-x-1/2",
       glow: "absolute inset-0 bg-radial from-gold-260/30 to-transparent to-42%",

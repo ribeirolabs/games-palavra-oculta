@@ -70,6 +70,10 @@ export function toLayer(el: Element, layer: Element): Box {
   };
 }
 
+/** How much taller than 1080 the layer is: parts pinned to the bottom sit this much lower. */
+export const extraHeight = (layer: HTMLElement): number =>
+  layer.offsetHeight - 1080;
+
 /**
  * The box `el` would have untransformed: a tilt doesn't inflate it. Call it
  * before the first `play()` on `el`, since its first frames apply at once.

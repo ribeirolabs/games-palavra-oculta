@@ -10,7 +10,9 @@ export const stage = tv({
     word: "absolute top-[304px] right-[100px] left-[100px] flex h-[390px] flex-col items-center justify-center",
     info: "absolute top-[702px] right-[100px] left-[100px] flex h-[72px] items-center justify-center",
     footer: "absolute inset-x-0 bottom-0 h-[296px]",
-    overlay: "absolute inset-0",
+    // A fixed 1920×1080 board sits top-centre, on stone when it is one.
+    overlay:
+      "absolute inset-0 flex justify-center has-[>.texture-stone]:texture-stone",
     controls: "shrink-0",
   },
 });

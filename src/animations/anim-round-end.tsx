@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { RoundEnd } from "../components/RoundEnd/RoundEnd";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { ease, reducedMotion, timeline, toLayer } from "./motion";
+import { ease, extraHeight, reducedMotion, timeline, toLayer } from "./motion";
 
 const { out, io, inn, back } = ease;
 
@@ -75,7 +75,8 @@ export default function RoundEndAnimation({
 
   useLayoutEffect(() => {
     const el = root.current;
-    const screen = el?.firstElementChild;
+    // The RoundEnd copy, inside the wrapper that reaches the stage's sides
+    const screen = el?.firstElementChild?.firstElementChild;
     if (!scene || !el || !screen || reducedMotion()) {
       onDone();
       return;
@@ -281,7 +282,9 @@ export default function RoundEndAnimation({
     [...before].reverse().forEach((col, i) => {
       const { column, box, zoom } = col;
       const start = rise + riseGap * i;
-      const below: Keyframe = { translate: `0 ${(1080 - box.y) / zoom}px` };
+      const below: Keyframe = {
+        translate: `0 ${(1080 + extraHeight(el) - box.y) / zoom}px`,
+      };
       const was = before.indexOf(col);
       const now = columns.indexOf(col);
       // From its old place to its new one, in its own px
@@ -475,8 +478,13 @@ export default function RoundEndAnimation({
   }, [scene, onDone]);
 
   return (
+    // The root stays 1920 wide for toLayer; only the copy reaches the sides.
     <div ref={root} className="absolute inset-0">
-      {scene && <RoundEnd {...scene.props} tiles={tiles} />}
+      {scene && (
+        <div className="absolute -inset-x-(--bleed) inset-y-0">
+          <RoundEnd {...scene.props} tiles={tiles} />
+        </div>
+      )}
     </div>
   );
 }
