@@ -15,7 +15,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 
 ## Screens
 
-- **Lobby:** add 2 to 8 players and set how the game ends, turn time, screen mode, the maximum number of wrong word guesses, the optional limit on wrong letters, the hints option and the card shop. A name can't be blank, and no two players can share one (spaces and upper or lower case don't count). This holds for players who join mid-game too. A new game starts with 10 rounds, 60 seconds per turn, 2 wrong word guesses, the TV setup and the shop off.
+- **Lobby:** add 2 to 8 players and set how the game ends, turn time, screen mode, the maximum number of wrong word guesses, the optional limit on wrong letters, the hints option and the card shop. A name can't be blank, and no two players can share one (upper or lower case, accents and spaces don't count, so "Ana Lu", "analu" and "Aná Lu" clash). A name is saved with spaces at the ends removed and repeated spaces squeezed to one. This holds for players who join mid-game too. A new game starts with 10 rounds, 60 seconds per turn, 2 wrong word guesses, the TV setup and the shop off.
 - **Startup screen:** one big gold card with the upside-down question mark from the card backs and the game's name, with two card backs behind it. The host starts with any key or the Jogar button. While the host sets up the lobby in split mode, the TV keeps this screen with "Já vai começar".
 - **Lobby layout:** two columns, with the players in turn order on the left and one row per setting on the right. More options opens in place, and shows the shop prices or the streak length depending on whether the shop is on.
 - **More options:** a section of the lobby, closed by default, for values that rarely change. The rest of the lobby only has what people change often. It holds the streak length and the shop prices.
@@ -28,7 +28,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 - **Seeing the word:** it is in the game menu, behind a warning screen, and shows only while the host holds the button.
 - **Choosing a target:** a split view like the attack countdown, with the attack card on the left and the players listed on the right.
 - **Round end and podium:** each round ends with the results, and the game ends with the podium, which offers play again and back to lobby.
-- **Mode switch:** the host can change between single screen and split during a game.
+- **Mode switch:** the host can change between single screen and split during a game. Switching to split first shows a warning, like the one before seeing the word, because the notebook will show the word and the TV window still has to be opened.
 
 ## Card details
 
@@ -44,6 +44,6 @@ Cards on screen show only their name and art, so the interface stays light. Clic
 
 The host can fix mistakes and change who is playing without restarting the game, in both setups.
 
-- **Undo:** the host needs a way to recover from a mistake, such as clicking the wrong letter. How it behaves will be decided while building and playtesting.
-- **Player leaves:** they are removed from the game: from the turn order, the scoreboard and the podium, and their cards are discarded. If it was their turn, it passes to the next player. They can only come back as a new player, following the rules for joining.
+- **Undo:** takes the game back to just before the last action, as a whole: letters, points, cards, streaks and the turn return as they were. The host can press it again to go further back, across round ends, up to the start of the game. Pausing, the game menu, the word peek and card details are not actions, so undo skips them. Countdowns come back with the time they had left.
+- **Player leaves:** they are removed from the game: from the turn order, the scoreboard and the podium, and their cards are discarded. If it was their turn, it passes to the next player. They can only come back as a new player, following the rules for joining. If they were being targeted, they drop off the list. If they were the target of an attack waiting on a countdown, the attack ends with no effect and its card goes back to the player who played it. If they played it, the attack ends and the card is discarded. A card waiting for their full-hand choice is discarded with their hand. On their shop turn, they skip and pay nothing. Effects they cast or carry, such as a banned letter, Toll, Block, Pressure or Curse, end. If everyone left in the round is out, the round ends as usual. The host can't remove a player when only two are left; they can end the game instead.
 - **Player joins:** the host can add someone at the end of a round, but not during the shopping round. They go last in the turn order and start with no cards and the same score as last place, counting only players still playing. They are ignored when the last-place card is given out until they have played one full round, so joining never takes that card, or its chance of a rare, from another player.

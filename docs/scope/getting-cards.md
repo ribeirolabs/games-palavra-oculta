@@ -14,7 +14,7 @@ How cards are earned is provisional and will be tested in play. Rare cards are n
 | Prize position | One position per word is marked with a visible star. Revealing its letter earns a card, unless it is revealed with X-Ray. It is never a vowel.                                                                                                                                                                    | A random Advantage card, never an attack or a defense. The more common the card, the more likely it is. Proposed: 60% common, 30% uncommon, 10% rare                                            | Same             |
 | Last place     | The last-place player gets a card at the start of each round, from the second round on. If players tie for last, each gets a card with no chance of rare. If everyone has the same score, nobody gets one.                                                                                                        | A small chance of rare. Proposed: 1 in 10. If not rare, a random defense if they have no defense card (Shield or Deflect 2 times in 3, Reverse or Capture 1 time in 3), otherwise a common card | Same             |
 
-If one letter hits the prize position and also completes a streak, the player gets both cards.
+If one letter hits the prize position and also completes a streak, the player gets both cards. The streak card comes first. The prize card is drawn after any full-hand choice for it, so it leaves out the hand as it is then.
 
 ## Card shop
 
