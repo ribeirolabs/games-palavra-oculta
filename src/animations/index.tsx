@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react";
+import { useCallback, useState, type ComponentType } from "react";
 import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
@@ -45,16 +45,14 @@ export function AnimationQueue({
   const event = view.events.find(
     (event) => event.id > lastId && files[fileFor[event.kind]],
   );
+  const id = event?.id;
+  // Stable per event, so an animation's effects don't restart on re-render
+  const onDone = useCallback(() => {
+    if (id !== undefined) setLastId(id);
+  }, [id]);
   if (!event) return null;
   const Animation = files[fileFor[event.kind]]!;
-  return (
-    <Animation
-      key={event.id}
-      event={event}
-      view={view}
-      onDone={() => setLastId(event.id)}
-    />
-  );
+  return <Animation key={event.id} event={event} view={view} onDone={onDone} />;
 }
 
 const modules = import.meta.glob<ComponentType<AnimationProps>>(
