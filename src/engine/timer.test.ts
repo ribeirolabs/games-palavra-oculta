@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { config } from "./config";
+import { heldByHost } from "./reduce";
 import { setPauseReason, startTimer, timeLeft } from "./timer";
 import type { GameState, PauseReason, Timer, TimerKind } from "./types";
 
@@ -407,5 +408,49 @@ describe("timer edge cases", () => {
       remainingMs: 5000,
     };
     expect(timeLeft(timer, 5000)).toBe(5000);
+  });
+});
+
+describe("the full-hand pause", () => {
+  /** Paused at 4000, resumed at 9000. */
+  function pausedAndResumed(state: GameState) {
+    const paused = setPauseReason(state, "incomingCard", true, 4000);
+    return {
+      paused,
+      resumed: setPauseReason(paused, "incomingCard", false, 9000),
+    };
+  }
+
+  it("a full-hand choice pauses the turn timer", () => {
+    const { paused, resumed } = pausedAndResumed(
+      startTimer(makeState(), "turnTimer", turn, 0),
+    );
+    expect(paused.turnTimer).toMatchObject({
+      endsAt: null,
+      remainingMs: 56000,
+    });
+    expect(resumed.turnTimer?.endsAt).toBe(65000);
+  });
+
+  it.each(["reaction", "afterMiss", "shop"] as const)(
+    "it pauses the %s countdown",
+    (kind) => {
+      const state = startTimer(
+        makeState(),
+        "countdown",
+        { kind, owner: "p2", durationMs: 15000 },
+        0,
+      );
+      const { paused, resumed } = pausedAndResumed(state);
+      expect(paused.countdown).toMatchObject({
+        endsAt: null,
+        remainingMs: 11000,
+      });
+      expect(resumed.countdown?.endsAt).toBe(20000);
+    },
+  );
+
+  it("it is not a host reason", () => {
+    expect(heldByHost).not.toContain("incomingCard");
   });
 });

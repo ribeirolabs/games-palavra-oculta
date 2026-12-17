@@ -1,3 +1,4 @@
+import { settleIncoming } from "./resume";
 import type { Action, ActionHandlers, GameState, PauseReason } from "./types";
 
 /**
@@ -93,7 +94,7 @@ export function reduceWith(
   const given = { ...state, events: [] };
   const next = handler(given, action);
   if (next === given) return state;
-  return { ...next, lastAction: action };
+  return { ...settleIncoming(state, next, action), lastAction: action };
 }
 
 // Namespaces, not `import: 'default'`: an action file importing `reduce`
