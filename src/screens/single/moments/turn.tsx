@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { HostAction } from "../../../components/HostControls/HostControls";
 import { HostControls } from "../../../components/HostControls/HostControls";
@@ -6,26 +6,13 @@ import { fillGuess } from "../../../components/WordGuessInput/fillGuess";
 import { WordGuessInput } from "../../../components/WordGuessInput/WordGuessInput";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
-import type { HostView, Letter } from "../../../engine/types";
+import type { Letter } from "../../../engine/types";
 import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
-
-/**
- * A single-fallbacks layer covers the stage: inert, no shortcuts. Kept in step
- * with that plan's layer table, and with the copy in the other moment (a moment
- * file may only export its component).
- */
-function isCovered(view: HostView): boolean {
-  return (
-    view.cardDetails !== null ||
-    view.pendingCards.length > 0 ||
-    view.pauseReasons.includes("menu") ||
-    view.pauseReasons.includes("peek")
-  );
-}
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
 
@@ -63,8 +50,12 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
 
   const callLetter = (letter: Letter) =>
     dispatch({ type: "callLetter", letter });
-  const togglePause = () =>
+  const togglePause = () => {
     dispatch({ type: "setPause", reason: "manual", paused: !paused });
+    // A focused button now takes Enter and Space: leave them to the shortcuts.
+    if (document.activeElement instanceof HTMLButtonElement)
+      document.activeElement.blur();
+  };
   const passTurn = () => dispatch({ type: "passTurn" });
   const startGuess = () => setGuess("");
   const submit = () => {
@@ -73,7 +64,12 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     setGuess(null);
   };
   const cancel = () => setGuess(null);
-  const erase = () => setGuess((g) => g && g.slice(0, -1));
+  const guessBox = useRef<HTMLDivElement>(null);
+  const erase = () => {
+    setGuess((g) => g && g.slice(0, -1));
+    // Back to the input, so Enter checks the guess instead of pressing Apagar.
+    guessBox.current?.querySelector("input")?.focus();
+  };
   const onMenu = () =>
     dispatch({ type: "setPause", reason: "menu", paused: true });
 
@@ -230,14 +226,16 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
       inert={covered}
       word={
         guess === null ? undefined : (
-          <WordGuessInput
-            tiles={view.tiles}
-            prizePosition={view.prizePosition}
-            value={guess}
-            onChange={setGuess}
-            onSubmit={submit}
-            onCancel={cancel}
-          />
+          <div ref={guessBox}>
+            <WordGuessInput
+              tiles={view.tiles}
+              prizePosition={view.prizePosition}
+              value={guess}
+              onChange={setGuess}
+              onSubmit={submit}
+              onCancel={cancel}
+            />
+          </div>
         )
       }
       dimFooter={guess !== null}

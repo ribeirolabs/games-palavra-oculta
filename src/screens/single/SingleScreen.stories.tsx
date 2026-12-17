@@ -11,7 +11,7 @@ import {
 
 import { defaultSettings } from "../../engine/actions/lobby";
 import { reduce } from "../../engine/reduce";
-import { startTimer } from "../../engine/timer";
+import { setPauseReason, startTimer } from "../../engine/timer";
 import type {
   ActionInput,
   GameState,
@@ -134,7 +134,9 @@ export const Turn: Story = {};
 
 /** The host's pause: grey bar, Continuar, letters read-only. */
 export const TurnPaused: Story = {
-  args: { state: game({ state: { pauseReasons: ["manual"] } }) },
+  args: {
+    state: setPauseReason(game(), "manual", true, Date.now()),
+  },
 };
 
 export const TimerAtZero: Story = {
@@ -175,6 +177,27 @@ export const GuessReady: Story = {
     });
     await expect(check).toBeEnabled();
     await expect(args.dispatch).not.toHaveBeenCalled();
+  },
+};
+
+/** After a click on Apagar, Enter still checks the guess, not Apagar again. */
+export const EraseThenCheck: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await typeGuess(canvasElement, "QUIX");
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: new RegExp(`^${t("ui-host-controls.erase")}`),
+      }),
+    );
+    const input = canvas.getByLabelText(t("ui-word-guess-input.input"));
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("QUI");
+    fireEvent.change(input, { target: { value: "QUIJ" } });
+    await userEvent.keyboard("{Enter}");
+    await expect(args.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "guessWord" }),
+    );
   },
 };
 
@@ -315,13 +338,7 @@ const act = (state: GameState, action: ActionInput) =>
 
 /** A playable game: every action goes through the engine, as useGame does. */
 function LiveGame() {
-  const [state, setState] = useState<GameState>(() => {
-    const game = act(lobby, { type: "createGame" });
-    // ponytail: no starting hands, so Second Chance or Banned Letter can't
-    // open the after-miss pause, which has no screen until single-fallbacks
-    // merges. Keep the dealt hands once it has.
-    return { ...game, players: game.players.map((p) => ({ ...p, hand: [] })) };
-  });
+  const [state, setState] = useState(() => act(lobby, { type: "createGame" }));
   return (
     <>
       <SingleScreen

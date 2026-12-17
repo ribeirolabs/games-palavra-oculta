@@ -1,24 +1,10 @@
 import { HostControls } from "../../../components/HostControls/HostControls";
 import { RoundEnd } from "../../../components/RoundEnd/RoundEnd";
-import type { HostView } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
-
-/**
- * A single-fallbacks layer covers the stage: inert, no shortcuts. Kept in step
- * with that plan's layer table, and with the copy in the other moment (a moment
- * file may only export its component).
- */
-function isCovered(view: HostView): boolean {
-  return (
-    view.cardDetails !== null ||
-    view.pendingCards.length > 0 ||
-    view.pauseReasons.includes("menu") ||
-    view.pauseReasons.includes("peek")
-  );
-}
 
 /** The round's results, then the next round or the podium. */
 const RoundEndMoment: Moment = (props) =>
