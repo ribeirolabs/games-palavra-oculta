@@ -22,9 +22,6 @@ export const countdown = tv({
     caption: "text-center font-ui font-bold text-balance",
     used: "absolute top-[154px] left-[398px] rotate-9",
     usedZoom: "[zoom:1.3]",
-    band: "absolute inset-x-0 top-[784px] h-[296px] border-t-8 border-iron-605 bg-linear-to-b/srgb from-iron-805 to-iron-895",
-    wordZoom: "[zoom:.6]",
-    word: "absolute inset-x-0 top-[826px] flex h-[202px] items-center justify-center opacity-80",
     bandTimer:
       "absolute top-[906px] left-[60px] flex h-[52px] items-center gap-3 font-ui text-[38px] leading-[52px] font-bold whitespace-nowrap text-brass-305",
   },

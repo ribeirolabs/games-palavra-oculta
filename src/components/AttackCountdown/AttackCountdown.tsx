@@ -7,10 +7,10 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { AttackBand } from "../AttackBand/AttackBand";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
 import { ringTone } from "../CountdownRing/variants";
-import { WordBoard } from "../WordBoard/WordBoard";
 import { countdown } from "./variants";
 
 export interface AttackCountdownProps {
@@ -33,9 +33,6 @@ export interface AttackCountdownProps {
   /** Single screen only: `HostView.playable`. A shown defense not in it is dimmed. Absent on the TV: nothing dims. */
   playable?: CardId[];
 }
-
-// The band word is drawn at 0.6 of the stage size, 855 px wide at most.
-const BAND_WORD_WIDTH = 1418;
 
 /** The defense countdown (`tv-attack`), for `Stage`'s overlay slot. */
 export function AttackCountdown({
@@ -178,41 +175,32 @@ export function AttackCountdown({
       {attackSide}
       {defenseSide}
 
-      <div className={s.band()} />
-      {turnTimer && turnSeconds !== null && (
-        <div className={s.bandTimer()}>
-          {turnTimer.endsAt === null && (
-            <svg
-              aria-hidden="true"
-              width={34}
-              height={34}
-              viewBox="0 0 40 40"
-              fill="currentColor"
-              className="block flex-none"
-            >
-              <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
-            </svg>
-          )}
-          <span>{turnSeconds}</span>
-          <span className="text-[30px]">
-            {t(
-              turnTimer.endsAt === null
-                ? "ui-attack-countdown.turnPaused"
-                : "ui-attack-countdown.seconds",
+      <AttackBand tiles={tiles} prizePosition={prizePosition}>
+        {turnTimer && turnSeconds !== null && (
+          <div className={s.bandTimer()}>
+            {turnTimer.endsAt === null && (
+              <svg
+                aria-hidden="true"
+                width={34}
+                height={34}
+                viewBox="0 0 40 40"
+                fill="currentColor"
+                className="block flex-none"
+              >
+                <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
+              </svg>
             )}
-          </span>
-        </div>
-      )}
-      <div className={s.word()}>
-        <div className={s.wordZoom()}>
-          <WordBoard
-            look="stage"
-            tiles={tiles}
-            prizePosition={prizePosition}
-            maxWidth={BAND_WORD_WIDTH}
-          />
-        </div>
-      </div>
+            <span>{turnSeconds}</span>
+            <span className="text-[30px]">
+              {t(
+                turnTimer.endsAt === null
+                  ? "ui-attack-countdown.turnPaused"
+                  : "ui-attack-countdown.seconds",
+              )}
+            </span>
+          </div>
+        )}
+      </AttackBand>
     </div>
   );
 }

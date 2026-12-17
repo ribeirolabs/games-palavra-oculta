@@ -7,9 +7,9 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { AttackBand } from "../AttackBand/AttackBand";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
-import { WordBoard } from "../WordBoard/WordBoard";
 import { admin, row, stage, tile } from "./variants";
 
 export interface TargetPickerProps {
@@ -155,9 +155,7 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
       {content}
     </button>
   ) : (
-    <div aria-disabled={unavailable || undefined} className={s.root()}>
-      {content}
-    </div>
+    <div className={s.root()}>{content}</div>
   );
 }
 
@@ -225,9 +223,7 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
       {content}
     </button>
   ) : (
-    <div aria-disabled={unavailable || undefined} className={s.root()}>
-      {content}
-    </div>
+    <div className={s.root()}>{content}</div>
   );
 }
 
@@ -241,8 +237,6 @@ const ROWS_WIDTH = 780;
 const ROWS_HEIGHT = 580;
 const ROW_PITCH = 149;
 const ROW_GAP = 16;
-// The band word is drawn at 0.6 of the stage size, 855 px wide at most.
-const BAND_WORD_WIDTH = 1418;
 
 /** Choosing the target of an attack, or where a Deflect sends it. */
 export function TargetPicker({
@@ -380,54 +374,45 @@ export function TargetPicker({
         </div>
       </div>
 
-      <div className={s.band()} />
-      {turnSeconds !== null && (
-        <div className={s.timer()}>
-          {paused && (
-            <svg
-              aria-hidden="true"
-              width={48}
-              height={48}
-              viewBox="0 0 40 40"
-              className="block flex-none fill-gold-260"
-            >
-              <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
-            </svg>
-          )}
-          <span className={s.seconds()}>{turnSeconds}</span>
-          <span className={s.unit()}>
-            {t(
-              paused
-                ? "ui-target-picker.turnPaused"
-                : "ui-target-picker.seconds",
+      <AttackBand tiles={tiles} prizePosition={prizePosition}>
+        {turnSeconds !== null && (
+          <div className={s.timer()}>
+            {paused && (
+              <svg
+                aria-hidden="true"
+                width={48}
+                height={48}
+                viewBox="0 0 40 40"
+                className="block flex-none fill-gold-260"
+              >
+                <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
+              </svg>
             )}
-          </span>
-        </div>
-      )}
-      <div className={s.word()}>
-        <div className={s.wordZoom()}>
-          <WordBoard
-            look="stage"
-            tiles={tiles}
-            prizePosition={prizePosition}
-            maxWidth={BAND_WORD_WIDTH}
-          />
-        </div>
-      </div>
-      {onCancel && (
-        <button
-          type="button"
-          aria-keyshortcuts="Escape"
-          onClick={onCancel}
-          className={s.cancel()}
-        >
-          <CancelIcon size={26} />
-          <span>{t("ui-target-picker.cancel")}</span>
-          <span aria-hidden="true" className={s.key()}>
-            {t("ui-target-picker.keyEsc")}
-          </span>
-        </button>
-      )}
+            <span className={s.seconds()}>{turnSeconds}</span>
+            <span className={s.unit()}>
+              {t(
+                paused
+                  ? "ui-target-picker.turnPaused"
+                  : "ui-target-picker.seconds",
+              )}
+            </span>
+          </div>
+        )}
+        {onCancel && (
+          <button
+            type="button"
+            aria-keyshortcuts="Escape"
+            onClick={onCancel}
+            className={s.cancel()}
+          >
+            <CancelIcon size={26} />
+            <span>{t("ui-target-picker.cancel")}</span>
+            <span aria-hidden="true" className={s.key()}>
+              {t("ui-target-picker.keyEsc")}
+            </span>
+          </button>
+        )}
+      </AttackBand>
     </div>
   );
 }

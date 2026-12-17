@@ -72,18 +72,17 @@ export const stage = tv({
       "absolute top-[680px] left-[206px] flex h-[104px] w-[656px] items-center justify-center text-center font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",
     rows: "absolute top-[176px] left-[1070px] w-[780px]",
     rowsZoom: "flex flex-col gap-4",
-    band: "absolute inset-x-0 top-[784px] h-[296px] border-t-8 border-iron-605 bg-linear-to-b/srgb from-iron-805 to-iron-895",
     // `single-screen` draws the turn time here; the TV frame leaves it out.
     timer:
       "absolute top-[890px] left-[60px] flex h-[90px] items-center gap-4 font-ui whitespace-nowrap",
     seconds: "text-[64px] leading-[70px] font-bold text-gold-260",
     unit: "text-[34px] text-brass-305",
-    word: "absolute inset-x-0 top-[826px] flex h-[202px] items-center justify-center opacity-80",
-    wordZoom: "[zoom:.6]",
-    // `single-screen` draws Cancelar in the host's line under the stage; here it sits in the band.
+    // `single-screen` draws Cancelar in the host's line under the stage, which this frame
+    // doesn't reach; it sits in the band with that look: 20 px there is 26 px on the
+    // stage canvas, drawn at 0.75 in single screen.
     cancel:
-      "absolute top-[908px] right-[60px] flex h-[54px] cursor-pointer items-center gap-3 font-ui text-[30px] whitespace-nowrap text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-    key: "rounded-[7px] border border-current px-2.5 text-[22px] leading-[30px] opacity-80",
+      "absolute top-[903px] right-[60px] flex h-16 cursor-pointer items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    key: "rounded-[7px] border border-current px-2.5 text-[21px] leading-[29px] opacity-80",
   },
 });
 
