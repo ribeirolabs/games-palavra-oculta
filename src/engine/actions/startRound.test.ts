@@ -254,19 +254,6 @@ describe("players and streaks", () => {
     const state = afterRound("ana", { effects });
     expect(newRound(state, meta).effects).toEqual(effects);
   });
-
-  it("a waiting card still waits", () => {
-    const pendingCards = [
-      {
-        id: 2,
-        player: "bruno",
-        card: "toll" as const,
-        source: "shop" as const,
-      },
-    ];
-    const state = afterRound("ana", { pendingCards });
-    expect(newRound(state, meta).pendingCards).toEqual(pendingCards);
-  });
 });
 
 function start(state: GameState, seed = 3): GameState {
@@ -351,6 +338,33 @@ describe("first turn and action", () => {
     const state = afterRound("ana", {
       phase: { kind: "roundEnd", end: { kind: "nobody" } },
     });
+    expect(start(state)).toBe(state);
+  });
+
+  it("a round doesn't start while a card waits", () => {
+    const pendingCards = [
+      {
+        id: 2,
+        player: "bruno",
+        card: "toll" as const,
+        source: "shop" as const,
+      },
+    ];
+    const state = afterRound("ana", { pendingCards });
+    expect(start(state)).toBe(state);
+  });
+
+  it("a round doesn't start when nobody can play", () => {
+    cards.push({
+      id: "block",
+      type: "attack",
+      timing: "turn",
+      needs: "nothing",
+      canPlay: () => false,
+      play: (state) => state,
+      turnStart: (state) => ({ state, skip: true }),
+    });
+    const state = afterRound("ana");
     expect(start(state)).toBe(state);
   });
 

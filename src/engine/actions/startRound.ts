@@ -68,12 +68,21 @@ export function newRound(state: GameState, meta: ActionMeta): GameState {
 
 /**
  * Opens the next round and gives its first turn. `round.startingPlayer`
- * stays the rotation's player even if a card skips them.
+ * stays the rotation's player even if a card skips them. Unchanged while a
+ * card waits for its full-hand choice or when nobody can play.
  */
 export function startRound(state: GameState, meta: ActionMeta): GameState {
+  // cards.md, Hand rules: nothing else happens while a full-hand choice waits.
+  if (state.pendingCards.length > 0) return state;
   const next = newRound(state, meta);
   // newRound always sets the round
-  return startTurnFrom(next, next.round?.startingPlayer ?? "", meta.now);
+  const started = startTurnFrom(
+    next,
+    next.round?.startingPlayer ?? "",
+    meta.now,
+  );
+  // Nobody can play: refuse rather than burn a word on a half-started round.
+  return started === next ? state : started;
 }
 
 const handlers = {
