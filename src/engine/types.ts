@@ -89,6 +89,8 @@ export type CardChoice =
 export interface CardPlay {
   player: PlayerId;
   card: CardId;
+  /** The played card's count, `null` for a card that doesn't expire. */
+  roundsLeft?: number | null;
 }
 
 /**
@@ -206,7 +208,8 @@ export interface Settings {
 
 export type RoundEnd =
   | { kind: "guessed"; by: PlayerId }
-  | { kind: "completed" }
+  /** `by` revealed the last letter. */
+  | { kind: "completed"; by?: PlayerId }
   | { kind: "nobody" };
 
 export type RevealSource = "letter" | "x-ray" | "guess";
@@ -284,6 +287,8 @@ export interface Attack {
   from: PlayerId;
   target: PlayerId;
   chain: ChainLink[];
+  /** The attack card's count, `null` for a card that doesn't expire. */
+  roundsLeft?: number | null;
 }
 
 /** No startup kind: with no game record the app shows the startup screen. */
@@ -296,7 +301,13 @@ export type Phase =
   | { kind: "choosingSteal"; play: CardPlay }
   | { kind: "reaction"; attack: Attack }
   | { kind: "choosingRedirectTarget"; attack: Attack }
-  | { kind: "afterMiss"; player: PlayerId; cards: CardId[] }
+  | {
+      kind: "afterMiss";
+      player: PlayerId;
+      cards: CardId[];
+      /** The wrong letter that opened the pause; missing after a wrong guess. */
+      missed?: Letter;
+    }
   | { kind: "cutInGuess"; player: PlayerId }
   | { kind: "roundEnd"; end: RoundEnd }
   | {
@@ -418,7 +429,8 @@ export type ActionInput =
   | { type: "openCardDetails"; details: CardDetails }
   | { type: "closeCardDetails" }
   // Shop
-  | { type: "shopChoose"; option: ShopOption }
+  /** `null` goes back to the option step (the admin's Voltar). */
+  | { type: "shopChoose"; option: ShopOption | null }
   | { type: "shopBuy"; discard?: number }
   | { type: "shopSkip" }
   // Corrections
@@ -508,6 +520,11 @@ export interface PublicView {
   lastActionType: ActionInput["type"] | null;
   /** What a correct guess scores now: double the hidden letters. Computed by engine-public-view. */
   wordValue: number;
+  /**
+   * At a round end: who gets the last-place card and whether the podium comes
+   * next. `null` outside a round end; missing until engine-next-round fills it.
+   */
+  afterRound?: { lastPlace: PlayerId[]; podium: boolean } | null;
 }
 
 /**

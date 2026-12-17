@@ -3,19 +3,25 @@ import type {
   Action,
   ActionHandlers,
   ActionMeta,
+  Attack,
   CardChoice,
   CardDefinition,
   CardDetails,
+  CardPlay,
   GameState,
   HeldBack,
   HostView,
   Letter,
   PauseReason,
+  Phase,
   PublicCard,
   PublicCardDetails,
   PublicPlayer,
   PublicTimer,
+  PlayerId,
   PublicView,
+  RoundEnd,
+  ShopOption,
 } from "./types";
 
 describe("types", () => {
@@ -109,5 +115,32 @@ describe("types", () => {
 
   it("never names a face-down card in the view's details", () => {
     expectTypeOf<PublicCardDetails["card"]>().toEqualTypeOf<PublicCard>();
+  });
+
+  it("gives a played card its count", () => {
+    expectTypeOf<CardPlay["roundsLeft"]>().toEqualTypeOf<
+      number | null | undefined
+    >();
+    expectTypeOf<Attack["roundsLeft"]>().toEqualTypeOf<
+      number | null | undefined
+    >();
+  });
+
+  it("can name the letter in the pause after a miss", () => {
+    expectTypeOf<
+      Extract<Phase, { kind: "afterMiss" }>["missed"]
+    >().toEqualTypeOf<Letter | undefined>();
+  });
+
+  it("can name who completed the word", () => {
+    expectTypeOf<
+      Extract<RoundEnd, { kind: "completed" }>["by"]
+    >().toEqualTypeOf<PlayerId | undefined>();
+  });
+
+  it("lets the shop go back to the option step", () => {
+    expectTypeOf<
+      Extract<Action, { type: "shopChoose" }>["option"]
+    >().toEqualTypeOf<ShopOption | null>();
   });
 });

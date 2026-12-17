@@ -98,7 +98,7 @@ describe("playCard on your own turn", () => {
     expect(defs.double?.play).toHaveBeenCalledOnce();
     expect(defs.double?.play).toHaveBeenCalledWith(
       expect.anything(),
-      { player: "ana", card: "double" },
+      { player: "ana", card: "double", roundsLeft: null },
       { now: 1000, seed: 0 },
     );
     expect(next.turn?.cardsPlayed).toBe(1);
@@ -156,17 +156,51 @@ describe("playCard on your own turn", () => {
     const next = play(holding({ ana: ["block"] }), "ana", "block");
     expect(next.phase).toEqual({
       kind: "choosingTarget",
-      play: { player: "ana", card: "block" },
+      play: { player: "ana", card: "block", roundsLeft: null },
     });
     expect(handOf(next, "ana")).toEqual([]);
     expect(defs.block?.play).not.toHaveBeenCalled();
+  });
+
+  it("a played rare card keeps its rounds left", () => {
+    // A fake Toll: an attack that needs a target, like Block.
+    defs.toll = { ...defs.block!, id: "toll" };
+    try {
+      const state = makeState({
+        players: [
+          makePlayer("ana", {
+            hand: [{ card: "toll", faceUp: true, roundsLeft: 1 }],
+          }),
+          makePlayer("bruno"),
+        ],
+      });
+      expect(play(state, "ana", "toll").phase).toEqual({
+        kind: "choosingTarget",
+        play: { player: "ana", card: "toll", roundsLeft: 1 },
+      });
+    } finally {
+      delete defs.toll;
+    }
+  });
+
+  it("a card that doesn't expire plays with no count", () => {
+    expect(play(holding({ ana: ["block"] }), "ana", "block").phase).toEqual({
+      kind: "choosingTarget",
+      play: { player: "ana", card: "block", roundsLeft: null },
+    });
+    play(holding({ ana: ["double"] }), "ana", "double");
+    expect(vi.mocked(defs.double!.play).mock.calls[0]?.[1]).toEqual({
+      player: "ana",
+      card: "double",
+      roundsLeft: null,
+    });
   });
 
   it("X-Ray waits for its position", () => {
     const next = play(holding({ ana: ["x-ray"] }), "ana", "x-ray");
     expect(next.phase).toEqual({
       kind: "choosingPosition",
-      play: { player: "ana", card: "x-ray" },
+      play: { player: "ana", card: "x-ray", roundsLeft: null },
     });
     expect(handOf(next, "ana")).toEqual([]);
   });
@@ -365,7 +399,7 @@ describe("playCard after a miss and out of turn", () => {
     const next = play(state, "ana", "banned-letter", 2000);
     expect(next.phase).toEqual({
       kind: "choosingLetter",
-      play: { player: "ana", card: "banned-letter" },
+      play: { player: "ana", card: "banned-letter", roundsLeft: null },
     });
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toEqual([]);
