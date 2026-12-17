@@ -1,0 +1,7 @@
+#!/bin/sh
+# Format staged files with prettier and re-stage them, so main never gets
+# unformatted code. Files prettier doesn't handle are skipped.
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$files" ] && exit 0
+echo "$files" | xargs pnpm exec prettier --write --ignore-unknown >/dev/null || exit 1
+echo "$files" | xargs git add
