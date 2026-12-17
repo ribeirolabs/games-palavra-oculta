@@ -46,10 +46,10 @@
   --color-brass-305: #c4b9a1;
   --color-brass-315: #b9b3a4;
   --color-brass-350: #a9aaa2;
-  --color-brass-420: #a39a86;
-  --color-brass-425: #ab9c7b;
-  --color-brass-470: #8d8782;
-  --color-brass-495: #9b8966;
+  --color-brass-420: #ab9c7b;
+  --color-brass-425: #a39a86;
+  --color-brass-470: #9b8966;
+  --color-brass-495: #8d8782;
   --color-brass-535: #8b8063;
   --color-brass-540: #8f7e5b;
   --color-brass-565: #857859;
@@ -75,8 +75,8 @@
 
   --color-cream-50: #fff3ea;
   --color-cream-65: #f4f1ea;
-  --color-cream-80: #f4ece0;
-  --color-cream-95: #fff3cf;
+  --color-cream-80: #fff3cf;
+  --color-cream-95: #f4ece0;
   --color-cream-100: #f1ebdc; /* also #f0eadb, #f2ecdd */
   --color-cream-105: #f1ead9;
   --color-cream-110: #e9e3e0;
@@ -92,8 +92,8 @@
   --color-wood-870: #33270f;
   --color-wood-875: #26211a;
   --color-wood-880: #23201a;
-  --color-wood-900: #1d1917;
-  --color-wood-905: #1f1b14;
+  --color-wood-900: #1f1b14;
+  --color-wood-905: #1d1917;
   --color-wood-910: #1a1613;
 
   --color-tile-50: #ffffff;
@@ -116,8 +116,8 @@
   --color-wrong-200: #f3b3a6;
   --color-wrong-245: #f0a090;
   --color-wrong-255: #f0a08c;
-  --color-wrong-260: #ee9a8c;
-  --color-wrong-265: #e3a596;
+  --color-wrong-260: #e3a596;
+  --color-wrong-265: #ee9a8c;
   --color-wrong-290: #d99b92;
   --color-wrong-375: #e0705f;
   --color-wrong-455: #b8665d;
