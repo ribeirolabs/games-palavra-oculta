@@ -153,7 +153,10 @@ describe("shield edge cases", () => {
   it("a Shield waits while card details are open, then cancels with the countdown's time kept", () => {
     const opened = reduce(
       open({ bruno: [toHeldCard("shield")] }),
-      act({ type: "openCardDetails", owner: "bruno", index: 0 }, 2000),
+      act(
+        { type: "openCardDetails", details: { owner: "bruno", index: 0 } },
+        2000,
+      ),
     );
     expect(reduce(opened, shield(3000))).toBe(opened);
     const closed = reduce(opened, act({ type: "closeCardDetails" }, 10000));
