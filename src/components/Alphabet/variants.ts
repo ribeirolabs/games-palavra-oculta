@@ -24,7 +24,7 @@ export const key = tv({
     },
     state: {
       unused:
-        "border-brass-420 bg-linear-to-b from-iron-685 to-iron-820 text-white",
+        "border-brass-420 bg-linear-to-b/srgb from-iron-685 to-iron-820 text-white",
       correct: "border-correct-510 bg-correct-720 text-correct-125",
       wrong: "border-wrong-630 bg-wrong-790 text-wrong-290",
       banned: "",
