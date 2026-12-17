@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import type {
   CardId,
@@ -9,9 +9,11 @@ import type {
   Player,
   Timer,
 } from "../../../engine/types";
+import { defenses } from "../../../engine/deck";
 import { singleView } from "../../../engine/view";
 import type { Dispatch } from "../../../storage/useGame";
 import { makePlayer, makeState } from "../../../fixtures";
+import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
 import afterMiss from "./afterMiss";
 import cardDetails from "./cardDetails";
@@ -275,7 +277,12 @@ export const CardDetailsRare: Story = {
 export const CardDetailsFaceDown: Story = {
   args: { moments: [cardDetails], state: details(down("capture")) },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.innerHTML).not.toMatch(/capture|Captura/i);
+    // A face-down card lists all four defenses, each once, and never its id.
+    await expect(canvasElement.innerHTML).not.toMatch(/capture/i);
+    for (const id of defenses)
+      await expect(
+        within(canvasElement).getAllByText(t(`i18n-cards.${id}.name`)),
+      ).toHaveLength(1);
   },
 };
 
@@ -357,10 +364,11 @@ export const MenuAtRoundEnd: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Adicionar jogador" }),
     );
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: "Nome do jogador" }),
-      "Caio{Enter}",
-    );
+    const field = canvas.getByRole("textbox", { name: "Nome do jogador" });
+    // An unfocused tab fires no focus event for autoFocus, and user-event needs
+    // one to track the field, or React never sees the typing.
+    await fireEvent.focus(field);
+    await userEvent.type(field, "Caio{Enter}");
     await expect(args.dispatch).toHaveBeenCalledWith({
       type: "playerJoins",
       name: "Caio",

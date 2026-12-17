@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { nameIsFree } from "../../engine/actions/lobby";
 import type { Player } from "../../engine/types";
@@ -134,6 +134,9 @@ export const AddingAPlayer: Story = {
       canvas.getByRole("button", { name: "Adicionar jogador" }),
     );
     const field = canvas.getByRole("textbox", { name: "Nome do jogador" });
+    // An unfocused tab fires no focus event for autoFocus, and user-event needs
+    // one to track the field, or React never sees the typing.
+    await fireEvent.focus(field);
     await userEvent.type(field, " bia ");
     await expect(
       canvas.getByRole("button", { name: "Adicionar" }),
