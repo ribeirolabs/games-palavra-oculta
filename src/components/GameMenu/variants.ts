@@ -9,7 +9,7 @@ export const panel = tv({
       "font-title text-[32px]/[38px] font-medium whitespace-nowrap text-cream-130",
     divider: "h-0.5 flex-none bg-brass-470",
     label: "text-[18px]/[22px] font-bold whitespace-nowrap text-brass-305",
-    note: "text-[16px]/[20px] whitespace-nowrap text-iron-320",
+    note: "text-[16px]/[20px] text-iron-320",
     list: "flex flex-col",
     foot: "mt-auto",
   },
