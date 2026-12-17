@@ -267,7 +267,7 @@ export default function AttackRedirectAnimation({
       ref={root}
       className="absolute inset-0 [&>[role=region]]:bg-transparent [&>[role=region]]:bg-none"
     >
-      <div className="absolute inset-0 texture-stone" />
+      <div className="absolute -inset-x-(--bleed) inset-y-0 texture-stone" />
       <AttackCountdown {...copy.props} />
       {copy.defense === "deflect" && (
         <div

@@ -12,6 +12,7 @@ import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, MessageKey } from "../../engine/types";
 import { hostView } from "../../engine/view";
+import { useFit } from "../../hooks/useFit";
 import { useTicker } from "../../hooks/useTicker";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
@@ -42,7 +43,7 @@ const moments = Object.values(
 /** The space under the word for every center moment, as in `host-panel`. */
 export function AdminCenter({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute top-[264px] left-[408px] h-[636px] w-[1000px] overflow-y-auto">
+    <div className="absolute top-[264px] bottom-0 left-[calc(50%-312px)] w-[1000px] overflow-y-auto">
       {children}
     </div>
   );
@@ -51,7 +52,7 @@ export function AdminCenter({ children }: { children: ReactNode }) {
 /** Until `wire-game-menu`. */
 const noop = () => {};
 
-/** The host's panel in split mode: a 1440×900 board zoomed to fit the window. */
+/** The host's panel in split mode: a 1440×900 board zoomed to fit the window, growing to its shape. */
 export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const view = useMemo(() => hostView(state), [state]);
   useTicker(view, dispatch);
@@ -59,23 +60,9 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const tvConnected = useTvConnected();
   const [panel, setPanel] = useState<Panel>(null);
 
-  // ponytail: copied from Stage; a shared hook is a later cleanup.
   const areaRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    const canvas = canvasRef.current;
-    if (!area || !canvas) return;
-    const fit = () => {
-      canvas.style.zoom = String(
-        Math.min(area.clientWidth / WIDTH, area.clientHeight / HEIGHT),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(areaRef, canvasRef, WIDTH, HEIGHT, "both");
 
   // A long phrase wraps; shrink it until it fits the word box. Again once the
   // fonts load and whenever the word's size changes.
@@ -133,7 +120,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
           />
         </div>
 
-        <div className="absolute top-14 left-0 flex h-[844px] w-[372px] flex-col border-r-2 border-iron-750 bg-iron-910 py-5 pl-5">
+        <div className="absolute top-14 bottom-0 left-0 flex w-[372px] flex-col border-r-2 border-iron-750 bg-iron-910 py-5 pl-5">
           {/* The list takes the column's right padding, so a scrollbar fits beside the 332 px rows.
               The 4 px around them keep the current row's lift and focus ring unclipped. */}
           <div className="-my-1 -ml-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 pl-1">
@@ -169,7 +156,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
           <div className="h-16 flex-none" />
         </div>
 
-        <div className="absolute top-[76px] left-[408px] flex h-[170px] w-[1000px] flex-col gap-3.5">
+        <div className="absolute top-[76px] left-[calc(50%-312px)] flex h-[170px] w-[1000px] flex-col gap-3.5">
           <div className="flex items-center gap-5">
             {view.category !== null && (
               <div className="font-title text-[30px]/9 font-medium whitespace-nowrap text-cream-130">
@@ -204,7 +191,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
             </div>
           </div>
         </div>
-        <div className="absolute top-[262px] left-[408px] h-0.5 w-[1000px] bg-brass-470" />
+        <div className="absolute top-[262px] left-[calc(50%-312px)] h-0.5 w-[1000px] bg-brass-470" />
 
         {moments.map((Moment, i) => (
           <Moment

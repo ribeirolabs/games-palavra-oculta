@@ -26,7 +26,7 @@ Take the values from the HTML, not its structure: it was written by a design too
 | `cards-table`     | Every card as it looks in a hand                          |
 | `brand`           | App icon, favicon and link preview image                  |
 
-The TV screens are drawn at 1920x1080. A board taller than that has more states below the main one. `stone.png` is the background texture.
+The TV screens are drawn at 1920x1080; in the game the boards stretch to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 
 ## Animations
 

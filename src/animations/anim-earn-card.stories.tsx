@@ -106,12 +106,22 @@ function TvStage({ view, done }: { view: PublicView; done: boolean }) {
   );
 }
 
-function Replay({ view }: { view: PublicView }) {
+/** The window: 1920×1080 by default, wider or taller to check the fit. */
+interface Size {
+  width?: number;
+  height?: number;
+}
+
+function Replay({
+  view,
+  width = 1920,
+  height = 1080,
+}: { view: PublicView } & Size) {
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
   const [event] = view.events;
   return (
-    <main className="relative h-[1080px] w-[1920px]">
+    <main className="relative" style={{ width, height }}>
       <TvStage view={view} done={done} />
       <AnimationLayer>
         {event && !done && (
@@ -285,4 +295,14 @@ export const Skipped: Story = {
       canvasElement.querySelector('[aria-hidden="true"] section'),
     ).toBeNull();
   },
+};
+
+/** A 21:9 window: the stage widens; the copies must reach its sides. */
+export const Wide2560: Story = {
+  args: { ...Streak.args, width: 2560, height: 1080 },
+};
+
+/** A 4:3 window: the stage grows taller; parts on the footer sit lower. */
+export const Tall1440x1080: Story = {
+  args: { ...Streak.args, width: 1440, height: 1080 },
 };

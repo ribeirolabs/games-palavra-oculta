@@ -3,9 +3,10 @@ import { tv } from "tailwind-variants";
 // Values from docs/design/screens/tv-round-end.html, the podium.
 export const podium = tv({
   slots: {
-    root: "relative flex h-[1080px] w-[1920px] flex-col items-center overflow-hidden texture-stone",
+    root: "relative flex size-full flex-col items-center overflow-hidden texture-stone",
     // 2300 px square, centered 430 px down, behind the winners; left is set inline.
-    light: "absolute top-[-720px] size-[2300px] -translate-x-1/2 opacity-38",
+    light:
+      "absolute top-[calc(100%-1800px)] size-[2300px] -translate-x-1/2 opacity-38",
     glow: "absolute inset-0 bg-radial from-gold-260/30 to-transparent to-42%",
     rays: "absolute inset-0 texture-rays [--rays-alpha:.3] [--rays-fade:25%] [--rays-shade:0]",
     header:

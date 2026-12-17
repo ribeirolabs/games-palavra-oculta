@@ -4,11 +4,12 @@ import { tv } from "tailwind-variants";
 const focus =
   "enabled:cursor-pointer focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-gold-260";
 
-// Positions are tv-shop's, on the 1920×1080 stage. tailwind-merge isn't
+// Positions are tv-shop's, on the 1920×1080 stage, kept from the centre line
+// and, below the header, from the bottom, so a larger stage only adds room. tailwind-merge isn't
 // installed, so no two variants set the same property on a slot.
 export const shop = tv({
   slots: {
-    root: "relative h-270 w-480 overflow-hidden font-ui",
+    root: "relative size-full overflow-hidden font-ui",
     backdrop: "absolute inset-0 bg-iron-975/[.985]",
     floor:
       "absolute inset-x-0 bottom-0 h-123 border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
@@ -19,8 +20,9 @@ export const shop = tv({
     name: "inline-block max-w-115 truncate align-bottom",
     points: "text-[36px]/[46px] text-cream-300",
     score: "font-bold text-gold-260",
-    ring: "absolute top-6.5 left-398",
-    options: "absolute top-41 left-51.5 flex gap-11",
+    ring: "absolute top-6.5 left-[calc(50%+632px)]",
+    options:
+      "absolute top-[calc(100%-916px)] left-[calc(50%-754px)] flex gap-11",
     option: "flex w-86 flex-col items-center gap-3",
     pick: "block cursor-pointer rounded-[41px] focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
     zoom: "relative [zoom:1.85]",
@@ -29,8 +31,9 @@ export const shop = tv({
     keepsLabel: "text-[34px]/[39px] text-cream-300",
     keepsValue: "text-[84px]/[92px] font-bold text-cream-65",
     short: "text-[40px]/[92px] font-bold text-brass-305",
-    divider: "absolute top-187 left-51.5 h-0.5 w-377 bg-brass-595",
-    hand: "absolute top-197 left-51.5 flex h-63 w-377 items-center gap-4.5",
+    divider:
+      "absolute top-[calc(100%-332px)] left-[calc(50%-754px)] h-0.5 w-377 bg-brass-595",
+    hand: "absolute top-[calc(100%-292px)] left-[calc(50%-754px)] flex h-63 w-377 items-center gap-4.5",
     held: "relative shrink-0",
     slot: "h-63 w-46.5 shrink-0 rounded-[22px] bg-wood-910 shadow-slot",
     mark: `absolute -top-3 -right-3 flex size-14 items-center justify-center rounded-full border-4 border-ink bg-wrong-585 ${focus}`,
@@ -60,11 +63,11 @@ export const shop = tv({
 
 export const bought = tv({
   slots: {
-    root: "relative h-270 w-480 overflow-hidden font-ui",
+    root: "relative size-full overflow-hidden font-ui",
     backdrop: "absolute inset-0 bg-iron-975/96",
     floor:
       "absolute inset-x-0 bottom-0 h-101 border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
-    info: "absolute inset-y-0 right-25 left-171 flex flex-col justify-center gap-4",
+    info: "absolute inset-y-0 right-[calc(50%-860px)] left-[calc(50%-276px)] flex flex-col justify-center gap-4",
     row: "flex items-center justify-between gap-8",
     line: "min-w-0 truncate font-title text-[50px]/[60px] font-medium text-cream-130",
     total: "flex items-baseline gap-4.5 font-bold whitespace-nowrap",
@@ -73,7 +76,7 @@ export const bought = tv({
     text: "text-[40px]/[50px] text-balance text-cream-65",
     strong: "font-bold text-gold-260",
     faceDown: "text-[38px]/[44px] font-bold whitespace-nowrap text-gold-260",
-    card: "absolute top-74 left-25",
+    card: "absolute top-[calc(100%-784px)] left-[calc(50%-860px)]",
     zoom: "[zoom:1.5]",
   },
 });

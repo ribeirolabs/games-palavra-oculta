@@ -130,7 +130,17 @@ function Under({ view }: { view: PublicView }) {
   );
 }
 
-function Replay({ view }: { view: PublicView }) {
+/** The window: 1920×1080 by default, wider or taller to check the fit. */
+interface Size {
+  width?: number;
+  height?: number;
+}
+
+function Replay({
+  view,
+  width = 1920,
+  height = 1080,
+}: { view: PublicView } & Size) {
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
   const [doneCalls, setDoneCalls] = useState(0);
@@ -147,7 +157,7 @@ function Replay({ view }: { view: PublicView }) {
         Replay
       </button>{" "}
       onDone: {doneCalls}
-      <main className="relative h-[1080px] w-[1920px] texture-stone">
+      <main className="relative texture-stone" style={{ width, height }}>
         <Under view={view} />
         <AnimationLayer>
           {!done && (
@@ -275,4 +285,14 @@ export const Skipped: Story = {
       events: [{ id: 1, kind: "shopSkipped", player: "nina" }],
     },
   },
+};
+
+/** A 21:9 window: the stage widens; the copies must reach its sides. */
+export const Wide2560: Story = {
+  args: { ...Buy.args, width: 2560, height: 1080 },
+};
+
+/** A 4:3 window: the stage grows taller; parts on the footer sit lower. */
+export const Tall1440x1080: Story = {
+  args: { ...Buy.args, width: 1440, height: 1080 },
 };

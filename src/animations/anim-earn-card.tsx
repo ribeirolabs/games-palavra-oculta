@@ -11,6 +11,7 @@ import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
   ease,
+  extraHeight,
   home,
   partsRoot,
   place,
@@ -327,10 +328,12 @@ export default function EarnCardAnimation({
       : undefined;
     if (scene.inTurn) {
       const x = 1235 + 201 * scene.index;
+      // The hand slot is on the footer, pinned to the bottom
+      const y = 816 + extraHeight(el);
       path.push(
-        [3.7, P(x, 816, 0.95), out],
-        [3.8, P(x, 812, 0.98), io],
-        [3.92, P(x, 816, 0.95)],
+        [3.7, P(x, y, 0.95), out],
+        [3.8, P(x, y - 4, 0.98), io],
+        [3.92, P(x, y, 0.95)],
       );
       // An empty well covers the slot, which already shows the new card
       if (slot && well.current) {
@@ -395,11 +398,14 @@ export default function EarnCardAnimation({
           className={footer().well({ className: "absolute opacity-0" })}
         />
       )}
-      <div ref={frame} className="absolute inset-0">
+      <div ref={frame} className="absolute -inset-x-(--bleed) inset-y-0">
         <IncomingCard {...frameProps} step="reveal" />
       </div>
       {scene.fullHand && (
-        <div ref={choose} className="absolute inset-0 opacity-0">
+        <div
+          ref={choose}
+          className="absolute -inset-x-(--bleed) inset-y-0 opacity-0"
+        >
           <IncomingCard {...frameProps} step="choose" />
         </div>
       )}

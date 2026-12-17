@@ -10,7 +10,17 @@ import PodiumAnimation from "./anim-podium";
 
 // Developer text, not game text.
 
-function Replay({ scores }: { scores: [name: string, score: number][] }) {
+/** The window: 1920×1080 by default, wider or taller to check the fit. */
+interface Size {
+  width?: number;
+  height?: number;
+}
+
+function Replay({
+  scores,
+  width = 1920,
+  height = 1080,
+}: { scores: [name: string, score: number][] } & Size) {
   const [run, setRun] = useState(0);
   const [playing, setPlaying] = useState(true);
   const top = Math.max(...scores.map(([, score]) => score));
@@ -33,7 +43,7 @@ function Replay({ scores }: { scores: [name: string, score: number][] }) {
       >
         Replay
       </button>
-      <main className="relative h-[1080px] w-[1920px]">
+      <main className="relative" style={{ width, height }}>
         <Stage
           players={null}
           word={null}
@@ -150,4 +160,14 @@ export const FourWinners: Story = {
       ["Davi", 19],
     ],
   },
+};
+
+/** A 21:9 window: the stage widens; the copies must reach its sides. */
+export const Wide2560: Story = {
+  args: { ...OneWinner.args, width: 2560, height: 1080 },
+};
+
+/** A 4:3 window: the stage grows taller; parts on the footer sit lower. */
+export const Tall1440x1080: Story = {
+  args: { ...OneWinner.args, width: 1440, height: 1080 },
 };

@@ -142,7 +142,7 @@ function Still({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     return () => clearTimeout(timer);
   }, [scene, onDone]);
   return (
-    <div className="absolute inset-0">
+    <div className="absolute -inset-x-(--bleed) inset-y-0">
       <Result scene={scene} score={scene.score} />
     </div>
   );
@@ -207,12 +207,15 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     const discarded = full ? held[discardedIndex] : undefined;
     const slotEl = discarded ?? empty[0];
     const slot = slotEl && toLayer(slotEl, layer);
-    if (!from || !to || !slot || !scoreEl || !total) {
+    if (!from || !to || !slot || !scoreEl || !total || !handRow || !row) {
       onDone();
       return;
     }
     // The score's way from the header to the result, centre to centre
     const scoreBox = toLayer(scoreEl, layer);
+    const handBox = toLayer(handRow, layer);
+    // The options fly off the top: 620 px past it, from wherever the row sits
+    const offTop = -(toLayer(row, layer).y + 620);
     const headerBox = headerScore ? toLayer(headerScore, layer) : scoreBox;
     const dx = headerBox.x + headerBox.w / 2 - (scoreBox.x + scoreBox.w / 2);
     const dy = headerBox.y + headerBox.h / 2 - (scoreBox.y + scoreBox.h / 2);
@@ -303,7 +306,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
             at,
             0.4,
             {
-              translate: `${left ? -60 : 60}px -784px`,
+              translate: `${left ? -60 : 60}px ${offTop}px`,
               rotate: `${left ? -5 : 5}deg`,
             },
             inn,
@@ -428,7 +431,14 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     // The row moves down to the table beside the hand. The result's backdrop
     // and table give way to the shop's, the same by now, so the hand shows.
     track(play, info?.firstElementChild, { translate: "0 0" }, [
-      [q, 0.4, { translate: `0 ${914 - (scoreBox.y + scoreBox.h / 2)}px` }, io],
+      [
+        q,
+        0.4,
+        {
+          translate: `0 ${handBox.y + handBox.h / 2 - (scoreBox.y + scoreBox.h / 2)}px`,
+        },
+        io,
+      ],
     ]);
     track(play, backdrop, {}, [[q, 0, { visibility: "hidden" }, lin]]);
     track(play, resultFloor, {}, [
@@ -495,7 +505,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
 
   return (
     <div ref={root} className="absolute inset-0">
-      <div ref={shopRef} className="absolute inset-0">
+      <div ref={shopRef} className="absolute -inset-x-(--bleed) inset-y-0">
         <Shop
           player={scene.before}
           prices={scene.prices}
@@ -504,7 +514,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
           now={0}
         />
       </div>
-      <div ref={resultRef} className="absolute inset-0">
+      <div ref={resultRef} className="absolute -inset-x-(--bleed) inset-y-0">
         <Result scene={scene} score={score + price} />
       </div>
       <div

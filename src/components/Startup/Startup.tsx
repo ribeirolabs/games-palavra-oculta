@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 
+import { useFit } from "../../hooks/useFit";
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
 import { frameSize, startup } from "./variants";
@@ -16,20 +17,8 @@ export function Startup({ mode, onPlay }: StartupProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const s = startup({ mode });
 
-  // ponytail: same fit as ui-stage's, kept local because both tasks run in parallel.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const frame = frameRef.current;
-    if (!root || !frame) return;
-    const { width, height } = frameSize[mode];
-    const observer = new ResizeObserver(() => {
-      frame.style.zoom = String(
-        Math.min(root.clientWidth / width, root.clientHeight / height),
-      );
-    });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [mode]);
+  const { width, height } = frameSize[mode];
+  useFit(rootRef, frameRef, width, height);
 
   return (
     <div ref={rootRef} className={s.root()}>

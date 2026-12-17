@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 
+import { expectFit } from "../../hooks/fitCheck";
 import { Stage, type StageProps } from "./Stage";
 
 /** A dashed, labeled block standing in for a slot's real content. */
@@ -121,3 +122,41 @@ export const Overlay: Story = {
 export const EmptySlots: Story = {
   args: { overlay: null, controls: false },
 };
+
+/** The stage in a window of another shape: it grows up to 2.4:1 and 4:3. */
+const fit = (
+  width: number,
+  height: number,
+  bands: "none" | "x" | "y",
+  args: Partial<StageProps> = {},
+): Story => ({
+  args,
+  render: (args) => (
+    <Box width={width} height={height}>
+      <Stage {...args} />
+    </Box>
+  ),
+  play: ({ canvasElement }) => expectFit(canvasElement, bands),
+});
+
+export const Fit1024x768: Story = fit(1024, 768, "none");
+export const Fit1280x800: Story = fit(1280, 800, "none");
+export const Fit1366x768: Story = fit(1366, 768, "none");
+export const Fit1440x1080: Story = fit(1440, 1080, "none");
+export const Fit1920x1200: Story = fit(1920, 1200, "none");
+/** Full mode: the control line takes its height from the window. */
+export const Fit1440x900Full: Story = fit(1440, 900, "none", { controls });
+export const Fit2560x1080: Story = fit(2560, 1080, "none");
+export const Fit2560x1080EightPlayers: Story = fit(2560, 1080, "none", {
+  players: EightPlayers.args!.players,
+});
+export const Fit2560x1080LongPhrase: Story = fit(2560, 1080, "none", {
+  word: LongPhrase.args!.word,
+});
+export const Fit2560x1080Overlay: Story = fit(2560, 1080, "none", {
+  overlay: Overlay.args!.overlay,
+});
+/** Past 2.4:1: stone bands left and right. */
+export const Fit1920x600: Story = fit(1920, 600, "x");
+/** Past 4:3: stone bands above and below. */
+export const Fit1280x1024: Story = fit(1280, 1024, "y");

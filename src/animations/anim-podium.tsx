@@ -3,7 +3,15 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Podium } from "../components/Podium/Podium";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { ease, reducedMotion, shake, SHAKE, timeline, toLayer } from "./motion";
+import {
+  ease,
+  extraHeight,
+  reducedMotion,
+  shake,
+  SHAKE,
+  timeline,
+  toLayer,
+} from "./motion";
 
 const { out, io } = ease;
 
@@ -88,7 +96,8 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
 
       // Below the frame, in the row's zoomed px
       const box = toLayer(column, el);
-      const from = (1080 - box.y) / (box.h / column.offsetHeight);
+      const from =
+        (1080 + extraHeight(el) - box.y) / (box.h / column.offsetHeight);
       play(
         column,
         [{ translate: `0 ${from}px` }, { translate: "0 0" }],
@@ -174,12 +183,16 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
   }, [players, onDone]);
 
   return (
-    // The stone stays still under the shaking copy, so no edge of the real
-    // podium shows as it moves.
-    <div className="absolute inset-0 texture-stone">
+    <>
+      {/* The stone stays still under the shaking copy, so no edge of the real
+          podium shows as it moves. */}
+      <div className="absolute -inset-x-(--bleed) inset-y-0 texture-stone" />
+      {/* The root stays 1920 wide for toLayer; only the copy reaches the sides. */}
       <div ref={root} className="absolute inset-0">
-        <Podium players={players} />
+        <div className="absolute -inset-x-(--bleed) inset-y-0">
+          <Podium players={players} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

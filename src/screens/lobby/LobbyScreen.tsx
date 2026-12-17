@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
 import { LobbyMoreOptions } from "../../components/LobbyMoreOptions/LobbyMoreOptions";
@@ -8,6 +8,7 @@ import { peekWord } from "../../components/PeekWord/variants";
 import { canStartGame } from "../../engine/actions/lobby";
 import { config } from "../../engine/config";
 import { nameIsFree, nameKey } from "../../engine/names";
+import { useFit } from "../../hooks/useFit";
 import type { GameState, Settings } from "../../engine/types";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
@@ -51,21 +52,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
-  // ponytail: third copy of Stage's and Startup's fit; a shared hook is a later cleanup.
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    const frame = frameRef.current;
-    if (!area || !frame) return;
-    const fit = () => {
-      frame.style.zoom = String(
-        Math.min(area.clientWidth / WIDTH, area.clientHeight / HEIGHT),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(areaRef, frameRef, WIDTH, HEIGHT, "both");
 
   const invalid = players
     .filter((p) => !nameIsFree(players, p.name, p.id))
@@ -91,7 +78,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
         ref={frameRef}
         className="relative h-[900px] w-[1440px] shrink-0 text-cream-145"
       >
-        <div className="absolute top-10 left-[60px] h-[700px] w-[500px]">
+        <div className="absolute top-10 bottom-[160px] left-[60px] w-[500px]">
           <LobbyPlayers
             players={players}
             invalid={invalid}
@@ -107,9 +94,9 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
             }
           />
         </div>
-        {/* The panel fills its 700px and grows past it when More options is
-            open. The padding keeps its outer shadow inside the scroll box. */}
-        <div className="absolute top-10 right-9 left-[562px] h-[736px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
+        {/* The panel fills the room above the bar (700px on the design board)
+            and grows past it when More options is open. The padding keeps its outer shadow inside the scroll box. */}
+        <div className="absolute top-10 right-9 bottom-[124px] left-[562px] max-w-[886px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
           <LobbySettings
             settings={settings}
             tvConnected={tvConnected}

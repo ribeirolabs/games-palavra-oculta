@@ -6,12 +6,12 @@ export const incoming = tv({
     root: "relative size-full",
     veil: "absolute inset-0",
     /** 186×252 at 2.3×: 428×580, centered at x 960. */
-    newCard: "absolute top-[240px] left-[746px]",
+    newCard: "absolute top-[240px] left-[calc(50%-214px)]",
     /** The design's "Qual carta sai?" block; the reveal's caption sits right of the card. */
-    caption: "absolute top-[568px] text-center font-bold text-balance",
+    caption: "absolute text-center font-bold text-balance",
     title: "text-[68px]/[80px] text-white",
     line: "text-[38px]/[50px] text-brass-305",
-    handCard: "absolute top-[804px]",
+    handCard: "absolute top-[calc(100%-276px)]",
     mark: "absolute rounded-full",
   },
   variants: {
@@ -19,11 +19,12 @@ export const incoming = tv({
       reveal: {
         veil: "bg-iron-975/82",
         /** Right of the big card (it ends at x 1174). */
-        caption: "left-[1190px] w-[700px]",
+        caption: "top-[568px] left-[calc(50%+230px)] w-[700px]",
       },
       choose: {
         veil: "bg-iron-975/93",
-        caption: "left-[1129px] w-[791px]",
+        /** Moves with the hand, which stands on the footer. */
+        caption: "top-[calc(100%-512px)] left-[calc(50%+169px)] w-[791px]",
       },
     },
     // tailwind-merge isn't installed, so size and place live only here.
@@ -44,7 +45,7 @@ export const incoming = tv({
 
 /** The footer's three hand slots in `tv-round`. */
 export const handSlots = [
-  "left-[1235px]",
-  "left-[1436px]",
-  "left-[1637px]",
+  "left-[calc(50%+275px)]",
+  "left-[calc(50%+476px)]",
+  "left-[calc(50%+677px)]",
 ] as const;

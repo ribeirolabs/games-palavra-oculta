@@ -14,6 +14,7 @@ import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
   ease,
+  extraHeight,
   home,
   partsRoot,
   place,
@@ -326,7 +327,8 @@ export default function AttackDefendAnimation({
         .filter((el) => !moving.includes(el))
         .map((el) => el.parentElement),
     ];
-    // The band's word rises to the stage word's place, centered at (960, 499),
+    // The band's word rises to the stage word's place, centered at (960, 499)
+    // plus half the extra height of a taller stage,
     // and becomes the stage's word: that one waits hidden until the end.
     const stageWord = [
       ...(parts?.querySelectorAll(
@@ -337,7 +339,7 @@ export default function AttackDefendAnimation({
     const band = wordBox && toLayer(wordBox, layer);
     const rise: Keyframe = band
       ? {
-          translate: `${960 - (band.x + band.w / 2)}px ${499 - (band.y + band.h / 2)}px`,
+          translate: `${960 - (band.x + band.w / 2)}px ${499 + extraHeight(layer) / 2 - (band.y + band.h / 2)}px`,
           scale: String(1 / 0.6),
           opacity: 1,
         }

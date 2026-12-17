@@ -172,6 +172,7 @@ export function RoundEnd({
         <svg
           aria-hidden="true"
           viewBox="0 0 1920 1080"
+          preserveAspectRatio="xMidYMin meet"
           className="absolute inset-0 size-full"
         >
           {diamonds.map(([d, fill, opacity]) => (

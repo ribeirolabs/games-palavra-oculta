@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
+import { useFit } from "../hooks/useFit";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
 export interface AnimationProps {
@@ -76,29 +77,20 @@ const files: AnimationFiles = Object.fromEntries(
 );
 
 /**
- * A click-through box holding a 1920×1080 canvas, zoomed and centred like
- * `Stage`'s, so animations line up with the stage under them.
+ * A click-through box holding a 1920-wide canvas, zoomed, centred and as
+ * tall as `Stage`'s, so animations line up with the stage under them. Copies
+ * reach a wider stage's sides with `-inset-x-(--bleed)`.
  */
 export function AnimationLayer({ children }: { children?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
 
-  // ponytail: copies the fit in components/Stage/Stage.tsx, guarded by the
-  // Layer stories' play; share a hook once a task owns both files.
-  useLayoutEffect(() => {
-    const area = box.current;
-    const el = canvas.current;
-    if (!area || !el) return;
-    const fit = () => {
-      el.style.zoom = String(
-        Math.min(area.clientWidth / 1920, area.clientHeight / 1080),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(box, canvas, 1920, 1080, "height");
+  // Scenes measure the layer in their first layout effect, which runs before
+  // this one's fit: mount them once the layer has its height and `--bleed`.
+  const [fitted, setFitted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- measure-then-render, as in React's useLayoutEffect tooltip example: one extra render before the first paint
+  useLayoutEffect(() => setFitted(true), []);
 
   return (
     <div
@@ -107,7 +99,7 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
       className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
     >
       <div ref={canvas} className="relative h-[1080px] w-[1920px] shrink-0">
-        {children}
+        {fitted && children}
       </div>
     </div>
   );
