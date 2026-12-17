@@ -9,6 +9,8 @@ import type { ActionHandlers } from "../types";
  */
 export default {
   resolveIncomingCard(state, { pending, discard }) {
+    // The details band covers the screen; the host closes it first.
+    if (state.cardDetails !== null) return state;
     const card = state.pendingCards.find((p) => p.id === pending);
     if (!card) return state;
     const pendingCards = state.pendingCards.filter((p) => p !== card);
