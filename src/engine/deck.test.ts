@@ -160,3 +160,154 @@ describe("drawCard", () => {
     ).toBeNull();
   });
 });
+
+describe("drawCard edge cases", () => {
+  const justBelow1 = 1 - Number.EPSILON / 2;
+  const levelOf = (card: CardId | null) =>
+    (["common", "uncommon", "rare"] as const).find((level) =>
+      (config.rarity[level] as readonly CardId[]).includes(card as CardId),
+    );
+  /** How many draws land on each level, over evenly spaced first values. */
+  const levelCounts = (pool: Pool, steps: number) => {
+    const counts: Record<string, number> = {};
+    for (let i = 0; i < steps; i++) {
+      const level = levelOf(drawCard(pool, [], seq((i + 0.5) / steps, 0)));
+      counts[level ?? "none"] = (counts[level ?? "none"] ?? 0) + 1;
+    }
+    return counts;
+  };
+
+  it("a random value of 0 picks the first level and its first card", () => {
+    expect(drawCard(prize, [], seq(0, 0))).toBe("remove-1-letter");
+    expect(drawCard(streak, [], seq(0, 0))).toBe("block");
+  });
+
+  it("a random value just below 1 picks the last level and its last card", () => {
+    expect(drawCard(prize, [], seq(justBelow1, justBelow1))).toBe(
+      "remove-3-letters",
+    );
+    expect(drawCard(streak, [], seq(justBelow1, justBelow1))).toBe(
+      "remove-3-letters",
+    );
+  });
+
+  it("the prize card is common 60%, uncommon 30% and rare 10% of the time", () => {
+    expect(levelCounts(prize, 10000)).toEqual({
+      common: 6000,
+      uncommon: 3000,
+      rare: 1000,
+    });
+  });
+
+  it("the streak card is rare 1 time in 3", () => {
+    expect(levelCounts(streak, 3000)).toEqual({ uncommon: 2000, rare: 1000 });
+  });
+
+  it("odds are relative, whatever they sum to", () => {
+    const scaled = (factor: number): Pool => ({
+      odds: { common: 6 * factor, uncommon: 3 * factor, rare: 1 * factor },
+      only: "advantage",
+    });
+    for (const factor of [0.05, 1, 10]) {
+      for (let a = 0; a < 100; a++) {
+        for (let b = 0; b < 10; b++) {
+          const random = () => seq((a + 0.5) / 100, (b + 0.5) / 10);
+          expect(drawCard(scaled(factor), [], random())).toBe(
+            drawCard(prize, [], random()),
+          );
+        }
+      }
+    }
+  });
+
+  it("a level with zero odds is never drawn, even as the fallback", () => {
+    const pool: Pool = {
+      odds: { common: 0, uncommon: 1, rare: 0 },
+      only: "advantage",
+    };
+    expect(sweep(pool)).toEqual(new Set(["double", "x-ray", "extra-life"]));
+    expect(sweep(pool, ["double", "x-ray", "extra-life"])).toEqual(
+      new Set([null]),
+    );
+  });
+
+  it("the streak never gives a common card, even with every uncommon and rare held", () => {
+    expect(
+      sweep(streak, [...config.rarity.uncommon, ...config.rarity.rare]),
+    ).toEqual(new Set([null]));
+  });
+
+  it("every card held gives no card and still uses two random numbers", () => {
+    let calls = 0;
+    const all = Object.keys(cardType) as CardId[];
+    const card = drawCard(prize, all, () => {
+      calls++;
+      return 0.5;
+    });
+    expect(card).toBeNull();
+    expect(calls).toBe(2);
+  });
+
+  it("the shop's common option gives no card rather than a defense", () => {
+    const common: Pool = { odds: { common: 1 }, only: "notDefense" };
+    expect(
+      sweep(common, [
+        "remove-1-letter",
+        "second-chance",
+        "pressure",
+        "banned-letter",
+      ]),
+    ).toEqual(new Set([null]));
+  });
+
+  it("the shop's uncommon option gives no card rather than a defense", () => {
+    const uncommon: Pool = { odds: { uncommon: 1 }, only: "notDefense" };
+    expect(
+      sweep(uncommon, [
+        "block",
+        "double",
+        "x-ray",
+        "extra-life",
+        "curse",
+        "card-steal",
+      ]),
+    ).toEqual(new Set([null]));
+  });
+
+  it("held face-down defenses of the picked level send the defense option to the other level", () => {
+    expect(sweep(defenseOption, ["shield", "deflect"])).toEqual(
+      new Set(["reverse", "capture"]),
+    );
+    expect(sweep(defenseOption, ["reverse", "capture"])).toEqual(
+      new Set(["shield", "deflect"]),
+    );
+  });
+
+  it("holding every defense leaves the defense option with no card", () => {
+    expect(sweep(defenseOption, [...defenses])).toEqual(new Set([null]));
+  });
+
+  it("the prize fallback reaches the only Advantage card left, whatever level was picked", () => {
+    const held = advantageCards.filter((card) => card !== "remove-3-letters");
+    expect(sweep(prize, held)).toEqual(new Set(["remove-3-letters"]));
+  });
+
+  it("the prize fallback never gives an attack or a defense", () => {
+    const held: CardId[] = ["remove-1-letter", "second-chance", "double"];
+    for (const card of sweep(prize, held)) {
+      expect(advantageCards).toContain(card);
+      expect(held).not.toContain(card);
+    }
+  });
+
+  it("the order of the held cards doesn't change the draw", () => {
+    const held: CardId[] = ["second-chance", "x-ray", "remove-1-letter"];
+    for (let a = 0; a < 100; a++) {
+      for (let b = 0; b < 10; b++) {
+        expect(drawCard(prize, held, seq(a / 100, b / 10))).toBe(
+          drawCard(prize, [...held].reverse(), seq(a / 100, b / 10)),
+        );
+      }
+    }
+  });
+});
