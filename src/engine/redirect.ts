@@ -1,0 +1,31 @@
+import { getCard } from "./cards";
+import type { Attack, DefenseCardId, GameState, PlayerId } from "./types";
+
+// cards.md, Hidden defense cards: a reversed or deflected attack is a new
+// attack. `from` becomes whoever sent it last, so Reverse after Deflect is
+// `redirectAttack(attack, "reverse", attack.from)` and goes to the deflector.
+
+/** The target answers with `defense` and sends the attack to `to`. */
+export function redirectAttack(
+  attack: Attack,
+  defense: DefenseCardId,
+  to: PlayerId,
+): Attack {
+  return {
+    ...attack,
+    from: attack.target,
+    target: to,
+    chain: [...attack.chain, { by: attack.target, defense, to }],
+  };
+}
+
+/** Not back to yourself, and still within the attack card's own limit. */
+export function canRedirectTo(
+  state: GameState,
+  attack: Attack,
+  to: PlayerId,
+): boolean {
+  if (to === attack.target) return false;
+  if (!state.players.some((p) => p.id === to)) return false;
+  return getCard(attack.card)?.canTarget?.(state, attack.target, to) ?? true;
+}
