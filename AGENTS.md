@@ -42,6 +42,7 @@ The repo is a bare clone (`../.bare`) with one worktree per branch, side by side
 - Run `pnpm install` in each new worktree.
 - Remove it after the merge: `git worktree remove ../<branch>`.
 - Never create a worktree inside another worktree.
+- Stop only processes you started, by their process id. Never kill by port or name: that has killed the Claude app's network helper.
 
 ## Commits
 
