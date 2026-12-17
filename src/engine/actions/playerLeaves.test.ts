@@ -1,0 +1,237 @@
+import { describe, expect, it, vi } from "vitest";
+import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { toHeldCard } from "../hand";
+import { reduceWith } from "../reduce";
+import { startTimer } from "../timer";
+import type { Action, ActiveEffect, GameState } from "../types";
+import endGameHandlers from "./endGame";
+import handlers from "./playerLeaves";
+import { newRound } from "./startRound";
+
+vi.mock("../cards", () => ({ allCards: () => [], getCard: () => undefined }));
+
+const meta = { now: 1000, seed: 0 };
+const leave = (player: string): Action => ({
+  type: "playerLeaves",
+  player,
+  ...meta,
+});
+const run = (state: GameState, action: Action) =>
+  reduceWith({ ...handlers, ...endGameHandlers }, state, action);
+
+/** `makeState` with ana's turn timer running since 0. */
+function timed(overrides: Partial<GameState> = {}): GameState {
+  return startTimer(
+    makeState(overrides),
+    "turnTimer",
+    { kind: "turn", owner: overrides.turn?.player ?? "ana", durationMs: 60000 },
+    0,
+  );
+}
+
+const ids = (state: GameState) => state.players.map((p) => p.id);
+const held = (state: GameState) =>
+  state.players.flatMap((p) => p.hand.map((h) => h.card));
+
+function effect(
+  id: number,
+  card: ActiveEffect["card"],
+  from: string,
+  on: string,
+): ActiveEffect {
+  return { id, card, from, on, sinceRound: 1, spent: false };
+}
+
+const four = () => [
+  makePlayer("ana"),
+  makePlayer("bruno"),
+  makePlayer("carla"),
+  makePlayer("dani"),
+];
+
+describe("playerLeaves during a turn or at round end", () => {
+  it("a player who leaves is removed from the game", () => {
+    const state = timed();
+    const next = run(state, leave("bruno"));
+    expect(ids(next)).toEqual(["ana", "carla"]);
+    expect(next.turn).toEqual(state.turn);
+    expect(next.turnTimer).toEqual(state.turnTimer);
+  });
+
+  it("their cards are discarded", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", {
+          hand: [toHeldCard("block"), toHeldCard("shield")],
+        }),
+        makePlayer("carla"),
+      ],
+    });
+    const next = run(state, leave("bruno"));
+    expect(held(next)).toEqual([]);
+  });
+
+  it("if it was their turn, it passes to the next player", () => {
+    const state = timed({
+      turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    });
+    const next = run(state, leave("ana"));
+    expect(next.turn).toMatchObject({ player: "bruno", lettersCalled: 0 });
+    expect(next.turnTimer).toMatchObject({
+      owner: "bruno",
+      endsAt: 1000 + 60000,
+    });
+  });
+
+  it("their turn passes over players who are out", () => {
+    const state = timed({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { out: true }),
+        makePlayer("carla"),
+      ],
+    });
+    const next = run(state, leave("ana"));
+    expect(next.turn?.player).toBe("carla");
+  });
+
+  it("the next turn starts paused while the menu is open", () => {
+    const state = timed({ pauseReasons: ["menu"] });
+    const next = run(state, leave("ana"));
+    expect(next.turnTimer).toMatchObject({ owner: "bruno", endsAt: null });
+  });
+
+  it("a card waiting for their full-hand choice is discarded", () => {
+    const state = makeState({
+      pendingCards: [
+        { id: 1, player: "bruno", card: "block", source: "streak" },
+        { id: 2, player: "carla", card: "curse", source: "streak" },
+      ],
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.pendingCards.map((p) => p.id)).toEqual([2]);
+  });
+
+  it("effects they cast end", () => {
+    const state = makeState({
+      effects: [effect(1, "curse", "bruno", "carla")],
+    });
+    expect(run(state, leave("bruno")).effects).toEqual([]);
+  });
+
+  it("effects they carry end", () => {
+    const other = effect(2, "curse", "carla", "ana");
+    const state = makeState({
+      effects: [effect(1, "block", "ana", "bruno"), other],
+    });
+    expect(run(state, leave("bruno")).effects).toEqual([other]);
+  });
+
+  it("a letter they banned is free again", () => {
+    const state = makeState({
+      round: makeRound({
+        banned: [
+          { letter: "B", by: "bruno" },
+          { letter: "C", by: "carla" },
+        ],
+      }),
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.round?.banned).toEqual([{ letter: "C", by: "carla" }]);
+  });
+
+  it("the next round starts with the player after a starter who left", () => {
+    const state = makeState({
+      players: four(),
+      round: makeRound({ startingPlayer: "bruno" }),
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.round?.startingPlayer).toBe("ana");
+    expect(newRound(next, meta).round?.startingPlayer).toBe("carla");
+  });
+
+  it("the seat before the first player is the last one", () => {
+    const state = makeState({ players: four() });
+    const next = run(state, leave("ana"));
+    expect(next.round?.startingPlayer).toBe("dani");
+  });
+
+  it("card details close when a player leaves", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { hand: [toHeldCard("block")] }),
+        makePlayer("carla"),
+      ],
+      cardDetails: { kind: "hand", owner: "bruno", index: 0 },
+      pauseReasons: ["cardDetails"],
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.cardDetails).toBeNull();
+    expect(next.pauseReasons).not.toContain("cardDetails");
+  });
+
+  it("the round ends as usual if everyone left is out", () => {
+    const state = timed({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { out: true }),
+        makePlayer("carla", { out: true }),
+      ],
+    });
+    const next = run(state, leave("ana"));
+    expect(next.phase).toEqual({ kind: "roundEnd", end: { kind: "nobody" } });
+    expect(next.events).toContainEqual(
+      expect.objectContaining({ kind: "roundEnded" }),
+    );
+  });
+
+  it("leaving at round end keeps the round end", () => {
+    const phase = { kind: "roundEnd", end: { kind: "nobody" } } as const;
+    const state = makeState({
+      phase,
+      turn: null,
+      players: [
+        makePlayer("ana", { score: 3 }),
+        makePlayer("bruno", { score: 5 }),
+        makePlayer("carla", { score: 7 }),
+      ],
+    });
+    const next = run(state, leave("carla"));
+    expect(next.phase).toEqual(phase);
+    expect(next.players).toEqual(state.players.slice(0, 2));
+  });
+
+  it("they are off the podium", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { score: 3 }),
+        makePlayer("bruno", { score: 5 }),
+        makePlayer("carla", { score: 7 }),
+      ],
+    });
+    const left = run(state, leave("carla"));
+    const ended = run(left, { type: "endGame", ...meta });
+    expect(ended.phase).toEqual({ kind: "podium", winners: ["bruno"] });
+  });
+
+  it("the host can't remove a player when only two are left", () => {
+    const state = makeState({
+      players: [makePlayer("ana"), makePlayer("bruno")],
+    });
+    expect(run(state, leave("bruno"))).toBe(state);
+  });
+
+  it("an unknown player can't leave", () => {
+    const state = makeState();
+    expect(run(state, leave("zé"))).toBe(state);
+  });
+
+  it("no one leaves from the lobby or the podium", () => {
+    const lobby = makeState({ phase: { kind: "lobby" } });
+    const podium = makeState({ phase: { kind: "podium", winners: ["ana"] } });
+    expect(run(lobby, leave("bruno"))).toBe(lobby);
+    expect(run(podium, leave("bruno"))).toBe(podium);
+  });
+});
