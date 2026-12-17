@@ -112,7 +112,6 @@ export function RoundEnd({
   lastPlace,
   nextRound,
 }: RoundEndProps) {
-  const s = roundEnd({ kind: end.kind });
   // `by` may have left the game; the lines then read without a name.
   const byName =
     end.kind === "nobody"
@@ -125,6 +124,8 @@ export function RoundEnd({
         ? t("ui-round-end.guessedNoName")
         : t("ui-round-end.guessed", { name: byName })
       : t(`ui-round-end.${end.kind}`);
+  // ponytail: a character count stands in for measuring the text; 32 fits at 96 px.
+  const s = roundEnd({ kind: end.kind, long: title.length > 32 });
   const detail =
     end.kind === "nobody"
       ? t("ui-round-end.nobodyDetail")

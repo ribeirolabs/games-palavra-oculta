@@ -27,6 +27,11 @@ export const roundEnd = tv({
     barLast: "text-cream-300",
   },
   variants: {
+    // A long name shrinks the title so it keeps one line above the word.
+    long: {
+      false: { title: "text-[96px] leading-[109px]" },
+      true: { title: "text-[72px] leading-[109px]" },
+    },
     kind: {
       guessed: {
         light: "top-[-540px] size-[1800px] opacity-30",
