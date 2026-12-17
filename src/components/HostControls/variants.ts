@@ -77,7 +77,8 @@ export const status = tv({
 });
 
 export const detail = tv({
-  base: "shrink-0 text-[22px]/[28px] whitespace-nowrap",
+  // Shrinks with the status, so a long name never hides the hint.
+  base: "min-w-0 truncate text-[22px]/[28px]",
   variants: {
     tone: { plain: "text-brass-305", gold: "text-gold-260" },
   },
