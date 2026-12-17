@@ -1,0 +1,294 @@
+import { useId, useState, type ReactNode } from "react";
+
+import { config } from "../../engine/config";
+import type { Player, PlayerId, ScreenMode } from "../../engine/types";
+import { t } from "../../i18n";
+import { keyChip, menuButton, nameField, panel, row } from "./variants";
+
+export interface GameMenuProps {
+  players: Pick<Player, "id" | "name">[];
+  currentPlayer: PlayerId | null;
+  /** False when removing one more would leave fewer than 2 players. */
+  canRemove: boolean;
+  /** Why adding is off; undefined when it is allowed. */
+  addBlocked?: "midRound" | "shop" | "full";
+  /** `nameIsFree` from the engine, bound to the current players. */
+  isNameFree: (name: string) => boolean;
+  screenMode: ScreenMode;
+  /** Single screen only. Without it there is no "Ver a palavra". */
+  onPeek?: () => void;
+  onRemove: (player: PlayerId) => void;
+  onAddPlayer: (name: string) => void;
+  onSwitchMode: () => void;
+  onEndGame: () => void;
+  onClose: () => void;
+}
+
+/** Which confirm or field is open; one at a time. */
+type Open = { kind: "remove"; player: PlayerId } | { kind: "add" | "end" };
+
+const blockedNote = {
+  midRound: () => t("ui-game-menu.addMidRound"),
+  shop: () => t("ui-game-menu.addShop"),
+  full: () => t("ui-game-menu.addFull", { max: config.maxPlayers }),
+};
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      className="block flex-none"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function GameMenu({
+  players,
+  currentPlayer,
+  canRemove,
+  addBlocked,
+  isNameFree,
+  screenMode,
+  onPeek,
+  onRemove,
+  onAddPlayer,
+  onSwitchMode,
+  onEndGame,
+  onClose,
+}: GameMenuProps) {
+  const titleId = useId();
+  const [open, setOpen] = useState<Open | null>(null);
+  const [name, setName] = useState("");
+  const s = panel();
+  const r = row({ compact: players.length > 6 });
+  const back = () => setOpen(null);
+  const nameOk = isNameFree(name);
+
+  const addName = () => {
+    if (!nameOk) return;
+    onAddPlayer(name.trim());
+    setName("");
+    setOpen(null);
+  };
+
+  const backButton = (
+    <button
+      type="button"
+      className={menuButton({ size: "sm", tone: "outline" })}
+      onClick={back}
+    >
+      {t("ui-game-menu.back")}
+    </button>
+  );
+
+  return (
+    <div role="dialog" aria-labelledby={titleId} className={s.root()}>
+      <div className={s.body()}>
+        <div className={s.header()}>
+          <h2 id={titleId} className={s.title()}>
+            {t("ui-game-menu.title")}
+          </h2>
+          <button
+            type="button"
+            // The panel opens on its first button.
+            autoFocus
+            className={menuButton({
+              size: "sm",
+              tone: "outline",
+              className: "ml-auto",
+            })}
+            onClick={onClose}
+          >
+            <span>{t("ui-game-menu.close")}</span>
+            <span className={keyChip()}>{t("ui-game-menu.keyEsc")}</span>
+          </button>
+        </div>
+        <div aria-hidden="true" className={s.divider()} />
+
+        {onPeek && (
+          <>
+            <button type="button" className={menuButton()} onClick={onPeek}>
+              <Icon>
+                <path
+                  d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                />
+                <circle cx="12" cy="12" r="3" fill="currentColor" />
+              </Icon>
+              <span>{t("ui-game-menu.peek")}</span>
+            </button>
+            <div aria-hidden="true" className={s.divider()} />
+          </>
+        )}
+
+        <div className={s.label()}>{t("ui-game-menu.players")}</div>
+        <ul className={s.list()}>
+          {players.map((player) =>
+            open?.kind === "remove" && open.player === player.id ? (
+              <li key={player.id} className={r.base()}>
+                <span className={r.ask()}>
+                  {t("ui-game-menu.removeAsk", { name: player.name })}
+                </span>
+                <span className={r.actions()}>
+                  <button
+                    type="button"
+                    autoFocus
+                    className={menuButton({ size: "sm", tone: "danger" })}
+                    onClick={() => {
+                      setOpen(null);
+                      onRemove(player.id);
+                    }}
+                  >
+                    {t("ui-game-menu.remove")}
+                  </button>
+                  {backButton}
+                </span>
+              </li>
+            ) : (
+              <li key={player.id} className={r.base()}>
+                <span className={r.name()}>{player.name}</span>
+                {player.id === currentPlayer && (
+                  <span className={r.tag()}>{t("ui-game-menu.current")}</span>
+                )}
+                <button
+                  type="button"
+                  disabled={!canRemove}
+                  aria-label={`${t("ui-game-menu.remove")} ${player.name}`}
+                  className={menuButton({
+                    size: "sm",
+                    tone: "outline",
+                    className: "ml-auto",
+                  })}
+                  onClick={() => setOpen({ kind: "remove", player: player.id })}
+                >
+                  {t("ui-game-menu.remove")}
+                </button>
+              </li>
+            ),
+          )}
+        </ul>
+
+        {open?.kind === "add" && !addBlocked ? (
+          <form
+            className="contents"
+            onSubmit={(event) => {
+              event.preventDefault();
+              addName();
+            }}
+          >
+            <input
+              autoFocus
+              aria-label={t("ui-game-menu.namePlaceholder")}
+              placeholder={t("ui-game-menu.namePlaceholder")}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              className={nameField()}
+            />
+            <div className={r.base({ className: "h-10" })}>
+              <span
+                role="status"
+                className={r.ask({ className: "font-normal text-wrong-245" })}
+              >
+                {name.trim() !== "" && !nameOk
+                  ? t("ui-game-menu.nameTaken")
+                  : ""}
+              </span>
+              <span className={r.actions()}>
+                <button
+                  type="submit"
+                  disabled={!nameOk}
+                  className={menuButton({ size: "sm", tone: "plain" })}
+                >
+                  {t("ui-game-menu.addConfirm")}
+                </button>
+                {backButton}
+              </span>
+            </div>
+          </form>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={addBlocked !== undefined}
+              className={menuButton()}
+              onClick={() => {
+                setName("");
+                setOpen({ kind: "add" });
+              }}
+            >
+              <Icon>
+                <path
+                  d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"
+                  fill="currentColor"
+                />
+              </Icon>
+              <span>{t("ui-game-menu.add")}</span>
+            </button>
+            <div className={s.note()}>
+              {addBlocked
+                ? blockedNote[addBlocked]()
+                : t("ui-game-menu.addNote")}
+            </div>
+          </>
+        )}
+        <div aria-hidden="true" className={s.divider()} />
+
+        <button type="button" className={menuButton()} onClick={onSwitchMode}>
+          <Icon>
+            <path
+              d="M3 4h18v13H3zM8 21h8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+            />
+          </Icon>
+          <span>
+            {screenMode === "single"
+              ? t("ui-game-menu.toSplit")
+              : t("ui-game-menu.toSingle")}
+          </span>
+        </button>
+      </div>
+
+      <div className={s.foot()}>
+        {open?.kind === "end" ? (
+          <div className={r.base()}>
+            <span className={r.ask()}>{t("ui-game-menu.endAsk")}</span>
+            <span className={r.actions()}>
+              <button
+                type="button"
+                autoFocus
+                className={menuButton({ size: "sm", tone: "danger" })}
+                onClick={() => {
+                  setOpen(null);
+                  onEndGame();
+                }}
+              >
+                {t("ui-game-menu.endConfirm")}
+              </button>
+              {backButton}
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={menuButton({ tone: "danger" })}
+            onClick={() => setOpen({ kind: "end" })}
+          >
+            <Icon>
+              <path d="M5 22V3h14l-3 5 3 5H7v9z" fill="currentColor" />
+            </Icon>
+            <span>{t("ui-game-menu.end")}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
