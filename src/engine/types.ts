@@ -1,0 +1,513 @@
+// Every shape the game shares. Changing one later is its own small task.
+
+// --- Ids and cards ---
+
+export type PlayerId = string;
+
+export type Letter =
+  | "A"
+  | "B"
+  | "C"
+  | "D"
+  | "E"
+  | "F"
+  | "G"
+  | "H"
+  | "I"
+  | "J"
+  | "K"
+  | "L"
+  | "M"
+  | "N"
+  | "O"
+  | "P"
+  | "Q"
+  | "R"
+  | "S"
+  | "T"
+  | "U"
+  | "V"
+  | "W"
+  | "X"
+  | "Y"
+  | "Z";
+
+export type CardId =
+  | "block"
+  | "toll"
+  | "banned-letter"
+  | "pressure"
+  | "card-steal"
+  | "curse"
+  | "cut-in"
+  | "shield"
+  | "reverse"
+  | "deflect"
+  | "capture"
+  | "double"
+  | "x-ray"
+  | "second-chance"
+  | "extra-life"
+  | "all-or-nothing"
+  | "remove-1-letter"
+  | "remove-3-letters";
+
+/** Fixed by cards.md. */
+export type DefenseCardId = "shield" | "reverse" | "deflect" | "capture";
+
+export type CardType = "attack" | "reaction" | "advantage";
+
+/** Which card has which rarity is in `config.rarity`. */
+export type Rarity = "common" | "uncommon" | "rare";
+
+export interface HeldCard {
+  card: CardId;
+  faceUp: boolean;
+  /** `null` for cards that aren't rare. */
+  roundsLeft: number | null;
+}
+
+/**
+ * When a card can be played: `turn` before a letter or guess, `afterMiss`
+ * (Second Chance, Banned Letter), `defense`, `outOfTurn` (Cut In).
+ * Banned Letter's after-miss pause is pending G12.
+ */
+export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
+
+/**
+ * Which choosing step opens after `playCard`. Card Steal uses `target` and
+ * picks the card (`steal`) after the defense step.
+ */
+export type CardNeeds = "nothing" | "target" | "position" | "letter" | "steal";
+
+export type CardChoice =
+  | { kind: "target"; target: PlayerId }
+  | { kind: "position"; position: number }
+  | { kind: "letter"; letter: Letter }
+  | { kind: "steal"; from: PlayerId; card: CardId };
+
+export interface CardPlay {
+  player: PlayerId;
+  card: CardId;
+}
+
+/**
+ * One card's rules. No rarity or expiry here: rare expiry is one rule for the
+ * whole level (cards.md). The turn logic calls each optional hook on every
+ * registered card, and each card decides from the state whether it applies
+ * (so Banned Letter can lift its ban in `turnStart`).
+ */
+export interface CardDefinition {
+  id: CardId;
+  type: CardType;
+  timing: CardTiming;
+  needs: CardNeeds;
+  canPlay(state: GameState, player: PlayerId): boolean;
+  play(state: GameState, play: CardPlay, choice?: CardChoice): GameState;
+  canTarget?(state: GameState, from: PlayerId, target: PlayerId): boolean;
+  /** `skip: true` makes the player lose the turn (Block). */
+  turnStart?(
+    state: GameState,
+    player: PlayerId,
+  ): { state: GameState; skip: boolean };
+  /** Seconds for this player's turn, or `null` to keep the setting. */
+  turnSeconds?(state: GameState, player: PlayerId): number | null;
+  scoreLetter?(
+    state: GameState,
+    player: PlayerId,
+    points: number,
+  ): { state: GameState; points: number };
+  scoreGuess?(
+    state: GameState,
+    player: PlayerId,
+    points: number,
+  ): { state: GameState; points: number };
+  afterGuessScored?(
+    state: GameState,
+    guesser: PlayerId,
+    points: number,
+  ): GameState;
+  guessMissed?(state: GameState, player: PlayerId): GameState;
+  maxWrongGuesses?(state: GameState, player: PlayerId, base: number): number;
+  roundEnd?(state: GameState): GameState;
+}
+
+/**
+ * A card that keeps acting after it is played: Block, Curse, Double, Toll,
+ * Pressure, Extra Life, All or Nothing. `spent` keeps a marker after it
+ * applies, such as Block's "just lost a turn".
+ */
+export interface ActiveEffect {
+  id: number;
+  card: CardId;
+  from: PlayerId;
+  on: PlayerId;
+  sinceRound: number;
+  spent: boolean;
+}
+
+export type CardSource =
+  "start" | "streak" | "prize" | "lastPlace" | "shop" | "capture" | "steal";
+
+/** A card on its way to a hand, waiting for the full-hand choice. */
+export interface PendingCard {
+  id: number;
+  player: PlayerId;
+  card: CardId;
+  source: CardSource;
+}
+
+export type ShopOption = "defense" | "common" | "uncommon" | "rare";
+
+// --- Players, settings and round ---
+
+/** The 8 animals in design `lobby`. */
+export type AvatarId =
+  "cat" | "bear" | "rabbit" | "fox" | "owl" | "fish" | "mouse" | "frog";
+
+export interface Player {
+  id: PlayerId;
+  name: string;
+  avatar: AvatarId;
+  score: number;
+  hand: HeldCard[];
+  status: "playing" | "left";
+  /** Round they joined, for the last-place card. */
+  joinedRound: number;
+  streak: number;
+  /** A carried streak stays frozen until its owner's first turn. */
+  streakFrozen: boolean;
+  /** Points this round, for All or Nothing and "points this time". */
+  roundPoints: number;
+  wrongGuesses: number;
+  wrongLetters: number;
+  out: boolean;
+}
+
+export type GameEndMode =
+  | { kind: "rounds"; rounds: number }
+  | { kind: "points"; target: number }
+  | { kind: "endless" };
+
+export type ScreenMode = "single" | "split";
+
+export interface Settings {
+  gameEnd: GameEndMode;
+  turnSeconds: number;
+  screenMode: ScreenMode;
+  maxWrongGuesses: number;
+  /** `null` means no limit. */
+  maxWrongLetters: number | null;
+  hints: boolean;
+  shop: boolean;
+  streakLength: number;
+  shopPrices: Record<ShopOption, number>;
+  /** Fraction of the letters that must stay hidden. */
+  hiddenLimit: number;
+}
+
+export type RoundEnd =
+  | { kind: "guessed"; by: PlayerId }
+  | { kind: "completed" }
+  | { kind: "nobody" };
+
+export type RevealSource = "letter" | "x-ray" | "guess";
+
+/** What getting cards receives when letters are revealed. */
+export interface Reveal {
+  player: PlayerId;
+  positions: number[];
+  source: RevealSource;
+}
+
+export interface BannedLetter {
+  letter: Letter;
+  by: PlayerId;
+}
+
+export interface RoundState {
+  word: string;
+  category: string;
+  prizePosition: number | null;
+  prizeLost: boolean;
+  revealed: number[];
+  called: Letter[];
+  removed: Letter[];
+  banned: BannedLetter[];
+  startingPlayer: PlayerId;
+}
+
+export interface TurnState {
+  player: PlayerId;
+  lettersCalled: number;
+  guesses: number;
+  cardsPlayed: number;
+}
+
+export type LetterState = "unused" | "correct" | "wrong" | "banned" | "removed";
+
+// --- Timers and pauses ---
+
+export type TimerKind = "turn" | "reaction" | "afterMiss" | "shop";
+
+export interface Timer {
+  id: string;
+  kind: TimerKind;
+  /** Room for per-player remaining time (technical.md). */
+  owner: PlayerId | null;
+  durationMs: number;
+  /** `null` while paused. */
+  endsAt: number | null;
+  remainingMs: number;
+  /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */
+  onExpire?: ActionInput;
+}
+
+export type PauseReason =
+  "manual" | "menu" | "peek" | "cardDetails" | "reaction" | "afterMiss";
+
+// --- Phases and events ---
+
+/** Lets Reverse after Deflect find the deflector. */
+export interface ChainLink {
+  by: PlayerId;
+  defense: DefenseCardId;
+  to: PlayerId;
+}
+
+export interface Attack {
+  card: CardId;
+  from: PlayerId;
+  target: PlayerId;
+  chain: ChainLink[];
+}
+
+/** No startup kind: with no game record the app shows the startup screen. */
+export type Phase =
+  | { kind: "lobby" }
+  | { kind: "turn" }
+  | { kind: "choosingTarget"; play: CardPlay }
+  | { kind: "choosingPosition"; play: CardPlay }
+  | { kind: "choosingLetter"; play: CardPlay }
+  | { kind: "choosingSteal"; play: CardPlay }
+  | { kind: "reaction"; attack: Attack }
+  | { kind: "choosingRedirectTarget"; attack: Attack }
+  | { kind: "afterMiss"; player: PlayerId; cards: CardId[] }
+  | { kind: "cutInGuess"; player: PlayerId }
+  | { kind: "roundEnd"; end: RoundEnd }
+  | {
+      kind: "shop";
+      order: PlayerId[];
+      index: number;
+      option: ShopOption | null;
+    }
+  | { kind: "podium"; winners: PlayerId[] };
+
+export interface CardDetails {
+  owner: PlayerId;
+  index: number;
+}
+
+/** Ids increase, so an animation replays only on a new event. */
+export type GameEvent = { id: number } & (
+  | {
+      kind: "letterRevealed";
+      player: PlayerId;
+      letter: Letter;
+      positions: number[];
+      prize: boolean;
+    }
+  | { kind: "letterMissed"; player: PlayerId; letter: Letter }
+  | {
+      kind: "cardEarned";
+      player: PlayerId;
+      card: CardId;
+      source: CardSource;
+      fullHand: boolean;
+    }
+  | { kind: "attackHit"; attack: Attack }
+  /** Shield or Capture. */
+  | { kind: "attackDefended"; attack: Attack; defense: DefenseCardId }
+  /** Reverse or Deflect. */
+  | { kind: "attackRedirected"; attack: Attack; defense: DefenseCardId }
+  | { kind: "roundEnded"; end: RoundEnd }
+  | { kind: "podium"; winners: PlayerId[] }
+  | { kind: "shopBought"; player: PlayerId; option: ShopOption }
+  | { kind: "shopSkipped"; player: PlayerId }
+);
+
+// --- Game state ---
+
+export interface GameState {
+  phase: Phase;
+  settings: Settings;
+  /** In turn order. */
+  players: Player[];
+  round: RoundState | null;
+  roundNumber: number;
+  turn: TurnState | null;
+  effects: ActiveEffect[];
+  pendingCards: PendingCard[];
+  cardDetails: CardDetails | null;
+  turnTimer: Timer | null;
+  countdown: Timer | null;
+  pauseReasons: PauseReason[];
+  /** Events of the last action. Ids increase, so an animation plays once. */
+  events: GameEvent[];
+  /** Set by `reduce` on every action except `undo`. */
+  lastAction: ActionInput | null;
+  /** Deterministic ids for timers, events and effects. */
+  nextId: number;
+}
+
+// --- Actions ---
+
+/** What screens dispatch. */
+export type ActionInput =
+  // Lobby
+  | { type: "openLobby" }
+  | { type: "addPlayer"; name: string; avatar: AvatarId }
+  | { type: "removePlayer"; player: PlayerId }
+  | { type: "movePlayer"; player: PlayerId; toIndex: number }
+  | { type: "renamePlayer"; player: PlayerId; name: string }
+  | { type: "setAvatar"; player: PlayerId; avatar: AvatarId }
+  | { type: "updateSettings"; settings: Partial<Settings> }
+  | { type: "createGame" }
+  // Rounds
+  | { type: "startRound" }
+  | { type: "nextRound" }
+  | { type: "endGame" }
+  | { type: "playAgain" }
+  | { type: "backToLobby" }
+  // Turn
+  | { type: "callLetter"; letter: Letter }
+  /** Typed, single mode. */
+  | { type: "guessWord"; guess: string; by?: PlayerId }
+  /** Marked by the host, split mode. */
+  | { type: "judgeGuess"; correct: boolean; by?: PlayerId }
+  | { type: "passTurn" }
+  | { type: "setPause"; reason: PauseReason; paused: boolean }
+  | { type: "timerExpired"; timerId: string }
+  // Cards
+  | { type: "playCard"; player: PlayerId; card: CardId }
+  | { type: "chooseTarget"; target: PlayerId }
+  | { type: "choosePosition"; position: number }
+  | { type: "chooseLetter"; letter: Letter }
+  | { type: "chooseSteal"; from: PlayerId; card: CardId }
+  | { type: "playDefense"; card: DefenseCardId }
+  | { type: "letAttackThrough" }
+  | { type: "chooseRedirectTarget"; target: PlayerId }
+  | { type: "declineAfterMiss" }
+  | { type: "resolveIncomingCard"; pending: number; discard: number | "new" }
+  | { type: "openCardDetails"; owner: PlayerId; index: number }
+  | { type: "closeCardDetails" }
+  // Shop
+  | { type: "shopChoose"; option: ShopOption }
+  | { type: "shopBuy"; discard?: number }
+  | { type: "shopSkip" }
+  // Corrections
+  | { type: "playerLeaves"; player: PlayerId }
+  | { type: "playerReturns"; player: PlayerId }
+  | { type: "playerJoins"; name: string; avatar: AvatarId }
+  | { type: "setScreenMode"; mode: ScreenMode }
+  | { type: "undo" };
+
+/** Time and randomness come in with every action; the engine never makes them. */
+export interface ActionMeta {
+  now: number;
+  seed: number;
+}
+
+export type Action = ActionInput & ActionMeta;
+
+/** Each `src/engine/actions/*.ts` default-exports one partial map. */
+export type ActionHandlers = {
+  [K in Action["type"]]?: (
+    state: GameState,
+    action: Extract<Action, { type: K }>,
+  ) => GameState;
+};
+
+// --- Views ---
+
+/** A face-down card shows no id, so the TV can't leak which defense it is. */
+export interface FaceDownCard {
+  faceDown: true;
+}
+
+export type PublicCard =
+  FaceDownCard | { faceDown: false; card: CardId; roundsLeft: number | null };
+
+export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
+  hand: PublicCard[];
+  /** `null` with the shop on. */
+  streak: number | null;
+  /** After Extra Life and other hooks; computed by engine-public-view. */
+  maxWrongGuesses: number;
+};
+
+export type PublicPendingCard = Omit<PendingCard, "card"> & {
+  card: PublicCard;
+};
+
+export type PublicTimer = Omit<Timer, "onExpire">;
+
+type CardEarnedEvent = Extract<GameEvent, { kind: "cardEarned" }>;
+
+export type PublicGameEvent =
+  | Exclude<GameEvent, CardEarnedEvent>
+  | (Omit<CardEarnedEvent, "card"> & { card: PublicCard });
+
+/** For the TV. Face-down defenses are masked everywhere. */
+export interface PublicView {
+  phase: Phase;
+  settings: Settings;
+  roundNumber: number;
+  players: PublicPlayer[];
+  /** A hidden letter is `null`; spaces and hyphens are shown. */
+  tiles: (string | null)[];
+  /** `null` when hints are off. */
+  category: string | null;
+  prizePosition: number | null;
+  letters: Record<Letter, LetterState>;
+  /** Whose turn it is and what they did, e.g. `lettersCalled` for Cut In. */
+  turn: TurnState | null;
+  /** Computed by engine-public-view, so components never run rules. */
+  nextPlayer: PlayerId | null;
+  effects: ActiveEffect[];
+  pendingCards: PublicPendingCard[];
+  cardDetails: CardDetails | null;
+  /** Events of the last action. */
+  events: PublicGameEvent[];
+  turnTimer: PublicTimer | null;
+  countdown: PublicTimer | null;
+  pauseReasons: PauseReason[];
+  /** The type only, never the payload, so a typed wrong guess can't leak. */
+  lastActionType: ActionInput["type"] | null;
+}
+
+/**
+ * For the admin and single screen. The single screen shows the word only in
+ * the peek moment. Face-down defenses stay masked: the host can't know them.
+ */
+export type HostView = PublicView & {
+  word: string;
+  /** Computed by engine-public-view: cards the acting player can play now. */
+  playable: CardId[];
+  /** Computed by engine-public-view: valid targets for the current choosing step. */
+  targets: PlayerId[];
+};
+
+// --- Translations ---
+
+/**
+ * One property per `src/i18n/pt-BR/<task-id>.ts`, added there with
+ * `declare module`. Its value is that file's object of strings.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- empty on purpose: each translation file adds its property by declaration merging
+export interface Messages {}
+
+/** `'<file>.<key>'` for every file and key in `Messages`. One level of keys only. */
+export type MessageKey = {
+  [F in keyof Messages & string]: `${F}.${keyof Messages[F] & string}`;
+}[keyof Messages & string];
