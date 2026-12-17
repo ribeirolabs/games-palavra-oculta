@@ -1,0 +1,56 @@
+# Core rules
+
+Terms such as turn, lap, round and game are defined in the [scope index](README.md#terms).
+
+## Words and hints
+
+Every word belongs to a category, such as animal or food, and the category is shown on screen from the start of the round.
+
+- **Hints:** a lobby option shows or hides the category for the whole game. It is on by default.
+- **No difficulty levels:** words are not marked easy or hard.
+- **Phrases:** the list has single words and phrases, such as "pão de queijo". Spaces and hyphens are shown from the start and don't count as letters, so that phrase has 11.
+
+## Turns
+
+- A correct letter keeps the turn, with no limit on letters in a row. A player who reads the word well can win the round in one turn, and that is intended. A wrong letter or a wrong word guess passes it to the next player.
+- When the turn timer reaches zero, nothing happens by itself: the host passes the turn. That resets the streak but doesn't count as a wrong letter.
+- The turn timer pauses while the host looks at the word or has the game menu open.
+- On their turn, a player can guess the whole word instead of asking for a letter. Guessing outside the turn requires the Cut In card.
+- The maximum number of wrong word guesses is set when the game is created, for example 2. A player who reaches it is out for that round.
+- Accents don't matter. Calling A also reveals Á, Â and Ã, and calling C also reveals Ç. The board shows the letter with its accent. Typed word guesses ignore accents too.
+- The lobby also has an optional limit on wrong letters per player in each round. The default is no limit. A player who reaches it can't call letters for the rest of the round, but stays in and can still guess the word on their turn. They are only out once they have no word guesses left. They can also pass their turn instead of guessing.
+
+## Scoring
+
+Guessing the word always pays more than calling the remaining letters, and guessing earlier pays more than waiting.
+
+- **Letter:** 1 point for each position it reveals.
+- **Word:** double the number of letters still hidden.
+
+In a 10-letter word with 4 letters revealed, a correct guess earns 12 points. With 7 revealed it earns 6, while calling the last 3 letters earns 3.
+
+## Round end
+
+- **Correct guess:** the player earns the word points and the round ends.
+- **Word completed by letters:** players keep their letter points and nobody earns a bonus.
+- **Every player out:** the word is revealed, the round has no winner and the game moves to the next word. Letter points already earned are kept.
+
+## Game end
+
+The host picks one of three modes in the lobby. The highest score wins in all of them.
+
+- **Rounds:** the game ends after a set number of words.
+- **Points:** the game ends once a player reaches a target score. The current round is finished first.
+- **Endless:** the game continues until the host ends it.
+
+The host can end any game early. Ending it always shows the podium with the final scores.
+
+The end of each round shows the revealed word and one pedestal per player, as tall as their score. The podium uses the same pedestals with each player's place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
+
+Players who tie for first share the win.
+
+## Streaks
+
+- Each correct letter adds 1 to the player's streak. Passing the turn resets it to 0.
+- A correct word guess also adds 1 and carries the streak into the next round. One letter, a correct guess and one letter in the next word make a streak of 3.
+- The starting player rotates: each round starts with the player after the one who started the previous round, whoever won it. A carried streak stays frozen until its owner's first turn.

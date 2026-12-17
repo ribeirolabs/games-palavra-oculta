@@ -1,0 +1,30 @@
+# Getting cards
+
+## Starting hand
+
+Every player draws two random cards at the start of the game, from the common and uncommon levels. Rare cards are left out so nobody opens with one. With the card shop on, they draw one card instead of two.
+
+## Earning cards
+
+How cards are earned is provisional and will be tested in play. Rare cards are never guaranteed, except when bought in the card shop. There are three ways to earn a card after the starting draw.
+
+| Trigger        | Rule                                                                                                                                                                                                                                                                                                       | Card                                                                                                                                                 | With the shop on |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Streak         | A streak of 3, whatever the word length. The host can change the number under More options in the lobby, up to 5. The TV shows a tray with one diamond for each step and the card waiting at the end. The streak then goes back to 0 and starts counting again, so a long run can earn more than one card. | Uncommon, with a chance of rare. Proposed: 1 in 3                                                                                                    | Off              |
+| Prize position | One position per word is marked with a visible star. Revealing its letter earns a card, unless it is revealed with X-Ray. It is never a vowel.                                                                                                                                                             | A random Advantage card, never an attack or a defense. The more common the card, the more likely it is. Proposed: 60% common, 30% uncommon, 10% rare | Same             |
+| Last place     | The last-place player gets a card at the start of each round, from the second round on. If players tie for last, each gets a card with no chance of rare. If everyone has the same score, nobody gets one.                                                                                                 | A small chance of rare. Proposed: 1 in 10. If not rare, a random defense if they have no defense card, otherwise a common card                       | Same             |
+
+If one letter hits the prize position and also completes a streak, the player gets both cards.
+
+## Card shop
+
+A lobby option lets players buy cards with their points. The shop replaces streak cards, while the prize position and last place still give free ones. It will be playtested against the game without a shop, and only one of the two versions may stay.
+
+- **Cost:** buying a card subtracts its price from the player's score, so every purchase gives up part of a lead. A player can't spend more points than they have.
+- **When:** a shopping round runs before each round, from the second one on, before the word appears. In turn order, each player buys one card or skips. The last-place card is given out first.
+- **Timer:** each player has 15 seconds, separate from the turn timer. Running out of time counts as skipping.
+- **Screen:** a full-screen view with the four options, the price on each card, the score left after buying, the player's hand and a Skip label. The host clicks the choice, or Skip, in the admin panel.
+- **Full hand:** a player with 3 cards chooses what to buy, then which card to discard. The discard only happens if the purchase goes through, so skipping at that point costs nothing.
+- **Streaks:** they are off, and the streak counter is hidden on the TV.
+- **Prices:** 2 points for a defense or a common card, 4 for uncommon and 7 for rare. The host can change them under More options in the lobby.
+- **Mystery:** the player chooses one of four options (defense, common, uncommon or rare) and gets a random card from it. The defense option follows rarity, so Shield and Deflect come up more often than Reverse and Capture. Common and uncommon never give a defense here, so a face-down card never reveals which defense it is. Not knowing what comes keeps buying tempting without making it automatic.
