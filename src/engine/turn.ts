@@ -18,7 +18,9 @@ function findTurn(
 
   let next = state;
   for (let i = 0; i < players.length * 2; i++) {
-    const player = players[(start + i) % players.length];
+    // A hook may change who is out, so read it from the latest state.
+    const id = players[(start + i) % players.length]?.id;
+    const player = next.players.find((p) => p.id === id);
     if (!player || player.out) continue;
     let skip = false;
     for (const card of allCards()) {
@@ -91,12 +93,13 @@ export function passTheTurn(state: GameState, now: number): GameState {
   if (!state.turn) return state;
   const passer = state.turn.player;
   const after = playerAfter(state, passer);
-  if (after === undefined || !findTurn(state, after)) return state;
+  if (after === undefined) return state;
   const reset: GameState = {
     ...state,
     players: state.players.map((p) =>
       p.id === passer ? { ...p, streak: 0 } : p,
     ),
   };
-  return startTurnFrom(reset, after, now);
+  const next = startTurnFrom(reset, after, now);
+  return next === reset ? state : next;
 }
