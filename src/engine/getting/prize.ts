@@ -24,7 +24,9 @@ export function drawPrize(
 
 /**
  * Revealing the starred position earns a prize card, unless X-Ray reveals it
- * or has already cost it this round.
+ * or has already cost it this round. While a card waits for the player's
+ * full-hand choice, the draw is held back, so it leaves out the hand as it is
+ * after that choice; engine-resume-after-choice then calls `drawPrize`.
  */
 export const prizeCard: GiveCardsOnReveal = (state, reveal, meta) => {
   const round = state.round;
@@ -36,6 +38,15 @@ export const prizeCard: GiveCardsOnReveal = (state, reveal, meta) => {
     !reveal.positions.includes(round.prizePosition)
   )
     return state;
+
+  if (state.pendingCards.some((p) => p.player === reveal.player))
+    return {
+      ...state,
+      heldBack: [
+        ...(state.heldBack ?? []),
+        { kind: "prizeDraw", player: reveal.player },
+      ],
+    };
 
   return drawPrize(state, reveal.player, meta);
 };

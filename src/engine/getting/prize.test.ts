@@ -196,6 +196,55 @@ describe("prizeCard", () => {
   });
 });
 
+describe("held-back prize draw", () => {
+  const pending = (playerId: string) => ({
+    id: 99,
+    player: playerId,
+    card: "block" as CardId,
+    source: "streak" as const,
+  });
+
+  it("the prize draw is held back when the streak card waits", () => {
+    const state = setPlayer(withPrize(), "ana", {
+      streak: 3,
+      hand: [held("shield"), held("block"), held("toll")],
+    });
+    const next = afterReveal(state, reveal, meta);
+    expect(next.pendingCards).toEqual([
+      expect.objectContaining({ player: "ana", source: "streak" }),
+    ]);
+    expect(earned(next)).toBeUndefined();
+    expect(next.heldBack).toEqual([{ kind: "prizeDraw", player: "ana" }]);
+  });
+
+  it("a card already waiting holds the prize back too", () => {
+    const state = withPrize({ pendingCards: [pending("ana")] });
+    const next = prizeCard(state, reveal, meta);
+    expect(earned(next)).toBeUndefined();
+    expect(next.pendingCards).toEqual(state.pendingCards);
+    expect(next.heldBack).toEqual([{ kind: "prizeDraw", player: "ana" }]);
+  });
+
+  it("a held-back draw keeps what was already held back", () => {
+    const state = withPrize({
+      pendingCards: [pending("ana")],
+      heldBack: [{ kind: "shopOrRoundStart" }],
+    });
+    expect(prizeCard(state, reveal, meta).heldBack).toEqual([
+      { kind: "shopOrRoundStart" },
+      { kind: "prizeDraw", player: "ana" },
+    ]);
+  });
+
+  it("another player's waiting card doesn't hold it back", () => {
+    const state = withPrize({ pendingCards: [pending("bruno")] });
+    const next = prizeCard(state, reveal, meta);
+    expect(earned(next)).toBeDefined();
+    expect(player(next, "ana").hand).toHaveLength(1);
+    expect(next.heldBack).toBeUndefined();
+  });
+});
+
 describe("drawPrize", () => {
   it("leaves out the hand as it is then", () => {
     const state = setPlayer(withPrize(), "ana", {
