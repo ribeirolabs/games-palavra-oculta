@@ -19,6 +19,9 @@ export default {
     const roomLeft = owner.hand.length < config.handSize;
     if (discard > owner.hand.length) return state;
     if (discard === owner.hand.length && !roomLeft) return state;
+    // No two copies of a card: refuse unless the copy is the card swapped out.
+    if (owner.hand.some((h, i) => i !== discard && h.card === card.card))
+      return state;
 
     const hand = [...owner.hand];
     hand[discard] = toHeldCard(card.card);

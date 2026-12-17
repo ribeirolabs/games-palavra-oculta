@@ -257,4 +257,17 @@ describe("resolveIncomingCard edge cases", () => {
     resolve(state, 2, 1);
     expect(state).toEqual(before);
   });
+  it("never puts a second copy of a held card into the hand", () => {
+    const state = game(
+      [player("p1", ["block", "curse", "x-ray"])],
+      [waiting(1, "curse")],
+    );
+    for (const slot of [0, 2]) {
+      const cards = handOf(resolve(state, 1, slot)) ?? [];
+      expect(new Set(cards).size).toBe(cards.length);
+    }
+    const roomy = game([player("p1", ["curse"])], [waiting(1, "curse")]);
+    const cards = handOf(resolve(roomy, 1, 1)) ?? [];
+    expect(new Set(cards).size).toBe(cards.length);
+  });
 });
