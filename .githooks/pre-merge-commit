@@ -1,0 +1,3 @@
+#!/bin/sh
+# Clean merges skip pre-commit, so run the same check.
+exec "$(dirname "$0")/pre-commit"
