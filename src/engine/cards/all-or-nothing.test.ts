@@ -119,6 +119,9 @@ describe("all-or-nothing", () => {
     const state = turn(jbc, { roundPoints: 0 });
     expect(canPlayCard(state, "ana", "all-or-nothing")).toBe(false);
     expect(reduce(state, play)).toBe(state);
+    expect(
+      canPlayCard(turn(jbc, { roundPoints: 1 }), "ana", "all-or-nothing"),
+    ).toBe(true);
   });
 
   it("needs more than half of the word hidden", () => {
@@ -162,6 +165,18 @@ describe("all-or-nothing", () => {
       wrongGuesses: 1,
     });
     expect(effects(next)).toEqual([]);
+  });
+
+  // A Second Chance keeps the turn, so the miss itself must use it up.
+  it("is used up by a miss even when the turn goes on", () => {
+    const card = getCard("all-or-nothing")!;
+    const above = card.guessMissed!(reduce(turn(), play), "ana");
+    expect(effects(above)).toEqual([]);
+    expect(player(above, "ana").roundPoints).toBe(0);
+    const lettered = reduce(reduce(turn(), play), call("T"));
+    const below = card.guessMissed!(lettered, "ana");
+    expect(effects(below)).toEqual([]);
+    expect(player(below, "ana").roundPoints).toBe(5);
   });
 
   it("ends with the turn", () => {
