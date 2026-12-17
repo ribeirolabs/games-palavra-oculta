@@ -22,6 +22,8 @@ export interface PlayerPanelProps {
   streak?: ReactNode;
   /** Admin only: replaces the role label in a moment, e.g. "Pulou", "Comprou, −2". */
   note?: string;
+  /** Admin only: this player is choosing a defense ("Responde agora"). */
+  answering?: boolean;
   /** When given, every card in the panel opens its details. */
   onCardClick?: (index: number) => void;
 }
@@ -38,14 +40,24 @@ export function PlayerPanel({
   now,
   streak,
   note,
+  answering = false,
   onCardClick,
 }: PlayerPanelProps) {
   const admin = layout === "admin";
   const current = role === "current";
-  const s = panel({ layout, current, out: player.out });
+  const s = panel({
+    layout,
+    current,
+    out: player.out,
+    answering: admin && answering,
+  });
   const { letters, guesses } = counters(player, maxWrongLetters, s);
   const gain = current && player.roundPoints > 0 && (
-    <div aria-label={t("ui-player-panel.roundPoints")} className={s.gain()}>
+    <div
+      role="img"
+      aria-label={t("ui-player-panel.roundPoints", { n: player.roundPoints })}
+      className={s.gain()}
+    >
       +{player.roundPoints}
     </div>
   );
@@ -57,7 +69,9 @@ export function PlayerPanel({
           <Marks player={player} s={s} />
           <div className={s.name()}>{player.name}</div>
           {admin && (
-            <div className={s.label()}>{note ?? label(role, player)}</div>
+            <div className={s.label()}>
+              {note ?? label(role, player, answering)}
+            </div>
           )}
         </div>
         <div className={s.points()}>
@@ -118,7 +132,12 @@ export function PlayerRow({ children }: { children: ReactNode }) {
   );
 }
 
-function label(role: PlayerPanelProps["role"], player: PublicPlayer) {
+function label(
+  role: PlayerPanelProps["role"],
+  player: PublicPlayer,
+  answering: boolean,
+) {
+  if (answering) return t("ui-player-panel.answering");
   if (role === "current") return t("ui-player-panel.current");
   if (role === "next") return t("ui-player-panel.next");
   return player.out ? t("ui-player-panel.out") : null;

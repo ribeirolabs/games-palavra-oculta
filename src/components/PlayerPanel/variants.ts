@@ -30,6 +30,8 @@ export const panel = tv({
     layout: { tv: {}, admin: {} },
     current: { true: {}, false: {} },
     out: { true: {}, false: {} },
+    /** Admin only: the attack's target, choosing a defense. */
+    answering: { true: {}, false: {} },
   },
   compoundVariants: [
     {
@@ -107,7 +109,7 @@ export const panel = tv({
     {
       layout: "admin",
       class: {
-        root: "h-31 justify-between rounded-[10px] border-l-5 py-2.5 pr-3.5 pl-[18px]",
+        root: "h-31 w-83 justify-between rounded-[10px] border-l-5 py-2.5 pr-3.5 pl-[18px]",
         header: "gap-2",
         title: "gap-[9px]",
         name: "font-title text-[26px]/[31px] font-medium",
@@ -140,7 +142,14 @@ export const panel = tv({
     {
       layout: "admin",
       current: false,
+      answering: false,
       class: { root: "border-iron-750", label: "text-iron-320" },
+    },
+    {
+      layout: "admin",
+      current: false,
+      answering: true,
+      class: { root: "border-wrong-375", label: "text-wrong-265" },
     },
     {
       layout: "admin",
@@ -172,5 +181,10 @@ export const panel = tv({
       },
     },
   ],
-  defaultVariants: { layout: "tv", current: false, out: false },
+  defaultVariants: {
+    layout: "tv",
+    current: false,
+    out: false,
+    answering: false,
+  },
 });

@@ -100,9 +100,17 @@ const eight = ["Ana", "Bia", "Caio", "Davi", "Eva", "Gil", "Leo", "Nina"].map(
 );
 
 /** host-panel's player column. */
-function AdminColumn({ children }: { children: ReactNode }) {
+function AdminColumn({
+  children,
+  className = "w-[372px]",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex w-[372px] flex-none flex-col gap-2 bg-iron-910 p-5">
+    <div
+      className={`flex flex-none flex-col gap-2 bg-iron-910 p-5 ${className}`}
+    >
       {children}
     </div>
   );
@@ -381,22 +389,32 @@ export const AdminNotes: Story = {
   ),
 };
 
-/** Eight rows in a column the height of the admin panel (844 px in host-panel). */
+/** host-panel's "Ataque esperando a defesa": Davi chooses a defense. */
+export const AdminAnswering: Story = {
+  args: { layout: "admin" },
+  render: (args) => (
+    <AdminColumn>
+      <PlayerPanel {...args} player={nina!} role="current" />
+      <PlayerPanel {...args} player={davi!} answering />
+    </AdminColumn>
+  ),
+};
+
+/** Eight rows scroll inside a column the height of the admin panel (844 px in host-panel). */
 export const AdminEightPlayers: Story = {
   args: { layout: "admin" },
   render: (args) => (
-    <div className="h-[844px] overflow-hidden">
-      <AdminColumn>
-        {eight.map((p, i) => (
-          <PlayerPanel
-            key={i}
-            {...args}
-            player={p}
-            role={i === 2 ? "current" : i === 3 ? "next" : undefined}
-            streak={<StreakTray streak={1} length={3} size="compact" />}
-          />
-        ))}
-      </AdminColumn>
-    </div>
+    // Wider by the scrollbar, so the rows keep their 332 px.
+    <AdminColumn className="h-[844px] w-fit overflow-y-auto">
+      {eight.map((p, i) => (
+        <PlayerPanel
+          key={i}
+          {...args}
+          player={p}
+          role={i === 2 ? "current" : i === 3 ? "next" : undefined}
+          streak={<StreakTray streak={1} length={3} size="compact" />}
+        />
+      ))}
+    </AdminColumn>
   ),
 };
