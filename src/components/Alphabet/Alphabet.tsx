@@ -22,7 +22,7 @@ export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
     >
       {alphabet.map((letter) => {
         const state = letters[letter];
-        // Until ui-alphabet-removed (D1), a removed letter looks wrong.
+        // A letter removed by a card looks like a wrong one (technical.md).
         const look = state === "removed" ? "wrong" : state;
         const banned = state === "banned" && (
           <div className={sign({ size })}>
