@@ -301,4 +301,12 @@ describe("playerJoins, edge cases", () => {
     expect(before).toEqual(copy);
     expect(after.players).not.toBe(before.players);
   });
+
+  it("a joining player needs a name nobody else has", () => {
+    const state = roundEndState();
+    const taken = state.players[0]!.name;
+    for (const name of ["", "   ", taken.toUpperCase(), ` ${taken} `]) {
+      expect(join(state, name)).toBe(state);
+    }
+  });
 });
