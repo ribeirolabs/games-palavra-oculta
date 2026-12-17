@@ -14,7 +14,6 @@
 
 @layer base {
   body {
-    background-color: var(--color-stone);
     font-family: var(--font-ui);
     color: var(--color-cream-300);
     @apply texture-stone;
