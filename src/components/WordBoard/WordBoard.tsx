@@ -12,6 +12,8 @@ type WordBoardProps = {
       look: "stage";
       /** Width the fan may take, in design px. Default 1720. */
       maxWidth?: number;
+      /** Letters typed for the hidden tiles, in order. When given, the k-th hidden tile shows guess[k] and the next one the caret. */
+      guess?: string;
     }
   | {
       look: "host";
@@ -58,8 +60,39 @@ function Star({ className }: { className?: string }) {
   );
 }
 
-function StageTile({ slot, prize }: { slot: Slot; prize: boolean }) {
+function StageTile({
+  slot,
+  prize,
+  typed,
+  caret,
+}: {
+  slot: Slot;
+  prize: boolean;
+  typed?: string;
+  caret?: boolean;
+}) {
   const { letter, number } = slot;
+
+  if (typed || caret) {
+    const s = tile({ state: typed ? "typed" : "caret" });
+    const label = [
+      typed
+        ? t("ui-word-guess-input.typed", { n: number, letter: upper(typed) })
+        : t("ui-word-guess-input.caret", { n: number }),
+      prize && t("ui-word.prize"),
+    ]
+      .filter(Boolean)
+      .join(". ");
+    return (
+      <div role="img" aria-label={label} className={s.root()}>
+        <div className={s.letter()}>
+          {typed ? upper(typed) : <span className={s.caret()} />}
+        </div>
+        <div className={s.tab()}>{number}</div>
+      </div>
+    );
+  }
+
   const state =
     letter === null
       ? prize
@@ -189,6 +222,8 @@ export function WordBoard(props: WordBoardProps) {
     0,
   );
   const zoom = Math.min(1, (props.maxWidth ?? 1720) / natural);
+  const { guess } = props;
+  let hiddenCount = 0;
 
   return (
     <div
@@ -208,14 +243,22 @@ export function WordBoard(props: WordBoardProps) {
           </div>
         ) : (
           <div key={i} className="flex flex-none">
-            {part.slots.map((slot, j) => (
-              <div
-                key={slot.index}
-                className={j > 0 ? "-ml-[136px]" : undefined}
-              >
-                <StageTile slot={slot} prize={slot.index === prizePosition} />
-              </div>
-            ))}
+            {part.slots.map((slot, j) => {
+              const k = slot.letter === null ? hiddenCount++ : -1;
+              return (
+                <div
+                  key={slot.index}
+                  className={j > 0 ? "-ml-[136px]" : undefined}
+                >
+                  <StageTile
+                    slot={slot}
+                    prize={slot.index === prizePosition}
+                    typed={guess !== undefined && k >= 0 ? guess[k] : undefined}
+                    caret={guess !== undefined && k === guess.length}
+                  />
+                </div>
+              );
+            })}
           </div>
         ),
       )}
