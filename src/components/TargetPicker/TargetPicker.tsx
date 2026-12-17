@@ -1,4 +1,5 @@
 import { config } from "../../engine/config";
+import { timeLeft } from "../../engine/timer";
 import type {
   CardId,
   PlayerId,
@@ -8,7 +9,8 @@ import type {
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
-import { row } from "./variants";
+import { WordBoard } from "../WordBoard/WordBoard";
+import { row, stage } from "./variants";
 
 export interface TargetPickerProps {
   /** The card being aimed: the attack, or Deflect when `redirect`. */
@@ -152,28 +154,161 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
   );
 }
 
+function CancelIcon({ size }: { size: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className="block flex-none"
+    >
+      <path
+        d="M5 5l14 14M19 5L5 19"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={4}
+      />
+    </svg>
+  );
+}
+
+// The rows' box and pitch in `tv-attack`: four rows fill the 580 px above the band.
+const ROWS_WIDTH = 780;
+const ROWS_HEIGHT = 580;
+const ROW_PITCH = 149;
+const ROW_GAP = 16;
+// The band word is drawn at 0.6 of the stage size, 855 px wide at most.
+const BAND_WORD_WIDTH = 1418;
+
 /** Choosing the target of an attack, or where a Deflect sends it. */
 export function TargetPicker({
+  card,
   chooser,
   redirect = false,
   players,
   nextPlayer,
   pickable,
   onPick,
+  onCancel,
+  tiles = [],
+  prizePosition = null,
+  turnTimer = null,
+  now = 0,
 }: TargetPickerProps) {
   const listed = players.filter((p) => p.id !== chooser);
+  const chooserName = players.find((p) => p.id === chooser)?.name ?? chooser;
+  const s = stage();
+
+  // More than four rows shrink as one block; the width stays, so rows only get shorter.
+  const zoom = Math.min(1, ROWS_HEIGHT / (ROW_PITCH * listed.length - ROW_GAP));
+  const turnSeconds = turnTimer
+    ? Math.ceil(timeLeft(turnTimer, now) / 1000)
+    : null;
+  const paused = turnTimer?.endsAt === null;
+
   return (
-    <div role="region" aria-label={t("ui-target-picker.region")}>
-      {listed.map((player) => (
-        <PlayerRow
-          key={player.id}
-          player={player}
-          choice={choiceOf(player.id, pickable, onPick !== undefined)}
-          next={player.id === nextPlayer}
-          redirect={redirect}
-          onPick={onPick}
+    <div
+      role="region"
+      aria-label={t("ui-target-picker.region")}
+      className={s.root()}
+    >
+      <div aria-hidden="true" className={s.attack()} />
+      <div aria-hidden="true" className={s.players()} />
+      <svg
+        aria-hidden="true"
+        width={1920}
+        height={784}
+        viewBox="0 0 1920 784"
+        className={s.diagonal()}
+      >
+        <path d="M1040 -20L880 804" strokeWidth={26} className="stroke-ink" />
+        <path
+          d="M1040 -20L880 804"
+          strokeWidth={8}
+          className="stroke-gold-260"
         />
-      ))}
+      </svg>
+
+      <div className={s.headline()}>
+        <span className={s.name()}>{chooserName}</span>
+        <span className={s.verb()}>
+          {t(
+            redirect ? "ui-target-picker.deflects" : "ui-target-picker.attacks",
+          )}
+        </span>
+      </div>
+      <div className={s.who()}>{t("ui-target-picker.who")}</div>
+
+      <div className={s.tilt()}>
+        <Card
+          card={{ faceDown: false, card, roundsLeft: null }}
+          className={s.zoom()}
+        />
+      </div>
+      <div className={s.caption()}>{t(`i18n-cards.${card}.short`)}</div>
+
+      <div className={s.rows()} style={{ zoom, width: ROWS_WIDTH / zoom }}>
+        {listed.map((player) => (
+          <PlayerRow
+            key={player.id}
+            player={player}
+            choice={choiceOf(player.id, pickable, onPick !== undefined)}
+            next={player.id === nextPlayer}
+            redirect={redirect}
+            onPick={onPick}
+          />
+        ))}
+      </div>
+
+      <div className={s.band()} />
+      {turnSeconds !== null && (
+        <div className={s.timer()}>
+          {paused && (
+            <svg
+              aria-hidden="true"
+              width={48}
+              height={48}
+              viewBox="0 0 40 40"
+              className="block flex-none fill-gold-260"
+            >
+              <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
+            </svg>
+          )}
+          <span className={s.seconds()}>{turnSeconds}</span>
+          <span className={s.unit()}>
+            {t(
+              paused
+                ? "ui-target-picker.turnPaused"
+                : "ui-target-picker.seconds",
+            )}
+          </span>
+        </div>
+      )}
+      <div className={s.word()}>
+        <div className={s.wordZoom()}>
+          <WordBoard
+            look="stage"
+            tiles={tiles}
+            prizePosition={prizePosition}
+            maxWidth={BAND_WORD_WIDTH}
+          />
+        </div>
+      </div>
+      {onCancel && (
+        <button
+          type="button"
+          aria-keyshortcuts="Escape"
+          onClick={onCancel}
+          className={s.cancel()}
+        >
+          <CancelIcon size={26} />
+          <span>{t("ui-target-picker.cancel")}</span>
+          <span aria-hidden="true" className={s.key()}>
+            {t("ui-target-picker.keyEsc")}
+          </span>
+        </button>
+      )}
     </div>
   );
 }
