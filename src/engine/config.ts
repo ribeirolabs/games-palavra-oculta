@@ -36,6 +36,8 @@ export const config = {
   streakLength: { default: 3, max: 5 },
   // Proposed: chance a streak card is rare
   streakRareChance: 1 / 3,
+  // Scope: getting-cards.md (owner's answer to G24): shop defense and last place
+  defenseOdds: { common: 2 / 3, uncommon: 1 / 3 },
   // Scope: getting-cards.md (owner's answer to G23)
   startingHandOdds: { common: 2 / 3, uncommon: 1 / 3 },
   // Proposed: rarity odds of the prize letter's card
