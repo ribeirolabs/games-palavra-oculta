@@ -1,6 +1,6 @@
 import type { ActionHandlers } from "../types";
 import { buildGame } from "./createGame";
-import { startRound } from "./startRound";
+import { startGame } from "./startRound";
 
 const handlers = {
   // screens.md: the podium offers play again. Same players and settings, a
@@ -16,7 +16,7 @@ const handlers = {
       heldBack: [],
       usedWords: state.usedWords,
     };
-    const started = startRound(fresh, meta);
+    const started = startGame(fresh, meta);
     return started === fresh ? state : started;
   },
 } satisfies ActionHandlers;

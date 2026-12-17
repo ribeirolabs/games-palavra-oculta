@@ -497,8 +497,9 @@ describe("Play Again during a held-back step", () => {
     expect(again.roundNumber).toBe(1);
     expect(again.heldBack).toEqual([]);
     expect(again.pendingCards).toEqual([]);
-    expect(again.pauseReasons).toEqual([]);
-    expect(again.turnTimer?.endsAt).toBe(100000);
+    // A new game starts on the host's pause only; the timer waits for it.
+    expect(again.pauseReasons).toEqual(["manual"]);
+    expect(again.turnTimer?.endsAt).toBeNull();
   });
 
   it("an early end with a prize held back: the new game draws no stale prize at its first choice", () => {
