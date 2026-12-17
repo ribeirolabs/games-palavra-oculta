@@ -34,7 +34,13 @@ export function PeekWord({
       role="dialog"
       aria-modal="true"
       aria-label={t("ui-peek-word.label")}
+      tabIndex={-1}
       className={s.root()}
+      // A click on the backdrop keeps focus on the hold button, so Enter and Esc keep working.
+      onMouseDown={(event) => {
+        if (!(event.target as Element).closest("button"))
+          event.preventDefault();
+      }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !showing) onClose();
       }}
@@ -64,7 +70,9 @@ export function PeekWord({
           }}
           onPointerUp={() => onHoldChange(false)}
           onPointerCancel={() => onHoldChange(false)}
-          onLostPointerCapture={() => onHoldChange(false)}
+          onLostPointerCapture={() => {
+            if (showing) onHoldChange(false);
+          }}
           onKeyDown={(event) => {
             if (!isHoldKey(event)) return;
             event.preventDefault();
@@ -73,7 +81,9 @@ export function PeekWord({
           onKeyUp={(event) => {
             if (isHoldKey(event)) onHoldChange(false);
           }}
-          onBlur={() => onHoldChange(false)}
+          onBlur={() => {
+            if (showing) onHoldChange(false);
+          }}
         >
           {showing ? <EyeOffIcon /> : <EyeIcon />}
           <span>
