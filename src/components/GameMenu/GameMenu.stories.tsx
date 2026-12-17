@@ -3,6 +3,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { nameIsFree } from "../../engine/actions/lobby";
 import type { Player } from "../../engine/types";
+import { t } from "../../i18n";
 import { GameMenu } from "./GameMenu";
 
 const names = (...list: string[]) =>
@@ -65,6 +66,24 @@ export const AddingOffMidRound: Story = {
 
 export const AddingOffInShop: Story = {
   args: { addBlocked: "shop" },
+};
+
+/** The single screen's fallback until the switch gets its warning. */
+export const SwitchBlocked: Story = {
+  args: {
+    addBlocked: "midRound",
+    onSwitchMode: undefined,
+    switchBlocked: t("single-fallbacks.switchLater"),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("button", { name: "Jogar com notebook e TV" }),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByText("Troca de tela no meio da partida chega em breve"),
+    ).toBeVisible();
+  },
 };
 
 export const EightPlayers: Story = {
