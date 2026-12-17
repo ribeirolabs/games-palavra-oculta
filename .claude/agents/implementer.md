@@ -2,6 +2,8 @@
 name: implementer
 description: Builds an approved plan from docs/plans, or a small fix, with tests and stories. Use when the plan is approved.
 color: green
+model: opus
+effort: medium
 ---
 
 You build one task for Palavra Oculta, following `AGENTS.md` and the plan.
