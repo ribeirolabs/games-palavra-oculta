@@ -1,3 +1,5 @@
+import type { CardId, Rarity } from "./types";
+
 // Tunable numbers of the game, in one place.
 // Labels: "Proposed" = tune in playtesting, "Scope" = stated by the scope,
 // "Pending G<n>" = placeholder for an open question; build no rule on it yet.
@@ -25,7 +27,7 @@ export const config = {
       "card-steal",
     ],
     rare: ["cut-in", "all-or-nothing", "toll", "remove-3-letters"],
-  },
+  } satisfies Record<Rarity, readonly CardId[]>,
   // Scope (cards.md): rounds a rare card stays in hand
   rareExpiryRounds: 3,
   // Scope (getting-cards.md): cards at the start, fewer with the shop on
@@ -44,7 +46,7 @@ export const config = {
   shopFromRound: 2,
   // Scope: seconds each player has in the shop
   shopSeconds: 15,
-  // Scope: shop prices in points
+  // Scope: shop prices in points (open question Q6: are its prices right?)
   shopPrices: { defense: 2, common: 2, uncommon: 4, rare: 7 },
   // Scope: fraction of letters that must stay hidden (v1 uses half; Q3, G17)
   hiddenLimit: 0.5,

@@ -70,10 +70,14 @@ export interface HeldCard {
 /**
  * When a card can be played: `turn` before a letter or guess, `afterMiss`
  * (Second Chance, Banned Letter), `defense`, `outOfTurn` (Cut In).
+ * Banned Letter's after-miss pause is pending G12.
  */
 export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
 
-/** Which choosing step opens after `playCard`. */
+/**
+ * Which choosing step opens after `playCard`. Card Steal uses `target` and
+ * picks the card (`steal`) after the defense step.
+ */
 export type CardNeeds = "nothing" | "target" | "position" | "letter" | "steal";
 
 export type CardChoice =
@@ -89,7 +93,9 @@ export interface CardPlay {
 
 /**
  * One card's rules. No rarity or expiry here: rare expiry is one rule for the
- * whole level (cards.md). The optional hooks are called by the turn logic.
+ * whole level (cards.md). The turn logic calls each optional hook on every
+ * registered card, and each card decides from the state whether it applies
+ * (so Banned Letter can lift its ban in `turnStart`).
  */
 export interface CardDefinition {
   id: CardId;
@@ -99,11 +105,23 @@ export interface CardDefinition {
   canPlay(state: GameState, player: PlayerId): boolean;
   play(state: GameState, play: CardPlay, choice?: CardChoice): GameState;
   canTarget?(state: GameState, from: PlayerId, target: PlayerId): boolean;
-  turnStart?(state: GameState, player: PlayerId): GameState;
+  /** `skip: true` makes the player lose the turn (Block). */
+  turnStart?(
+    state: GameState,
+    player: PlayerId,
+  ): { state: GameState; skip: boolean };
   /** Seconds for this player's turn, or `null` to keep the setting. */
   turnSeconds?(state: GameState, player: PlayerId): number | null;
-  scoreLetter?(state: GameState, player: PlayerId, points: number): number;
-  scoreGuess?(state: GameState, player: PlayerId, points: number): number;
+  scoreLetter?(
+    state: GameState,
+    player: PlayerId,
+    points: number,
+  ): { state: GameState; points: number };
+  scoreGuess?(
+    state: GameState,
+    player: PlayerId,
+    points: number,
+  ): { state: GameState; points: number };
   afterGuessScored?(
     state: GameState,
     guesser: PlayerId,
@@ -208,7 +226,6 @@ export interface BannedLetter {
 }
 
 export interface RoundState {
-  number: number;
   word: string;
   category: string;
   prizePosition: number | null;
@@ -335,7 +352,8 @@ export interface GameState {
   turnTimer: Timer | null;
   countdown: Timer | null;
   pauseReasons: PauseReason[];
-  lastEvent: GameEvent | null;
+  /** Events of the last action. Ids increase, so an animation plays once. */
+  events: GameEvent[];
   /** Set by `reduce` on every action except `undo`. */
   lastAction: ActionInput | null;
   /** Deterministic ids for timers, events and effects. */
@@ -380,12 +398,12 @@ export type ActionInput =
   | { type: "letAttackThrough" }
   | { type: "chooseRedirectTarget"; target: PlayerId }
   | { type: "declineAfterMiss" }
-  | { type: "resolveIncomingCard"; pending: number; discard: CardId | "new" }
+  | { type: "resolveIncomingCard"; pending: number; discard: number | "new" }
   | { type: "openCardDetails"; owner: PlayerId; index: number }
   | { type: "closeCardDetails" }
   // Shop
   | { type: "shopChoose"; option: ShopOption }
-  | { type: "shopBuy"; discard?: CardId }
+  | { type: "shopBuy"; discard?: number }
   | { type: "shopSkip" }
   // Corrections
   | { type: "playerLeaves"; player: PlayerId }
@@ -420,17 +438,25 @@ export interface FaceDownCard {
 export type PublicCard =
   FaceDownCard | { faceDown: false; card: CardId; roundsLeft: number | null };
 
-export type PublicPlayer = Omit<Player, "hand"> & { hand: PublicCard[] };
+export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
+  hand: PublicCard[];
+  /** `null` with the shop on. */
+  streak: number | null;
+  /** After Extra Life and other hooks; computed by engine-public-view. */
+  maxWrongGuesses: number;
+};
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
-  card: CardId | FaceDownCard;
+  card: PublicCard;
 };
+
+export type PublicTimer = Omit<Timer, "onExpire">;
 
 type CardEarnedEvent = Extract<GameEvent, { kind: "cardEarned" }>;
 
 export type PublicGameEvent =
   | Exclude<GameEvent, CardEarnedEvent>
-  | (Omit<CardEarnedEvent, "card"> & { card: CardId | FaceDownCard });
+  | (Omit<CardEarnedEvent, "card"> & { card: PublicCard });
 
 /** For the TV. Face-down defenses are masked everywhere. */
 export interface PublicView {
@@ -444,13 +470,17 @@ export interface PublicView {
   category: string | null;
   prizePosition: number | null;
   letters: Record<Letter, LetterState>;
-  /** `null` with the shop on. */
-  streak: number | null;
+  /** Whose turn it is and what they did, e.g. `lettersCalled` for Cut In. */
+  turn: TurnState | null;
+  /** Computed by engine-public-view, so components never run rules. */
+  nextPlayer: PlayerId | null;
+  effects: ActiveEffect[];
   pendingCards: PublicPendingCard[];
   cardDetails: CardDetails | null;
-  lastEvent: PublicGameEvent | null;
-  turnTimer: Timer | null;
-  countdown: Timer | null;
+  /** Events of the last action. */
+  events: PublicGameEvent[];
+  turnTimer: PublicTimer | null;
+  countdown: PublicTimer | null;
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
@@ -460,7 +490,13 @@ export interface PublicView {
  * For the admin and single screen. The single screen shows the word only in
  * the peek moment. Face-down defenses stay masked: the host can't know them.
  */
-export type HostView = PublicView & { word: string };
+export type HostView = PublicView & {
+  word: string;
+  /** Computed by engine-public-view: cards the acting player can play now. */
+  playable: CardId[];
+  /** Computed by engine-public-view: valid targets for the current choosing step. */
+  targets: PlayerId[];
+};
 
 // --- Translations ---
 
@@ -471,7 +507,7 @@ export type HostView = PublicView & { word: string };
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- empty on purpose: each translation file adds its property by declaration merging
 export interface Messages {}
 
-/** `'<file>.<key>'` for every file and key in `Messages`. */
+/** `'<file>.<key>'` for every file and key in `Messages`. One level of keys only. */
 export type MessageKey = {
   [F in keyof Messages & string]: `${F}.${keyof Messages[F] & string}`;
 }[keyof Messages & string];
