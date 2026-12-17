@@ -7,7 +7,7 @@ A hangman party game with power cards, played around a TV and run by a host on a
 - `docs/scope/`: what the game does. Start at [the index](docs/scope/README.md) and open only the files the task touches. It wins over code, plans and your own ideas.
 - `docs/plans/`: one file per planned task.
 - `src/engine/`: the game rules.
-- `.agents/agents/`: the project's agents. `.claude/agents` is a link to it, so edit the files in `.agents/agents/`.
+- `.claude/agents/`: the project's agents.
 
 ## Commands
 
