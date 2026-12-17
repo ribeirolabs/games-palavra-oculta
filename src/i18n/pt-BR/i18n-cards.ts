@@ -53,10 +53,10 @@ export default {
 
   "toll.name": "Pedágio",
   "toll.short":
-    "Se o alvo acertar a palavra nesta rodada, metade dos pontos é sua.",
+    "Se o alvo acertar a palavra nesta rodada, você tira dele metade dos pontos.",
   "toll.when": "",
   "toll.effect":
-    "Escolha um jogador. Se ele acertar a palavra nesta rodada, metade dos pontos que ganhar é sua.",
+    "Escolha um jogador. Se ele acertar a palavra nesta rodada, você tira dele metade dos pontos que ganhar.",
   "toll.ifMiss": "",
   "toll.points":
     "A metade é contada depois de Dobro ou Tudo ou nada. Pontos de letras não entram.",
