@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeRound, makeState } from "../fixtures";
+import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { canPlayCard } from "./actions/playCard";
 import type {
@@ -787,5 +787,40 @@ describe("cursed and blocked marks", () => {
       cursed: true,
       blocked: true,
     });
+  });
+});
+
+describe("after the round", () => {
+  it("the round end names who gets the last-place card", () => {
+    const state = makeState({
+      phase: roundEnd,
+      roundNumber: 1,
+      players: [
+        makePlayer("ana", { score: 10 }),
+        makePlayer("bruno", { score: 2 }),
+        makePlayer("carla", { score: 8 }),
+      ],
+    });
+    expect(publicView(state).afterRound).toEqual({
+      podium: false,
+      lastPlace: ["bruno"],
+    });
+  });
+
+  it("the round end says the podium comes next", () => {
+    const state = makeState({
+      phase: roundEnd,
+      roundNumber: 5,
+      settings: { ...sampleSettings, gameEnd: { kind: "rounds", rounds: 5 } },
+      players: [makePlayer("ana", { score: 10 }), makePlayer("bruno")],
+    });
+    expect(publicView(state).afterRound).toEqual({
+      podium: true,
+      lastPlace: [],
+    });
+  });
+
+  it("no round-end info outside a round end", () => {
+    expect(publicView(makeState()).afterRound).toBeNull();
   });
 });

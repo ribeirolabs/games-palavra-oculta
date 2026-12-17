@@ -3,7 +3,7 @@ import { makePlayer, makeState } from "../../fixtures";
 import { config } from "../config";
 import { defenses } from "../deck";
 import type { CardId, GameState, HeldCard, Player } from "../types";
-import { lastPlaceCard } from "./last-place";
+import { lastPlaceCard, lastPlaceRecipients } from "./last-place";
 
 /** Values the mocked rng returns in order; `null` uses the real one. */
 const mocked = vi.hoisted(() => ({ values: null as number[] | null }));
@@ -381,5 +381,33 @@ describe("lastPlaceCard edge cases", () => {
     const b = lastPlaceCard(state, { now: 0, seed: 42 });
     expect(a).toEqual(b);
     expect(state).toEqual(copy);
+  });
+});
+
+describe("lastPlaceRecipients", () => {
+  it("names the players tied for last", () => {
+    expect(lastPlaceRecipients(scores({ ana: 2, bruno: 2, carla: 8 }))).toEqual(
+      ["ana", "bruno"],
+    );
+  });
+
+  it("names nobody before round 2", () => {
+    const state = scores({ ana: 5, bruno: 2, carla: 8 }, { roundNumber: 0 });
+    expect(lastPlaceRecipients(state)).toEqual([]);
+  });
+
+  it("names nobody when all scores are equal", () => {
+    expect(lastPlaceRecipients(scores({ ana: 4, bruno: 4, carla: 4 }))).toEqual(
+      [],
+    );
+  });
+
+  it("leaves out a player who just joined", () => {
+    const state = scores(
+      { ana: 5, bruno: 2, carla: 0 },
+      { roundNumber: 3 },
+      { carla: { joinedRound: 3 } },
+    );
+    expect(lastPlaceRecipients(state)).toEqual(["bruno"]);
   });
 });
