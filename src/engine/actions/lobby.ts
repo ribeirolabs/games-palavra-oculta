@@ -51,6 +51,10 @@ export function canStartGame(state: GameState): boolean {
   );
 }
 
+// getting-cards.md: a streak is 3 up to 5 letters. Not config.streakLength.default:
+// that the default is also 3 is a coincidence.
+const minStreakLength = 3;
+
 const inLobby = (state: GameState) => state.phase.kind === "lobby";
 
 const indexOf = (state: GameState, player: PlayerId) =>
@@ -109,6 +113,19 @@ const handlers: ActionHandlers = {
       ...state,
       players: state.players.map((p) => (p.id === player ? { ...p, name } : p)),
     };
+  },
+
+  /** One level deep: `gameEnd` and `shopPrices` are replaced whole. */
+  updateSettings(state, { settings }) {
+    if (!inLobby(state)) return state;
+    const next = { ...state.settings, ...settings };
+    if (
+      next.streakLength < minStreakLength ||
+      next.streakLength > config.streakLength.max
+    ) {
+      return state;
+    }
+    return { ...state, settings: next };
   },
 };
 

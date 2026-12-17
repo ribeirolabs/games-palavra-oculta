@@ -198,6 +198,63 @@ describe("lobby", () => {
     expect(next.players[2]).toBe(state.players[2]);
   });
 
+  it("a setting change touches only that setting", () => {
+    const state = act(newLobby(), {
+      type: "updateSettings",
+      settings: { shop: true },
+    });
+    expect(state.settings).toEqual({ ...defaultSettings, shop: true });
+    expect(state.settings.streakLength).toBe(3);
+  });
+
+  it("a game end setting is replaced whole", () => {
+    const points = act(newLobby(), {
+      type: "updateSettings",
+      settings: { gameEnd: { kind: "points", target: 50 } },
+    });
+    expect(points.settings.gameEnd).toEqual({ kind: "points", target: 50 });
+    const endless = act(points, {
+      type: "updateSettings",
+      settings: { gameEnd: { kind: "endless" } },
+    });
+    expect(endless.settings.gameEnd).toEqual({ kind: "endless" });
+  });
+
+  it("the wrong-letter limit can go back to none", () => {
+    const limited = act(newLobby(), {
+      type: "updateSettings",
+      settings: { maxWrongLetters: 5 },
+    });
+    expect(limited.settings.maxWrongLetters).toBe(5);
+    const none = act(limited, {
+      type: "updateSettings",
+      settings: { maxWrongLetters: null },
+    });
+    expect(none.settings.maxWrongLetters).toBeNull();
+  });
+
+  it("a streak is 3 to 5 long", () => {
+    const state = newLobby();
+    for (const streakLength of [3, 5]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { streakLength } })
+          .settings.streakLength,
+      ).toBe(streakLength);
+    }
+    for (const streakLength of [2, 6]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { streakLength } }),
+      ).toBe(state);
+    }
+  });
+
+  it("settings change only in the lobby", () => {
+    const state = inPhase(lobbyWith("Bia", "Leo"), "turn");
+    expect(
+      act(state, { type: "updateSettings", settings: { shop: true } }),
+    ).toBe(state);
+  });
+
   it("a game needs 2 players", () => {
     expect(canStartGame(lobbyWith())).toBe(false);
     expect(canStartGame(lobbyWith("Bia"))).toBe(false);
