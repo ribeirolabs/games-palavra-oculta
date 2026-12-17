@@ -1,4 +1,27 @@
-import type { Action, ActionHandlers, GameState } from "./types";
+import type { Action, ActionHandlers, GameState, PauseReason } from "./types";
+
+/** rules.md, Turns: what the host's pause, the menu and the peek refuse. */
+const playerActions: ReadonlySet<Action["type"]> = new Set([
+  "callLetter",
+  "guessWord",
+  "judgeGuess",
+  "playCard",
+  "chooseTarget",
+  "choosePosition",
+  "chooseLetter",
+  "chooseSteal",
+  "chooseRedirectTarget",
+  "playDefense",
+  "letAttackThrough",
+  "declineAfterMiss",
+  "resolveIncomingCard",
+  "shopChoose",
+  "shopBuy",
+  "shopSkip",
+] satisfies Action["type"][]);
+
+/** Exported so screens lock player controls under the same reasons (ui-admin-turn-controls). */
+export const heldByHost: readonly PauseReason[] = ["manual", "menu", "peek"];
 
 type HandlerModules = Record<string, { default: ActionHandlers }>;
 
@@ -33,6 +56,12 @@ export function reduceWith(
 ): GameState {
   // useGame handles undo before it gets here
   if (action.type === "undo") return state;
+  if (
+    playerActions.has(action.type) &&
+    state.pauseReasons.some((r) => heldByHost.includes(r))
+  ) {
+    return state;
+  }
   // TypeScript can't link the key to the handler's `Extract`
   const handler = handlers[action.type] as
     ((state: GameState, action: Action) => GameState) | undefined;

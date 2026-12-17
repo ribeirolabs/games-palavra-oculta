@@ -128,15 +128,15 @@ describe("shopSkip edge cases", () => {
     expect(state.phase).toMatchObject({ order: ["ana", "bruno", "dani"] });
   });
 
-  it("a skip while paused starts the next player's time paused", () => {
-    const opened = setPauseReason(shop(), "manual", true, 5000);
+  it("a skip with card details open starts the next player's time paused", () => {
+    const opened = setPauseReason(shop(), "cardDetails", true, 5000);
     const next = reduce(opened, { type: "shopSkip", now: 6000, seed: 3 });
     expect(next.countdown).toMatchObject({
       owner: "bruno",
       endsAt: null,
       remainingMs: 15000,
     });
-    const resumed = setPauseReason(next, "manual", false, 50000);
+    const resumed = setPauseReason(next, "cardDetails", false, 50000);
     expect(resumed.countdown?.endsAt).toBe(65000);
   });
 

@@ -271,30 +271,35 @@ describe("reaction window edge cases", () => {
     expect(startAttack(state, attack, { now: 0, seed: 1 }).events).toEqual([]);
   });
 
-  it("a Reverse during the host's pause opens a full, paused countdown", () => {
+  it("a defense waits for the host's pause to end", () => {
     const state = setPauseReason(
       open({ ana: [toHeldCard("shield")], bruno: [toHeldCard("reverse")] }, 0),
       "manual",
       true,
       2000,
     );
-    const onAna = run(state, defend("reverse", 4000));
-    expect(onAna.countdown).toMatchObject({ endsAt: null, remainingMs: 5000 });
-    const resumed = setPauseReason(onAna, "manual", false, 10000);
-    expect(resumed.countdown?.endsAt).toBe(15000);
-    expect(resumed.turnTimer?.endsAt).toBeNull();
+    expect(run(state, defend("reverse", 4000))).toBe(state);
+    const resumed = setPauseReason(state, "manual", false, 10000);
+    const onAna = run(resumed, defend("reverse", 11000));
+    expect(onAna.phase).toMatchObject({
+      kind: "reaction",
+      attack: { from: "bruno", target: "ana" },
+    });
   });
 
-  it("an attack let through during the host's pause keeps the turn paused", () => {
+  it("letting an attack through waits for the host's pause to end", () => {
     const state = setPauseReason(
       open({ bruno: [toHeldCard("shield")] }, 20000),
       "manual",
       true,
       21000,
     );
-    const hit = run(state, { type: "letAttackThrough", now: 30000, seed: 2 });
-    expect(hit.pauseReasons).toEqual(["manual"]);
-    expect(hit.turnTimer).toMatchObject({ endsAt: null, remainingMs: 40000 });
+    const through: Action = { type: "letAttackThrough", now: 30000, seed: 2 };
+    expect(run(state, through)).toBe(state);
+    const resumed = setPauseReason(state, "manual", false, 30000);
+    const hit = run(resumed, { ...through, now: 31000 });
+    expect(hit.phase).toEqual({ kind: "turn" });
+    expect(hit.lastAction?.type).toBe("letAttackThrough");
   });
 
   it("the same chain with the same values gives the same game", () => {
