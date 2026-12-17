@@ -165,4 +165,63 @@ describe("countDownRareCards", () => {
     expect(next.nextId).toBe(5);
     expect({ ...next, players: state.players }).toEqual(state);
   });
+  it("leaves the input state unchanged", () => {
+    const state = game([
+      player("p1", [
+        plain("shield", false),
+        rare("toll", 1),
+        rare("cut-in", 3),
+      ]),
+      player("p2", []),
+    ]);
+    const before = structuredClone(state);
+    countDownRareCards(state);
+    expect(state).toEqual(before);
+  });
+
+  it("empties a hand whose only card is a rare card on its last round", () => {
+    const next = countDownRareCards(
+      game([player("p1", [rare("toll", 1)]), player("p2", [])]),
+    );
+    expect(handOf(next, "p1")).toEqual([]);
+    expect(handOf(next, "p2")).toEqual([]);
+  });
+
+  it("keeps a face-down defense face down and in place when a rare card next to it expires", () => {
+    const next = countDownRareCards(
+      game([
+        player("p1", [
+          rare("cut-in", 1),
+          plain("capture", false),
+          rare("toll", 2),
+        ]),
+      ]),
+    );
+    expect(handOf(next, "p1")).toEqual([
+      plain("capture", false),
+      rare("toll", 1),
+    ]);
+  });
+
+  it("counts down a full hand of rare cards each by its own count", () => {
+    const next = countDownRareCards(
+      game([
+        player("p1", [
+          rare("cut-in", 1),
+          rare("toll", 2),
+          rare("remove-3-letters", 3),
+        ]),
+      ]),
+    );
+    expect(handOf(next, "p1")).toEqual([
+      rare("toll", 1),
+      rare("remove-3-letters", 2),
+    ]);
+  });
+
+  it("counts down the cards of a player who is out of the round", () => {
+    const out = { ...player("p1", [rare("toll", 2)]), out: true };
+    const next = countDownRareCards(game([out]));
+    expect(handOf(next, "p1")).toEqual([rare("toll", 1)]);
+  });
 });
