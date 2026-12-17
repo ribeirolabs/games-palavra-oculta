@@ -55,9 +55,10 @@ export const countdown = tv({
     /** How many cards share the side: one big, two medium, three small (`Alvo com três defesas`). */
     defenses: {
       1: {
-        column: "w-[568px] gap-[26px]",
+        // Wider and tighter than the design's 568 px: the `short` texts are longer than its captions.
+        column: "w-[656px] gap-3.5",
         zoom: "[zoom:2]",
-        caption: "w-[568px] text-[40px] leading-[52px]",
+        caption: "w-[656px] text-[40px] leading-[44px]",
       },
       2: {
         cardArea: "gap-[18px] pt-[54px]",
