@@ -20,7 +20,8 @@ export const row = tv({
     base: "flex h-12.5 items-center gap-3",
     name: "min-w-0 truncate font-title text-[24px]/[29px] font-medium text-cream-130",
     tag: "flex-none text-[16px]/[20px] whitespace-nowrap text-brass-305",
-    ask: "min-w-0 flex-1 truncate text-[17px]/[22px] font-bold text-cream-130",
+    // Two lines fit the row, so a long name or question still reads.
+    ask: "line-clamp-2 min-w-0 flex-1 text-[16px]/[20px] font-bold text-cream-130",
     actions: "ml-auto flex flex-none gap-2",
   },
   variants: {
