@@ -48,7 +48,7 @@ The roadmap's conventions also give this task:
   - One action per card in `phase.cards`, with keys `1` and `2` and `tone: "gold"`, sending `playCard { player: phase.player, card }`. With one card the label is `t("wire-after-miss.use")` = "Usar", as in the design. With two cards each button is named: `t("ui-after-miss-prompt.use", { card: t("i18n-cards.<id>.name") })` (see Questions).
   - "Não usar" (Esc) → `declineAfterMiss`, as today.
   - `onMenu` as today.
-- Shortcuts: `useShortcuts(covered ? {} : { "1": …, "2": …, Escape: decline }, { capture: true })`, with only the digits for the offered cards.
+- Shortcuts, with `covered = isCovered(view)` (menu, card details, waiting card, word peek): `useShortcuts(covered ? {} : { "1": …, "2": …, Escape: decline }, { capture: true })`, with only the digits for the offered cards.
 - `src/i18n/pt-BR/wire-after-miss.ts`: `use: "Usar"`.
 - `src/screens/single/moments/afterMiss.stories.tsx`: see Stories.
 - Check: `pnpm typecheck && pnpm lint`; the new stories and `Screens/Single/Fallbacks`' four after-miss stories pass in `pnpm storybook`. In `pnpm dev`, single mode:
@@ -113,6 +113,7 @@ Single, `Screens/Single/AfterMiss`:
 - `WrongGuess`: after a wrong `guessWord`: "Nina errou o chute". Esc sends `declineAfterMiss`.
 - `BothCards`: "Usar Segunda chance [1]" and "Usar Letra proibida [2]". Key 2 sends `playCard` with `banned-letter`.
 - `AtZero`: the countdown at 0 still waits, and Esc sends `declineAfterMiss`.
+- `UnderPeek`: with the word peek open over the pause, `covered = isCovered(view)` is true, so the stage is inert and the moment binds no keys. Esc does not send `declineAfterMiss`; one Esc closes only the peek.
 - Optional `Live`: a game run through the real `reduce`, like `LiveGame` in `SingleScreen.stories.tsx`, to click through miss → Usar → the turn going on by hand.
 
 Admin, `Screens/Admin/AfterMiss`:
