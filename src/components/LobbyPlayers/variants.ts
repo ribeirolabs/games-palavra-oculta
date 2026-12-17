@@ -13,7 +13,7 @@ export const panel = tv({
 
 export const row = tv({
   slots: {
-    base: "flex items-center gap-2 border-t-2",
+    base: "flex items-center gap-2 border-y-2",
     handle:
       "flex size-11 flex-none cursor-grab items-center justify-center rounded-md text-brass-470 outline-none focus-visible:ring-2 focus-visible:ring-gold-260",
     number: "w-5 flex-none text-center text-xl font-bold text-iron-350",
@@ -24,12 +24,14 @@ export const row = tv({
     // The design shrinks the rows when the list is full, so 8 fit the panel.
     compact: { false: { base: "h-16.5" }, true: { base: "h-14" } },
     dragging: { true: { base: "opacity-40" } },
+    // Where the dragged row lands: above the row when moving up, below when moving down.
     dropTarget: {
-      false: { base: "border-transparent" },
-      true: { base: "border-gold-260" },
+      none: { base: "border-transparent" },
+      above: { base: "border-t-gold-260 border-b-transparent" },
+      below: { base: "border-t-transparent border-b-gold-260" },
     },
   },
-  defaultVariants: { compact: false, dragging: false, dropTarget: false },
+  defaultVariants: { compact: false, dragging: false, dropTarget: "none" },
 });
 
 export const nameField = tv({
