@@ -120,6 +120,7 @@ const handlers: ActionHandlers = {
     if (!inLobby(state)) return state;
     const next = { ...state.settings, ...settings };
     if (
+      !Number.isInteger(next.streakLength) ||
       next.streakLength < minStreakLength ||
       next.streakLength > config.streakLength.max
     ) {

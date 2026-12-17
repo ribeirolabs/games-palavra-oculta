@@ -438,4 +438,22 @@ describe("lobby", () => {
     expect(run()).toEqual(run());
     expect(names(run())).toEqual(["Nina", "Bia", "José"]);
   });
+  it("a streak can't be a fraction or not a number", () => {
+    const state = newLobby();
+    for (const streakLength of [NaN, Infinity, -Infinity]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { streakLength } }),
+      ).toBe(state);
+    }
+  });
+
+  it("a streak can't be cleared", () => {
+    const state = newLobby();
+    expect(
+      act(state, {
+        type: "updateSettings",
+        settings: { streakLength: undefined },
+      }),
+    ).toBe(state);
+  });
 });
