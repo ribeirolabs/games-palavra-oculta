@@ -186,3 +186,18 @@ export const PickClicks: Story = {
     await expect(args.onPick).toHaveBeenCalledWith(7);
   },
 };
+
+/** While a guess is typed, `onPick` is ignored: no tile is a button. */
+export const PickWhileGuessing: Story = {
+  args: {
+    look: "stage",
+    tiles: called("pão de queijo", ["A", "O", "E"]),
+    prizePosition: null,
+    onPick: fn(),
+    guess: "pd",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};

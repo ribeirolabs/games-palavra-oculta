@@ -62,7 +62,7 @@ export const tile = tv({
     // A hidden tile the host can click to pick its position.
     pickable: {
       true: {
-        root: "block cursor-pointer hover:border-gold-260 focus-visible:border-gold-260 focus-visible:outline-gold-260",
+        root: "block cursor-pointer hover:z-10 hover:border-gold-260 focus-visible:z-10 focus-visible:border-gold-260 focus-visible:outline-6 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
       },
     },
   },
@@ -96,7 +96,7 @@ export const hostTile = tv({
     // A hidden tile the host can click to pick its position.
     pickable: {
       true: {
-        root: "cursor-pointer hover:border-gold-260 focus-visible:border-gold-260 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+        root: "cursor-pointer hover:border-gold-260 focus-visible:border-gold-260 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gold-260",
       },
     },
   },
