@@ -242,6 +242,8 @@ export interface Timer {
   /** `null` while paused. */
   endsAt: number | null;
   remainingMs: number;
+  /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */
+  onExpire?: ActionInput;
 }
 
 export type PauseReason =
@@ -334,6 +336,142 @@ export interface GameState {
   countdown: Timer | null;
   pauseReasons: PauseReason[];
   lastEvent: GameEvent | null;
+  /** Set by `reduce` on every action except `undo`. */
+  lastAction: ActionInput | null;
   /** Deterministic ids for timers, events and effects. */
   nextId: number;
 }
+
+// --- Actions ---
+
+/** What screens dispatch. */
+export type ActionInput =
+  // Lobby
+  | { type: "openLobby" }
+  | { type: "addPlayer"; name: string; avatar: AvatarId }
+  | { type: "removePlayer"; player: PlayerId }
+  | { type: "movePlayer"; player: PlayerId; toIndex: number }
+  | { type: "renamePlayer"; player: PlayerId; name: string }
+  | { type: "setAvatar"; player: PlayerId; avatar: AvatarId }
+  | { type: "updateSettings"; settings: Partial<Settings> }
+  | { type: "createGame" }
+  // Rounds
+  | { type: "startRound" }
+  | { type: "nextRound" }
+  | { type: "endGame" }
+  | { type: "playAgain" }
+  | { type: "backToLobby" }
+  // Turn
+  | { type: "callLetter"; letter: Letter }
+  /** Typed, single mode. */
+  | { type: "guessWord"; guess: string; by?: PlayerId }
+  /** Marked by the host, split mode. */
+  | { type: "judgeGuess"; correct: boolean; by?: PlayerId }
+  | { type: "passTurn" }
+  | { type: "setPause"; reason: PauseReason; paused: boolean }
+  | { type: "timerExpired"; timerId: string }
+  // Cards
+  | { type: "playCard"; player: PlayerId; card: CardId }
+  | { type: "chooseTarget"; target: PlayerId }
+  | { type: "choosePosition"; position: number }
+  | { type: "chooseLetter"; letter: Letter }
+  | { type: "chooseSteal"; from: PlayerId; card: CardId }
+  | { type: "playDefense"; card: DefenseCardId }
+  | { type: "letAttackThrough" }
+  | { type: "chooseRedirectTarget"; target: PlayerId }
+  | { type: "declineAfterMiss" }
+  | { type: "resolveIncomingCard"; pending: number; discard: CardId | "new" }
+  | { type: "openCardDetails"; owner: PlayerId; index: number }
+  | { type: "closeCardDetails" }
+  // Shop
+  | { type: "shopChoose"; option: ShopOption }
+  | { type: "shopBuy"; discard?: CardId }
+  | { type: "shopSkip" }
+  // Corrections
+  | { type: "playerLeaves"; player: PlayerId }
+  | { type: "playerReturns"; player: PlayerId }
+  | { type: "playerJoins"; name: string; avatar: AvatarId }
+  | { type: "setScreenMode"; mode: ScreenMode }
+  | { type: "undo" };
+
+/** Time and randomness come in with every action; the engine never makes them. */
+export interface ActionMeta {
+  now: number;
+  seed: number;
+}
+
+export type Action = ActionInput & ActionMeta;
+
+/** Each `src/engine/actions/*.ts` default-exports one partial map. */
+export type ActionHandlers = {
+  [K in Action["type"]]?: (
+    state: GameState,
+    action: Extract<Action, { type: K }>,
+  ) => GameState;
+};
+
+// --- Views ---
+
+/** A face-down card shows no id, so the TV can't leak which defense it is. */
+export interface FaceDownCard {
+  faceDown: true;
+}
+
+export type PublicCard =
+  FaceDownCard | { faceDown: false; card: CardId; roundsLeft: number | null };
+
+export type PublicPlayer = Omit<Player, "hand"> & { hand: PublicCard[] };
+
+export type PublicPendingCard = Omit<PendingCard, "card"> & {
+  card: CardId | FaceDownCard;
+};
+
+type CardEarnedEvent = Extract<GameEvent, { kind: "cardEarned" }>;
+
+export type PublicGameEvent =
+  | Exclude<GameEvent, CardEarnedEvent>
+  | (Omit<CardEarnedEvent, "card"> & { card: CardId | FaceDownCard });
+
+/** For the TV. Face-down defenses are masked everywhere. */
+export interface PublicView {
+  phase: Phase;
+  settings: Settings;
+  roundNumber: number;
+  players: PublicPlayer[];
+  /** A hidden letter is `null`; spaces and hyphens are shown. */
+  tiles: (string | null)[];
+  /** `null` when hints are off. */
+  category: string | null;
+  prizePosition: number | null;
+  letters: Record<Letter, LetterState>;
+  /** `null` with the shop on. */
+  streak: number | null;
+  pendingCards: PublicPendingCard[];
+  cardDetails: CardDetails | null;
+  lastEvent: PublicGameEvent | null;
+  turnTimer: Timer | null;
+  countdown: Timer | null;
+  pauseReasons: PauseReason[];
+  /** The type only, never the payload, so a typed wrong guess can't leak. */
+  lastActionType: ActionInput["type"] | null;
+}
+
+/**
+ * For the admin and single screen. The single screen shows the word only in
+ * the peek moment. Face-down defenses stay masked: the host can't know them.
+ */
+export type HostView = PublicView & { word: string };
+
+// --- Translations ---
+
+/**
+ * One property per `src/i18n/pt-BR/<task-id>.ts`, added there with
+ * `declare module`. Its value is that file's object of strings.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- empty on purpose: each translation file adds its property by declaration merging
+export interface Messages {}
+
+/** `'<file>.<key>'` for every file and key in `Messages`. */
+export type MessageKey = {
+  [F in keyof Messages & string]: `${F}.${keyof Messages[F] & string}`;
+}[keyof Messages & string];
