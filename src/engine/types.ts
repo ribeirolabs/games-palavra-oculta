@@ -172,7 +172,6 @@ export interface Player {
   name: string;
   score: number;
   hand: HeldCard[];
-  status: "playing" | "left";
   /** Round they joined, for the last-place card. */
   joinedRound: number;
   streak: number;
@@ -407,7 +406,6 @@ export type ActionInput =
   | { type: "shopSkip" }
   // Corrections
   | { type: "playerLeaves"; player: PlayerId }
-  | { type: "playerReturns"; player: PlayerId }
   | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
   | { type: "undo" };

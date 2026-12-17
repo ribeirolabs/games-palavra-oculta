@@ -22,7 +22,7 @@ function game(overrides?: Partial<GameState>): GameState {
     players: [
       makePlayer("ana", { hand: [toHeldCard("block"), toHeldCard("double")] }),
       makePlayer("bruno", { hand: [] }),
-      makePlayer("carla", { hand: [toHeldCard("x-ray")], status: "left" }),
+      makePlayer("carla", { hand: [toHeldCard("x-ray")] }),
     ],
     ...overrides,
   });
@@ -91,13 +91,6 @@ describe("card details edge cases", () => {
     const opened = open(state, "ana", 0, 8000);
     expect(opened.countdown).toMatchObject({ endsAt: null, remainingMs: 0 });
     expect(close(opened, 9000).countdown?.endsAt).toBe(9000);
-  });
-
-  it("a card of a player who left can still be opened", () => {
-    expect(open(game(), "carla", 0).cardDetails).toEqual({
-      owner: "carla",
-      index: 0,
-    });
   });
 
   it("opening and closing details never touches hands, scores or the turn", () => {

@@ -18,7 +18,6 @@ function player(id: string, cards: CardId[]): Player {
     name: id,
     score: 0,
     hand: cards.map(toHeldCard),
-    status: "playing",
     joinedRound: 1,
     streak: 0,
     streakFrozen: false,

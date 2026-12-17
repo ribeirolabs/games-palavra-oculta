@@ -45,12 +45,6 @@ describe("roundOver", () => {
     expect(roundOver(withOut("ana", "bruno"))).toBeNull();
   });
 
-  it("a player who left doesn't keep the round going", () => {
-    const state = withOut("ana", "bruno");
-    state.players[2] = { ...state.players[2]!, status: "left" };
-    expect(roundOver(state)).toEqual({ kind: "nobody" });
-  });
-
   it("a finished word wins over everyone out", () => {
     const state = {
       ...withOut("ana", "bruno", "carla"),

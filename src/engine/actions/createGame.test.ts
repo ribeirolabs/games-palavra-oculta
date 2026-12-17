@@ -67,7 +67,6 @@ describe("buildGame", () => {
           wrongGuesses: 1,
           wrongLetters: 1,
           out: true,
-          status: "left",
         }),
       ],
     });

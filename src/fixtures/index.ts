@@ -30,7 +30,6 @@ export function makePlayer(id: PlayerId, overrides?: Partial<Player>): Player {
     name: id,
     score: 0,
     hand: [],
-    status: "playing",
     joinedRound: 0,
     streak: 0,
     streakFrozen: false,

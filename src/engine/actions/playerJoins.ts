@@ -25,7 +25,6 @@ export default {
           name: name.trim(),
           score: lastPlace,
           hand: [],
-          status: "playing",
           // getting-last-place skips them until they have played a full round.
           joinedRound: state.roundNumber,
           streak: 0,
