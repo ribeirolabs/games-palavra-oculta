@@ -1,0 +1,117 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+
+import { mask } from "../../engine/word";
+import type { CardId, PublicCard } from "../../engine/types";
+import { Stage } from "../Stage/Stage";
+import { WordBoard } from "../WordBoard/WordBoard";
+import { CardDetails, type CardDetailsProps } from "./CardDetails";
+
+const up = (card: CardId, roundsLeft: number | null = null): PublicCard => ({
+  faceDown: false,
+  card,
+  roundsLeft,
+});
+
+/** A placeholder block, so the backdrop is seen over real content. */
+function Block({ width, height }: { width: number; height: number }) {
+  return (
+    <div
+      style={{ width, height }}
+      className="shrink-0 border-2 border-dashed border-brass-420 bg-iron-740"
+    />
+  );
+}
+
+/** The details over a sample stage, at the TV's 1920×1080. */
+function OnStage(props: CardDetailsProps) {
+  return (
+    <div style={{ width: 1920, height: 1080 }}>
+      <Stage
+        players={[320, 320, 440, 320, 320].map((w, i) => (
+          <Block key={i} width={w} height={i === 2 ? 214 : 188} />
+        ))}
+        word={
+          <WordBoard
+            look="stage"
+            tiles={mask("aeroporto", [0, 3, 5, 7, 8])}
+            prizePosition={7}
+          />
+        }
+        info={<Block width={1720} height={72} />}
+        footer={<Block width={1920} height={296} />}
+        overlay={<CardDetails {...props} />}
+      />
+    </div>
+  );
+}
+
+const meta = {
+  title: "Components/CardDetails",
+  component: CardDetails,
+  parameters: { layout: "fullscreen" },
+  render: (args) => <OnStage {...args} />,
+} satisfies Meta<typeof CardDetails>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Attack: Story = {
+  args: { card: up("block"), owner: "Nina" },
+};
+
+export const RareWithRoundsLeft: Story = {
+  args: { card: up("cut-in", 2), owner: "Davi" },
+};
+
+export const LastRound: Story = {
+  args: { card: up("all-or-nothing", 1), owner: "Davi" },
+};
+
+export const LongestText: Story = {
+  args: { card: up("x-ray"), owner: "Nina" },
+};
+
+export const LineBreak: Story = {
+  args: { card: up("second-chance"), owner: "Bia" },
+};
+
+export const FaceDownDefense: Story = {
+  args: { card: { faceDown: true }, owner: "Davi" },
+};
+
+export const LongOwnerName: Story = {
+  args: { card: up("cut-in", 3), owner: "Maria Eduarda Albuquerque" },
+};
+
+/** The admin's center column is 1000 px wide. */
+const inAdmin: Story["render"] = (args) => (
+  <div className="w-250 texture-stone p-6">
+    <CardDetails {...args} />
+  </div>
+);
+
+export const AdminAttack: Story = {
+  args: { card: up("block"), owner: "Nina", layout: "admin", onClose: fn() },
+  render: inAdmin,
+};
+
+export const AdminRare: Story = {
+  args: {
+    card: up("cut-in", 2),
+    owner: "Davi",
+    layout: "admin",
+    onClose: fn(),
+  },
+  render: inAdmin,
+};
+
+export const AdminFaceDown: Story = {
+  args: {
+    card: { faceDown: true },
+    owner: "Davi",
+    layout: "admin",
+    onClose: fn(),
+  },
+  render: inAdmin,
+};
