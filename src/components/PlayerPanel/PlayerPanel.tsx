@@ -1,0 +1,175 @@
+import type { ReactNode } from "react";
+
+import type { PublicPlayer, PublicTimer } from "../../engine/types";
+import { t } from "../../i18n";
+import { Card } from "../Card/Card";
+import { CardArt } from "../CardArt/CardArt";
+import { GuessIcon, LetterIcon } from "./icons";
+import { panel } from "./variants";
+
+export interface PlayerPanelProps {
+  player: PublicPlayer;
+  layout: "tv" | "admin";
+  /** From PublicView.turn and nextPlayer. */
+  role?: "current" | "next";
+  /** Settings.maxWrongLetters; null hides the wrong-letter counter. */
+  maxWrongLetters: number | null;
+  /** TV current panel only. */
+  turnTimer?: PublicTimer | null;
+  now?: number;
+  /** A StreakTray, or nothing. */
+  streak?: ReactNode;
+  /** Admin only: replaces the role label in a moment, e.g. "Pulou", "Comprou, −2". */
+  note?: string;
+  /** When given, every card in the panel opens its details. */
+  onCardClick?: (index: number) => void;
+}
+
+type Slots = ReturnType<typeof panel>;
+
+/** A player's score, cards, counters and marks, on the TV or in the admin's list. */
+export function PlayerPanel({
+  player,
+  layout,
+  maxWrongLetters,
+  onCardClick,
+}: PlayerPanelProps) {
+  const s = panel({ layout, out: player.out });
+
+  return (
+    <div className={s.root()}>
+      <div className={s.header()}>
+        <div className={s.title()}>
+          <Marks player={player} s={s} />
+          <div className={s.name()}>{player.name}</div>
+        </div>
+        <div className={s.score()}>{player.score}</div>
+      </div>
+      <div aria-hidden="true" className={s.line()} />
+      <div className={s.body()}>
+        <Hand player={player} s={s} onCardClick={onCardClick} />
+        <div className="flex min-w-0 flex-1">
+          <div className={s.counters()}>
+            <Counters player={player} maxWrongLetters={maxWrongLetters} s={s} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Marks({ player, s }: { player: PublicPlayer; s: Slots }) {
+  return (
+    <>
+      {player.cursed && (
+        <span
+          role="img"
+          aria-label={t("i18n-cards.curse.name")}
+          className="flex flex-none"
+        >
+          <CardArt card="curse" className={s.curse()} />
+        </span>
+      )}
+      {player.blocked && (
+        <span
+          role="img"
+          aria-label={t("i18n-cards.block.name")}
+          className="flex flex-none"
+        >
+          <CardArt card="block" className={s.block()} />
+        </span>
+      )}
+    </>
+  );
+}
+
+function Hand({
+  player,
+  s,
+  onCardClick,
+}: {
+  player: PublicPlayer;
+  s: Slots;
+  onCardClick?: (index: number) => void;
+}) {
+  return (
+    <div className={s.well()}>
+      {[0, 1, 2].map((i) => {
+        const card = player.hand[i];
+        return card ? (
+          <Card
+            key={i}
+            card={card}
+            size="mini"
+            disabled={player.out}
+            onClick={onCardClick && (() => onCardClick(i))}
+          />
+        ) : (
+          <div key={i} aria-hidden="true" className={s.empty()} />
+        );
+      })}
+    </div>
+  );
+}
+
+function Counters({
+  player,
+  maxWrongLetters,
+  s,
+}: {
+  player: PublicPlayer;
+  maxWrongLetters: number | null;
+  s: Slots;
+}) {
+  return (
+    <>
+      {maxWrongLetters !== null && (
+        <Counter
+          kind="wrongLetters"
+          used={player.wrongLetters}
+          max={maxWrongLetters}
+          s={s}
+        >
+          <div className={s.letterBox()}>
+            <LetterIcon className={s.letterIcon()} />
+          </div>
+        </Counter>
+      )}
+      <Counter
+        kind="guesses"
+        used={player.wrongGuesses}
+        max={player.maxWrongGuesses}
+        s={s}
+      >
+        <GuessIcon className={s.guessIcon()} />
+      </Counter>
+    </>
+  );
+}
+
+/** Shows what is left, never below 0. */
+function Counter({
+  kind,
+  used,
+  max,
+  s,
+  children,
+}: {
+  kind: "wrongLetters" | "guesses";
+  used: number;
+  max: number;
+  s: Slots;
+  children: ReactNode;
+}) {
+  const left = Math.max(0, max - used);
+  return (
+    <div
+      role="img"
+      aria-label={t(`ui-player-panel.${kind}`, { left, max })}
+      className={s.counter()}
+    >
+      {children}
+      <span className={s.count()}>{left}</span>
+    </div>
+  );
+}
