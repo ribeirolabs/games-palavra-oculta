@@ -52,7 +52,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
-  useFit(areaRef, frameRef, WIDTH, HEIGHT);
+  useFit(areaRef, frameRef, WIDTH, HEIGHT, "both");
 
   const invalid = players
     .filter((p) => !nameIsFree(players, p.name, p.id))
@@ -78,7 +78,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
         ref={frameRef}
         className="relative h-[900px] w-[1440px] shrink-0 text-cream-145"
       >
-        <div className="absolute top-10 left-[60px] h-[700px] w-[500px]">
+        <div className="absolute top-10 bottom-[160px] left-[60px] w-[500px]">
           <LobbyPlayers
             players={players}
             invalid={invalid}
@@ -94,9 +94,9 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
             }
           />
         </div>
-        {/* The panel fills its 700px and grows past it when More options is
-            open. The padding keeps its outer shadow inside the scroll box. */}
-        <div className="absolute top-10 right-9 left-[562px] h-[736px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
+        {/* The panel fills the room above the bar (700px on the design board)
+            and grows past it when More options is open. The padding keeps its outer shadow inside the scroll box. */}
+        <div className="absolute top-10 right-9 bottom-[124px] left-[562px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
           <LobbySettings
             settings={settings}
             tvConnected={tvConnected}

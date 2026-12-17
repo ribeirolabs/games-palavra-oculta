@@ -18,6 +18,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { expectFit } from "../../hooks/fitCheck";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
 
 const up = (card: CardId): HeldCard => ({
@@ -290,3 +291,18 @@ export const Live: Story = {
     );
   },
 };
+
+/** The panel in a window of another shape: it grows up to 2.4:1 and 4:3. */
+const fit = (size: string, bands: "none" | "y"): Story => ({
+  globals: { viewport: { value: size, isRotated: false } },
+  play: ({ canvasElement }) => expectFit(canvasElement, bands),
+});
+
+export const Fit1024x768: Story = fit("1024x768", "none");
+export const Fit1280x800: Story = fit("1280x800", "none");
+export const Fit1366x768: Story = fit("1366x768", "none");
+export const Fit1440x1080: Story = fit("1440x1080", "none");
+export const Fit1920x1200: Story = fit("1920x1200", "none");
+export const Fit2560x1080: Story = fit("2560x1080", "none");
+/** Past 4:3: stone bands above and below. */
+export const Fit1280x1024: Story = fit("1280x1024", "y");
