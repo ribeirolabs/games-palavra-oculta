@@ -193,6 +193,16 @@ describe("chooseRedirectTarget", () => {
     expect(reduce(state, choose("carla"))).toBe(state);
   });
 
+  it("is refused while a full-hand choice waits", () => {
+    const state: GameState = {
+      ...deflected(),
+      pendingCards: [
+        { id: 50, player: "carla", card: "block", source: "streak" },
+      ],
+    };
+    expect(reduce(state, choose("carla"))).toBe(state);
+  });
+
   describe("a chain of three", () => {
     const hands = () => ({
       ana: [toHeldCard("deflect")],

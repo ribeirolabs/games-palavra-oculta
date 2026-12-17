@@ -10,7 +10,11 @@ import type { ActionHandlers } from "../types";
 export default {
   chooseTarget(state, { target, now, seed }) {
     const { phase } = state;
-    if (phase.kind !== "choosingTarget" || state.cardDetails !== null)
+    if (
+      phase.kind !== "choosingTarget" ||
+      state.cardDetails !== null ||
+      state.pendingCards.length > 0
+    )
       return state;
     const { play } = phase;
     if (target === play.player || !state.players.some((p) => p.id === target))
