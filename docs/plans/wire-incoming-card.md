@@ -82,6 +82,7 @@ The live stories run every action through `reduce` with `now: Date.now()` and a 
 - `LiveStreakFullHand`: Nina's turn, streak 2 of 3. A `play` clicks I on the alphabet, then clicks "Tirar Bloqueio da mão", and checks that the "Carta nova" region is gone and Nina's footer has three cards: not Block, with X-Ray and Double in slots 2 and 3. This is the Done when, single mode.
 - `RefuseWithEsc`: a waiting Remove 1 Letter; Esc sends `resolveIncomingCard { discard: "new" }`.
 - `UnderCardDetails`: the waiting card's details open (`cardDetails: { kind: "pending", id }`); Esc sends `closeCardDetails` only, never `resolveIncomingCard`.
+- `UnderPeek`: `pauseReasons: ["incomingCard", "peek"]`, the word peek open over the choice: one Esc closes the peek only and sends no `resolveIncomingCard` (the roadmap row: an open peek covers the moment, so one Esc doesn't close both).
 - `PausedByHost`: `pauseReasons: ["incomingCard", "manual"]`: the marks aren't buttons, Recusar is disabled, and Esc sends nothing. Space sends `setPause { reason: "manual", paused: false }`, and so does a click on Continuar.
 - `AtRoundEnd`: phase `roundEnd`, a last-place card waiting for Davi (not the turn player): the choice sits over the round-end stage.
 - `FaceDownIncoming`: a waiting Shield: no `shield` or "Escudo" in the DOM.
