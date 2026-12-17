@@ -1,7 +1,12 @@
-// Samples until words-pt-br, not an answer to Q2.
 const messages = {
-  animals: "Animais",
-  food: "Comidas",
+  animals: "Animal",
+  food: "Comida",
+  places: "Lugar",
+  objects: "Objeto",
+  jobs: "Profissão",
+  sports: "Esporte",
+  moviesTv: "Filme e TV",
+  expressions: "Expressão brasileira",
 };
 
 declare module "../../engine/types" {
