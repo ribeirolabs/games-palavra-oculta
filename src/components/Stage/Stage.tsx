@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
+import { useFit } from "../../hooks/useFit";
 import { stage } from "./variants";
 
 export interface StageProps {
@@ -32,20 +33,7 @@ export function Stage({
   const canvasRef = useRef<HTMLDivElement>(null);
   const s = stage();
 
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    const canvas = canvasRef.current;
-    if (!area || !canvas) return;
-    const fit = () => {
-      canvas.style.zoom = String(
-        Math.min(area.clientWidth / WIDTH, area.clientHeight / HEIGHT),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(areaRef, canvasRef, WIDTH, HEIGHT);
 
   return (
     <div className={s.root()}>

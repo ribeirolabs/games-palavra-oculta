@@ -1,12 +1,12 @@
 import {
   useCallback,
-  useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
   type ReactNode,
 } from "react";
 import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
+import { useFit } from "../hooks/useFit";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
 export interface AnimationProps {
@@ -83,22 +83,7 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
 
-  // ponytail: copies the fit in components/Stage/Stage.tsx, guarded by the
-  // Layer stories' play; share a hook once a task owns both files.
-  useLayoutEffect(() => {
-    const area = box.current;
-    const el = canvas.current;
-    if (!area || !el) return;
-    const fit = () => {
-      el.style.zoom = String(
-        Math.min(area.clientWidth / 1920, area.clientHeight / 1080),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(box, canvas, 1920, 1080);
 
   return (
     <div

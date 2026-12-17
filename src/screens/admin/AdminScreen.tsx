@@ -12,6 +12,7 @@ import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, MessageKey } from "../../engine/types";
 import { hostView } from "../../engine/view";
+import { useFit } from "../../hooks/useFit";
 import { useTicker } from "../../hooks/useTicker";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
@@ -59,23 +60,9 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const tvConnected = useTvConnected();
   const [panel, setPanel] = useState<Panel>(null);
 
-  // ponytail: copied from Stage; a shared hook is a later cleanup.
   const areaRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    const canvas = canvasRef.current;
-    if (!area || !canvas) return;
-    const fit = () => {
-      canvas.style.zoom = String(
-        Math.min(area.clientWidth / WIDTH, area.clientHeight / HEIGHT),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(areaRef, canvasRef, WIDTH, HEIGHT);
 
   // A long phrase wraps; shrink it until it fits the word box. Again once the
   // fonts load and whenever the word's size changes.

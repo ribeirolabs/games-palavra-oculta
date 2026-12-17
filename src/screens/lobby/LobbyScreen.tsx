@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
 import { LobbyMoreOptions } from "../../components/LobbyMoreOptions/LobbyMoreOptions";
@@ -8,6 +8,7 @@ import { peekWord } from "../../components/PeekWord/variants";
 import { canStartGame } from "../../engine/actions/lobby";
 import { config } from "../../engine/config";
 import { nameIsFree, nameKey } from "../../engine/names";
+import { useFit } from "../../hooks/useFit";
 import type { GameState, Settings } from "../../engine/types";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
@@ -51,21 +52,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
-  // ponytail: third copy of Stage's and Startup's fit; a shared hook is a later cleanup.
-  useLayoutEffect(() => {
-    const area = areaRef.current;
-    const frame = frameRef.current;
-    if (!area || !frame) return;
-    const fit = () => {
-      frame.style.zoom = String(
-        Math.min(area.clientWidth / WIDTH, area.clientHeight / HEIGHT),
-      );
-    };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(area);
-    return () => observer.disconnect();
-  }, []);
+  useFit(areaRef, frameRef, WIDTH, HEIGHT);
 
   const invalid = players
     .filter((p) => !nameIsFree(players, p.name, p.id))
