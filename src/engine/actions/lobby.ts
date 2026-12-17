@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { cleanName, nameIsFree } from "../names";
+import { cleanName, nameIsFree, typedName } from "../names";
 import type {
   ActionHandlers,
   GameState,
@@ -126,9 +126,7 @@ const handlers: ActionHandlers = {
     return {
       ...state,
       players: state.players.map((p) =>
-        p.id === player
-          ? { ...p, name: name.replace(/\s+/g, " ").trimStart() }
-          : p,
+        p.id === player ? { ...p, name: typedName(name) } : p,
       ),
     };
   },

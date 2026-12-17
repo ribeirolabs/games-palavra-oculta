@@ -35,4 +35,12 @@ describe("names", () => {
     expect(nameIsFree(players, "ana", "p1")).toBe(true);
     expect(nameIsFree(players, "ana")).toBe(false);
   });
+
+  it("invisible format characters don't count and are never saved", () => {
+    expect(nameKey("Ana\u200bLu")).toBe(nameKey("analu"));
+    expect(nameKey("A\u200dna\u2060Lu\ufeff")).toBe(nameKey("analu"));
+    expect(cleanName("\u200bAna\u200c Lu\u200b")).toBe("Ana Lu");
+    expect(nameIsFree([], "\u200b\u200d")).toBe(false);
+    expect(nameIsFree([], " \u200b ")).toBe(false);
+  });
 });

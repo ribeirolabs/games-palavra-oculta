@@ -518,4 +518,13 @@ describe("lobby", () => {
   it("a lobby of 9 can't start", () => {
     expect(canStartGame(lobbyWith(..."ABCDEFGHI"))).toBe(false);
   });
+
+  it("a name being typed loses invisible format characters", () => {
+    const next = act(lobbyWith("Bia"), {
+      type: "renamePlayer",
+      player: "p1",
+      name: "\u200bAna\u200d Lu",
+    });
+    expect(names(next)).toEqual(["Ana Lu"]);
+  });
 });
