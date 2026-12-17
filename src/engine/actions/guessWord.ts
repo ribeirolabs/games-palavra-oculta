@@ -1,0 +1,93 @@
+import { allCards } from "../cards";
+import { afterReveal } from "../getting";
+import { closeRound } from "../round";
+import type {
+  ActionHandlers,
+  ActionMeta,
+  GameState,
+  PlayerId,
+  RoundState,
+} from "../types";
+import { fold, mask } from "../word";
+
+/** rules.md: typed guesses ignore accents; spaces and hyphens are always shown. */
+function letters(text: string): string {
+  return fold(text).replace(/[^A-Z]/g, "");
+}
+
+/**
+ * rules.md, Scoring: double the letters still hidden. The guesser's streak
+ * goes up and carries into the next round, and the round ends.
+ */
+function scoreGuess(
+  state: GameState,
+  round: RoundState,
+  guesser: PlayerId,
+  meta: ActionMeta,
+): GameState {
+  const hidden = mask(round.word, round.revealed).flatMap((tile, i) =>
+    tile === null ? [i] : [],
+  );
+  let next = state;
+  let points = 2 * hidden.length;
+  for (const card of allCards()) {
+    if (!card.scoreGuess) continue;
+    ({ state: next, points } = card.scoreGuess(next, guesser, points));
+  }
+  next = {
+    ...next,
+    players: next.players.map((p) =>
+      p.id === guesser
+        ? {
+            ...p,
+            score: p.score + points,
+            roundPoints: p.roundPoints + points,
+            streak: p.streak + 1,
+          }
+        : p,
+    ),
+    round: next.round && {
+      ...next.round,
+      revealed: [...next.round.revealed, ...hidden],
+    },
+  };
+  next = allCards().reduce(
+    (s, card) => card.afterGuessScored?.(s, guesser, points) ?? s,
+    next,
+  );
+  next = afterReveal(
+    next,
+    { player: guesser, positions: hidden, source: "guess" },
+    meta,
+  );
+  return closeRound(next, { kind: "guessed", by: guesser });
+}
+
+/** Refuses by returning `state`. `by` names a guesser other than the turn player only with Cut In. */
+function resolveGuess(
+  state: GameState,
+  by: PlayerId | undefined,
+  correct: boolean,
+  meta: ActionMeta,
+): GameState {
+  const { phase, turn, round } = state;
+  if (phase.kind !== "turn" || !turn || !round) return state;
+  if (by !== undefined && by !== turn.player) return state;
+  // cards.md: nothing else happens while a full-hand choice waits; the
+  // details band covers the screen until the host closes it.
+  if (state.pendingCards.length > 0 || state.cardDetails !== null) return state;
+  if (!correct) return state;
+  return scoreGuess(state, round, turn.player, meta);
+}
+
+const handlers = {
+  guessWord: (state, { guess, by, now, seed }) => {
+    if (!state.round || letters(guess) === "") return state;
+    const correct = letters(guess) === letters(state.round.word);
+    return resolveGuess(state, by, correct, { now, seed });
+  },
+  judgeGuess: (state, { correct, by, now, seed }) =>
+    resolveGuess(state, by, correct, { now, seed }),
+} satisfies ActionHandlers;
+
+export default handlers;
