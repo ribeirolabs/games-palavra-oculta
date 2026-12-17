@@ -1,9 +1,14 @@
 import { tv } from "tailwind-variants";
 
-/** The text beside the big card: owner, expiry and the card's rules. */
-export const info = tv({
+/** The big card and, beside it, the owner, the expiry and the card's rules. */
+export const cardDetails = tv({
   slots: {
-    root: "flex flex-col justify-center gap-[22px] font-ui",
+    root: "",
+    backdrop: "",
+    band: "",
+    cardSlot: "",
+    card: "",
+    info: "flex flex-col justify-center gap-[22px] font-ui",
     head: "flex items-center justify-between gap-6",
     owner:
       "min-w-0 truncate font-title text-[46px]/14 font-medium text-cream-130",
@@ -29,7 +34,18 @@ export const info = tv({
     defenseText: "mt-2 text-[30px]/[35px] text-cream-300",
   },
   variants: {
-    faceDown: { true: { root: "gap-3" } },
+    layout: {
+      // The full-stage overlay, from tv-card-details.
+      stage: {
+        root: "relative size-full",
+        backdrop: "absolute inset-0 bg-iron-975/96",
+        band: "absolute inset-x-0 bottom-0 h-[404px] border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
+        info: "absolute inset-y-0 right-[100px] left-[684px] pt-3.5 pb-5",
+        cardSlot: "absolute top-[296px] left-[100px]",
+        card: "[zoom:1.5]",
+      },
+    },
+    faceDown: { true: { info: "gap-3" } },
     filled: {
       true: {
         pip: "bg-linear-to-b/srgb from-gold-260 to-gold-510 ring-2 ring-rare-ring-edge",
@@ -37,5 +53,5 @@ export const info = tv({
       false: { pip: "bg-iron-910 shadow-socket" },
     },
   },
-  defaultVariants: { faceDown: false, filled: false },
+  defaultVariants: { layout: "stage", faceDown: false, filled: false },
 });

@@ -3,19 +3,22 @@ import { defenses } from "../../engine/deck";
 import type { PublicCard } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt } from "../CardArt/CardArt";
-import { info as infoStyles } from "./variants";
+import { Card } from "../Card/Card";
+import { cardDetails } from "./variants";
 
 export interface CardDetailsProps {
   card: PublicCard;
   /** The owner's name: "Carta de Davi". */
   owner: string;
+  /** stage (default): the full-stage overlay on the TV and the single screen. */
+  layout?: "stage";
 }
 
 const sections = ["when", "effect", "ifMiss", "points", "limits"] as const;
 
 /** The owner, the expiry and the rules. A face-down card shows the four defenses, never which one it is. */
-function Info({ card, owner }: CardDetailsProps) {
-  const s = infoStyles({ faceDown: card.faceDown });
+function Info({ card, owner, layout }: CardDetailsProps) {
+  const s = cardDetails({ layout, faceDown: card.faceDown });
   const ownerLine = (
     <div className={s.owner()}>
       {t("ui-card-details.owner", { name: owner })}
@@ -24,7 +27,7 @@ function Info({ card, owner }: CardDetailsProps) {
 
   if (card.faceDown) {
     return (
-      <div className={s.root()}>
+      <div className={s.info()}>
         <div className={s.head()}>
           {ownerLine}
           <div className={s.faceDownTitle()}>
@@ -57,7 +60,7 @@ function Info({ card, owner }: CardDetailsProps) {
 
   const { card: id, roundsLeft } = card;
   return (
-    <div className={s.root()}>
+    <div className={s.info()}>
       <div className={s.head()}>
         {ownerLine}
         {roundsLeft !== null && (
@@ -77,10 +80,7 @@ function Info({ card, owner }: CardDetailsProps) {
               className={s.pips()}
             >
               {Array.from({ length: config.rareExpiryRounds }, (_, i) => (
-                <div
-                  key={i}
-                  className={infoStyles({ filled: i < roundsLeft }).pip()}
-                />
+                <div key={i} className={s.pip({ filled: i < roundsLeft })} />
               ))}
             </div>
           </div>
@@ -117,6 +117,27 @@ function Hourglass({ className }: { className: string }) {
   );
 }
 
-export function CardDetails({ card, owner }: CardDetailsProps) {
-  return <Info card={card} owner={owner} />;
+export function CardDetails({
+  card,
+  owner,
+  layout = "stage",
+}: CardDetailsProps) {
+  const s = cardDetails({ layout });
+  // A rare card's rounds left show once, in the band, not also on the card's edge.
+  const big: PublicCard = card.faceDown ? card : { ...card, roundsLeft: null };
+  return (
+    <div
+      role="dialog"
+      aria-label={t("ui-card-details.dialog")}
+      className={s.root()}
+    >
+      <div aria-hidden="true" className={s.backdrop()} />
+      <div className={s.band()}>
+        <Info card={card} owner={owner} layout={layout} />
+      </div>
+      <div className={s.cardSlot()}>
+        <Card card={big} size="detail" className={s.card()} />
+      </div>
+    </div>
+  );
 }
