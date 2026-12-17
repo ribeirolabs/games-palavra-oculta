@@ -1,7 +1,11 @@
-import { allCards } from "./cards";
+import { canPlayCard } from "./actions/playCard";
+import { allCards, getCard } from "./cards";
+import { defenses } from "./deck";
 import { toHeldCard } from "./hand";
 import type {
+  CardId,
   GameState,
+  HostView,
   HeldCard,
   Letter,
   LetterState,
@@ -97,4 +101,63 @@ export function publicView(state: GameState): PublicView {
     lastActionType: state.lastAction?.type ?? null,
     wordValue: round ? 2 * hiddenCount(round.word, round.revealed) : 0,
   };
+}
+
+/** Face-up cards the acting player can play now, in hand order. */
+function playable(state: GameState): CardId[] {
+  const { phase } = state;
+  const faceUp = (player: PlayerId) =>
+    (state.players.find((p) => p.id === player)?.hand ?? [])
+      .filter((h) => h.faceUp)
+      .map((h) => h.card);
+
+  if (phase.kind === "turn" || phase.kind === "afterMiss") {
+    const player = phase.kind === "turn" ? state.turn?.player : phase.player;
+    if (!player) return [];
+    return faceUp(player).filter((card) => canPlayCard(state, player, card));
+  }
+  if (phase.kind === "reaction") {
+    // canPlayCard refuses defenses, so the defense step checks them here.
+    const { target } = phase.attack;
+    return faceUp(target).filter(
+      (card) =>
+        (defenses as readonly CardId[]).includes(card) &&
+        getCard(card)?.canPlay(state, target) === true,
+    );
+  }
+  return [];
+}
+
+function targets(state: GameState): PlayerId[] {
+  const { phase } = state;
+  const ids = state.players.map((p) => p.id);
+  if (phase.kind === "choosingTarget") {
+    const { player, card } = phase.play;
+    const canTarget = getCard(card)?.canTarget;
+    return ids.filter(
+      (id) => id !== player && (canTarget?.(state, player, id) ?? true),
+    );
+  }
+  if (phase.kind === "choosingRedirectTarget") {
+    // cards.md: redirected to someone other than the attacker.
+    const { from, target } = phase.attack;
+    return ids.filter((id) => id !== from && id !== target);
+  }
+  return [];
+}
+
+/** For the admin: the word, playable cards and targets. Hands stay masked. */
+export function hostView(state: GameState): HostView {
+  return {
+    ...publicView(state),
+    word: state.round?.word ?? "",
+    playable: playable(state),
+    targets: targets(state),
+  };
+}
+
+/** For the single screen: the word only while the host peeks at it. */
+export function singleView(state: GameState): HostView {
+  const view = hostView(state);
+  return state.pauseReasons.includes("peek") ? view : { ...view, word: "" };
 }
