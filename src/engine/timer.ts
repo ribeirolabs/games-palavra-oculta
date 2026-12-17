@@ -13,14 +13,21 @@ import type {
 /** The two `GameState` fields that hold a timer. */
 export type TimerSlot = "turnTimer" | "countdown";
 
-const hostReasons = ["manual", "menu", "peek", "cardDetails"] as const;
+// cards.md, Hand rules: every countdown pauses while a full-hand choice waits.
+const stopAll = [
+  "manual",
+  "menu",
+  "peek",
+  "cardDetails",
+  "incomingCard",
+] as const;
 
 /** Which reasons stop which timer. A countdown never stops for its own window. */
 const pausedBy: Record<TimerKind, readonly PauseReason[]> = {
-  turn: [...hostReasons, "reaction", "afterMiss"],
-  reaction: hostReasons,
-  afterMiss: hostReasons,
-  shop: hostReasons,
+  turn: [...stopAll, "reaction", "afterMiss"],
+  reaction: stopAll,
+  afterMiss: stopAll,
+  shop: stopAll,
 };
 
 const slots: readonly TimerSlot[] = ["turnTimer", "countdown"];
