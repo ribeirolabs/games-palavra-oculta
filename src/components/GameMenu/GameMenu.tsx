@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { config } from "../../engine/config";
 import type { Player, PlayerId, ScreenMode } from "../../engine/types";
@@ -66,7 +67,16 @@ export function GameMenu({
   const [name, setName] = useState("");
   const s = panel();
   const r = row({ compact: players.length > 6 });
-  const back = () => setOpen(null);
+  const root = useRef<HTMLDivElement>(null);
+  // Voltar unmounts itself; focus goes back to the button that opened the row.
+  const back = () => {
+    if (!open) return;
+    const opener = open.kind === "remove" ? `remove:${open.player}` : open.kind;
+    flushSync(() => setOpen(null));
+    root.current
+      ?.querySelector<HTMLElement>(`[data-opener="${CSS.escape(opener)}"]`)
+      ?.focus();
+  };
   const nameOk = isNameFree(name);
 
   const addName = () => {
@@ -87,7 +97,12 @@ export function GameMenu({
   );
 
   return (
-    <div role="dialog" aria-labelledby={titleId} className={s.root()}>
+    <div
+      ref={root}
+      role="dialog"
+      aria-labelledby={titleId}
+      className={s.root()}
+    >
       <div className={s.body()}>
         <div className={s.header()}>
           <h2 id={titleId} className={s.title()}>
@@ -140,6 +155,8 @@ export function GameMenu({
                   <button
                     type="button"
                     autoFocus
+                    // canRemove can turn false while the question is open.
+                    disabled={!canRemove}
                     className={menuButton({ size: "sm", tone: "danger" })}
                     onClick={() => {
                       setOpen(null);
@@ -160,7 +177,10 @@ export function GameMenu({
                 <button
                   type="button"
                   disabled={!canRemove}
-                  aria-label={`${t("ui-game-menu.remove")} ${player.name}`}
+                  data-opener={`remove:${player.id}`}
+                  aria-label={t("ui-game-menu.removeLabel", {
+                    name: player.name,
+                  })}
                   className={menuButton({
                     size: "sm",
                     tone: "outline",
@@ -217,6 +237,7 @@ export function GameMenu({
             <button
               type="button"
               disabled={addBlocked !== undefined}
+              data-opener="add"
               className={menuButton()}
               onClick={() => {
                 setName("");
@@ -279,6 +300,7 @@ export function GameMenu({
         ) : (
           <button
             type="button"
+            data-opener="end"
             className={menuButton({ tone: "danger" })}
             onClick={() => setOpen({ kind: "end" })}
           >

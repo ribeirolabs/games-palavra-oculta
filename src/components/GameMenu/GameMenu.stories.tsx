@@ -97,6 +97,9 @@ export const RemovingAPlayer: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Voltar" }));
     await expect(args.onRemove).not.toHaveBeenCalled();
     await expect(canvas.queryByText("Tirar Leo do jogo?")).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: "Tirar Leo" }),
+    ).toHaveFocus();
 
     await userEvent.click(canvas.getByRole("button", { name: "Tirar Leo" }));
     await userEvent.click(canvas.getByRole("button", { name: "Tirar" }));

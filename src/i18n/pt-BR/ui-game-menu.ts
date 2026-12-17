@@ -6,6 +6,7 @@ const messages = {
   players: "Jogadores",
   current: "Joga agora",
   remove: "Tirar",
+  removeLabel: "Tirar {name}",
   removeAsk: "Tirar {name} do jogo?",
   back: "Voltar",
   add: "Adicionar jogador",
