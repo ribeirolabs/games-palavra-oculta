@@ -59,6 +59,12 @@ export const tile = tv({
         tab: "bg-gold-260",
       },
     },
+    // A hidden tile the host can click to pick its position.
+    pickable: {
+      true: {
+        root: "block cursor-pointer hover:z-10 hover:border-gold-260 focus-visible:z-10 focus-visible:border-gold-260 focus-visible:outline-6 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      },
+    },
   },
 });
 
@@ -85,6 +91,12 @@ export const hostTile = tv({
       true: {
         root: "from-prize-55 from-55% to-prize-235 text-prize-700",
         number: "text-prize-515",
+      },
+    },
+    // A hidden tile the host can click to pick its position.
+    pickable: {
+      true: {
+        root: "cursor-pointer hover:border-gold-260 focus-visible:border-gold-260 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gold-260",
       },
     },
   },

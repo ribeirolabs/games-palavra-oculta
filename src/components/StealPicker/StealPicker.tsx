@@ -1,0 +1,235 @@
+import type {
+  CardId,
+  PlayerId,
+  PublicCard,
+  PublicPlayer,
+} from "../../engine/types";
+import { t } from "../../i18n";
+import { AttackBand } from "../AttackBand/AttackBand";
+import { Card } from "../Card/Card";
+import { admin, stage } from "../TargetPicker/variants";
+import { steal } from "./variants";
+
+export interface StealPickerProps {
+  /** Who played Card Steal. */
+  thief: PlayerId;
+  /** Whose hand is shown: the `on` of the `card-steal` effect in `view.effects`. */
+  target: PlayerId;
+  /** `view.players`: names, and the target's masked hand. */
+  players: PublicPlayer[];
+  /** Face-up cards the thief can take. Absent on the TV: nothing is clickable or labelled. */
+  pickable?: CardId[];
+  onPick?: (card: CardId) => void;
+  /** Cancelar, as in `TargetPicker`. Absent on the TV. */
+  onCancel?: () => void;
+  layout?: "stage" | "admin";
+  /** Stage only: the word band. */
+  tiles?: (string | null)[];
+  prizePosition?: number | null;
+}
+
+// Copied from `TargetPicker`, which doesn't export it.
+function CancelIcon({ size }: { size: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className="block flex-none"
+    >
+      <path
+        d="M5 5l14 14M19 5L5 19"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={4}
+      />
+    </svg>
+  );
+}
+
+/** Choosing which of the target's cards Card Steal takes. */
+export function StealPicker({
+  thief,
+  target,
+  players,
+  pickable,
+  onPick,
+  onCancel,
+  layout = "stage",
+  tiles = [],
+  prizePosition = null,
+}: StealPickerProps) {
+  const nameOf = (id: PlayerId) => players.find((p) => p.id === id)?.name ?? id;
+  const thiefName = nameOf(thief);
+  const targetName = nameOf(target);
+  const hand = players.find((p) => p.id === target)?.hand ?? [];
+  const count = Math.min(Math.max(hand.length, 1), 3) as 1 | 2 | 3;
+  const s = steal({ layout, count });
+  const stealCard: PublicCard = {
+    faceDown: false,
+    card: "card-steal",
+    roundsLeft: null,
+  };
+
+  const takeable = (card: PublicCard) =>
+    !card.faceDown && pickable?.includes(card.card) === true;
+  const slots = hand.map((card, i) => {
+    const id = card.faceDown ? null : card.card;
+    const canTake = takeable(card);
+    const reason =
+      pickable === undefined || canTake
+        ? null
+        : card.faceDown
+          ? t("ui-steal-picker.faceDown")
+          : t("ui-steal-picker.held", { name: thiefName });
+    const drawn = (
+      <Card card={card} disabled={reason !== null} className={s.card()} />
+    );
+    if (!canTake || id === null) {
+      return (
+        <div key={i} className={s.slot()}>
+          {drawn}
+          {reason && <span className={s.label()}>{reason}</span>}
+        </div>
+      );
+    }
+    // Pickable cards are keyed in hand order, so key `n` takes the n-th of them.
+    const key = hand.slice(0, i + 1).filter(takeable).length;
+    const chip = (
+      <span aria-hidden="true" className={s.chip()}>
+        {key}
+      </span>
+    );
+    return onPick ? (
+      <button
+        key={i}
+        type="button"
+        aria-label={t("ui-steal-picker.take", {
+          card: t(`i18n-cards.${id}.name`),
+        })}
+        aria-keyshortcuts={String(key)}
+        onClick={() => onPick(id)}
+        className={s.slot({ pickable: true })}
+      >
+        {drawn}
+        {chip}
+      </button>
+    ) : (
+      <div key={i} className={s.slot()}>
+        {drawn}
+        {chip}
+      </div>
+    );
+  });
+
+  const choice = (
+    <div className={s.area()}>
+      <div className={s.hand()}>{slots}</div>
+      {pickable?.length === 0 && (
+        <div className={s.nothing()}>
+          {t("ui-steal-picker.nothing", { name: targetName })}
+        </div>
+      )}
+    </div>
+  );
+
+  if (layout === "admin") {
+    const a = admin();
+    return (
+      <div
+        role="region"
+        aria-label={t("ui-steal-picker.region")}
+        className={a.root()}
+      >
+        {onCancel && (
+          <button
+            type="button"
+            aria-keyshortcuts="Escape"
+            onClick={onCancel}
+            className={a.cancel()}
+          >
+            <CancelIcon size={22} />
+            <span>{t("ui-target-picker.cancel")}</span>
+            <span aria-hidden="true" className={a.key()}>
+              {t("ui-target-picker.keyEsc")}
+            </span>
+          </button>
+        )}
+        <div className={a.card()}>
+          <Card card={stealCard} />
+          <div className={a.owner()}>
+            {t("ui-target-picker.cardOf", { name: thiefName })}
+          </div>
+        </div>
+        <div className={a.tiles()}>{choice}</div>
+      </div>
+    );
+  }
+
+  const st = stage();
+  // The text around the name, so only the name is cut.
+  const [whichBefore = "", whichAfter = ""] = t("ui-steal-picker.which", {
+    name: "\u0000",
+  }).split("\u0000");
+  return (
+    <div
+      role="region"
+      aria-label={t("ui-steal-picker.region")}
+      className={st.root()}
+    >
+      <div aria-hidden="true" className={st.attack()} />
+      <div aria-hidden="true" className={st.players()} />
+      <svg
+        aria-hidden="true"
+        width={1920}
+        height={784}
+        viewBox="0 0 1920 784"
+        className={st.diagonal()}
+      >
+        <path d="M1040 -20L880 804" strokeWidth={26} className="stroke-ink" />
+        <path
+          d="M1040 -20L880 804"
+          strokeWidth={8}
+          className="stroke-gold-260"
+        />
+      </svg>
+
+      <div className={st.headline()}>
+        <span className={st.name()}>{thiefName}</span>
+        <span className={st.verb()}>{t("ui-steal-picker.steals")}</span>
+      </div>
+      <div className={st.who()}>
+        <span className={s.which()}>
+          <span className={s.whichText()}>{whichBefore}</span>
+          <span className={s.whichName()}>{targetName}</span>
+          <span className={s.whichText()}>{whichAfter}</span>
+        </span>
+      </div>
+
+      <div className={st.tilt()}>
+        <Card card={stealCard} className={st.zoom()} />
+      </div>
+      <div className={st.caption()}>{t("i18n-cards.card-steal.short")}</div>
+
+      <div className={st.rows()}>{choice}</div>
+
+      <AttackBand tiles={tiles} prizePosition={prizePosition}>
+        {onCancel && (
+          <button
+            type="button"
+            aria-keyshortcuts="Escape"
+            onClick={onCancel}
+            className={st.cancel()}
+          >
+            <CancelIcon size={26} />
+            <span>{t("ui-target-picker.cancel")}</span>
+            <span aria-hidden="true" className={st.key()}>
+              {t("ui-target-picker.keyEsc")}
+            </span>
+          </button>
+        )}
+      </AttackBand>
+    </div>
+  );
+}

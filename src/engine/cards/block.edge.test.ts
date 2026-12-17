@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { landAttack } from "../reaction";
@@ -8,34 +8,12 @@ import type {
   ActionInput,
   ActiveEffect,
   Attack,
-  CardDefinition,
   CardId,
   GameState,
   HeldCard,
   PlayerId,
 } from "../types";
 import { hostView, publicView } from "../view";
-
-// Pressure isn't built yet: a stand-in that only asks for 5 s while a
-// Pressure effect waits on the player (owner decision 43).
-vi.mock("./index", async (importOriginal) => {
-  const real = await importOriginal<typeof import("./index")>();
-  const pressure: CardDefinition = {
-    id: "pressure",
-    type: "attack",
-    timing: "turn",
-    needs: "target",
-    canPlay: () => false,
-    play: (s) => s,
-    turnSeconds: (s, p) =>
-      s.effects.some((e) => e.card === "pressure" && e.on === p) ? 5 : null,
-  };
-  return {
-    ...real,
-    allCards: () => [...real.allCards(), pressure],
-    getCard: (id: CardId) => (id === "pressure" ? pressure : real.getCard(id)),
-  };
-});
 
 const meta = { now: 1000, seed: 1 };
 
@@ -335,10 +313,7 @@ describe("block edge cases", () => {
     expect(left.pauseReasons).not.toContain("reaction");
   });
 
-  // Skipped after Banned Letter landed: its ../turn import loads turn.ts
-  // before this file's "./index" mock, so the fake Pressure is never seen.
-  // card-pressure swaps the fake for the real card and unskips it.
-  it.skip("a Pressure on a blocked player waits for the turn they actually play", () => {
+  it("a Pressure on a blocked player waits for the turn they actually play", () => {
     const s = block(
       "ana",
       "bruno",
