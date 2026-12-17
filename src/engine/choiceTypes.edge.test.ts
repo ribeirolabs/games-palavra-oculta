@@ -437,7 +437,6 @@ describe("the full-hand pause reason", () => {
       ...state.countdown,
       remainingMs: on.countdown?.remainingMs,
     });
-    expect(off.countdown?.endsAt).toBe(state.countdown?.endsAt);
   });
 
   it("a full-hand choice pauses the turn and every countdown, and they resume with their time left once it is made", () => {

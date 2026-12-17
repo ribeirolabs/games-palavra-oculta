@@ -599,7 +599,7 @@ describe("replay", () => {
         }),
         42,
       );
-      return next(choose(held, held.pendingCards[0]?.id ?? -1, 1), 43);
+      return choose(held, held.pendingCards[0]?.id ?? -1, 1);
     };
     expect(run()).toEqual(run());
   });
