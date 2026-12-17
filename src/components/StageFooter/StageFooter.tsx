@@ -50,7 +50,10 @@ export function StageFooter({
                 card={card}
                 size="hand"
                 className={s.card()}
-                onClick={onCardClick && (() => onCardClick(i))}
+                onClick={
+                  // The scrim covers the cards while dimmed; keep them out of the tab order too.
+                  onCardClick && !dimmed ? () => onCardClick(i) : undefined
+                }
               />
             </div>
           ) : (
