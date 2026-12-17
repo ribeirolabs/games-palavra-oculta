@@ -16,6 +16,7 @@ You build one task for Palavra Oculta, following `AGENTS.md` and the plan.
 
 ## Limits
 
+- Edit only the files the task owns. If another file has to change, stop and report it.
 - Build what the plan says. If the plan is wrong or the scope doesn't answer something, stop and report it instead of improvising.
 - No unrelated refactors. Mention them at the end.
 - Never weaken or delete a test to make it pass. Never silence a type or lint error without explaining why.

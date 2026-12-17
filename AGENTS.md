@@ -49,7 +49,9 @@ In English, [Conventional Commits](https://www.conventionalcommits.org): `feat: 
 
 ## How a task runs
 
-1. `task-planner` writes a plan in `docs/plans/`.
+Work starts from `docs/plans/roadmap.md`. Only the session in `main/` edits it, so parallel branches don't conflict. Each task runs in its own worktree, named after its id.
+
+1. `task-planner` writes a plan in `docs/plans/<id>.md`.
 2. `plan-reviewer` and `product-manager` check it. The planner fixes what they find.
 3. The owner approves the plan.
 4. `implementer` builds it.
