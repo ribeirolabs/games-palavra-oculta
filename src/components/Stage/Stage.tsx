@@ -16,6 +16,9 @@ export interface StageProps {
 const WIDTH = 1920;
 const HEIGHT = 1080;
 
+/** `cond && <X />` and `cond ? <X /> : null` must not leave an empty layer that blocks clicks. */
+const shown = (node: ReactNode) => node != null && node !== false;
+
 /** The 1920×1080 design canvas, zoomed to fit the space it gets. */
 export function Stage({
   players,
@@ -52,12 +55,10 @@ export function Stage({
           <div className={s.word()}>{word}</div>
           <div className={s.info()}>{info}</div>
           <div className={s.footer()}>{footer}</div>
-          {overlay !== undefined && (
-            <div className={s.overlay()}>{overlay}</div>
-          )}
+          {shown(overlay) && <div className={s.overlay()}>{overlay}</div>}
         </div>
       </div>
-      {controls !== undefined && <div className={s.controls()}>{controls}</div>}
+      {shown(controls) && <div className={s.controls()}>{controls}</div>}
     </div>
   );
 }

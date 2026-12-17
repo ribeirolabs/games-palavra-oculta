@@ -116,3 +116,8 @@ export const Overlay: Story = {
     ),
   },
 };
+
+/** A screen passing `null` or `false` gets no overlay layer and no controls line. */
+export const EmptySlots: Story = {
+  args: { overlay: null, controls: false },
+};
