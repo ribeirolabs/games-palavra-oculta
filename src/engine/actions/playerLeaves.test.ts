@@ -615,17 +615,16 @@ describe("playerLeaves leaving a choice with nothing to choose", () => {
     expect(steals(next)).toMatchObject([{ from: "ana", on: "bruno" }]);
   });
 
-  it("a robbed turn player leaving still discards the card", () => {
-    // Bruno reversed the steal onto ana, whose turn it is.
+  it("a steal ended by the turn player leaving leaves no marker behind", () => {
+    // Bruno deflected the steal onto carla; ana, whose turn it is, leaves.
     const state = {
       ...robbing(),
       phase: { ...stealing, play: { player: "bruno", card: "card-steal" } },
-      effects: [effect(1, "card-steal", "bruno", "ana")],
+      effects: [effect(1, "card-steal", "bruno", "carla")],
     } as GameState;
     const next = run(state, leave("ana"));
     expect(next.phase).toEqual({ kind: "turn" });
-    expect(next.turn?.player).toBe("bruno");
-    expect(held(next)).not.toContain("card-steal");
+    expect(steals(next)).toEqual([]);
   });
 
   it("the thief leaving still discards the card", () => {

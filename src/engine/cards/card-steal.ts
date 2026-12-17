@@ -92,9 +92,19 @@ const cardSteal: CardDefinition = {
       (p) => p.id === target && p.hand.some((h) => !h.faceUp),
     ) || takeable(state, from, target).length > 0,
 
+  // Checked before the played copy leaves the hand: without it, so another
+  // player's Card Steal can be taken.
   canPlay(state, player) {
+    const played: GameState = {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === player
+          ? { ...p, hand: p.hand.filter((h) => h.card !== "card-steal") }
+          : p,
+      ),
+    };
     return state.players.some(
-      (p) => p.id !== player && cardSteal.canTarget!(state, player, p.id),
+      (p) => p.id !== player && cardSteal.canTarget!(played, player, p.id),
     );
   },
 

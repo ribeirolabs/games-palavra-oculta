@@ -23,11 +23,15 @@ const leavable: readonly GameState["phase"]["kind"][] = [
   "shop",
 ];
 
-/** Back to the turn: no hit and no card hook; revealed defenses stay up. */
+/**
+ * Back to the turn: no hit and no card hook; revealed defenses stay up. A
+ * Card Steal marker only lives while its choice is open, so it goes too.
+ */
 function endStep(state: GameState, now: number): GameState {
   const closed: GameState = {
     ...state,
     phase: { kind: "turn" },
+    effects: state.effects.filter((e) => e.card !== "card-steal"),
     countdown: null,
   };
   return setPauseReason(
@@ -76,15 +80,10 @@ function endWaiting(
     }
     return state;
   }
-  if (
-    phase.kind === "choosingSteal" &&
-    player !== turnPlayer &&
-    player === stealVictim(state)
-  ) {
+  if (phase.kind === "choosingSteal" && player === stealVictim(state)) {
     // Like an attack on the leaver: the Card Steal goes back to the thief,
-    // who after a Reverse or Deflect is the redirector. The turn player
-    // leaving still discards it, as below. `remove` drops the marker with
-    // the leaver's effects.
+    // who after a Reverse or Deflect is the redirector, even when the leaver
+    // is the turn player (owner decision 45).
     const thief = phase.play.player;
     return endStep(
       {
