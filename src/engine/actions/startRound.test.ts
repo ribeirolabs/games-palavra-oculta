@@ -4,6 +4,7 @@ import type { WordEntry } from "../../words";
 import { createRng } from "../rng";
 import { reduce } from "../reduce";
 import type { CardDefinition, GameState, PlayerId } from "../types";
+import { passTheTurn } from "../turn";
 import { letterAt } from "../word";
 import { newRound, pickPrizePosition, pickWord } from "./startRound";
 
@@ -356,5 +357,189 @@ describe("first turn and action", () => {
   it("the round can't be restarted mid-turn", () => {
     const state = makeState();
     expect(start(state)).toBe(state);
+  });
+});
+
+/** Ends the round and skips to the shop, then starts the next one. */
+function nextRound(state: GameState, seed: number): GameState {
+  return start(
+    {
+      ...state,
+      phase: { kind: "shop", order: [], index: 0, option: null },
+      turn: null,
+    },
+    seed,
+  );
+}
+
+/** Plays `seeds.length` rounds from a lobby of `names`. */
+function playRounds(names: string[], roundSeeds: number[]): GameState[] {
+  const rounds: GameState[] = [];
+  let state = start(lobby(...names), roundSeeds[0]);
+  rounds.push(state);
+  for (const seed of roundSeeds.slice(1)) {
+    state = nextRound(state, seed);
+    rounds.push(state);
+  }
+  return rounds;
+}
+
+describe("edge cases", () => {
+  it("every word is used once before any repeats, whatever the seeds", () => {
+    for (const seed of seeds(30)) {
+      for (const roundSeeds of [
+        [seed, seed + 1, seed + 2],
+        [seed, seed, seed],
+      ]) {
+        const words = playRounds(["Ana", "Bruno"], roundSeeds).map(
+          (s) => s.round?.word,
+        );
+        expect(new Set(words).size).toBe(sample.length);
+      }
+    }
+  });
+
+  it("a round after the list runs out still starts with a listed word", () => {
+    const last = playRounds(["Ana", "Bruno"], [1, 2, 3, 4]).at(-1);
+    expect(last?.phase).toEqual({ kind: "turn" });
+    expect(last?.roundNumber).toBe(4);
+    expect(sample.map((e) => e.word)).toContain(last?.round?.word);
+    expect(last?.usedWords).toHaveLength(4);
+  });
+
+  it("the same seeds replay the same game", () => {
+    const a = playRounds(["Ana", "Bruno", "Carla"], [4, 9, 2]);
+    const b = playRounds(["Ana", "Bruno", "Carla"], [4, 9, 2]);
+    expect(a).toEqual(b);
+  });
+
+  it("a word stored decomposed still gets its star on the ç", () => {
+    const word = "açaí";
+    for (const seed of seeds(50)) {
+      expect(pickPrizePosition(word, createRng(seed))).toBe(1);
+    }
+  });
+
+  it("the star can land on every consonant of a hyphenated phrase", () => {
+    // p é - d e - m o l e q u e
+    const seen = new Set(
+      seeds(300).map((seed) =>
+        pickPrizePosition("pé-de-moleque", createRng(seed)),
+      ),
+    );
+    expect([...seen].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([
+      0, 3, 6, 8, 10,
+    ]);
+  });
+
+  it("k and w are consonants and can hold the star", () => {
+    const seen = new Set(
+      seeds(100).map((seed) => pickPrizePosition("kiwi", createRng(seed))),
+    );
+    expect(seen).toEqual(new Set([0, 2]));
+  });
+
+  it("a word with no consonant starts a round with no star", () => {
+    useWords({ word: "aí", category: "food" });
+    const next = start(afterRound("ana"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.round).toMatchObject({ word: "aí", prizePosition: null });
+  });
+
+  it("the round can't be started from the podium or mid-card", () => {
+    const phases: GameState["phase"][] = [
+      { kind: "podium", winners: ["ana"] },
+      { kind: "afterMiss", player: "ana", cards: [] },
+      { kind: "cutInGuess", player: "bruno" },
+    ];
+    for (const phase of phases) {
+      const state = afterRound("ana", { phase });
+      expect(start(state)).toBe(state);
+    }
+  });
+
+  it("a lobby with a blank name is refused", () => {
+    const state = lobby("Ana", "  ");
+    expect(start(state)).toBe(state);
+  });
+
+  it("a full lobby of eight starts with the first player", () => {
+    const next = start(lobby("A", "B", "C", "D", "E", "F", "G", "H"));
+    expect(next.turn?.player).toBe("p0");
+    expect(next.players).toHaveLength(8);
+  });
+
+  it("after everyone was out, everyone plays the new round", () => {
+    const players = ["ana", "bruno", "carla"].map((id) =>
+      makePlayer(id, { out: true, wrongGuesses: 2 }),
+    );
+    const next = start(afterRound("carla", { players }));
+    expect(next.turn?.player).toBe("ana");
+    expect(next.players.every((p) => !p.out && p.wrongGuesses === 0)).toBe(
+      true,
+    );
+  });
+
+  it("a starter who was out last round starts the next one", () => {
+    const players = [
+      makePlayer("ana"),
+      makePlayer("bruno", { out: true }),
+      makePlayer("carla"),
+    ];
+    expect(start(afterRound("ana", { players })).turn?.player).toBe("bruno");
+  });
+
+  it("the starter alternates over rounds with two players", () => {
+    const starters = playRounds(["A", "B"], [1, 2, 3, 4]).map((s) => [
+      s.round?.startingPlayer,
+      s.turn?.player,
+    ]);
+    expect(starters).toEqual([
+      ["p0", "p0"],
+      ["p1", "p1"],
+      ["p0", "p0"],
+      ["p1", "p1"],
+    ]);
+  });
+
+  it("the starter goes round all eight seats and wraps", () => {
+    const names = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    const starters = playRounds(names, seeds(9)).map((s) => s.turn?.player);
+    expect(starters).toEqual([...seeds(8).map((i) => `p${i}`), "p0"]);
+  });
+
+  it("a carried streak thaws on its owner's first turn, not before", () => {
+    const players = [
+      makePlayer("ana"),
+      makePlayer("bruno", { streak: 2 }),
+      makePlayer("carla"),
+    ];
+    const started = start(afterRound("carla", { players }));
+    expect(started.turn?.player).toBe("ana");
+    expect(started.players[1]).toMatchObject({ streak: 2, streakFrozen: true });
+    const passed = passTheTurn(started, 2000);
+    expect(passed.turn?.player).toBe("bruno");
+    expect(passed.players[1]).toMatchObject({ streak: 2, streakFrozen: false });
+  });
+
+  it("a starter with a carried streak who is skipped stays frozen", () => {
+    cards.push({
+      id: "block",
+      type: "attack",
+      timing: "turn",
+      needs: "nothing",
+      canPlay: () => false,
+      play: (state) => state,
+      turnStart: (state, player) => ({ state, skip: player === "carla" }),
+    });
+    const players = [
+      makePlayer("ana"),
+      makePlayer("bruno"),
+      makePlayer("carla", { streak: 1 }),
+    ];
+    const next = start(afterRound("bruno", { players }));
+    expect(next.turn?.player).toBe("ana");
+    expect(next.round?.startingPlayer).toBe("carla");
+    expect(next.players[2]).toMatchObject({ streak: 1, streakFrozen: true });
   });
 });
