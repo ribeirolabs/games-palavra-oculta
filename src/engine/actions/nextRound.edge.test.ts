@@ -436,7 +436,8 @@ describe("what carries into the next round", () => {
 
   it("unused Block, Pressure, Double and Curse carry over unchanged", () => {
     const effects = [
-      effect(90, "block", "bruno"),
+      // Not on bruno: he starts the round, so his Block would be used at once.
+      effect(90, "block", "ana"),
       effect(91, "pressure", "ana"),
       effect(92, "double", "carla", "carla"),
       effect(93, "curse", "ana"),
