@@ -1,5 +1,7 @@
+import { stealVictim } from "../cards/card-steal";
 import { config } from "../config";
 import { nextShopper } from "../getting/shop";
+import { toHeldCard } from "../hand";
 import { closeRound, roundOver } from "../round";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
@@ -74,6 +76,28 @@ function endWaiting(
     }
     return state;
   }
+  if (
+    phase.kind === "choosingSteal" &&
+    player !== turnPlayer &&
+    player === stealVictim(state)
+  ) {
+    // Like an attack on the leaver: the Card Steal goes back to the thief,
+    // who after a Reverse or Deflect is the redirector. The turn player
+    // leaving still discards it, as below. `remove` drops the marker with
+    // the leaver's effects.
+    const thief = phase.play.player;
+    return endStep(
+      {
+        ...state,
+        players: state.players.map((p) =>
+          p.id === thief && !p.hand.some((h) => h.card === "card-steal")
+            ? { ...p, hand: [...p.hand, toHeldCard("card-steal")] }
+            : p,
+        ),
+      },
+      now,
+    );
+  }
   const owner =
     phase.kind === "choosingTarget" ||
     phase.kind === "choosingPosition" ||
@@ -90,29 +114,16 @@ function endWaiting(
 }
 
 /**
- * cards.md, Card Steal: a face-up card of another player that the thief
- * doesn't already hold.
- */
-function canSteal(state: GameState, thief: PlayerId): boolean {
-  const own = state.players.find((p) => p.id === thief)?.hand ?? [];
-  return state.players.some(
-    (p) =>
-      p.id !== thief &&
-      p.hand.some((h) => h.faceUp && !own.some((o) => o.card === h.card)),
-  );
-}
-
-/**
- * A choice the leave left with nothing to pick: no target, no redirect
- * target or no card to steal. The play is cancelled and its card discarded,
- * as for a leaving deflector (owner decision 31).
+ * A choice the leave left with nothing to pick: no target or no redirect
+ * target. The play is cancelled and its card discarded, as for a leaving
+ * deflector (owner decision 31).
  */
 function endDeadEnd(state: GameState, now: number): GameState {
   const { phase } = state;
   const stuck =
-    phase.kind === "choosingTarget" || phase.kind === "choosingRedirectTarget"
-      ? hostView(state).targets.length === 0
-      : phase.kind === "choosingSteal" && !canSteal(state, phase.play.player);
+    (phase.kind === "choosingTarget" ||
+      phase.kind === "choosingRedirectTarget") &&
+    hostView(state).targets.length === 0;
   return stuck ? endStep(state, now) : state;
 }
 
