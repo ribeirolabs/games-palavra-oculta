@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -18,9 +18,17 @@ import type {
 const { fakes } = vi.hoisted(() => ({
   fakes: {} as Partial<Record<string, CardDefinition>>,
 }));
-vi.mock("../cards", async () => {
-  const actual = await vi.importActual<typeof import("../cards")>("../cards");
-  return { getCard: (id: CardId) => fakes[id] ?? actual.getCard(id) };
+// Loaded in `beforeAll`, not in the factory: loading the cards there runs
+// Pressure's `../reaction` import before this mock exists, so `reaction.ts`
+// would keep the real `getCard` and never see the fakes.
+let actual: typeof import("../cards") | undefined;
+vi.mock("../cards", () => ({
+  getCard: (id: CardId) => fakes[id] ?? actual!.getCard(id),
+  allCards: () => actual!.allCards(),
+}));
+
+beforeAll(async () => {
+  actual = await vi.importActual<typeof import("../cards")>("../cards");
 });
 
 function attackCard(

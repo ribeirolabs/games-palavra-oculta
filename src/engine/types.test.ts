@@ -44,6 +44,10 @@ describe("types", () => {
     expectTypeOf<HostView["word"]>().toEqualTypeOf<string>();
   });
 
+  it("lists in the host view who can Cut In", () => {
+    expectTypeOf<HostView["cutIn"]>().toEqualTypeOf<PlayerId[]>();
+  });
+
   it("gives a face-down card no card id", () => {
     type FaceDown = Extract<PublicCard, { faceDown: true }>;
     expectTypeOf<

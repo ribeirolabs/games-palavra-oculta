@@ -2,6 +2,7 @@ import { offerAfterMiss } from "../afterMiss";
 import { allCards } from "../cards";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
+import { setPauseReason } from "../timer";
 import { passTheTurn } from "../turn";
 import type {
   ActionHandlers,
@@ -117,7 +118,13 @@ function resolveGuess(
   // rules.md, Round end: the last player still in going out ends it.
   const end = roundOver(missed);
   if (end) return closeRound(missed, end);
-  if (cutIn) return { ...missed, phase: { kind: "turn" } };
+  if (cutIn)
+    return setPauseReason(
+      { ...missed, phase: { kind: "turn" } },
+      "reaction",
+      false,
+      meta.now,
+    );
   return offerAfterMiss(missed, guesser, meta) ?? passTheTurn(missed, meta.now);
 }
 

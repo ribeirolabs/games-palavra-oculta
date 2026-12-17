@@ -29,6 +29,15 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+/** A focused button or link handles its own Enter and Space. */
+function pressesControl(event: KeyboardEvent, combo: string): boolean {
+  return (
+    (combo === "Enter" || combo === "Space") &&
+    (event.target instanceof HTMLButtonElement ||
+      event.target instanceof HTMLAnchorElement)
+  );
+}
+
 /**
  * Calls the handler whose combo matches a key press, unless the host is typing.
  * A moment passes `{ capture: true }` so it wins over its screen.
@@ -47,7 +56,9 @@ export function useShortcuts(
       isTyping(event.target)
     )
       return;
-    const handler = shortcuts[comboOf(event)];
+    const combo = comboOf(event);
+    if (pressesControl(event, combo)) return;
+    const handler = shortcuts[combo];
     if (!handler) return;
     event.preventDefault();
     handler(event);
