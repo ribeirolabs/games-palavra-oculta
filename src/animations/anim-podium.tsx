@@ -140,6 +140,7 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
       0.4,
       out,
     );
+    // The whole view shakes, as the reference's camera.
     play(el, shake(5), w + WINNERS - 0.06, SHAKE);
     play(
       title,
@@ -151,7 +152,7 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
       0.32,
       out,
     );
-    after(h + 3.1, onDone);
+    after(h + 2.8, onDone);
 
     // Each score follows its column's eased rise, as the reference's tween.
     let frame = 0;
@@ -173,9 +174,12 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
   }, [players, onDone]);
 
   return (
-    // z-1: above the stage's pedestal caps (z-1), which would show through.
-    <div ref={root} className="absolute inset-0 z-1">
-      <Podium players={players} />
+    // The stone stays still under the shaking copy, so no edge of the real
+    // podium shows as it moves.
+    <div className="absolute inset-0 texture-stone">
+      <div ref={root} className="absolute inset-0">
+        <Podium players={players} />
+      </div>
     </div>
   );
 }
