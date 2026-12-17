@@ -161,14 +161,9 @@ export type ShopOption = "defense" | "common" | "uncommon" | "rare";
 
 // --- Players, settings and round ---
 
-/** The 8 animals in design `lobby`. */
-export type AvatarId =
-  "cat" | "bear" | "rabbit" | "fox" | "owl" | "fish" | "mouse" | "frog";
-
 export interface Player {
   id: PlayerId;
   name: string;
-  avatar: AvatarId;
   score: number;
   hand: HeldCard[];
   status: "playing" | "left";
@@ -366,11 +361,10 @@ export interface GameState {
 export type ActionInput =
   // Lobby
   | { type: "openLobby" }
-  | { type: "addPlayer"; name: string; avatar: AvatarId }
+  | { type: "addPlayer"; name: string }
   | { type: "removePlayer"; player: PlayerId }
   | { type: "movePlayer"; player: PlayerId; toIndex: number }
   | { type: "renamePlayer"; player: PlayerId; name: string }
-  | { type: "setAvatar"; player: PlayerId; avatar: AvatarId }
   | { type: "updateSettings"; settings: Partial<Settings> }
   | { type: "createGame" }
   // Rounds
@@ -408,7 +402,7 @@ export type ActionInput =
   // Corrections
   | { type: "playerLeaves"; player: PlayerId }
   | { type: "playerReturns"; player: PlayerId }
-  | { type: "playerJoins"; name: string; avatar: AvatarId }
+  | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
   | { type: "undo" };
 
