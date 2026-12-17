@@ -66,7 +66,7 @@ export function GameMenu({
   const [open, setOpen] = useState<Open | null>(null);
   const [name, setName] = useState("");
   const s = panel();
-  const r = row({ compact: players.length > 6 });
+  const r = row({ compact: players.length > 7 });
   const root = useRef<HTMLDivElement>(null);
   // Voltar unmounts itself; focus goes back to the button that opened the row.
   const back = () => {
