@@ -206,7 +206,7 @@ type LayerStory = StoryObj<typeof LayerDemo>;
 const layer = (
   width: number,
   height: number,
-  { x = 100, w = 1720, bottom = 1080 } = {},
+  { x = 100, y = 304, w = 1720, bottom = 1080 } = {},
 ): LayerStory => ({
   name: `Layer ${width}×${height}`,
   args: { width, height },
@@ -220,7 +220,7 @@ const layer = (
     const box = toLayer(word, layer);
     for (const [value, expected] of [
       [box.x, x],
-      [box.y, 304],
+      [box.y, y],
       [box.w, w],
       [box.h, 390],
     ])
@@ -243,8 +243,8 @@ const layer = (
 export const Layer1920: LayerStory = layer(1920, 1080);
 export const Layer1280: LayerStory = layer(1280, 720);
 /** 16:10: the stage and the layer grow taller. */
-export const Layer1440: LayerStory = layer(1440, 900, { bottom: 1200 });
+export const Layer1440: LayerStory = layer(1440, 900, { y: 364, bottom: 1200 });
 /** 21:9: the stage widens around its centre; the layer stays 1920 wide. */
 export const Layer2560: LayerStory = layer(2560, 1080, { x: -220, w: 2360 });
-/** 4:3, the tallest the stage grows: the layer is 1440 tall. */
-export const Layer4x3: LayerStory = layer(1440, 1080, { bottom: 1440 });
+/** 4:3, the tallest the stage grows: the layer is 1440 tall, the word 180 px lower. */
+export const Layer4x3: LayerStory = layer(1440, 1080, { y: 484, bottom: 1440 });

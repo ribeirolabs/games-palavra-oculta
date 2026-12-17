@@ -223,7 +223,8 @@ export default function RoundEndAnimation({
     if (wordBox && boardBox) {
       const s = Math.min(1720 / boardBox.w, 1 / 0.74);
       const dx = 960 - (boardBox.x + boardBox.w / 2);
-      const dy = 499 - (boardBox.y + boardBox.h / 2);
+      // The stage word, centred at 499 and half the extra height lower
+      const dy = 499 + extraHeight(el) / 2 - (boardBox.y + boardBox.h / 2);
       play(
         wordBox,
         [
@@ -235,7 +236,8 @@ export default function RoundEndAnimation({
         io,
       );
     }
-    if (labelY !== null) play(label, come(738 - labelY), L + 0.42, 0.5, out);
+    if (labelY !== null)
+      play(label, come(738 + extraHeight(el) / 2 - labelY), L + 0.42, 0.5, out);
     play(light, [{ opacity: 0 }, { opacity: lightOpacity }], L + 0.45, 0.6);
     play(diamonds, [{ opacity: 0 }, { opacity: 1 }], L + 0.45, 0.6);
 

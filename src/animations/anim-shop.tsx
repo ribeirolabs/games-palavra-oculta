@@ -6,14 +6,7 @@ import { shop as shopStyles } from "../components/Shop/variants";
 import type { PublicCard, PublicGameEvent, PublicTimer } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import {
-  ease,
-  extraHeight,
-  reducedMotion,
-  timeline,
-  toLayer,
-  type Box,
-} from "./motion";
+import { ease, reducedMotion, timeline, toLayer, type Box } from "./motion";
 
 const { out, io, inn } = ease;
 const lin = "linear";
@@ -214,13 +207,15 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     const discarded = full ? held[discardedIndex] : undefined;
     const slotEl = discarded ?? empty[0];
     const slot = slotEl && toLayer(slotEl, layer);
-    if (!from || !to || !slot || !scoreEl || !total || !handRow) {
+    if (!from || !to || !slot || !scoreEl || !total || !handRow || !row) {
       onDone();
       return;
     }
     // The score's way from the header to the result, centre to centre
     const scoreBox = toLayer(scoreEl, layer);
     const handBox = toLayer(handRow, layer);
+    // The options fly off the top: 620 px past it, from wherever the row sits
+    const offTop = -(toLayer(row, layer).y + 620);
     const headerBox = headerScore ? toLayer(headerScore, layer) : scoreBox;
     const dx = headerBox.x + headerBox.w / 2 - (scoreBox.x + scoreBox.w / 2);
     const dy = headerBox.y + headerBox.h / 2 - (scoreBox.y + scoreBox.h / 2);
@@ -311,7 +306,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
             at,
             0.4,
             {
-              translate: `${left ? -60 : 60}px ${-784 - extraHeight(layer)}px`,
+              translate: `${left ? -60 : 60}px ${offTop}px`,
               rotate: `${left ? -5 : 5}deg`,
             },
             inn,

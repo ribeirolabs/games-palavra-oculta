@@ -7,8 +7,9 @@ export const stage = tv({
     canvas: "relative h-[1080px] w-[1920px] shrink-0",
     players:
       "absolute top-0 left-1/2 flex max-w-[1720px] -translate-x-1/2 items-start border-t-4 border-brass-420",
-    word: "absolute top-[304px] right-[100px] left-[100px] flex h-[390px] flex-col items-center justify-center",
-    info: "absolute top-[702px] right-[100px] left-[100px] flex h-[72px] items-center justify-center",
+    // On a taller stage, the word and info take half the extra height above them.
+    word: "absolute top-[calc(304px+(100%-1080px)/2)] right-[100px] left-[100px] flex h-[390px] flex-col items-center justify-center",
+    info: "absolute top-[calc(702px+(100%-1080px)/2)] right-[100px] left-[100px] flex h-[72px] items-center justify-center",
     footer: "absolute inset-x-0 bottom-0 h-[296px]",
     // A fixed 1920×1080 board sits top-centre, on stone when it is one.
     overlay:

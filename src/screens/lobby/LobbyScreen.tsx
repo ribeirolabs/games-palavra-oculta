@@ -96,7 +96,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
         </div>
         {/* The panel fills the room above the bar (700px on the design board)
             and grows past it when More options is open. The padding keeps its outer shadow inside the scroll box. */}
-        <div className="absolute top-10 right-9 bottom-[124px] left-[562px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
+        <div className="absolute top-10 right-9 bottom-[124px] left-[562px] max-w-[886px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
           <LobbySettings
             settings={settings}
             tvConnected={tvConnected}

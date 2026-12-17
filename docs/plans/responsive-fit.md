@@ -72,7 +72,8 @@ On mount and on every `ResizeObserver` call on `area`; the effect depends on `wi
 
 **Vertically, the stage grows between the info line and the footer.**
 
-- **Pinned to the top:** the players, word and info stay where they are (`top-0`, `top-[304px]`, `top-[702px]`).
+- **Pinned to the top:** the players stay at `top-0`.
+- **Half the extra height above the word (design review):** the word and info move down by half the extra height, `top-[calc(304px+(100%-1080px)/2)]` and `top-[calc(702px+(100%-1080px)/2)]`, so at 4:3 the 360 px split evenly above the word and above the footer. At 1080 they don't move.
 - **Pinned to the bottom:** the footer stays at `bottom-0`.
 - **Overlays:** each part keeps whichever edge it belongs to. Parts standing on a floor or footer pin to the bottom with `top-[calc(100% − n px)]`. Everything else keeps its `top`.
 - **At 1080:** `calc(100% − n)` is exactly the design's px, so nothing moves.
@@ -126,8 +127,9 @@ Fixed y for a part that moves on a taller stage:
 
 Checked and unchanged:
 
-- `anim-attack-defend.tsx`: `499` at :340 is the stage word's centre, which is top-pinned. `at(...)` places things on the fixed `AttackCountdown` copy, which is top-aligned like the real one. The target name is measured.
-- `anim-round-end.tsx:225/237`: `499` and `738` are the stage word and info, both top-pinned.
+- `anim-attack-defend.tsx`: `499` at :340 is the stage word's centre; it adds `extraHeight(layer) / 2`. `at(...)` places things on the fixed `AttackCountdown` copy, which is top-aligned like the real one. The target name is measured.
+- `anim-round-end.tsx:225/237`: `499` and `738` are the stage word and info; both add `extraHeight(el) / 2`.
+- `anim-shop.tsx`: the options' fly-off is measured from the real row (`-(row.y + 620)`), not `-784 - extraHeight`.
 - `anim-earn-card.tsx:141/183/192/223`: these are `IncomingCard`'s top-pinned `newCard`.
 - `anim-attack-redirect.tsx:133/275`: these are on the fixed board.
 - `anim-letter.tsx`: it measures everything it uses.
