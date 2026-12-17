@@ -295,7 +295,9 @@ export function ShopBought({
         </div>
       </div>
       <div className={s.card()}>
-        <Card card={card} size="detail" />
+        <div className={s.zoom()}>
+          <Card card={card} size="detail" />
+        </div>
       </div>
     </div>
   );

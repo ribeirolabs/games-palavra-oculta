@@ -12,9 +12,9 @@ export const shop = tv({
     backdrop: "absolute inset-0 bg-iron-975/[.985]",
     floor:
       "absolute inset-x-0 bottom-0 h-123 border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
-    header: "absolute inset-x-0 top-6.5 text-center",
-    title:
-      "font-title text-[66px]/[76px] font-medium whitespace-nowrap text-cream-130",
+    // Clear of the ring on both sides, so the line stays centered.
+    header: "absolute inset-x-82 top-6.5 text-center",
+    title: "truncate font-title text-[66px]/[76px] font-medium text-cream-130",
     points: "text-[36px]/[46px] text-cream-300",
     score: "font-bold text-gold-260",
     ring: "absolute top-6.5 left-398",
@@ -64,13 +64,14 @@ export const bought = tv({
       "absolute inset-x-0 bottom-0 h-101 border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
     info: "absolute inset-y-0 right-25 left-171 flex flex-col justify-center gap-4",
     row: "flex items-center justify-between gap-8",
-    line: "font-title text-[50px]/[60px] font-medium whitespace-nowrap text-cream-130",
+    line: "min-w-0 truncate font-title text-[50px]/[60px] font-medium text-cream-130",
     total: "flex items-baseline gap-4.5 font-bold whitespace-nowrap",
     score: "text-[96px]/[96px] text-cream-65",
     delta: "text-[54px]/[96px] text-gold-260",
     text: "text-[40px]/[50px] text-balance text-cream-65",
     strong: "font-bold text-gold-260",
     faceDown: "text-[38px]/[44px] font-bold whitespace-nowrap text-gold-260",
-    card: "absolute top-74 left-25 [zoom:1.5]",
+    card: "absolute top-74 left-25",
+    zoom: "[zoom:1.5]",
   },
 });
