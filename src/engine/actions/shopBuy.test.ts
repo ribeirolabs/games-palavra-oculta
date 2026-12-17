@@ -185,6 +185,7 @@ describe("shopBuy", () => {
         kind: "shopBought",
         player: "ana",
         option: "common",
+        discarded: null,
       },
       expect.objectContaining({
         kind: "cardEarned",
@@ -317,6 +318,14 @@ describe("shopBuy", () => {
     expect(hand.slice(0, 2)).toEqual(["double", "block"]);
     expect(hand[2]).toBe(bought(next));
     expect(next.pendingCards).toEqual([]);
+  });
+
+  it("the purchase event names the discarded card", () => {
+    const next = reduce(chosen("common", { hand: fullHand }), buy(1));
+    expect(next.events[0]).toMatchObject({
+      kind: "shopBought",
+      discarded: "x-ray",
+    });
   });
 
   it("the discarded card is never bought back", () => {

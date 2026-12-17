@@ -91,6 +91,8 @@ const handlers = {
           kind: "shopBought",
           player: player.id,
           option,
+          discarded:
+            discard === undefined ? null : (player.hand[discard]?.card ?? null),
         },
       ],
       nextId: state.nextId + 1,

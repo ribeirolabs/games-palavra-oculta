@@ -358,7 +358,13 @@ export type GameEvent = { id: number } & (
   | { kind: "attackRedirected"; attack: Attack; defense: DefenseCardId }
   | { kind: "roundEnded"; end: RoundEnd }
   | { kind: "podium"; winners: PlayerId[] }
-  | { kind: "shopBought"; player: PlayerId; option: ShopOption }
+  | {
+      kind: "shopBought";
+      player: PlayerId;
+      option: ShopOption;
+      /** The hand card thrown away for a full hand, or `null`. */
+      discarded: CardId | null;
+    }
   | { kind: "shopSkipped"; player: PlayerId }
 );
 
@@ -485,10 +491,12 @@ export type PublicPendingCard = Omit<PendingCard, "card"> & {
 export type PublicTimer = Omit<Timer, "onExpire">;
 
 type CardEarnedEvent = Extract<GameEvent, { kind: "cardEarned" }>;
+type ShopBoughtEvent = Extract<GameEvent, { kind: "shopBought" }>;
 
 export type PublicGameEvent =
-  | Exclude<GameEvent, CardEarnedEvent>
-  | (Omit<CardEarnedEvent, "card"> & { card: PublicCard });
+  | Exclude<GameEvent, CardEarnedEvent | ShopBoughtEvent>
+  | (Omit<CardEarnedEvent, "card"> & { card: PublicCard })
+  | (Omit<ShopBoughtEvent, "discarded"> & { discarded: PublicCard | null });
 
 /** The open card, resolved and masked by the view: a face-down defense has no id. */
 export interface PublicCardDetails {

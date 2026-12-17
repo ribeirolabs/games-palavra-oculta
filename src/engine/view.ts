@@ -107,11 +107,19 @@ export function publicView(state: GameState): PublicView {
       card: publicCard(toHeldCard(pending.card)),
     })),
     cardDetails: cardDetails(state),
-    events: state.events.map((event): PublicGameEvent =>
-      event.kind === "cardEarned"
-        ? { ...event, card: publicCard(toHeldCard(event.card)) }
-        : event,
-    ),
+    events: state.events.map((event): PublicGameEvent => {
+      if (event.kind === "cardEarned") {
+        return { ...event, card: publicCard(toHeldCard(event.card)) };
+      }
+      if (event.kind === "shopBought") {
+        const { discarded } = event;
+        return {
+          ...event,
+          discarded: discarded && publicCard(toHeldCard(discarded)),
+        };
+      }
+      return event;
+    }),
     turnTimer: publicTimer(state.turnTimer),
     countdown: publicTimer(state.countdown),
     pauseReasons: state.pauseReasons,
