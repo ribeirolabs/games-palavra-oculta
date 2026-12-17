@@ -1,20 +1,17 @@
 import type { Messages } from "../engine/types";
+import list from "./pt-BR.json";
 
 export interface WordEntry {
   word: string;
   category: keyof Messages["categories"];
 }
 
-// Sample list until words-pt-br, not an answer to Q5.
-export const words: WordEntry[] = [
-  { word: "jacaré", category: "animals" },
-  { word: "beija-flor", category: "animals" },
-  { word: "tucano", category: "animals" },
-  { word: "camaleão", category: "animals" },
-  { word: "onça", category: "animals" },
-  { word: "pão de queijo", category: "food" },
-  { word: "açaí", category: "food" },
-  { word: "feijoada", category: "food" },
-  { word: "maçã", category: "food" },
-  { word: "brigadeiro", category: "food" },
-];
+type Category = keyof Messages["categories"];
+
+// Keyed by category, so every entry has one; a missing category fails typecheck.
+const byCategory = list satisfies Record<Category, string[]>;
+
+export const words: WordEntry[] = Object.entries(byCategory).flatMap(
+  ([category, entries]) =>
+    entries.map((word) => ({ word, category: category as Category })),
+);
