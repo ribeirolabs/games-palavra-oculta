@@ -90,7 +90,10 @@ function countMiss(state: GameState, guesser: PlayerId): GameState {
   };
 }
 
-/** Refuses by returning `state`. `by` names a guesser other than the turn player only with Cut In. */
+/**
+ * Refuses by returning `state`. The guesser is the turn player, or in
+ * `cutInGuess` the Cut In player; `by`, when given, must name them.
+ */
 function resolveGuess(
   state: GameState,
   by: PlayerId | undefined,
@@ -98,20 +101,25 @@ function resolveGuess(
   meta: ActionMeta,
 ): GameState {
   const { phase, turn, round } = state;
-  if (phase.kind !== "turn" || !turn || !round) return state;
-  if (by !== undefined && by !== turn.player) return state;
+  if (!turn || !round) return state;
+  if (phase.kind !== "turn" && phase.kind !== "cutInGuess") return state;
+  const cutIn = phase.kind === "cutInGuess";
+  const guesser = phase.kind === "cutInGuess" ? phase.player : turn.player;
+  if (by !== undefined && by !== guesser) return state;
   // cards.md: nothing else happens while a full-hand choice waits; the
   // details band covers the screen until the host closes it.
   if (state.pendingCards.length > 0 || state.cardDetails !== null) return state;
-  const guesser = turn.player;
   if (correct) return scoreGuess(state, round, guesser, meta);
+  // cards.md, Cut In: a miss counts as the guesser's own, and the turn
+  // player's turn goes on untouched.
   const missed = countMiss(
-    { ...state, turn: { ...turn, guesses: turn.guesses + 1 } },
+    cutIn ? state : { ...state, turn: { ...turn, guesses: turn.guesses + 1 } },
     guesser,
   );
   // rules.md, Round end: the last player still in going out ends it.
   const end = roundOver(missed);
   if (end) return closeRound(missed, end);
+  if (cutIn) return { ...missed, phase: { kind: "turn" } };
   return offerAfterMiss(missed, guesser, meta) ?? passTheTurn(missed, meta.now);
 }
 

@@ -295,3 +295,69 @@ describe("a wrong word guess", () => {
     expect(given?.turn?.guesses).toBe(1);
   });
 });
+
+describe("a Cut In guess", () => {
+  /** Bruno guesses with Cut In during ana's turn, before her first letter. */
+  function cutIn(bruno: Partial<Player> = {}): GameState {
+    const state = turn(
+      jbc,
+      { streak: 2 },
+      {
+        phase: { kind: "cutInGuess", player: "bruno" },
+        turnTimer: {
+          id: "t1",
+          kind: "turn",
+          owner: "ana",
+          durationMs: 60000,
+          endsAt: null,
+          remainingMs: 30000,
+        },
+      },
+    );
+    return {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === "bruno" ? { ...p, ...bruno } : p,
+      ),
+    };
+  }
+
+  it("a correct Cut In guess wins the round for the guesser", () => {
+    const next = reduce(cutIn(), judge(true));
+    expect(player(next, "bruno")?.score).toBe(12);
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "guessed", by: "bruno" },
+    });
+  });
+
+  it("a Cut In miss counts for the guesser and the turn continues", () => {
+    const state = cutIn();
+    const next = reduce(state, judge(false));
+    expect(player(next, "bruno")?.wrongGuesses).toBe(1);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn).toBe(state.turn);
+    expect(next.turnTimer).toBe(state.turnTimer);
+    expect(player(next, "ana")?.streak).toBe(2);
+    expect(offerAfterMiss).not.toHaveBeenCalled();
+  });
+
+  it("a Cut In miss can put the guesser out", () => {
+    const next = reduce(cutIn({ wrongGuesses: 1 }), judge(false));
+    expect(player(next, "bruno")).toMatchObject({ wrongGuesses: 2, out: true });
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+  });
+
+  it("only the Cut In player can guess in it", () => {
+    const state = cutIn();
+    expect(reduce(state, judge(true, "carla"))).toBe(state);
+    expect(reduce(state, judge(true, "ana"))).toBe(state);
+  });
+
+  it("no Cut In guess while card details are open", () => {
+    const state = { ...cutIn(), cardDetails: { owner: "ana", index: 0 } };
+    expect(reduce(state, judge(true))).toBe(state);
+    expect(reduce(state, typed("jabuticaba"))).toBe(state);
+  });
+});
