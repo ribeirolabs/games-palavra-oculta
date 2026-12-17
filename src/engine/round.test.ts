@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { allCards } from "./cards";
 import { closeRound, roundOver } from "./round";
+import { publicView } from "./view";
 import type { CardDefinition, GameState, RoundEnd } from "./types";
 
 // No card has a `roundEnd` hook yet; a fake one checks that hooks run.
@@ -76,8 +77,49 @@ describe("closeRound", () => {
   it.each(ends)("the round ends with its end: $kind", (end) => {
     const next = closeRound(makeState({ nextId: 5 }), end);
     expect(next.phase).toEqual({ kind: "roundEnd", end });
-    expect(next.events).toEqual([{ id: 5, kind: "roundEnded", end }]);
+    expect(next.events).toEqual([
+      { id: 5, kind: "roundEnded", end, revealed: allLetters },
+    ]);
     expect(next.nextId).toBe(6);
+  });
+
+  it("a guessed round's end lists the positions still hidden", () => {
+    const next = closeRound(withRevealed([9, 0, 5, 2, 12]), guessed);
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "roundEnded",
+      revealed: [1, 4, 7, 8, 10, 11],
+    });
+  });
+
+  it("a completed word ends with nothing left to reveal", () => {
+    const next = closeRound(withRevealed(allLetters), { kind: "completed" });
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "roundEnded",
+      revealed: [],
+    });
+  });
+
+  it("when nobody guesses, the end reveals every hidden letter", () => {
+    // "guarda-chuva": the hyphen at 6 is never hidden.
+    const state = makeState({
+      players: ["ana", "bruno", "carla"].map((id) =>
+        makePlayer(id, { out: true }),
+      ),
+      round: makeRound({ word: "guarda-chuva", revealed: [1, 8] }),
+    });
+    const next = closeRound(state, { kind: "nobody" });
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "roundEnded",
+      revealed: [0, 2, 3, 4, 5, 7, 9, 10, 11],
+    });
+  });
+
+  it("the public view passes the round end's revealed positions through", () => {
+    const next = closeRound(withRevealed([0, 1, 2]), guessed);
+    expect(publicView(next).events.at(-1)).toMatchObject({
+      kind: "roundEnded",
+      revealed: [4, 5, 7, 8, 9, 10, 11, 12],
+    });
   });
 
   it.each(ends)("points are kept when the end is $kind", (end) => {

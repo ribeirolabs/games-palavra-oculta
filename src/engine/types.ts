@@ -342,6 +342,8 @@ export type GameEvent = { id: number } & (
       letter: Letter;
       positions: number[];
       prize: boolean;
+      /** What the letter scored, after card hooks: 0 under Curse, doubled under Double, 0 for an X-Ray that finds one position. */
+      points: number;
     }
   | { kind: "letterMissed"; player: PlayerId; letter: Letter }
   | {
@@ -356,7 +358,16 @@ export type GameEvent = { id: number } & (
   | { kind: "attackDefended"; attack: Attack; defense: DefenseCardId }
   /** Reverse or Deflect. */
   | { kind: "attackRedirected"; attack: Attack; defense: DefenseCardId }
-  | { kind: "roundEnded"; end: RoundEnd }
+  | {
+      kind: "roundEnded";
+      end: RoundEnd;
+      /**
+       * Positions still hidden when the round ended, which the end screen turns
+       * over, in ascending order. Empty after a completed word. Not the
+       * round's `revealed`, which lists the positions already shown.
+       */
+      revealed: number[];
+    }
   | { kind: "podium"; winners: PlayerId[] }
   | {
       kind: "shopBought";
@@ -364,6 +375,8 @@ export type GameEvent = { id: number } & (
       option: ShopOption;
       /** The hand card thrown away for a full hand, or `null`. */
       discarded: CardId | null;
+      /** The hand slot `discarded` came from, or `null`. */
+      discardedIndex: number | null;
     }
   | { kind: "shopSkipped"; player: PlayerId }
 );

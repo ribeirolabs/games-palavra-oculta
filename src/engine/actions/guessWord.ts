@@ -11,7 +11,7 @@ import type {
   RoundState,
 } from "../types";
 import { maxWrongGuessesOf } from "../view";
-import { fold, mask } from "../word";
+import { fold, hiddenPositions } from "../word";
 
 /** rules.md: typed guesses ignore accents; spaces and hyphens are always shown. */
 function letters(text: string): string {
@@ -28,9 +28,7 @@ function scoreGuess(
   guesser: PlayerId,
   meta: ActionMeta,
 ): GameState {
-  const hidden = mask(round.word, round.revealed).flatMap((tile, i) =>
-    tile === null ? [i] : [],
-  );
+  const hidden = hiddenPositions(round.word, round.revealed);
   let next = state;
   let points = 2 * hidden.length;
   for (const card of allCards()) {
@@ -63,7 +61,7 @@ function scoreGuess(
     { player: guesser, positions: hidden, source: "guess" },
     meta,
   );
-  return closeRound(next, { kind: "guessed", by: guesser });
+  return closeRound(next, { kind: "guessed", by: guesser }, hidden);
 }
 
 /**

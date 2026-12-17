@@ -249,6 +249,7 @@ describe("hidden defenses", () => {
       player: "ana",
       option: "common" as const,
       discarded,
+      discardedIndex: null,
     });
     const view = publicView(
       makeState({

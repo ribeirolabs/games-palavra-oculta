@@ -29,6 +29,7 @@ function actionEvents(nextId: number): PublicGameEvent[] {
       letter: "A",
       positions: [1],
       prize: false,
+      points: 1,
     },
     {
       id: nextId + 1,
