@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
+import { landAttack } from "../reaction";
+import { redirectAttack } from "../redirect";
 import { reduce } from "../reduce";
+import { startTurnFrom } from "../turn";
 import type {
   ActionInput,
   ActiveEffect,
+  Attack,
   CardId,
   GameState,
   HeldCard,
@@ -12,6 +16,8 @@ import type {
 } from "../types";
 import { publicView } from "../view";
 import { getCard } from "./index";
+
+const meta = { now: 1000, seed: 1 };
 
 const act = (state: GameState, action: ActionInput, now = 1000) =>
   reduce(state, { ...action, now, seed: 1 } as Parameters<typeof reduce>[1]);
@@ -81,6 +87,21 @@ describe("pressure", () => {
     expect(next.players[0]!.hand).toEqual([]);
   });
 
+  it("the next turn lasts 5 seconds", () => {
+    expect(turnOf(pass(playPressure(setup())))).toEqual(["bruno", 5000]);
+  });
+
+  it("the following turn is normal", () => {
+    const bruno = pass(playPressure(setup()));
+    const carla = pass(bruno);
+    const ana = pass(carla);
+    const brunoAgain = pass(ana);
+    expect(turnOf(carla)).toEqual(["carla", 60000]);
+    expect(turnOf(ana)).toEqual(["ana", 60000]);
+    expect(turnOf(brunoAgain)).toEqual(["bruno", 60000]);
+    expect(pressures(brunoAgain)).toEqual([]);
+  });
+
   it("skips a player who is out", () => {
     const next = playPressure(setup({ out: ["bruno"] }));
     expect(pressures(next)).toMatchObject([{ on: "carla" }]);
@@ -112,6 +133,86 @@ describe("pressure", () => {
     const shielded = act(attacked, { type: "playDefense", card: "shield" });
     expect(pressures(shielded)).toEqual([]);
     expect(turnOf(pass(shielded))).toEqual(["bruno", 60000]);
+  });
+
+  it("a deflected Pressure goes to the new target", () => {
+    const state: GameState = {
+      ...setup({ hands: {} }),
+      phase: {
+        kind: "choosingRedirectTarget",
+        attack: { card: "pressure", from: "ana", target: "bruno", chain: [] },
+      },
+    };
+    const deflected = act(state, {
+      type: "chooseRedirectTarget",
+      target: "carla",
+    });
+    expect(pressures(deflected)).toMatchObject([
+      { from: "bruno", on: "carla", spent: false },
+    ]);
+    const bruno = pass(deflected);
+    expect(turnOf(bruno)).toEqual(["bruno", 60000]);
+    expect(turnOf(pass(bruno))).toEqual(["carla", 5000]);
+  });
+
+  it("a reversed Pressure waits for the attacker's next turn", () => {
+    const running = startTurnFrom(setup({ hands: {} }), "ana", 1000);
+    const attack: Attack = {
+      card: "pressure",
+      from: "ana",
+      target: "bruno",
+      chain: [],
+    };
+    const landed = landAttack(
+      running,
+      redirectAttack(attack, "reverse", "ana"),
+      meta,
+    );
+    expect(pressures(landed)).toMatchObject([
+      { from: "bruno", on: "ana", spent: false },
+    ]);
+    expect(landed.turnTimer).toEqual(running.turnTimer);
+    expect(turnOf(pass(pass(pass(landed))))).toEqual(["ana", 5000]);
+  });
+
+  it("carries into the next round", () => {
+    const ended = act(playPressure(setup()), {
+      type: "judgeGuess",
+      correct: true,
+    });
+    expect(ended.phase.kind).toBe("roundEnd");
+    expect(pressures(ended)).toMatchObject([{ on: "bruno", spent: false }]);
+    expect(turnOf(act(ended, { type: "nextRound" }))).toEqual(["bruno", 5000]);
+  });
+
+  it("a Pressure on an out player waits for the next round", () => {
+    const state = setup({
+      hands: {},
+      out: ["carla"],
+      effects: [waiting("pressure", "carla")],
+    });
+    const back = pass(pass(state));
+    expect(back.turn?.player).toBe("ana");
+    expect(pressures(back)).toMatchObject([{ on: "carla", spent: false }]);
+
+    const ended = act(back, { type: "judgeGuess", correct: true });
+    const started = act(ended, { type: "nextRound" });
+    expect(started.turn?.player).toBe("bruno");
+    expect(turnOf(pass(started))).toEqual(["carla", 5000]);
+  });
+
+  it("waits through a turn lost to Block", () => {
+    const state = setup({
+      hands: {},
+      effects: [
+        waiting("block", "bruno", 90),
+        waiting("pressure", "bruno", 91),
+      ],
+    });
+    const carla = pass(state);
+    expect(turnOf(carla)).toEqual(["carla", 60000]);
+    expect(pressures(carla)).toMatchObject([{ on: "bruno", spent: false }]);
+    expect(turnOf(pass(pass(carla)))).toEqual(["bruno", 5000]);
   });
 
   it("isn't used up while the next player is looked up", () => {

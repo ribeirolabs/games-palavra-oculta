@@ -1,6 +1,7 @@
+import { config } from "../config";
 import { startAttack } from "../reaction";
 import { peekNextPlayer } from "../turn";
-import type { CardDefinition } from "../types";
+import type { ActiveEffect, CardDefinition } from "../types";
 
 /**
  * The next player has 5 seconds on their next turn (cards.md, Pressure). No
@@ -51,6 +52,32 @@ const pressure: CardDefinition = {
       meta,
     );
   },
+
+  // `allCards()` runs hooks in file order, so Block's `turnStart` has already
+  // run: a Block effect still on the player means this turn is lost, and the
+  // Pressure waits for the next turn they play (owner decision 43).
+  turnStart(state, player) {
+    if (state.effects.some((e) => e.card === "block" && e.on === player))
+      return { state, skip: false };
+    const mine = (e: ActiveEffect) => e.card === "pressure" && e.on === player;
+    if (!state.effects.some(mine)) return { state, skip: false };
+    return {
+      state: {
+        ...state,
+        effects: state.effects
+          .filter((e) => !(mine(e) && e.spent))
+          .map((e) => (mine(e) ? { ...e, spent: true } : e)),
+      },
+      skip: false,
+    };
+  },
+
+  turnSeconds: (state, player) =>
+    state.effects.some(
+      (e) => e.card === "pressure" && e.on === player && e.spent,
+    )
+      ? config.pressureSeconds
+      : null,
 };
 
 export default pressure;
