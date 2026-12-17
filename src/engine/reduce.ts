@@ -1,4 +1,52 @@
-import type { Action, ActionHandlers, GameState } from "./types";
+import type { Action, ActionHandlers, GameState, PauseReason } from "./types";
+
+/**
+ * rules.md, Turns: true for the player moves that the host's pause, the menu
+ * and the peek refuse. A Record so every new action must pick a side.
+ */
+const refusedWhileHeld: Record<Action["type"], boolean> = {
+  openLobby: false,
+  addPlayer: false,
+  removePlayer: false,
+  movePlayer: false,
+  renamePlayer: false,
+  updateSettings: false,
+  createGame: false,
+  startRound: false,
+  nextRound: false,
+  endGame: false,
+  playAgain: false,
+  backToLobby: false,
+  callLetter: true,
+  guessWord: true,
+  judgeGuess: true,
+  passTurn: false,
+  setPause: false,
+  timerExpired: false,
+  playCard: true,
+  chooseTarget: true,
+  choosePosition: true,
+  chooseLetter: true,
+  chooseSteal: true,
+  playDefense: true,
+  letAttackThrough: true,
+  chooseRedirectTarget: true,
+  declineAfterMiss: true,
+  resolveIncomingCard: true,
+  openCardDetails: false,
+  closeCardDetails: false,
+  shopChoose: true,
+  shopBuy: true,
+  shopSkip: true,
+  playerLeaves: false,
+  playerReturns: false,
+  playerJoins: false,
+  setScreenMode: false,
+  undo: false,
+};
+
+/** Exported so screens lock player controls under the same reasons (ui-admin-turn-controls). */
+export const heldByHost: readonly PauseReason[] = ["manual", "menu", "peek"];
 
 type HandlerModules = Record<string, { default: ActionHandlers }>;
 
@@ -33,6 +81,12 @@ export function reduceWith(
 ): GameState {
   // useGame handles undo before it gets here
   if (action.type === "undo") return state;
+  if (
+    refusedWhileHeld[action.type] &&
+    state.pauseReasons.some((r) => heldByHost.includes(r))
+  ) {
+    return state;
+  }
   // TypeScript can't link the key to the handler's `Extract`
   const handler = handlers[action.type] as
     ((state: GameState, action: Action) => GameState) | undefined;
