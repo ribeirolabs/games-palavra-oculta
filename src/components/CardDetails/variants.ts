@@ -16,10 +16,10 @@ export const cardDetails = tv({
     owner:
       "min-w-0 truncate font-title text-[46px]/14 font-medium text-cream-130",
     expiry:
-      "flex shrink-0 items-center gap-3.5 text-4xl/11 font-bold whitespace-nowrap text-gold-260",
-    hourglass: "block size-9.5 shrink-0 fill-gold-260",
-    pips: "flex gap-2",
-    pip: "h-4 w-10 rounded-[5px]",
+      "flex shrink-0 items-center font-bold whitespace-nowrap text-gold-260",
+    hourglass: "block shrink-0 fill-gold-260",
+    pips: "flex",
+    pip: "",
     sections: "flex",
     section: "min-w-0 border-l-3 border-brass-470",
     sectionTitle: "font-bold text-brass-300",
@@ -48,6 +48,10 @@ export const cardDetails = tv({
         backdrop: "absolute inset-0 bg-iron-975/96",
         band: "absolute inset-x-0 bottom-0 h-[404px] border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
         cardSlot: "absolute top-[296px] left-[100px]",
+        expiry: "gap-3.5 text-4xl/11",
+        hourglass: "size-9.5",
+        pips: "gap-2",
+        pip: "h-4 w-10 rounded-[5px]",
         card: "[zoom:1.5]",
         text: "absolute inset-y-0 right-[100px] left-[684px] flex flex-col justify-center pt-3.5 pb-5",
         sections: "gap-7",
@@ -66,6 +70,11 @@ export const cardDetails = tv({
       admin: {
         root: "flex items-start gap-[67px]",
         card: "[zoom:.88]",
+        // Only the expiry: the moment header above already names the owner.
+        expiry: "gap-2.5 text-xl/[25px]",
+        hourglass: "size-5.5",
+        pips: "gap-1.5",
+        pip: "h-2.5 w-6.5 rounded-[3px]",
         text: "flex min-h-110 min-w-0 flex-1 flex-col justify-between gap-6",
         info: "gap-6",
         sections: "flex-col gap-6",

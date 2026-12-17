@@ -106,6 +106,11 @@ export const AdminRare: Story = {
   render: inAdmin,
 };
 
+export const AdminLongestText: Story = {
+  args: { card: up("x-ray"), owner: "Nina", layout: "admin", onClose: fn() },
+  render: inAdmin,
+};
+
 export const AdminFaceDown: Story = {
   args: {
     card: { faceDown: true },

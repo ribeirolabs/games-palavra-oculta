@@ -14,7 +14,7 @@ export interface CardDetailsProps {
   /**
    * stage (default): the full-stage overlay on the TV and the single screen.
    * admin: the center column block. Its moment header already names the owner,
-   * so, as in host-panel, the block shows only the rules.
+   * so the block shows a rare card's expiry and the rules.
    */
   layout?: "stage" | "admin";
   /** Admin only: the "Fechar na TV" button. */
@@ -71,9 +71,9 @@ function Info({ card, owner, layout }: CardDetailsProps) {
   const { card: id, roundsLeft } = card;
   return (
     <div className={s.info()}>
-      {showHead && (
+      {(showHead || roundsLeft !== null) && (
         <div className={s.head()}>
-          {ownerLine}
+          {showHead && ownerLine}
           {roundsLeft !== null && (
             <div className={s.expiry()}>
               <Hourglass className={s.hourglass()} />
