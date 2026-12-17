@@ -320,6 +320,7 @@ describe("players and timers", () => {
 
   it("the rest of the game is passed as it is", () => {
     const state = makeState({
+      players: [makePlayer("ana", { hand: [toHeldCard("block")] })],
       cardDetails: { owner: "ana", index: 0 },
       pauseReasons: ["cardDetails"],
     });
@@ -329,7 +330,11 @@ describe("players and timers", () => {
     expect(view.roundNumber).toBe(1);
     expect(view.turn).toBe(state.turn);
     expect(view.effects).toBe(state.effects);
-    expect(view.cardDetails).toBe(state.cardDetails);
+    expect(view.cardDetails).toEqual({
+      at: state.cardDetails,
+      owner: "ana",
+      card: { faceDown: false, card: "block", roundsLeft: null },
+    });
     expect(view.pauseReasons).toBe(state.pauseReasons);
   });
 });
@@ -612,5 +617,151 @@ describe("next player", () => {
     expect(seen).toEqual(["bruno"]);
     expect(view.nextPlayer).toBe("bruno");
     expect(view.roundNumber).toBe(1);
+  });
+});
+
+describe("card details", () => {
+  const details = (over: Partial<GameState>) =>
+    makeState({
+      players: [
+        makePlayer("ana", { hand: [toHeldCard("block")] }),
+        makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+        makePlayer("carla"),
+      ],
+      pauseReasons: ["cardDetails"],
+      ...over,
+    });
+  const views = (state: GameState) =>
+    [publicView(state), hostView(state), singleView(state)].map(serialized);
+  const attack = {
+    card: "block" as const,
+    from: "ana",
+    target: "bruno",
+    chain: [],
+  };
+
+  it("a hand card's details show the card", () => {
+    const at = { kind: "hand" as const, owner: "ana", index: 0 };
+    expect(publicView(details({ cardDetails: at })).cardDetails).toEqual({
+      at,
+      owner: "ana",
+      card: { faceDown: false, card: "block", roundsLeft: null },
+    });
+  });
+
+  it('a face-down defense in a hand opens as "a defense"', () => {
+    const state = details({ cardDetails: { owner: "bruno", index: 0 } });
+    expect(publicView(state).cardDetails?.card).toEqual({ faceDown: true });
+    for (const view of views(state)) expect(view).not.toContain("shield");
+  });
+
+  it('a face-down waiting defense opens as "a defense" in every view', () => {
+    const state = details({
+      pendingCards: [{ id: 1, player: "ana", card: "shield", source: "prize" }],
+      cardDetails: { kind: "pending", id: 1 },
+    });
+    expect(publicView(state).cardDetails).toMatchObject({
+      owner: "ana",
+      card: { faceDown: true },
+    });
+    for (const view of views(state)) expect(view).not.toContain("shield");
+  });
+
+  it("a rare waiting card shows its full count", () => {
+    const state = details({
+      pendingCards: [{ id: 1, player: "ana", card: "toll", source: "streak" }],
+      cardDetails: { kind: "pending", id: 1 },
+    });
+    expect(publicView(state).cardDetails?.card).toEqual({
+      faceDown: false,
+      card: "toll",
+      roundsLeft: 3,
+    });
+  });
+
+  it("the attack card's details name its owner", () => {
+    const state = details({
+      phase: { kind: "reaction", attack },
+      cardDetails: { kind: "attack" },
+    });
+    expect(publicView(state).cardDetails).toEqual({
+      at: { kind: "attack" },
+      owner: "ana",
+      card: { faceDown: false, card: "block", roundsLeft: null },
+    });
+  });
+
+  it("a Toll's count shows in its attack-card details", () => {
+    const count = (phase: GameState["phase"]) => {
+      const card = publicView(
+        details({ phase, cardDetails: { kind: "attack" } }),
+      ).cardDetails?.card;
+      return card && !card.faceDown ? card.roundsLeft : undefined;
+    };
+    expect(
+      count({
+        kind: "reaction",
+        attack: { ...attack, card: "toll", roundsLeft: 2 },
+      }),
+    ).toBe(2);
+    expect(
+      count({
+        kind: "choosingTarget",
+        play: { player: "ana", card: "toll", roundsLeft: 1 },
+      }),
+    ).toBe(1);
+    expect(count({ kind: "choosingRedirectTarget", attack })).toBeNull();
+  });
+
+  it("details pointing at a card that is gone show nothing", () => {
+    expect(
+      publicView(details({ cardDetails: { kind: "pending", id: 9 } }))
+        .cardDetails,
+    ).toBeNull();
+    expect(
+      publicView(details({ cardDetails: { owner: "ana", index: 1 } }))
+        .cardDetails,
+    ).toBeNull();
+  });
+
+  it("no details open shows nothing", () => {
+    expect(publicView(details({ cardDetails: null })).cardDetails).toBeNull();
+  });
+});
+
+describe("cursed and blocked marks", () => {
+  const marks = (state: GameState) =>
+    publicView(state).players.map(({ id, cursed, blocked }) => ({
+      id,
+      cursed,
+      blocked,
+    }));
+
+  it("a player is marked cursed or blocked by a card's hook", () => {
+    fake("curse", {
+      mark: (_, player) =>
+        player === "bruno" ? "cursed" : player === "carla" ? "blocked" : null,
+    });
+    expect(marks(makeState())).toEqual([
+      { id: "ana", cursed: false, blocked: false },
+      { id: "bruno", cursed: true, blocked: false },
+      { id: "carla", cursed: false, blocked: true },
+    ]);
+  });
+
+  it("no hook marks nobody", () => {
+    fake("double", {});
+    for (const mark of marks(makeState()))
+      expect(mark).toMatchObject({ cursed: false, blocked: false });
+  });
+
+  it("two hooks can mark one player twice over", () => {
+    fake("curse", { mark: (_, p) => (p === "bruno" ? "cursed" : null) });
+    fake("block", { mark: (_, p) => (p === "bruno" ? "blocked" : null) });
+    expect(marks(makeState())[1]).toEqual({
+      id: "bruno",
+      cursed: true,
+      blocked: true,
+    });
   });
 });

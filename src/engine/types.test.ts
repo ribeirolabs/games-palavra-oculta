@@ -3,15 +3,25 @@ import type {
   Action,
   ActionHandlers,
   ActionMeta,
+  Attack,
   CardChoice,
   CardDefinition,
+  CardDetails,
+  CardPlay,
   GameState,
+  HeldBack,
   HostView,
   Letter,
+  PauseReason,
+  Phase,
   PublicCard,
+  PublicCardDetails,
   PublicPlayer,
   PublicTimer,
+  PlayerId,
   PublicView,
+  RoundEnd,
+  ShopOption,
 } from "./types";
 
 describe("types", () => {
@@ -73,5 +83,72 @@ describe("types", () => {
   it("gives both views the word value", () => {
     expectTypeOf<PublicView["wordValue"]>().toEqualTypeOf<number>();
     expectTypeOf<HostView["wordValue"]>().toEqualTypeOf<number>();
+  });
+
+  it("gives the full-hand choice its own pause reason", () => {
+    expectTypeOf<"incomingCard">().toExtend<PauseReason>();
+  });
+
+  it("points card details at a hand, a waiting card or the attack card", () => {
+    expectTypeOf<CardDetails["kind"]>().toEqualTypeOf<
+      "hand" | "pending" | "attack" | undefined
+    >();
+    expectTypeOf<
+      Extract<CardDetails, { kind: "pending" }>["id"]
+    >().toEqualTypeOf<number>();
+  });
+
+  it("holds back a prize draw or the rest of the next round", () => {
+    expectTypeOf<HeldBack["kind"]>().toEqualTypeOf<
+      "prizeDraw" | "shopOrRoundStart"
+    >();
+    expectTypeOf<GameState["heldBack"]>().toEqualTypeOf<
+      HeldBack[] | undefined
+    >();
+  });
+
+  it("names what to open when opening details", () => {
+    expectTypeOf<
+      Extract<Action, { type: "openCardDetails" }>["details"]
+    >().toEqualTypeOf<CardDetails>();
+  });
+
+  it("never names a face-down card in the view's details", () => {
+    expectTypeOf<PublicCardDetails["card"]>().toEqualTypeOf<PublicCard>();
+  });
+
+  it("gives a played card its count", () => {
+    expectTypeOf<CardPlay["roundsLeft"]>().toEqualTypeOf<
+      number | null | undefined
+    >();
+    expectTypeOf<Attack["roundsLeft"]>().toEqualTypeOf<
+      number | null | undefined
+    >();
+  });
+
+  it("can name the letter in the pause after a miss", () => {
+    expectTypeOf<
+      Extract<Phase, { kind: "afterMiss" }>["missed"]
+    >().toEqualTypeOf<Letter | undefined>();
+  });
+
+  it("can name who completed the word", () => {
+    expectTypeOf<
+      Extract<RoundEnd, { kind: "completed" }>["by"]
+    >().toEqualTypeOf<PlayerId | undefined>();
+  });
+
+  it("lets the shop go back to the option step", () => {
+    expectTypeOf<
+      Extract<Action, { type: "shopChoose" }>["option"]
+    >().toEqualTypeOf<ShopOption | null>();
+  });
+
+  it("lets a card mark a player cursed or blocked", () => {
+    expectTypeOf<
+      ReturnType<NonNullable<CardDefinition["mark"]>>
+    >().toEqualTypeOf<"cursed" | "blocked" | null>();
+    expectTypeOf<PublicPlayer["cursed"]>().toEqualTypeOf<boolean>();
+    expectTypeOf<PublicPlayer["blocked"]>().toEqualTypeOf<boolean>();
   });
 });

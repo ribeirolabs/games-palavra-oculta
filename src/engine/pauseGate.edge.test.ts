@@ -97,8 +97,7 @@ describe("pause gate edge cases", () => {
     const peek = reduce(turn(), pause("peek", 1000));
     const details = reduce(peek, {
       type: "openCardDetails",
-      owner: "bruno",
-      index: 0,
+      details: { owner: "bruno", index: 0 },
       now: 2000,
       seed: 1,
     });
@@ -260,8 +259,7 @@ describe("pause gate edge cases", () => {
       };
       const details = reduce(last, {
         type: "openCardDetails",
-        owner: "carla",
-        index: 0,
+        details: { owner: "carla", index: 0 },
         now: 1000,
         seed: 1,
       });

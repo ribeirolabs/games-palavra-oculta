@@ -107,7 +107,14 @@ export default {
         now,
       );
     }
-    const play: CardPlay = { player, card };
+    const held = state.players
+      .find((p) => p.id === player)
+      ?.hand.find((h) => h.card === card);
+    const play: CardPlay = {
+      player,
+      card,
+      roundsLeft: held?.roundsLeft ?? null,
+    };
     if (definition.needs === "nothing")
       return definition.play(removed, play, { now, seed });
     return {

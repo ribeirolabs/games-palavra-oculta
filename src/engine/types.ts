@@ -89,6 +89,8 @@ export type CardChoice =
 export interface CardPlay {
   player: PlayerId;
   card: CardId;
+  /** The played card's count, `null` for a card that doesn't expire. */
+  roundsLeft?: number | null;
 }
 
 /**
@@ -136,6 +138,8 @@ export interface CardDefinition {
   guessMissed?(state: GameState, player: PlayerId): GameState;
   maxWrongGuesses?(state: GameState, player: PlayerId, base: number): number;
   roundEnd?(state: GameState): GameState;
+  /** The label a player's panel shows while this card's effect is on them. */
+  mark?(state: GameState, player: PlayerId): "cursed" | "blocked" | null;
 }
 
 /**
@@ -206,7 +210,8 @@ export interface Settings {
 
 export type RoundEnd =
   | { kind: "guessed"; by: PlayerId }
-  | { kind: "completed" }
+  /** `by` revealed the last letter. */
+  | { kind: "completed"; by?: PlayerId }
   | { kind: "nobody" };
 
 export type RevealSource = "letter" | "x-ray" | "guess";
@@ -262,7 +267,13 @@ export interface Timer {
 }
 
 export type PauseReason =
-  "manual" | "menu" | "peek" | "cardDetails" | "reaction" | "afterMiss";
+  | "manual"
+  | "menu"
+  | "peek"
+  | "cardDetails"
+  | "reaction"
+  | "afterMiss"
+  | "incomingCard";
 
 // --- Phases and events ---
 
@@ -278,6 +289,8 @@ export interface Attack {
   from: PlayerId;
   target: PlayerId;
   chain: ChainLink[];
+  /** The attack card's count, `null` for a card that doesn't expire. */
+  roundsLeft?: number | null;
 }
 
 /** No startup kind: with no game record the app shows the startup screen. */
@@ -290,7 +303,13 @@ export type Phase =
   | { kind: "choosingSteal"; play: CardPlay }
   | { kind: "reaction"; attack: Attack }
   | { kind: "choosingRedirectTarget"; attack: Attack }
-  | { kind: "afterMiss"; player: PlayerId; cards: CardId[] }
+  | {
+      kind: "afterMiss";
+      player: PlayerId;
+      cards: CardId[];
+      /** The wrong letter that opened the pause; missing after a wrong guess. */
+      missed?: Letter;
+    }
   | { kind: "cutInGuess"; player: PlayerId }
   | { kind: "roundEnd"; end: RoundEnd }
   | {
@@ -301,10 +320,19 @@ export type Phase =
     }
   | { kind: "podium"; winners: PlayerId[] };
 
-export interface CardDetails {
-  owner: PlayerId;
-  index: number;
-}
+/** What the details modal points at. `kind` is optional on a hand card so the shape from engine-card-details stays valid. */
+export type CardDetails =
+  | { kind?: "hand"; owner: PlayerId; index: number }
+  /** A card waiting for a full-hand choice: `PendingCard.id`. */
+  | { kind: "pending"; id: number }
+  /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
+  | { kind: "attack" };
+
+/** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
+export type HeldBack =
+  | { kind: "prizeDraw"; player: PlayerId }
+  /** The rest of the next-round sequence after the last-place card: the shop, or the round start. */
+  | { kind: "shopOrRoundStart" };
 
 /** Ids increase, so an animation replays only on a new event. */
 export type GameEvent = { id: number } & (
@@ -358,6 +386,8 @@ export interface GameState {
   nextId: number;
   /** Words already used in this game, so none repeats. Reset by a new game. */
   usedWords: string[];
+  /** Missing or empty: nothing held back. */
+  heldBack?: HeldBack[];
 }
 
 // --- Actions ---
@@ -398,10 +428,11 @@ export type ActionInput =
   | { type: "chooseRedirectTarget"; target: PlayerId }
   | { type: "declineAfterMiss" }
   | { type: "resolveIncomingCard"; pending: number; discard: number | "new" }
-  | { type: "openCardDetails"; owner: PlayerId; index: number }
+  | { type: "openCardDetails"; details: CardDetails }
   | { type: "closeCardDetails" }
   // Shop
-  | { type: "shopChoose"; option: ShopOption }
+  /** `null` goes back to the option step (the admin's Voltar). */
+  | { type: "shopChoose"; option: ShopOption | null }
   | { type: "shopBuy"; discard?: number }
   | { type: "shopSkip" }
   // Corrections
@@ -442,6 +473,9 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   streak: number | null;
   /** After Extra Life and other hooks; computed by engine-public-view. */
   maxWrongGuesses: number;
+  /** From the cards' `mark` hooks, so the view runs no card rule. */
+  cursed: boolean;
+  blocked: boolean;
 };
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
@@ -455,6 +489,13 @@ type CardEarnedEvent = Extract<GameEvent, { kind: "cardEarned" }>;
 export type PublicGameEvent =
   | Exclude<GameEvent, CardEarnedEvent>
   | (Omit<CardEarnedEvent, "card"> & { card: PublicCard });
+
+/** The open card, resolved and masked by the view: a face-down defense has no id. */
+export interface PublicCardDetails {
+  at: CardDetails;
+  owner: PlayerId;
+  card: PublicCard;
+}
 
 /** For the TV. Face-down defenses are masked everywhere. */
 export interface PublicView {
@@ -474,7 +515,7 @@ export interface PublicView {
   nextPlayer: PlayerId | null;
   effects: ActiveEffect[];
   pendingCards: PublicPendingCard[];
-  cardDetails: CardDetails | null;
+  cardDetails: PublicCardDetails | null;
   /** Events of the last action. */
   events: PublicGameEvent[];
   turnTimer: PublicTimer | null;
@@ -484,6 +525,11 @@ export interface PublicView {
   lastActionType: ActionInput["type"] | null;
   /** What a correct guess scores now: double the hidden letters. Computed by engine-public-view. */
   wordValue: number;
+  /**
+   * At a round end: who gets the last-place card and whether the podium comes
+   * next. `null` outside a round end; missing until engine-next-round fills it.
+   */
+  afterRound?: { lastPlace: PlayerId[]; podium: boolean } | null;
 }
 
 /**
