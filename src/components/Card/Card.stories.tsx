@@ -1,0 +1,191 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
+import { fn } from "storybook/test";
+
+import type { CardId } from "../../engine/types";
+import { Card, type CardFace } from "./Card";
+
+const up = (card: CardId, roundsLeft: number | null = null): CardFace => ({
+  faceDown: false,
+  card,
+  roundsLeft,
+});
+
+const rows: { title: string; cards: CardId[] }[] = [
+  {
+    title: "Ataque",
+    cards: [
+      "block",
+      "toll",
+      "banned-letter",
+      "pressure",
+      "card-steal",
+      "curse",
+    ],
+  },
+  { title: "Reação", cards: ["cut-in"] },
+  { title: "Defesa", cards: ["shield", "deflect", "reverse", "capture"] },
+  {
+    title: "Vantagem",
+    cards: [
+      "double",
+      "x-ray",
+      "second-chance",
+      "extra-life",
+      "all-or-nothing",
+      "remove-1-letter",
+      "remove-3-letters",
+    ],
+  },
+];
+
+const sizes = ["mini", "hand", "detail"] as const;
+
+function Labeled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3">
+      {children}
+      <span className="font-mono text-xs text-iron-440">{label}</span>
+    </div>
+  );
+}
+
+const meta = {
+  title: "Components/Card",
+  component: Card,
+  args: { card: up("block") },
+  parameters: { layout: "padded" },
+} satisfies Meta<typeof Card>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const AllCards: Story = {
+  render: () => (
+    <div className="flex flex-col gap-12 p-8">
+      {rows.map((row) => (
+        <section key={row.title} className="flex flex-col gap-3.5">
+          <h2 className="font-title text-4xl text-cream-300">{row.title}</h2>
+          <div className="flex gap-7">
+            {row.cards.map((id) => (
+              <Labeled key={id} label={id}>
+                <Card card={up(id)} />
+              </Labeled>
+            ))}
+          </div>
+        </section>
+      ))}
+      <section className="flex flex-col items-start gap-3.5">
+        <h2 className="font-title text-4xl text-cream-300">Defesa virada</h2>
+        <Labeled label="faceDown">
+          <Card card={{ faceDown: true }} />
+        </Labeled>
+      </section>
+    </div>
+  ),
+};
+
+export const Backs: Story = {
+  render: () => (
+    <div className="flex gap-7 p-8">
+      {(["defense", "common", "uncommon", "rare"] as const).map((back) => (
+        <Labeled key={back} label={back}>
+          <Card card={{ faceDown: true, back }} />
+        </Labeled>
+      ))}
+    </div>
+  ),
+};
+
+export const FaceDown: Story = {
+  render: () => (
+    <div className="flex items-end gap-10 p-8">
+      {sizes.map((size) => (
+        <Labeled key={size} label={size}>
+          <Card card={{ faceDown: true }} size={size} />
+        </Labeled>
+      ))}
+      <Labeled label="rare back · detail">
+        <Card card={{ faceDown: true, back: "rare" }} size="detail" />
+      </Labeled>
+    </div>
+  ),
+};
+
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex flex-col gap-10 p-8">
+      {(["block", "toll", "cut-in"] as const).map((id) => (
+        <div key={id} className="flex items-end gap-10">
+          {sizes.map((size) => (
+            <Labeled key={size} label={`${id} · ${size}`}>
+              <Card card={up(id)} size={size} />
+            </Labeled>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const Detail: Story = {
+  render: () => (
+    <div className="flex gap-10 p-8">
+      {(["x-ray", "second-chance", "cut-in"] as const).map((id) => (
+        <Labeled key={id} label={`${id} · zoom 1.5`}>
+          <Card card={up(id)} size="detail" className="[zoom:1.5]" />
+        </Labeled>
+      ))}
+    </div>
+  ),
+};
+
+export const Expiring: Story = {
+  render: () => (
+    <div className="flex flex-col gap-12 p-8">
+      {sizes.map((size) => (
+        <div key={size} className="flex items-end gap-10">
+          {[3, 2, 1].map((left) => (
+            <Labeled key={left} label={`${size} · ${left} left`}>
+              <Card card={up("all-or-nothing", left)} size={size} />
+            </Labeled>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+export const Disabled: Story = {
+  render: () => (
+    <div className="flex items-end gap-10 p-8">
+      <Labeled label="out of the round">
+        <div className="flex h-24 items-center gap-1 rounded-xl border border-ink bg-ink px-1.5 shadow-well-out">
+          {(["double", "block", "shield"] as const).map((id) => (
+            <Card key={id} card={up(id)} size="mini" disabled />
+          ))}
+        </div>
+      </Labeled>
+      <Labeled label="hand">
+        <Card card={up("curse")} disabled />
+      </Labeled>
+      <Labeled label="rare hand">
+        <Card card={up("toll", 2)} disabled />
+      </Labeled>
+    </div>
+  ),
+};
+
+export const Clickable: Story = {
+  args: { card: up("double"), onClick: fn() },
+};
+
+export const FullHandMini: Story = {
+  render: () => (
+    <div className="flex h-24 items-center gap-1 rounded-xl border border-ink bg-iron-910 px-1.5 shadow-well">
+      <Card card={{ faceDown: true }} size="mini" />
+      <Card card={up("cut-in", 2)} size="mini" />
+      <Card card={up("double")} size="mini" />
+    </div>
+  ),
+};
