@@ -31,7 +31,11 @@ export function TurnTimer({ timer, now }: TurnTimerProps) {
         aria-valuenow={seconds}
         className={track()}
       >
-        <div className={fill()} style={{ width: `${percent}%` }} />
+        <div
+          key={timer.id}
+          className={fill()}
+          style={{ width: `${percent}%` }}
+        />
         {paused && !warning && (
           // Above the warning there is no disc, so the bar's tip carries the pause sign (single-screen).
           <div
