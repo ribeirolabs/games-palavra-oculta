@@ -1,0 +1,134 @@
+import { tv } from "tailwind-variants";
+
+/** A player in the stage list, from `tv-attack` and `single-screen` ("Escolhendo o alvo"). */
+export const row = tv({
+  slots: {
+    root: "flex h-[133px] w-full items-center gap-[26px] rounded-[18px] border-3 px-7 text-left",
+    // `single-screen`: 64 px, gold; a "–" in iron for a row that can't be picked.
+    chip: "size-16 flex-none rounded-[14px] border-3 text-center font-ui text-[38px] leading-[56px] font-bold",
+    who: "flex min-w-0 items-center gap-3.5",
+    mark: "size-11 flex-none",
+    name: "min-w-0 truncate font-title text-[54px] leading-[60px] font-medium whitespace-nowrap",
+    label: "font-ui text-[30px] whitespace-nowrap",
+    end: "ml-auto flex flex-none items-center gap-[30px]",
+    well: "flex h-24 items-center gap-1 rounded-xl border border-ink bg-iron-910 px-1.5 shadow-well",
+    slot: "h-19 w-11.25 flex-none",
+    score:
+      "w-[110px] text-right font-ui text-[80px] leading-none font-bold whitespace-nowrap",
+  },
+  variants: {
+    dim: {
+      true: {
+        root: "border-iron-800 bg-ink/50",
+        name: "text-iron-440",
+        score: "text-iron-440",
+        chip: "border-iron-750 text-iron-750",
+      },
+      false: {
+        root: "border-brass-420 bg-linear-to-b from-iron-745 to-iron-845 shadow-card-soft",
+        name: "text-white",
+        score: "text-white",
+        chip: "border-gold-260 text-gold-260",
+      },
+    },
+    pickable: {
+      true: {
+        root: "cursor-pointer focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
+      },
+      false: {},
+    },
+    mark: { curse: {}, block: {} },
+    next: {
+      true: { label: "text-gold-260" },
+      false: { label: "text-iron-440" },
+    },
+  },
+  compoundVariants: [
+    { dim: true, class: { mark: "text-iron-440" } },
+    { dim: false, mark: "curse", class: { mark: "text-white" } },
+    { dim: false, mark: "block", class: { mark: "text-wrong-255" } },
+  ],
+  defaultVariants: { dim: false, pickable: false, next: false },
+});
+
+/** The stage board, from the top frame of `tv-attack`: 1920×1080, the top 784 px split by the diagonal. */
+export const stage = tv({
+  slots: {
+    root: "relative h-[1080px] w-[1920px] overflow-hidden texture-stone",
+    attack:
+      "absolute inset-x-0 top-0 h-[784px] bg-linear-100/srgb from-rust-910 via-rust-740 via-62% to-rust-555 [clip-path:polygon(0_0,1040px_0,880px_784px,0_784px)]",
+    players:
+      "absolute inset-x-0 top-0 h-[784px] bg-linear-260/srgb from-iron-905 via-iron-770 via-62% to-iron-540 [clip-path:polygon(1040px_0,1920px_0,1920px_784px,880px_784px)]",
+    diagonal: "absolute inset-x-0 top-0",
+    headline:
+      "absolute top-7 left-[70px] flex h-[124px] w-[800px] items-baseline gap-[26px] font-ui leading-[124px] font-bold whitespace-nowrap text-shadow-title",
+    name: "min-w-0 truncate text-[112px] text-white",
+    verb: "shrink-0 text-[50px] text-wrong-255",
+    who: "absolute top-7 right-[70px] font-ui text-[76px] leading-[124px] font-bold text-gold-260 text-shadow-title",
+    tilt: "absolute top-[176px] left-[348px] -rotate-4 rounded-[44px] shadow-glow-attack",
+    zoom: "[zoom:2]",
+    // Wider than the design's 568 px, as in the countdown: the `short` texts are longer.
+    caption:
+      "absolute top-[680px] left-[206px] flex h-[104px] w-[656px] items-center justify-center text-center font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",
+    rows: "absolute top-[176px] left-[1070px] w-[780px]",
+    rowsZoom: "flex flex-col gap-4",
+    // `single-screen` draws the turn time here; the TV frame leaves it out.
+    timer:
+      "absolute top-[890px] left-[60px] flex h-[90px] items-center gap-4 font-ui whitespace-nowrap",
+    seconds: "text-[64px] leading-[70px] font-bold text-gold-260",
+    unit: "text-[34px] text-brass-305",
+    // `single-screen` draws Cancelar in the host's line under the stage, which this frame
+    // doesn't reach; it sits in the band with that look: 20 px there is 26 px on the
+    // stage canvas, drawn at 0.75 in single screen.
+    cancel:
+      "absolute top-[903px] right-[60px] flex h-16 cursor-pointer items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    key: "rounded-[7px] border border-current px-2.5 text-[21px] leading-[29px] opacity-80",
+  },
+});
+
+/** The admin moment, from `host-panel` ("Escolhendo o alvo de um ataque", "Desvio"): the 1000×636 center under its header row. */
+export const admin = tv({
+  slots: {
+    root: "relative h-[636px] w-[1000px] font-ui",
+    cancel:
+      "absolute top-10 right-0 flex h-13 cursor-pointer items-center gap-2.5 rounded-[10px] border-2 border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 px-3.5 text-[20px] leading-[1.1] font-bold whitespace-nowrap text-cream-100 shadow-drop-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] font-normal opacity-80",
+    card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
+    owner: "text-[20px] leading-[25px] whitespace-nowrap text-brass-305",
+    tiles: "absolute top-[140px] left-[240px] w-[760px]",
+  },
+});
+
+export const tile = tv({
+  slots: {
+    root: "flex h-[404px] w-[178px] flex-none flex-col items-center justify-between rounded-[14px] border-2 p-5 font-ui",
+    name: "max-w-full truncate font-title text-[36px] leading-[43px] font-medium whitespace-nowrap",
+    score: "text-[72px] leading-[90px] font-bold whitespace-nowrap",
+    label: "max-w-full truncate text-[18px] leading-[22px] whitespace-nowrap",
+    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] opacity-80",
+    spacer: "h-6",
+  },
+  variants: {
+    dim: {
+      true: {
+        root: "border-iron-800 bg-stone",
+        name: "text-iron-440",
+        score: "text-iron-440",
+        label: "text-iron-440",
+      },
+      false: {
+        root: "border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 text-cream-100 shadow-drop-4",
+        name: "text-cream-100",
+        score: "text-white",
+        label: "text-cream-300",
+      },
+    },
+    pickable: {
+      true: {
+        root: "cursor-pointer focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
+      },
+      false: {},
+    },
+  },
+  defaultVariants: { dim: false, pickable: false },
+});
