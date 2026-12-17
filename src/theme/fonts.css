@@ -1,1 +1,55 @@
-/* @font-face rules: filled by the fonts task (G3). */
+/* Design fonts, latin subset, copied from Google Fonts CSS (fetch again with a Chrome user agent to update):
+   https://fonts.googleapis.com/css2?family=Bree+Serif&family=Frank+Ruhl+Libre:wght@500;700&family=Share:wght@400;700&family=Work+Sans:wght@800&display=swap */
+@font-face {
+  font-family: "Bree Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/breeserif/v18/4UaHrEJCrhhnVA3DgluA96rp57F2IwM.woff2)
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Frank Ruhl Libre";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/frankruhllibre/v23/j8_w6_fAw7jrcalD7oKYNX0QfAnPW7Dl4brkiY8.woff2)
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Frank Ruhl Libre";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/frankruhllibre/v23/j8_w6_fAw7jrcalD7oKYNX0QfAnPW7Dl4brkiY8.woff2)
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Share";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/share/v20/i7dEIFliZjKNF6VKFruUck5c.woff2)
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Share";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/share/v20/i7dJIFliZjKNF63xM665UEN2Qlq6.woff2)
+    format("woff2");
+}
+
+@font-face {
+  font-family: "Work Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/worksans/v24/QGY_z_wNahGAdqQ43RhVcIgYT2Xz5u32K8nQBi8Jpo3ZKyHaQQ.woff2)
+    format("woff2");
+}
