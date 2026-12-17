@@ -148,6 +148,20 @@ describe("closeRound", () => {
     ).toEqual([0, 0, 0]);
   });
 
+  it("a carried streak stays frozen until its owner's first turn", () => {
+    // bruno guessed the last word with streak 2; ana completes this word on
+    // the round's first turn, before bruno ever played.
+    const state = makeState({
+      players: [
+        makePlayer("ana", { streak: 3 }),
+        makePlayer("bruno", { streak: 2, streakFrozen: true }),
+        makePlayer("carla"),
+      ],
+    });
+    const bruno = closeRound(state, { kind: "completed" }).players[1]!;
+    expect([bruno.streak, bruno.streakFrozen]).toEqual([2, true]);
+  });
+
   it("card round-end hooks run once", () => {
     const roundEnd = vi.fn((s: GameState) => ({ ...s, usedWords: ["hook"] }));
     vi.mocked(allCards).mockReturnValueOnce([

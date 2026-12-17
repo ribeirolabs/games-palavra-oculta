@@ -23,7 +23,8 @@ const windowReasons: readonly PauseReason[] = ["reaction", "afterMiss"];
 
 /**
  * Ends the round after scoring: card hooks run, timers stop, and only a
- * correct guess carries its guesser's streak. Points, hands, effects and the
+ * correct guess carries its guesser's streak
+ * (a still-frozen carried streak is left alone). Points, hands, effects and the
  * word stay for the round-end screen; the next round resets them.
  */
 export function closeRound(state: GameState, end: RoundEnd): GameState {
@@ -33,7 +34,8 @@ export function closeRound(state: GameState, end: RoundEnd): GameState {
   return {
     ...hooked,
     players: hooked.players.map((p) =>
-      p.id === carrier ? p : { ...p, streak: 0 },
+      // rules.md: a carried streak stays frozen until its owner's first turn.
+      p.id === carrier || p.streakFrozen ? p : { ...p, streak: 0 },
     ),
     phase: { kind: "roundEnd", end },
     turn: null,
