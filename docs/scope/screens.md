@@ -19,7 +19,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 - **Startup screen:** one big gold card with the upside-down question mark from the card backs and the game's name, with two card backs behind it. The host starts with any key or the Jogar button. While the host sets up the lobby in split mode, the TV keeps this screen with "Já vai começar".
 - **Lobby layout:** two columns, with the players in turn order on the left and one row per setting on the right. More options opens in place, and shows the shop prices or the streak length depending on whether the shop is on.
 - **More options:** a section of the lobby, closed by default, for values that rarely change. The rest of the lobby only has what people change often. It holds the streak length and the shop prices.
-- **Stage:** one component with a read-only TV mode and a full mode with controls. It shows the word, the alphabet, the card hands and the prize star.
+- **Stage:** one component with a read-only TV mode and a full mode with controls. It shows the word, the alphabet, the card hands and the prize star. A phrase too long for one row wraps between words onto a second row instead of shrinking, so it stays readable across the room.
 - **Admin panel:** current word, turn controls, letter keyboard, card controls, scoreboard, TV connection status and a button to open the TV window.
 - **Admin layout:** players stay on the left and the word stays at the top. The center changes with each moment and shows only the actions that are valid then, such as choosing a target, answering an attack or buying a card. Rare actions, such as removing a player or ending the game, are in a separate menu.
 - **Admin keyboard:** letters can be typed, and the main actions have shortcuts. Undo names the action it would undo.
@@ -35,7 +35,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 Cards on screen show only their name and art, so the interface stays light. Clicking any card opens a modal with its description, type and limits.
 
 - In split mode, the host clicks the card in the admin panel and the modal also opens on the TV, because the TV view is read-only.
-- The host closes it from the admin panel, with a button or the Esc key.
+- The host closes it from the admin panel, with an X at the top right of the screen or the Esc key. The single screen has the same X; the read-only TV doesn't.
 - The turn timer and every other countdown pause while the modal is open.
 - The modal is a band at the bottom of the screen: the large card on the left, and its owner, rules and expiry on the right.
 - A dark backdrop covers everything else, including the word and all the players, so only the card information stands out.
