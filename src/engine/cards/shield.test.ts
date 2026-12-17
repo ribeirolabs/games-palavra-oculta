@@ -107,6 +107,15 @@ describe("shield", () => {
     expect(next.phase).toEqual({ kind: "turn" });
   });
 
+  it("cancels the attack through its own play", () => {
+    const next = getCard("shield")!.play(
+      open(),
+      { player: "bruno", card: "shield" },
+      { now: 2000, seed: 7 },
+    );
+    expect(next.phase).toEqual({ kind: "turn" });
+  });
+
   it("is used up", () => {
     const next = reduce(open(), shield());
     expect(hand(next, "bruno").map((h) => h.card)).toEqual(["double"]);
