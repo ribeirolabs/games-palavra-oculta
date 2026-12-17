@@ -1,0 +1,94 @@
+import { tv } from "tailwind-variants";
+
+// Values from docs/design/screens/tv-round-end.html. Colors never overlap between
+// variants and compounds, so no class merging is needed.
+export const pedestal = tv({
+  slots: {
+    root: "flex w-full flex-col items-center justify-end",
+    name: "truncate font-title font-medium",
+    cap: "relative z-1 self-stretch rounded-[6px_6px_3px_3px] bg-linear-to-b shadow-podium-cap",
+    body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b shadow-podium",
+    gain: "flex h-19 items-center justify-center self-stretch bg-linear-to-b from-gold-145 via-gold-375 via-55% to-gold-510 font-ui text-[64px] leading-[70px] font-bold text-wood-870 shadow-gold-bar text-shadow-embossed",
+    score: "font-ui font-bold whitespace-nowrap",
+    place: "mt-auto font-title leading-[1.08] font-bold",
+  },
+  variants: {
+    size: {
+      round: {
+        name: "text-[54px] leading-[76px]",
+        cap: "h-[26px]",
+        score:
+          "mt-1.5 text-[66px] leading-[68px] text-cream-130 text-shadow-engraved",
+      },
+      podium: {
+        name: "leading-[1.2]",
+        score: "leading-[1.02]",
+      },
+    },
+    medal: {
+      none: {
+        cap: "from-iron-550 to-iron-750",
+        body: "from-iron-720 to-iron-885",
+        place: "pb-[18px] text-[44px] text-cream-130/55",
+      },
+      gold: {
+        name: "text-gold-260",
+        cap: "from-gold-260 to-rare-frame-to",
+        body: "from-brass-645 to-price-text",
+        place: "pb-[26px] text-[60px] text-gold-260/60",
+      },
+      silver: {
+        name: "text-cream-100",
+        cap: "from-iron-315 to-iron-595",
+        body: "from-iron-595 to-iron-845",
+        place: "pb-[22px] text-[52px] text-cream-130/55",
+      },
+      bronze: {
+        name: "text-cream-100",
+        cap: "from-rust-330 to-rust-605",
+        body: "from-rust-535 to-rust-795",
+        place: "pb-5 text-[48px] text-cream-130/55",
+      },
+    },
+  },
+  compoundVariants: [
+    { size: "round", medal: "none", class: { name: "text-cream-130" } },
+    {
+      size: "podium",
+      medal: "none",
+      class: {
+        name: "text-[56px] text-cream-100",
+        cap: "h-[26px]",
+        score: "mt-3.5 text-[96px] text-cream-100 text-shadow-drop-3",
+      },
+    },
+    {
+      size: "podium",
+      medal: "gold",
+      class: {
+        name: "text-[100px]",
+        cap: "h-[34px]",
+        score: "mt-10 text-[190px] text-gold-260 text-shadow-drop-5-soft",
+      },
+    },
+    {
+      size: "podium",
+      medal: "silver",
+      class: {
+        name: "text-[78px]",
+        cap: "h-[30px]",
+        score: "mt-7.5 text-[150px] text-cream-100 text-shadow-drop-4",
+      },
+    },
+    {
+      size: "podium",
+      medal: "bronze",
+      class: {
+        name: "text-[78px]",
+        cap: "h-[30px]",
+        score: "mt-5.5 text-[134px] text-cream-100 text-shadow-drop-4",
+      },
+    },
+  ],
+  defaultVariants: { medal: "none" },
+});
