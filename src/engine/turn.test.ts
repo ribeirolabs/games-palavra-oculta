@@ -346,3 +346,167 @@ describe("starting a turn", () => {
     expect(turnPlayer(startTurnFrom(makeState(), "carla", 0))).toBe("ana");
   });
 });
+
+function seats(...ids: PlayerId[]): GameState {
+  return makeState({ players: ids.map((id) => makePlayer(id)) });
+}
+
+function withTurn(state: GameState, player: PlayerId): GameState {
+  return {
+    ...state,
+    turn: { player, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+  };
+}
+
+describe("turn order edge cases", () => {
+  it("with two players the turn goes back and forth", () => {
+    const first = passTheTurn(seats("ana", "bruno"), 0);
+    expect(turnPlayer(first)).toBe("bruno");
+    expect(turnPlayer(passTheTurn(first, 0))).toBe("ana");
+  });
+
+  it("with two players, a blocked opponent gives the passer a new turn with no streak", () => {
+    skipping("bruno");
+    const state = makeState({
+      players: [makePlayer("ana", { streak: 2 }), makePlayer("bruno")],
+    });
+    const next = passTheTurn(state, 0);
+    expect(turnPlayer(next)).toBe("ana");
+    expect(player(next, "ana")?.streak).toBe(0);
+  });
+
+  it("with eight players the last one passes to the first still in", () => {
+    const ids = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"];
+    const state = withTurn(
+      makeState({
+        players: ids.map((id) =>
+          makePlayer(id, { out: id === "p1" || id === "p2" }),
+        ),
+      }),
+      "p8",
+    );
+    expect(peekNextPlayer(state)).toBe("p3");
+    expect(turnPlayer(passTheTurn(state, 0))).toBe("p3");
+  });
+
+  it("a blocked player followed by an out player passes to the one after", () => {
+    skipping("bruno");
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { out: true }),
+        makePlayer("dani"),
+      ],
+    });
+    expect(turnPlayer(passTheTurn(state, 0))).toBe("dani");
+  });
+
+  it("the only player still in, when blocked, loses that turn and then plays", () => {
+    skipOnce();
+    const next = passTheTurn(withOut("bruno", "carla"), 0);
+    expect(turnPlayer(next)).toBe("ana");
+    expect(marked(next)).toEqual(["ana"]);
+  });
+
+  it("everyone blocked loses one turn each, in order, then the first plays", () => {
+    skipOnce();
+    const next = passTheTurn(makeState(), 0);
+    expect(marked(next)).toEqual(["bruno", "carla", "ana"]);
+    expect(turnPlayer(next)).toBe("bruno");
+  });
+
+  it("a player who just went out passes the turn and loses their streak", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { out: true, streak: 2 }),
+        makePlayer("bruno"),
+        makePlayer("carla"),
+      ],
+    });
+    const next = passTheTurn(state, 0);
+    expect(turnPlayer(next)).toBe("bruno");
+    expect(player(next, "ana")?.streak).toBe(0);
+    expect(peekNextPlayer(state)).toBe("bruno");
+  });
+
+  it("a player who joined plays after the last seat and passes to the first", () => {
+    // ana left and came back as a new player, so she sits last.
+    const state = withTurn(
+      makeState({
+        players: [
+          makePlayer("bruno"),
+          makePlayer("carla"),
+          makePlayer("p9", { joinedRound: 3 }),
+        ],
+      }),
+      "carla",
+    );
+    const joiner = passTheTurn(state, 0);
+    expect(turnPlayer(joiner)).toBe("p9");
+    expect(turnPlayer(passTheTurn(joiner, 0))).toBe("bruno");
+  });
+
+  it("a shorter turn asked for a skipped player doesn't shorten the next one", () => {
+    skipping("bruno");
+    cards.push(fake({ turnSeconds: (_, p) => (p === "bruno" ? 5 : null) }));
+    const next = passTheTurn(makeState(), 0);
+    expect(turnPlayer(next)).toBe("carla");
+    expect(next.turnTimer).toMatchObject({ owner: "carla", durationMs: 60000 });
+  });
+
+  it("starting from someone not in the game changes nothing", () => {
+    const state = makeState();
+    expect(startTurnFrom(state, "zeca", 0)).toBe(state);
+  });
+
+  it("starting from an out player moves on", () => {
+    expect(turnPlayer(startTurnFrom(withOut("carla"), "carla", 0))).toBe("ana");
+  });
+
+  it("passing changes no score, card or round count", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { score: 9, roundPoints: 4, wrongGuesses: 1 }),
+        makePlayer("bruno", { score: 3, wrongLetters: 2 }),
+        makePlayer("carla", { score: 7 }),
+      ],
+    });
+    const next = passTheTurn(state, 0);
+    const strip = (s: GameState) =>
+      s.players.map((p) => ({ ...p, streak: 0, streakFrozen: false }));
+    expect(strip(next)).toEqual(strip(state));
+    expect(next.round).toBe(state.round);
+    expect(next.effects).toBe(state.effects);
+  });
+
+  it("the same pass on the same game gives the same game", () => {
+    skipOnce();
+    const state = makeState();
+    expect(passTheTurn(state, 500)).toEqual(passTheTurn(state, 500));
+  });
+
+  it("the turn always goes to a player still in, whoever is out", () => {
+    const ids = ["ana", "bruno", "carla", "dani"];
+    for (let mask = 0; mask < 16; mask++) {
+      for (const current of ids) {
+        const state = withTurn(
+          makeState({
+            players: ids.map((id, i) =>
+              makePlayer(id, { out: (mask & (1 << i)) !== 0 }),
+            ),
+          }),
+          current,
+        );
+        const next = passTheTurn(state, 0);
+        if (mask === 15) {
+          expect(next).toBe(state);
+          continue;
+        }
+        const holder = player(next, turnPlayer(next) ?? "");
+        expect(holder?.out).toBe(false);
+        expect(peekNextPlayer(state)).toBe(holder?.id);
+      }
+    }
+  });
+});
