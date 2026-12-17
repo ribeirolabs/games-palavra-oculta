@@ -242,6 +242,30 @@ describe("hidden defenses", () => {
     expect(serialized(view)).not.toContain("capture");
   });
 
+  it("a discarded defense in a purchase event shows only its back", () => {
+    const bought = (id: number, discarded: CardId | null) => ({
+      id,
+      kind: "shopBought" as const,
+      player: "ana",
+      option: "common" as const,
+      discarded,
+    });
+    const view = publicView(
+      makeState({
+        events: [bought(1, "deflect"), bought(2, "double"), bought(3, null)],
+      }),
+    );
+    expect(view.events).toEqual([
+      { ...bought(1, "deflect"), discarded: { faceDown: true } },
+      {
+        ...bought(2, "double"),
+        discarded: { faceDown: false, card: "double", roundsLeft: null },
+      },
+      bought(3, null),
+    ]);
+    expect(serialized(view)).not.toContain("deflect");
+  });
+
   it("other events are passed as they are", () => {
     const events: GameState["events"] = [
       { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
