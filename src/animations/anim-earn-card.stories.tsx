@@ -255,6 +255,12 @@ export const FullHandDefense: Story = {
   args: {
     view: earned("nina", "deflect", "prize", { fullHand: true, prize: true }),
   },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.innerHTML).not.toContain(
+      t("i18n-cards.deflect.name"),
+    );
+    await expect(canvasElement.innerHTML).not.toContain("deflect");
+  },
 };
 
 /** A last-place card into a small panel. */

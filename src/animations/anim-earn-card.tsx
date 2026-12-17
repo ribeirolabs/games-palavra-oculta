@@ -171,8 +171,9 @@ export default function EarnCardAnimation({
           [0.68 + 0.1 * i, { scale: 1 }],
         ]),
       );
-      const slot = copy.lastElementChild!;
-      const s = toLayer(slot, el);
+      // Without its card slot, the card leaves from the tray's center
+      const slot = copy.lastElementChild;
+      const s = toLayer(slot ?? copy, el);
       track(tl, slot, [
         [0.8, { opacity: 1 }],
         [0.8, { opacity: 0 }],
