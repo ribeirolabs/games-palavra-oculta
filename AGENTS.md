@@ -34,6 +34,15 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 - **No new dependency** without asking the owner.
 - **Scope gaps go to the owner.** If the scope doesn't answer something, or it is in `open-questions.md`, ask. Don't choose silently.
 
+## Worktrees
+
+The repo is a bare clone (`../.bare`) with one worktree per branch, side by side with `main/`.
+
+- One task per worktree. Create it next to `main/`, named after its branch: `git worktree add ../<branch> -b <branch>` from inside `main/`.
+- Run `pnpm install` in each new worktree.
+- Remove it after the merge: `git worktree remove ../<branch>`.
+- Never create a worktree inside another worktree.
+
 ## Commits
 
 In English, [Conventional Commits](https://www.conventionalcommits.org): `feat: add the streak counter`. Small, one purpose each.
