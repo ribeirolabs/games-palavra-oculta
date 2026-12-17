@@ -47,3 +47,31 @@ export const tile = tv({
     },
   },
 });
+
+/** A flat tile of the word on the host panel, from `host-panel`. */
+export const hostTile = tv({
+  slots: {
+    root: "relative flex h-[112px] w-[104px] flex-none items-center justify-center rounded-[11px] border-3 bg-linear-to-b pt-4 font-letter text-[56px] leading-none font-extrabold",
+    number:
+      "absolute top-[3px] left-[7px] font-position text-[18px] leading-[22px] font-normal",
+    star: "absolute top-[5px] right-1.5 size-5 fill-prize-480 stroke-prize-480",
+  },
+  variants: {
+    hidden: {
+      false: {
+        root: "border-brass-420 from-tile-50 from-60% to-tile-200 text-iron-750",
+        number: "text-brass-610",
+      },
+      true: {
+        root: "border-dashed border-brass-535 from-iron-685 to-iron-845 text-iron-200",
+        number: "text-iron-260",
+      },
+    },
+    prize: {
+      true: {
+        root: "from-prize-55 from-55% to-prize-235 text-prize-700",
+        number: "text-prize-515",
+      },
+    },
+  },
+});

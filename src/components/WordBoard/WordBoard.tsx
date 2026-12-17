@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
-import { tile } from "./variants";
+import { hostTile, tile } from "./variants";
 
 type WordBoardProps = {
   /** From PublicView: a hidden letter is null; spaces and hyphens show. */
@@ -112,11 +112,74 @@ function StageTile({ slot, prize }: { slot: Slot; prize: boolean }) {
   );
 }
 
+// The host knows the word, so a hidden tile shows its letter, dashed.
+// Never on the TV.
+function HostTile({
+  slot,
+  prize,
+  word,
+}: {
+  slot: Slot;
+  prize: boolean;
+  word: string;
+}) {
+  const hidden = slot.letter === null;
+  const letter = upper(slot.letter ?? [...word][slot.index] ?? "");
+  const s = hostTile({ hidden, prize });
+  const label = [
+    t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
+    prize && t("ui-word.prize"),
+  ]
+    .filter(Boolean)
+    .join(". ");
+
+  return (
+    <div role="img" aria-label={label} className={s.root()}>
+      <span className={s.number()}>{slot.number}</span>
+      {prize && <Star className={s.star()} />}
+      {letter}
+    </div>
+  );
+}
+
 export function WordBoard(props: WordBoardProps) {
   const { tiles, prizePosition } = props;
   const parts = split(tiles);
 
-  if (props.look === "host") return null;
+  if (props.look === "host") {
+    return (
+      <div
+        role="group"
+        aria-label={t("ui-word.board")}
+        className="flex flex-wrap items-center gap-x-8 gap-y-3"
+      >
+        {parts.map((part, i) =>
+          part.kind === "gap" ? (
+            part.hyphen && (
+              <div
+                key={i}
+                aria-hidden="true"
+                className="-mx-5 font-letter text-[40px] leading-none text-brass-305"
+              >
+                -
+              </div>
+            )
+          ) : (
+            <div key={i} className="flex flex-none gap-2">
+              {part.slots.map((slot) => (
+                <HostTile
+                  key={slot.index}
+                  slot={slot}
+                  prize={slot.index === prizePosition}
+                  word={props.word}
+                />
+              ))}
+            </div>
+          ),
+        )}
+      </div>
+    );
+  }
 
   const natural = parts.reduce(
     (sum, part) =>
