@@ -2,6 +2,6 @@
 export default {
   plugins: ["prettier-plugin-tailwindcss"],
   tailwindStylesheet: "./src/index.css",
-  // Também ordena as classes dentro do Tailwind Variants
+  // Also sort the classes inside Tailwind Variants
   tailwindFunctions: ["tv"],
 };

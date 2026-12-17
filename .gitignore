@@ -1,4 +1,4 @@
-# Dependências
+# Dependencies
 node_modules
 .pnpm-store
 
@@ -7,10 +7,10 @@ dist
 storybook-static
 *.tsbuildinfo
 
-# Testes
+# Tests
 coverage
 
-# Ambiente
+# Environment
 .env
 .env.*
 !.env.example
@@ -20,12 +20,17 @@ coverage
 logs
 *.log
 
-# Editor e sistema
+# Editor and system
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
 *.sw?
 
-# Temporários
+# Temporary
 tmp
+
+# Claude Code
+.claude/settings.local.json
+.claude/worktrees
+CLAUDE.local.md

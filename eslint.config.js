@@ -13,13 +13,10 @@ export default defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.stories.tsx"],
-    extends: [
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
+    extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
-    // As regras do jogo são funções puras: sem React, sem banco, sem telas
+    // Game rules are pure functions: no React, no database, no screens
     files: ["src/engine/**/*.ts"],
     rules: {
       "no-restricted-imports": [
@@ -27,8 +24,14 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ["react", "react-dom", "react-dom/*", "dexie", "dexie-react-hooks"],
-              message: "O motor do jogo não depende de telas nem do banco.",
+              group: [
+                "react",
+                "react-dom",
+                "react-dom/*",
+                "dexie",
+                "dexie-react-hooks",
+              ],
+              message: "The game engine must not depend on screens or the database.",
             },
           ],
         },
