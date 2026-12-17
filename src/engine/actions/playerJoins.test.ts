@@ -201,3 +201,104 @@ describe("playerJoins", () => {
     expect(after.players[7]!.name).toBe("Rui");
   });
 });
+
+describe("playerJoins, edge cases", () => {
+  it("joining is refused in every phase but the end of a round", () => {
+    const play = { player: "p1", card: "block" as const };
+    const attack = {
+      card: "block" as const,
+      from: "p1",
+      target: "p2",
+      chain: [],
+    };
+    const phases: Phase[] = [
+      { kind: "lobby" },
+      { kind: "turn" },
+      { kind: "choosingTarget", play },
+      { kind: "choosingPosition", play },
+      { kind: "choosingLetter", play },
+      { kind: "choosingSteal", play },
+      { kind: "reaction", attack },
+      { kind: "choosingRedirectTarget", attack },
+      { kind: "afterMiss", player: "p1", cards: [] },
+      { kind: "cutInGuess", player: "p2" },
+      { kind: "shop", order: ["p1", "p2", "p3"], index: 2, option: "rare" },
+      { kind: "podium", winners: ["p1"] },
+    ];
+    for (const phase of phases) {
+      const before = withPhase(phase);
+      expect(join(before), phase.kind).toBe(before);
+    }
+  });
+
+  it("joining works however the round ended", () => {
+    const ends = [
+      { kind: "guessed", by: "p2" },
+      { kind: "completed" },
+      { kind: "nobody" },
+    ] as const;
+    for (const end of ends) {
+      const after = join(withPhase({ kind: "roundEnd", end }));
+      expect(after.players).toHaveLength(4);
+    }
+  });
+
+  it("an 8th player can join and a 9th is then refused", () => {
+    const eighth = join(roundEndState([1, 2, 3, 4, 5, 6, 7]), "Oito");
+    expect(eighth.players).toHaveLength(8);
+    expect(join(eighth, "Nove")).toBe(eighth);
+  });
+
+  it("a joiner takes a negative last-place score", () => {
+    expect(join(roundEndState([4, -3, 0])).players[3]!.score).toBe(-3);
+  });
+
+  it("when everyone is tied the joiner starts level with them", () => {
+    expect(join(roundEndState([6, 6, 6])).players[3]!.score).toBe(6);
+  });
+
+  it("a joiner takes last place's score, not the lowest round points", () => {
+    const before = roundEndState([12, 5, 9]);
+    before.players[0]!.roundPoints = -2;
+    before.players[2]!.roundPoints = 1;
+    expect(join(before).players[3]!.score).toBe(5);
+  });
+
+  it("two joiners in a row both start at last place, with their own ids", () => {
+    const after = join(join(roundEndState([12, 5, 9]), "Rui"), "Tom");
+    expect(after.players.map((p) => [p.id, p.name, p.score])).toEqual([
+      ["p1", "Bia", 12],
+      ["p2", "Leo", 5],
+      ["p3", "Nina", 9],
+      ["p10", "Rui", 5],
+      ["p11", "Tom", 5],
+    ]);
+    expect(after.nextId).toBe(12);
+  });
+
+  it("a joiner goes at the end of the list whoever started the round", () => {
+    const before = roundEndState();
+    before.round = { ...before.round!, startingPlayer: "p2" };
+    const after = join(before);
+    expect(after.players.map((p) => p.id)).toEqual(["p1", "p2", "p3", "p10"]);
+    expect(after.round).toBe(before.round);
+  });
+
+  it("joining doesn't change the state it was given", () => {
+    const before = roundEndState();
+    before.players[0]!.hand = [
+      { card: "shield", faceUp: false, roundsLeft: null },
+    ];
+    const copy = structuredClone(before);
+    const deepFreeze = (o: unknown): void => {
+      if (o && typeof o === "object") {
+        Object.freeze(o);
+        Object.values(o).forEach(deepFreeze);
+      }
+    };
+    deepFreeze(before);
+    const after = join(before);
+    expect(before).toEqual(copy);
+    expect(after.players).not.toBe(before.players);
+  });
+});
