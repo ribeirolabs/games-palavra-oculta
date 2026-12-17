@@ -9,7 +9,11 @@ import type { ActionHandlers } from "../types";
  */
 export default {
   declineAfterMiss(state, { now }) {
-    if (state.phase.kind !== "afterMiss" || state.cardDetails !== null)
+    if (
+      state.phase.kind !== "afterMiss" ||
+      state.cardDetails !== null ||
+      state.pendingCards.length > 0
+    )
       return state;
     const closed = setPauseReason(
       { ...state, phase: { kind: "turn" }, countdown: null },

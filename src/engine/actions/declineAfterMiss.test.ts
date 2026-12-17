@@ -137,4 +137,19 @@ describe("declineAfterMiss", () => {
     const state = { ...paused(), cardDetails: { owner: "ana", index: 0 } };
     expect(reduce(state, decline(12000))).toBe(state);
   });
+
+  it("waits for a full-hand choice", () => {
+    const state = {
+      ...paused(),
+      pendingCards: [
+        {
+          id: 1,
+          player: "bruno",
+          card: "shield" as const,
+          source: "streak" as const,
+        },
+      ],
+    };
+    expect(reduce(state, decline(12000))).toBe(state);
+  });
 });
