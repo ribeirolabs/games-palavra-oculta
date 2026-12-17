@@ -1,6 +1,6 @@
 import { setPauseReason, timeLeft } from "../engine/timer";
 import type { ActionInput, GameState, PauseReason } from "../engine/types";
-import type { HistoryEntry } from "./db";
+import { db, gameKey, type HistoryEntry } from "./db";
 
 /** Not actions for undo: they add no history entry. */
 export const noHistory: ReadonlySet<ActionInput["type"]> = new Set([
@@ -48,4 +48,15 @@ export function restore(
   };
   // Resumes every timer no remaining reason stops, from the time it had left.
   return setPauseReason(held, "cardDetails", false, now);
+}
+
+/** Restores the last entry and drops it, in one transaction. Nothing left: no change. */
+export async function undo(now: number): Promise<void> {
+  await db.transaction("rw", [db.game, db.history], async () => {
+    const entry = await db.history.toCollection().last();
+    const current = await db.game.get(gameKey);
+    if (!entry || !current) return;
+    await db.game.put(restore(entry, current, now), gameKey);
+    await db.history.delete(entry.id!);
+  });
 }
