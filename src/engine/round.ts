@@ -1,6 +1,6 @@
 import { allCards } from "./cards";
 import type { GameState, PauseReason, RoundEnd } from "./types";
-import { hiddenCount } from "./word";
+import { hiddenCount, letterAt } from "./word";
 
 /**
  * How the round ends after letters or outs, or `null` while it goes on. A
@@ -42,7 +42,22 @@ export function closeRound(state: GameState, end: RoundEnd): GameState {
     turnTimer: null,
     countdown: null,
     pauseReasons: hooked.pauseReasons.filter((r) => !windowReasons.includes(r)),
-    events: [...hooked.events, { id: hooked.nextId, kind: "roundEnded", end }],
+    events: [
+      ...hooked.events,
+      {
+        id: hooked.nextId,
+        kind: "roundEnded",
+        end,
+        revealed: hiddenPositions(state.round.word, state.round.revealed),
+      },
+    ],
     nextId: hooked.nextId + 1,
   };
+}
+
+/** Letter positions not yet revealed, in ascending order. */
+function hiddenPositions(word: string, revealed: readonly number[]): number[] {
+  return Array.from(word.normalize("NFC"), (_, i) => i).filter(
+    (i) => letterAt(word, i) !== null && !revealed.includes(i),
+  );
 }

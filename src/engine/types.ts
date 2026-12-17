@@ -358,7 +358,16 @@ export type GameEvent = { id: number } & (
   | { kind: "attackDefended"; attack: Attack; defense: DefenseCardId }
   /** Reverse or Deflect. */
   | { kind: "attackRedirected"; attack: Attack; defense: DefenseCardId }
-  | { kind: "roundEnded"; end: RoundEnd }
+  | {
+      kind: "roundEnded";
+      end: RoundEnd;
+      /**
+       * Positions still hidden when the round ended, which the end screen turns
+       * over, in ascending order. Empty after a completed word. Not the
+       * round's `revealed`, which lists the positions already shown.
+       */
+      revealed: number[];
+    }
   | { kind: "podium"; winners: PlayerId[] }
   | {
       kind: "shopBought";
