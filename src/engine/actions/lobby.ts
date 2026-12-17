@@ -41,6 +41,7 @@ export function newLobby(): GameState {
     events: [],
     lastAction: null,
     nextId: 1,
+    usedWords: [],
   };
 }
 

@@ -2,6 +2,10 @@ import { describe, expectTypeOf, it } from "vitest";
 import type {
   Action,
   ActionHandlers,
+  ActionMeta,
+  CardChoice,
+  CardDefinition,
+  GameState,
   HostView,
   Letter,
   PublicCard,
@@ -54,5 +58,20 @@ describe("types", () => {
     expectTypeOf<
       Extract<Action, { type: "shopBuy" }>["discard"]
     >().toEqualTypeOf<number | undefined>();
+  });
+
+  it("gives a card's play the action's time and seed", () => {
+    type Play = Parameters<CardDefinition["play"]>;
+    expectTypeOf<Play[2]>().toEqualTypeOf<ActionMeta>();
+    expectTypeOf<Play[3]>().toEqualTypeOf<CardChoice | undefined>();
+  });
+
+  it("remembers the words the game has used", () => {
+    expectTypeOf<GameState["usedWords"]>().toEqualTypeOf<string[]>();
+  });
+
+  it("gives both views the word value", () => {
+    expectTypeOf<PublicView["wordValue"]>().toEqualTypeOf<number>();
+    expectTypeOf<HostView["wordValue"]>().toEqualTypeOf<number>();
   });
 });

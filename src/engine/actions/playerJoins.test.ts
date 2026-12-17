@@ -66,6 +66,7 @@ function roundEndState(scores = [12, 5, 9]): GameState {
     events: [],
     lastAction: null,
     nextId: 10,
+    usedWords: [],
   };
 }
 

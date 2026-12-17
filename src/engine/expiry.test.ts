@@ -61,6 +61,7 @@ function game(players: Player[]): GameState {
     events: [],
     lastAction: null,
     nextId: 1,
+    usedWords: [],
   };
 }
 

@@ -48,6 +48,7 @@ function game(players: Player[], pendingCards: PendingCard[] = []): GameState {
     events: [],
     lastAction: null,
     nextId: 10,
+    usedWords: [],
   };
 }
 
