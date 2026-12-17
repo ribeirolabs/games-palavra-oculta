@@ -1,0 +1,340 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
+
+import { defaultSettings } from "../../engine/actions/lobby";
+import { reduce } from "../../engine/reduce";
+import { startTimer } from "../../engine/timer";
+import type {
+  ActionInput,
+  GameState,
+  HeldCard,
+  Player,
+  Settings,
+} from "../../engine/types";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
+import { t } from "../../i18n";
+import { SingleScreen } from "./SingleScreen";
+
+const NAMES = ["Bia", "Leo", "Nina", "Davi", "Rui"];
+const ids = (names: string[]) =>
+  names.map((name) => name.toLowerCase().replace(/\s.*/, ""));
+
+const block: HeldCard = { card: "block", faceUp: true, roundsLeft: null };
+const xRay: HeldCard = { card: "x-ray", faceUp: true, roundsLeft: null };
+const defense: HeldCard = { card: "shield", faceUp: false, roundsLeft: null };
+const toll: HeldCard = { card: "toll", faceUp: true, roundsLeft: 1 };
+
+const players = (names: string[], overrides: Record<string, Partial<Player>>) =>
+  names.map((name, i) => {
+    const id = ids(names)[i]!;
+    return makePlayer(id, { name, ...overrides[id] });
+  });
+
+// "pão de queijo" with Q, U, I and J hidden: "Palavra vale 8".
+const round = makeRound({
+  revealed: [0, 1, 2, 4, 5, 9, 12],
+  called: ["P", "A", "O", "D", "E", "S"],
+  startingPlayer: "bia",
+});
+
+interface GameOptions {
+  names?: string[];
+  playerOverrides?: Record<string, Partial<Player>>;
+  settings?: Partial<Settings>;
+  /** Seconds left on Nina's clock; negative for a clock already at zero. */
+  seconds?: number;
+  state?: Partial<GameState>;
+}
+
+/** Nina to play, mid-round, with a turn clock running from the real time. */
+function game({
+  names = NAMES,
+  playerOverrides = {},
+  settings,
+  seconds = 45,
+  state,
+}: GameOptions = {}): GameState {
+  const base = makeState({
+    settings: { ...sampleSettings, screenMode: "single", ...settings },
+    players: players(names, {
+      bia: { score: 6 },
+      leo: { score: 2, wrongLetters: 1 },
+      nina: {
+        score: 8,
+        roundPoints: 4,
+        streak: 2,
+        hand: [block, xRay, defense],
+      },
+      davi: { score: 4, hand: [defense] },
+      rui: { score: 0 },
+      ...playerOverrides,
+    }),
+    round,
+    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    nextId: 100,
+    ...state,
+  });
+  const durationMs = base.settings.turnSeconds * 1000;
+  const left = Math.max(0, seconds) * 1000;
+  return startTimer(
+    base,
+    "turnTimer",
+    { kind: "turn", owner: "nina", durationMs },
+    Date.now() - (durationMs - left) - (seconds < 0 ? 1000 : 0),
+  );
+}
+
+/** The round's results; Nina guessed the word. */
+function roundEnd(
+  end: Extract<GameState["phase"], { kind: "roundEnd" }>["end"],
+  state?: Partial<GameState>,
+): GameState {
+  return makeState({
+    settings: { ...sampleSettings, screenMode: "single" },
+    phase: { kind: "roundEnd", end },
+    players: players(NAMES, {
+      bia: { score: 6, roundPoints: 2 },
+      leo: { score: 2 },
+      nina: { score: 16, roundPoints: 12, hand: [block, xRay] },
+      davi: { score: 4, roundPoints: 1 },
+      rui: { score: 0 },
+    }),
+    round,
+    turn: null,
+    nextId: 100,
+    ...state,
+  });
+}
+
+const meta = {
+  title: "Screens/Single",
+  component: SingleScreen,
+  parameters: { layout: "fullscreen" },
+  args: { state: game(), dispatch: fn() },
+} satisfies Meta<typeof SingleScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The main board of `single-screen`. */
+export const Turn: Story = {};
+
+/** The host's pause: grey bar, Continuar, letters read-only. */
+export const TurnPaused: Story = {
+  args: { state: game({ state: { pauseReasons: ["manual"] } }) },
+};
+
+export const TimerAtZero: Story = {
+  args: { state: game({ seconds: -1 }) },
+};
+
+export const LetterLimited: Story = {
+  args: {
+    state: game({
+      settings: { maxWrongLetters: 1 },
+      playerOverrides: { nina: { wrongLetters: 1, hand: [block] } },
+    }),
+  },
+};
+
+/** Enter opens the guess, then the letters go into its input. */
+async function typeGuess(canvasElement: HTMLElement, letters: string) {
+  await userEvent.keyboard("{Enter}");
+  const input = await within(canvasElement).findByLabelText(
+    t("ui-word-guess-input.input"),
+  );
+  await waitFor(() => expect(input).toHaveFocus());
+  // userEvent's typing doesn't reach this sr-only input; a change event does.
+  fireEvent.change(input, { target: { value: letters } });
+}
+
+export const Guessing: Story = {
+  play: async ({ canvasElement }) => {
+    await typeGuess(canvasElement, "QU");
+  },
+};
+
+export const GuessReady: Story = {
+  play: async ({ args, canvasElement }) => {
+    await typeGuess(canvasElement, "QUIJ");
+    const check = within(canvasElement).getByRole("button", {
+      name: new RegExp(`^${t("ui-host-controls.check")}`),
+    });
+    await expect(check).toBeEnabled();
+    await expect(args.dispatch).not.toHaveBeenCalled();
+  },
+};
+
+export const CursedBlockedOut: Story = {
+  args: {
+    state: game({
+      playerOverrides: { davi: { score: 4, out: true } },
+      state: {
+        effects: [
+          {
+            id: 1,
+            card: "curse",
+            from: "leo",
+            on: "bia",
+            sinceRound: 1,
+            spent: false,
+          },
+          {
+            id: 2,
+            card: "block",
+            from: "nina",
+            on: "rui",
+            sinceRound: 1,
+            spent: false,
+          },
+        ],
+      },
+    }),
+  },
+};
+
+export const FullHand: Story = {
+  args: {
+    state: game({
+      playerOverrides: { nina: { score: 8, hand: [block, xRay, toll] } },
+    }),
+  },
+};
+
+export const EightPlayers: Story = {
+  args: {
+    state: game({
+      names: [
+        "Bia",
+        "Maria Eduarda Albuquerque",
+        "Nina",
+        "Davi",
+        "Rui",
+        "Caio",
+        "Lia",
+        "Téo",
+      ],
+    }),
+  },
+};
+
+export const LongPhrase: Story = {
+  args: {
+    state: game({
+      state: {
+        round: makeRound({
+          word: "quem não tem cão caça com gato",
+          category: "expressions",
+          revealed: [1, 2, 7, 8, 13, 14],
+          called: ["U", "E", "A"],
+          startingPlayer: "bia",
+        }),
+      },
+    }),
+  },
+};
+
+/** With the shop on there is no streak, so no tray. */
+export const ShopOn: Story = {
+  args: { state: game({ settings: { shop: true } }) },
+};
+
+/** Card details are open: the stage is inert and typing calls no letter. */
+export const Covered: Story = {
+  args: {
+    state: game({
+      state: {
+        cardDetails: { kind: "hand", owner: "nina", index: 0 },
+        pauseReasons: ["cardDetails"],
+      },
+    }),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expect(canvasElement.querySelector("[inert]")).not.toBeNull();
+    await userEvent.keyboard("QZ{Enter} ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+  },
+};
+
+export const RoundEndGuessed: Story = {
+  args: { state: roundEnd({ kind: "guessed", by: "nina" }) },
+};
+
+export const RoundEndNobody: Story = {
+  args: { state: roundEnd({ kind: "nobody" }) },
+};
+
+/** The last round: the button reads "Ver o pódio". */
+export const RoundEndBeforePodium: Story = {
+  args: {
+    state: roundEnd({ kind: "guessed", by: "nina" }, { roundNumber: 5 }),
+  },
+};
+
+/** The page never holds the hidden word, not even in an attribute. */
+export const NoWordInDom: Story = {
+  args: {
+    state: game({ state: { round: makeRound({ startingPlayer: "bia" }) } }),
+  },
+  play: async ({ canvasElement }) => {
+    // With the guess open too, where the input could leak it.
+    await typeGuess(canvasElement, "X");
+    const page = document.body.innerHTML.toLowerCase();
+    await expect(page).not.toContain("queijo");
+    await expect(page).not.toContain("pão");
+  },
+};
+
+const lobby = makeState({
+  phase: { kind: "lobby" },
+  round: null,
+  turn: null,
+  roundNumber: 0,
+  settings: { ...defaultSettings, screenMode: "single" },
+  players: ["Bia", "Leo", "Nina"].map((name, i) =>
+    makePlayer(`p${i + 1}`, { name }),
+  ),
+  nextId: 4,
+});
+
+const act = (state: GameState, action: ActionInput) =>
+  reduce(state, { ...action, now: Date.now(), seed: Math.random() });
+
+/** A playable game: every action goes through the engine, as useGame does. */
+function LiveGame() {
+  const [state, setState] = useState<GameState>(() => {
+    const game = act(lobby, { type: "createGame" });
+    // ponytail: no starting hands, so Second Chance or Banned Letter can't
+    // open the after-miss pause, which has no screen until single-fallbacks
+    // merges. Keep the dealt hands once it has.
+    return { ...game, players: game.players.map((p) => ({ ...p, hand: [] })) };
+  });
+  return (
+    <>
+      <SingleScreen
+        state={state}
+        dispatch={(action) => setState((s) => act(s, action))}
+      />
+      <div className="fixed top-2 left-2 z-50 bg-iron-975 px-2 text-brass-300">
+        {state.phase.kind}
+      </div>
+    </>
+  );
+}
+
+export const Live: Story = {
+  render: () => <LiveGame />,
+};
