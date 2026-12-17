@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
+import { startAttack } from "../reaction";
 import { reduceWith } from "../reduce";
-import { startTimer } from "../timer";
-import type { Action, ActiveEffect, GameState } from "../types";
+import { setPauseReason, startTimer } from "../timer";
+import type { Action, ActiveEffect, Attack, GameState, Player } from "../types";
+import { hostView } from "../view";
 import endGameHandlers from "./endGame";
 import handlers from "./playerLeaves";
 import { newRound } from "./startRound";
@@ -233,5 +235,189 @@ describe("playerLeaves during a turn or at round end", () => {
     const podium = makeState({ phase: { kind: "podium", winners: ["ana"] } });
     expect(run(lobby, leave("bruno"))).toBe(lobby);
     expect(run(podium, leave("bruno"))).toBe(podium);
+  });
+});
+
+const block: Attack = {
+  card: "block",
+  from: "ana",
+  target: "bruno",
+  chain: [],
+};
+
+/** Ana's turn since 0; at 500 her attack opens a countdown on a defender. */
+function attacked(players: Player[], attack: Attack = block): GameState {
+  return startAttack(timed({ players }), attack, { now: 500, seed: 0 });
+}
+
+const hasAttackHit = (state: GameState) =>
+  state.events.some((e) => e.kind === "attackHit");
+
+function expectAttackEnded(next: GameState) {
+  expect(next.phase).toEqual({ kind: "turn" });
+  expect(next.countdown).toBeNull();
+  expect(next.pauseReasons).not.toContain("reaction");
+  expect(hasAttackHit(next)).toBe(false);
+}
+
+describe("playerLeaves during attacks, choosing steps and windows", () => {
+  it("if they were the target of an attack waiting on a countdown, it ends and the card goes back", () => {
+    const state = attacked([
+      makePlayer("ana", { hand: [toHeldCard("curse")] }),
+      makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+      makePlayer("carla"),
+    ]);
+    expect(state.phase.kind).toBe("reaction");
+    const next = run(state, leave("bruno"));
+    expectAttackEnded(next);
+    expect(next.players[0]?.hand).toEqual([
+      toHeldCard("curse"),
+      { card: "block", faceUp: true, roundsLeft: null },
+    ]);
+    expect(next.turn?.player).toBe("ana");
+    expect(next.turnTimer).toMatchObject({ owner: "ana", endsAt: 60500 });
+  });
+
+  it("a returned rare card keeps its count", () => {
+    const state = attacked(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+        makePlayer("carla"),
+      ],
+      { ...block, card: "toll", roundsLeft: 1 },
+    );
+    const next = run(state, leave("bruno"));
+    expect(next.players[0]?.hand).toEqual([
+      { card: "toll", faceUp: true, roundsLeft: 1 },
+    ]);
+  });
+
+  it("if they played the attack, it ends and the card is discarded", () => {
+    const state = attacked([
+      makePlayer("ana"),
+      makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+      makePlayer("carla"),
+    ]);
+    const next = run(state, leave("ana"));
+    expect(held(next)).toEqual(["shield"]);
+    expect(next.players[0]?.hand[0]?.faceUp).toBe(true);
+    expect(next.turn?.player).toBe("bruno");
+    expect(next.countdown).toBeNull();
+    expect(next.pauseReasons).not.toContain("reaction");
+  });
+
+  it("a target choosing where to deflect counts as the target", () => {
+    const state = makeState({
+      phase: { kind: "choosingRedirectTarget", attack: block },
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.players[0]?.hand).toEqual([
+      { card: "block", faceUp: true, roundsLeft: null },
+    ]);
+  });
+
+  it("if the player who deflected it leaves, the attack ends and the card is discarded", () => {
+    const state = attacked(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { hand: [toHeldCard("shield")] }),
+      ],
+      {
+        ...block,
+        from: "bruno",
+        target: "carla",
+        chain: [{ by: "bruno", defense: "deflect", to: "carla" }],
+      },
+    );
+    const next = run(state, leave("bruno"));
+    expectAttackEnded(next);
+    expect(held(next)).toEqual(["shield"]);
+    expect(next.players[1]?.hand[0]?.faceUp).toBe(true);
+    expect(next.turn?.player).toBe("ana");
+  });
+
+  it("an earlier deflector who is no longer the sender ends it too", () => {
+    const state = attacked(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla"),
+        makePlayer("dani", { hand: [toHeldCard("shield")] }),
+      ],
+      {
+        ...block,
+        from: "carla",
+        target: "dani",
+        chain: [
+          { by: "bruno", defense: "deflect", to: "carla" },
+          { by: "carla", defense: "deflect", to: "dani" },
+        ],
+      },
+    );
+    const next = run(state, leave("bruno"));
+    expectAttackEnded(next);
+    expect(held(next)).toEqual(["shield"]);
+  });
+
+  it("while picked as a target, they drop off the list", () => {
+    const phase = {
+      kind: "choosingTarget",
+      play: { player: "ana", card: "block" },
+    } as const;
+    const state = makeState({ phase });
+    const next = run(state, leave("bruno"));
+    expect(next.phase).toEqual(phase);
+    expect(hostView(next).targets).toEqual(["carla"]);
+  });
+
+  it("a step waiting on their own card ends with the card", () => {
+    const state = timed({
+      phase: {
+        kind: "choosingPosition",
+        play: { player: "ana", card: "x-ray" },
+      },
+    });
+    const next = run(state, leave("ana"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("bruno");
+    expect(held(next)).toEqual([]);
+  });
+
+  it("their pause after a miss ends", () => {
+    const opened = timed({
+      phase: { kind: "afterMiss", player: "ana", cards: ["second-chance"] },
+    });
+    const state = startTimer(
+      setPauseReason(opened, "afterMiss", true, 500),
+      "countdown",
+      { kind: "afterMiss", owner: "ana", durationMs: 5000 },
+      500,
+    );
+    const next = run(state, leave("ana"));
+    expect(next.turn?.player).toBe("bruno");
+    expect(next.pauseReasons).not.toContain("afterMiss");
+    expect(next.countdown).toBeNull();
+  });
+
+  it("their Cut In ends and the turn goes on", () => {
+    const state = timed({ phase: { kind: "cutInGuess", player: "bruno" } });
+    const next = run(state, leave("bruno"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+  });
+
+  it("an out target can leave mid-countdown and the turn goes on", () => {
+    const state = attacked([
+      makePlayer("ana"),
+      makePlayer("bruno", { out: true, hand: [toHeldCard("shield")] }),
+      makePlayer("carla", { out: true }),
+    ]);
+    const next = run(state, leave("bruno"));
+    expectAttackEnded(next);
+    expect(next.players[0]?.hand.map((h) => h.card)).toEqual(["block"]);
+    expect(next.turn?.player).toBe("ana");
   });
 });

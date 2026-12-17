@@ -2,10 +2,89 @@ import { config } from "../config";
 import { closeRound, roundOver } from "../round";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
-import type { ActionHandlers, GameState, PlayerId } from "../types";
+import type { ActionHandlers, GameState, HeldCard, PlayerId } from "../types";
 
 /** Phases a player can leave from; the rest are opened by later steps. */
-const leavable: readonly GameState["phase"]["kind"][] = ["turn", "roundEnd"];
+const leavable: readonly GameState["phase"]["kind"][] = [
+  "turn",
+  "choosingTarget",
+  "choosingPosition",
+  "choosingLetter",
+  "choosingSteal",
+  "reaction",
+  "choosingRedirectTarget",
+  "afterMiss",
+  "cutInGuess",
+  "roundEnd",
+];
+
+/** Back to the turn: no hit and no card hook; revealed defenses stay up. */
+function endStep(state: GameState, now: number): GameState {
+  const closed: GameState = {
+    ...state,
+    phase: { kind: "turn" },
+    countdown: null,
+  };
+  return setPauseReason(
+    setPauseReason(closed, "reaction", false, now),
+    "afterMiss",
+    false,
+    now,
+  );
+}
+
+/**
+ * Ends whatever waits on the leaver. An attack on them goes back to the
+ * player who played it (always the turn player); one they sent or deflected
+ * is discarded (owner decision 31).
+ */
+function endWaiting(
+  state: GameState,
+  player: PlayerId,
+  now: number,
+): GameState {
+  const { phase } = state;
+  const turnPlayer = state.turn?.player;
+  if (phase.kind === "reaction" || phase.kind === "choosingRedirectTarget") {
+    const { attack } = phase;
+    if (player === turnPlayer || player === attack.from) {
+      return endStep(state, now);
+    }
+    if (player === attack.target) {
+      const back: HeldCard = {
+        card: attack.card,
+        faceUp: true,
+        roundsLeft: attack.roundsLeft ?? null,
+      };
+      return endStep(
+        {
+          ...state,
+          players: state.players.map((p) =>
+            p.id === turnPlayer ? { ...p, hand: [...p.hand, back] } : p,
+          ),
+        },
+        now,
+      );
+    }
+    if (attack.chain.some((link) => link.by === player)) {
+      return endStep(state, now);
+    }
+    return state;
+  }
+  const owner =
+    phase.kind === "choosingTarget" ||
+    phase.kind === "choosingPosition" ||
+    phase.kind === "choosingLetter" ||
+    phase.kind === "choosingSteal"
+      ? phase.play.player
+      : phase.kind === "afterMiss" || phase.kind === "cutInGuess"
+        ? phase.player
+        : null;
+  // The turn player leaving ends any step too: their turn passes next.
+  return owner !== null && (player === owner || player === turnPlayer)
+    ? endStep(state, now)
+    : state;
+}
 
 /**
  * Takes the player out with their hand, waiting cards, effects and banned
@@ -47,7 +126,7 @@ export default {
     if (!leavable.includes(phase.kind)) return state;
     const after = players[(i + 1) % players.length]?.id ?? player;
 
-    const removed = remove(state, player, now);
+    const removed = remove(endWaiting(state, player, now), player, now);
     if (phase.kind === "roundEnd") return removed;
     const end = roundOver(removed);
     if (end) return closeRound(removed, end);
