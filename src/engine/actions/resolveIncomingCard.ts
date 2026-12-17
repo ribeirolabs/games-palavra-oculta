@@ -1,0 +1,31 @@
+import { config } from "../config";
+import { toHeldCard } from "../hand";
+import type { ActionHandlers } from "../types";
+
+/**
+ * The full-hand choice: give up the waiting card (`'new'`), swap it for the
+ * card at `discard`, or keep it in the empty slot (`hand.length`) once the
+ * hand has room.
+ */
+export default {
+  resolveIncomingCard(state, { pending, discard }) {
+    const card = state.pendingCards.find((p) => p.id === pending);
+    if (!card) return state;
+    const pendingCards = state.pendingCards.filter((p) => p !== card);
+    if (discard === "new") return { ...state, pendingCards };
+
+    const owner = state.players.find((p) => p.id === card.player);
+    if (!owner || !Number.isInteger(discard) || discard < 0) return state;
+    const roomLeft = owner.hand.length < config.handSize;
+    if (discard > owner.hand.length) return state;
+    if (discard === owner.hand.length && !roomLeft) return state;
+
+    const hand = [...owner.hand];
+    hand[discard] = toHeldCard(card.card);
+    return {
+      ...state,
+      pendingCards,
+      players: state.players.map((p) => (p === owner ? { ...p, hand } : p)),
+    };
+  },
+} satisfies ActionHandlers;
