@@ -307,4 +307,21 @@ describe("playerJoins, edge cases", () => {
       expect(join(state, name)).toBe(state);
     }
   });
+
+  it("names clash on joining ignoring case, accents and spaces", () => {
+    const base = roundEndState();
+    const state = {
+      ...base,
+      players: [...base.players, player("p4", "Ana Lu", 0)],
+    };
+    for (const name of ["analu", "Aná Lu"]) {
+      expect(join(state, name)).toBe(state);
+    }
+  });
+
+  it("a joiner's name is saved tidy", () => {
+    expect(join(roundEndState(), " Ana   Lu ").players.at(-1)!.name).toBe(
+      "Ana Lu",
+    );
+  });
 });

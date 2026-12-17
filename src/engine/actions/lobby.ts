@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { cleanName, nameIsFree, typedName } from "../names";
 import type {
   ActionHandlers,
   GameState,
@@ -45,26 +46,13 @@ export function newLobby(): GameState {
   };
 }
 
-/** Owner: no blank names and no two players with the same name. */
-const nameKey = (name: string) => name.trim().toLocaleLowerCase("pt-BR");
-
-/** A name that isn't blank and that no other player has. */
-export function nameIsFree(
-  players: Player[],
-  name: string,
-  except?: PlayerId,
-): boolean {
-  const key = nameKey(name);
-  return (
-    key !== "" &&
-    !players.some((p) => p.id !== except && nameKey(p.name) === key)
-  );
-}
+export { nameIsFree };
 
 export function canStartGame(state: GameState): boolean {
   return (
     state.phase.kind === "lobby" &&
     state.players.length >= config.minPlayers &&
+    state.players.length <= config.maxPlayers &&
     state.players.every((p) => nameIsFree(state.players, p.name, p.id))
   );
 }
@@ -89,7 +77,7 @@ const handlers: ActionHandlers = {
     }
     const player: Player = {
       id: `p${state.nextId}`,
-      name: name.trim(),
+      name: cleanName(name),
       score: 0,
       hand: [],
       joinedRound: state.roundNumber,
@@ -128,14 +116,18 @@ const handlers: ActionHandlers = {
   },
 
   /**
-   * Kept as typed: the input dispatches on every key, so a name may be blank
-   * or taken for a moment. canStartGame refuses that.
+   * The input dispatches on every key, so a name may be blank or taken for a
+   * moment: canStartGame refuses that. Spaces are squeezed and the start
+   * trimmed, but one space may stay at the end so "Ana Lu" can be typed;
+   * buildGame trims it when the game starts.
    */
   renamePlayer(state, { player, name }) {
     if (!inLobby(state) || indexOf(state, player) === -1) return state;
     return {
       ...state,
-      players: state.players.map((p) => (p.id === player ? { ...p, name } : p)),
+      players: state.players.map((p) =>
+        p.id === player ? { ...p, name: typedName(name) } : p,
+      ),
     };
   },
 

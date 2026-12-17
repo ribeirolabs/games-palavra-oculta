@@ -476,4 +476,55 @@ describe("lobby", () => {
     expect(canStartGame(lobbyWith("Bia", " "))).toBe(false);
     expect(canStartGame(lobbyWith("Bia", "BIA "))).toBe(false);
   });
+
+  it("names clash in the lobby ignoring case, accents and spaces", () => {
+    const state = lobbyWith("Ana Lu");
+    for (const name of ["analu", "Aná Lu"]) {
+      expect(act(state, { type: "addPlayer", name })).toBe(state);
+    }
+  });
+
+  it("a renamed clash stops the game from starting", () => {
+    const state = act(lobbyWith("Ana Lu", "Bia"), {
+      type: "renamePlayer",
+      player: "p2",
+      name: "ANA LU",
+    });
+    expect(canStartGame(state)).toBe(false);
+  });
+
+  it("a new player's name is saved tidy", () => {
+    const next = act(newLobby(), { type: "addPlayer", name: " Ana   Lu " });
+    expect(names(next)).toEqual(["Ana Lu"]);
+  });
+
+  it("a name being typed keeps the space after a word", () => {
+    let state = lobbyWith("Bia");
+    state = act(state, { type: "renamePlayer", player: "p1", name: "Ana " });
+    expect(names(state)).toEqual(["Ana "]);
+    state = act(state, { type: "renamePlayer", player: "p1", name: "Ana L" });
+    expect(names(state)).toEqual(["Ana L"]);
+  });
+
+  it("a name being typed loses leading and repeated spaces", () => {
+    const next = act(lobbyWith("Bia"), {
+      type: "renamePlayer",
+      player: "p1",
+      name: "  Ana   Lu",
+    });
+    expect(names(next)).toEqual(["Ana Lu"]);
+  });
+
+  it("a lobby of 9 can't start", () => {
+    expect(canStartGame(lobbyWith(..."ABCDEFGHI"))).toBe(false);
+  });
+
+  it("a name being typed loses invisible format characters", () => {
+    const next = act(lobbyWith("Bia"), {
+      type: "renamePlayer",
+      player: "p1",
+      name: "\u200bAna\u200d Lu",
+    });
+    expect(names(next)).toEqual(["Ana Lu"]);
+  });
 });

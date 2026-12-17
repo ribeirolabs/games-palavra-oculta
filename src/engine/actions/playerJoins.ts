@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { cleanName, nameIsFree } from "../names";
 import type { ActionHandlers } from "../types";
 
 export default {
@@ -6,12 +7,7 @@ export default {
   playerJoins(state, { name }) {
     if (state.phase.kind !== "roundEnd") return state;
     if (state.players.length >= config.maxPlayers) return state;
-    // Owner: no blank names and no two players with the same name.
-    const key = name.trim().toLocaleLowerCase("pt-BR");
-    const taken = state.players.some(
-      (p) => p.name.trim().toLocaleLowerCase("pt-BR") === key,
-    );
-    if (key === "" || taken) return state;
+    if (!nameIsFree(state.players, name)) return state;
 
     const scores = state.players.map((p) => p.score);
     const lastPlace = scores.length ? Math.min(...scores) : 0;
@@ -22,7 +18,7 @@ export default {
         ...state.players,
         {
           id: `p${state.nextId}`,
-          name: name.trim(),
+          name: cleanName(name),
           score: lastPlace,
           hand: [],
           // getting-last-place skips them until they have played a full round.
