@@ -45,9 +45,27 @@ export function newLobby(): GameState {
   };
 }
 
+/** Owner: no blank names and no two players with the same name. */
+const nameKey = (name: string) => name.trim().toLocaleLowerCase("pt-BR");
+
+/** A name that isn't blank and that no other player has. */
+export function nameIsFree(
+  players: Player[],
+  name: string,
+  except?: PlayerId,
+): boolean {
+  const key = nameKey(name);
+  return (
+    key !== "" &&
+    !players.some((p) => p.id !== except && nameKey(p.name) === key)
+  );
+}
+
 export function canStartGame(state: GameState): boolean {
   return (
-    state.phase.kind === "lobby" && state.players.length >= config.minPlayers
+    state.phase.kind === "lobby" &&
+    state.players.length >= config.minPlayers &&
+    state.players.every((p) => nameIsFree(state.players, p.name, p.id))
   );
 }
 
@@ -62,12 +80,16 @@ const indexOf = (state: GameState, player: PlayerId) =>
 
 const handlers: ActionHandlers = {
   addPlayer(state, { name }) {
-    if (!inLobby(state) || state.players.length >= config.maxPlayers) {
+    if (
+      !inLobby(state) ||
+      state.players.length >= config.maxPlayers ||
+      !nameIsFree(state.players, name)
+    ) {
       return state;
     }
     const player: Player = {
       id: `p${state.nextId}`,
-      name,
+      name: name.trim(),
       score: 0,
       hand: [],
       status: "playing",
@@ -106,7 +128,10 @@ const handlers: ActionHandlers = {
     return { ...state, players: players.toSpliced(toIndex, 0, moving) };
   },
 
-  /** Kept as typed: the input dispatches on every key, spaces included. */
+  /**
+   * Kept as typed: the input dispatches on every key, so a name may be blank
+   * or taken for a moment. canStartGame refuses that.
+   */
   renamePlayer(state, { player, name }) {
     if (!inLobby(state) || indexOf(state, player) === -1) return state;
     return {

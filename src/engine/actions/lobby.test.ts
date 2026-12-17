@@ -456,4 +456,22 @@ describe("lobby", () => {
       }),
     ).toBe(state);
   });
+
+  it("a new player needs a name nobody else has", () => {
+    const state = lobbyWith("Bia", "Leo");
+    for (const name of ["", "   ", "bia", " Leo "]) {
+      expect(act(state, { type: "addPlayer", name })).toBe(state);
+    }
+    expect(names(act(state, { type: "addPlayer", name: " Nina " }))).toEqual([
+      "Bia",
+      "Leo",
+      "Nina",
+    ]);
+  });
+
+  it("the game can't start with a blank or repeated name", () => {
+    expect(canStartGame(lobbyWith("Bia", "Leo"))).toBe(true);
+    expect(canStartGame(lobbyWith("Bia", " "))).toBe(false);
+    expect(canStartGame(lobbyWith("Bia", "BIA "))).toBe(false);
+  });
 });
