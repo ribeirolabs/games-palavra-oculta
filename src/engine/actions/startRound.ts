@@ -1,6 +1,7 @@
 import { words, type WordEntry } from "../../words";
 import { createRng, pick, type Rng } from "../rng";
 import type { ActionHandlers, ActionMeta, GameState, PlayerId } from "../types";
+import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
 import { letterAt } from "../word";
 import { canStartGame } from "./lobby";
@@ -85,13 +86,26 @@ export function startRound(state: GameState, meta: ActionMeta): GameState {
   return started === next ? state : started;
 }
 
+/**
+ * A new game's first round, held by the host's pause so the first turn's
+ * timer waits until everyone is at the table (rules.md, Turns).
+ */
+export function startGame(state: GameState, meta: ActionMeta): GameState {
+  const started = startRound(state, meta);
+  return started === state
+    ? state
+    : setPauseReason(started, "manual", true, meta.now);
+}
+
 const handlers = {
   // From a valid lobby (createGame hands over) or after the shop; never over
   // a round end, so nextRound's last-place card and shop can't be skipped.
   startRound: (state, meta) =>
-    canStartGame(state) || state.phase.kind === "shop"
-      ? startRound(state, meta)
-      : state,
+    canStartGame(state)
+      ? startGame(state, meta)
+      : state.phase.kind === "shop"
+        ? startRound(state, meta)
+        : state,
 } satisfies ActionHandlers;
 
 export default handlers;

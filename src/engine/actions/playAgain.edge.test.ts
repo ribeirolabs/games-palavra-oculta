@@ -200,7 +200,7 @@ describe("playAgain and backToLobby, edge cases", () => {
     expect(playAgain(paused).phase.kind).toBe("turn");
   });
 
-  it("card details open on the podium close on play again, so the new turn timer runs", () => {
+  it("card details open on the podium close on play again, leaving only the start pause", () => {
     const open = act(podium(), {
       type: "openCardDetails",
       details: { kind: "hand", owner: "ana", index: 0 },
@@ -208,8 +208,8 @@ describe("playAgain and backToLobby, edge cases", () => {
     expect(open.cardDetails).not.toBeNull();
     const next = playAgain(open);
     expect(next.cardDetails).toBeNull();
-    expect(next.pauseReasons).toEqual([]);
-    expect(next.turnTimer?.endsAt).toBe(meta.now + settings.turnSeconds * 1000);
+    expect(next.pauseReasons).toEqual(["manual"]);
+    expect(next.turnTimer?.remainingMs).toBe(settings.turnSeconds * 1000);
   });
 
   it("card details open on the podium close on back to lobby", () => {
