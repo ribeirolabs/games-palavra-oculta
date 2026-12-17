@@ -72,6 +72,14 @@ describe("a correct word guess", () => {
     expect(player(next, "ana")).toMatchObject({ score: 12, roundPoints: 12 });
   });
 
+  it("a correct guess's round end turns over the letters still hidden", () => {
+    const next = reduce(turn(), judge(true));
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "roundEnded",
+      revealed: [1, 3, 4, 5, 7, 9],
+    });
+  });
+
   it("guessing later pays less", () => {
     const next = reduce(turn(jbca), judge(true));
     expect(player(next, "ana")?.score).toBe(6);

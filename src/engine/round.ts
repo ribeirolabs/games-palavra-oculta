@@ -1,6 +1,6 @@
 import { allCards } from "./cards";
 import type { GameState, PauseReason, RoundEnd } from "./types";
-import { hiddenCount, letterAt } from "./word";
+import { hiddenCount, hiddenPositions } from "./word";
 
 /**
  * How the round ends after letters or outs, or `null` while it goes on. A
@@ -27,7 +27,12 @@ const windowReasons: readonly PauseReason[] = ["reaction", "afterMiss"];
  * (a still-frozen carried streak is left alone). Points, hands, effects and the
  * word stay for the round-end screen; the next round resets them.
  */
-export function closeRound(state: GameState, end: RoundEnd): GameState {
+export function closeRound(
+  state: GameState,
+  end: RoundEnd,
+  /** Positions still hidden, when the caller revealed them before closing. */
+  hidden?: number[],
+): GameState {
   if (state.round === null || state.phase.kind === "roundEnd") return state;
   const hooked = allCards().reduce((s, card) => card.roundEnd?.(s) ?? s, state);
   const carrier = end.kind === "guessed" ? end.by : null;
@@ -48,16 +53,10 @@ export function closeRound(state: GameState, end: RoundEnd): GameState {
         id: hooked.nextId,
         kind: "roundEnded",
         end,
-        revealed: hiddenPositions(state.round.word, state.round.revealed),
+        revealed:
+          hidden ?? hiddenPositions(state.round.word, state.round.revealed),
       },
     ],
     nextId: hooked.nextId + 1,
   };
-}
-
-/** Letter positions not yet revealed, in ascending order. */
-function hiddenPositions(word: string, revealed: readonly number[]): number[] {
-  return Array.from(word.normalize("NFC"), (_, i) => i).filter(
-    (i) => letterAt(word, i) !== null && !revealed.includes(i),
-  );
 }

@@ -40,10 +40,18 @@ export function mask(
   );
 }
 
+/** Letter positions not yet revealed, in ascending order. */
+export function hiddenPositions(
+  word: string,
+  revealed: readonly number[],
+): number[] {
+  return chars(word).flatMap((_, i) =>
+    letterAt(word, i) !== null && !revealed.includes(i) ? [i] : [],
+  );
+}
+
 export function hiddenCount(word: string, revealed: readonly number[]): number {
-  return chars(word).filter(
-    (_, i) => letterAt(word, i) !== null && !revealed.includes(i),
-  ).length;
+  return hiddenPositions(word, revealed).length;
 }
 
 // Strictly greater: exactly half hidden is not "more than half".
