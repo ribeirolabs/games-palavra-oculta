@@ -32,7 +32,6 @@ function game(overrides: Partial<GameState> = {}): GameState {
       shop: false,
       streakLength: 3,
       shopPrices: { defense: 2, common: 2, uncommon: 4, rare: 7 },
-      hiddenLimit: 0.5,
     },
     players: [player("A", 12), player("B", 20)],
     round: null,

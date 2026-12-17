@@ -52,7 +52,7 @@ export const config = {
   shopSeconds: 15,
   // Scope: shop prices in points (open question Q6: are its prices right?)
   shopPrices: { defense: 2, common: 2, uncommon: 4, rare: 7 },
-  // Scope: fraction of letters that must stay hidden (v1 uses half; Q3, G17)
+  // Scope: cards.md: All or Nothing only while more than half is hidden (fixed)
   hiddenLimit: 0.5,
   // Scope (technical.md): seconds left when the turn timer warns
   timerWarningSeconds: 15,

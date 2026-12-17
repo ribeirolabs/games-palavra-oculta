@@ -62,7 +62,6 @@ describe("lobby", () => {
       hints: true,
       streakLength: 3,
       shopPrices: config.shopPrices,
-      hiddenLimit: config.hiddenLimit,
     });
     expect(newLobby().settings).toEqual(defaultSettings);
   });

@@ -18,7 +18,6 @@ export const defaultSettings: Settings = {
   hints: true,
   streakLength: config.streakLength.default,
   shopPrices: config.shopPrices,
-  hiddenLimit: config.hiddenLimit,
 };
 
 /**

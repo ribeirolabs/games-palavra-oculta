@@ -40,7 +40,6 @@ function roundEndState(scores = [12, 5, 9]): GameState {
       shop: false,
       streakLength: config.streakLength.default,
       shopPrices: config.shopPrices,
-      hiddenLimit: config.hiddenLimit,
     },
     players: scores.map((score, i) =>
       player(`p${i + 1}`, names[i] ?? `P${i + 1}`, score),

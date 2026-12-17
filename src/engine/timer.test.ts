@@ -16,7 +16,6 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
       shop: false,
       streakLength: 3,
       shopPrices: config.shopPrices,
-      hiddenLimit: config.hiddenLimit,
     },
     players: [],
     round: null,

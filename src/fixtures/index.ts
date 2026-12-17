@@ -21,7 +21,6 @@ export const sampleSettings: Settings = {
   shop: false,
   streakLength: config.streakLength.default,
   shopPrices: { ...config.shopPrices },
-  hiddenLimit: config.hiddenLimit,
 };
 
 /** A player added in the lobby. */

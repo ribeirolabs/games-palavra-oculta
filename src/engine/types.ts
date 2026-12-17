@@ -197,8 +197,6 @@ export interface Settings {
   shop: boolean;
   streakLength: number;
   shopPrices: Record<ShopOption, number>;
-  /** Fraction of the letters that must stay hidden. */
-  hiddenLimit: number;
 }
 
 export type RoundEnd =
