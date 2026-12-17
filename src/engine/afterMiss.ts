@@ -18,6 +18,8 @@ export type OfferAfterMiss = (
  * it waits for the host to play a card or move on (`declineAfterMiss`).
  */
 export const offerAfterMiss: OfferAfterMiss = (state, player, { now }) => {
+  // Only the turn player's miss: a Cut In miss lets the turn continue.
+  if (state.turn?.player !== player) return null;
   const owner = state.players.find((p) => p.id === player);
   // A miss that puts the player out leaves nothing to save.
   if (!owner || owner.out) return null;
