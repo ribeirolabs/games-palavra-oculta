@@ -11,3 +11,7 @@ A lobby option that replaces the time per turn with a time budget per player. It
 ## Export a game
 
 A menu item that downloads the current game's state history as a file, so a problem found during a real game can be replayed in a test.
+
+## Play without cards
+
+A lobby option that turns the cards off, for a plain game of guessing letters and words. To do: not planned yet, and its details (what happens to streaks, the prize star, last place and the shop) are still open.
