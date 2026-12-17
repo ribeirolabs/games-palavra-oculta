@@ -1,4 +1,5 @@
-import type { GameState, RoundEnd } from "./types";
+import { allCards } from "./cards";
+import type { GameState, PauseReason, RoundEnd } from "./types";
 import { hiddenCount } from "./word";
 
 /**
@@ -15,4 +16,31 @@ export function roundOver(state: GameState): RoundEnd | null {
   const inGame = state.players.filter((p) => p.status === "playing");
   if (inGame.every((p) => p.out)) return { kind: "nobody" };
   return null;
+}
+
+/** Pauses that belong to a window, which closes with the round. */
+const windowReasons: readonly PauseReason[] = ["reaction", "afterMiss"];
+
+/**
+ * Ends the round after scoring: card hooks run, timers stop, and only a
+ * correct guess carries its guesser's streak. Points, hands, effects and the
+ * word stay for the round-end screen; the next round resets them.
+ */
+export function closeRound(state: GameState, end: RoundEnd): GameState {
+  if (state.round === null || state.phase.kind === "roundEnd") return state;
+  const hooked = allCards().reduce((s, card) => card.roundEnd?.(s) ?? s, state);
+  const carrier = end.kind === "guessed" ? end.by : null;
+  return {
+    ...hooked,
+    players: hooked.players.map((p) =>
+      p.id === carrier ? p : { ...p, streak: 0 },
+    ),
+    phase: { kind: "roundEnd", end },
+    turn: null,
+    turnTimer: null,
+    countdown: null,
+    pauseReasons: hooked.pauseReasons.filter((r) => !windowReasons.includes(r)),
+    events: [...hooked.events, { id: hooked.nextId, kind: "roundEnded", end }],
+    nextId: hooked.nextId + 1,
+  };
 }
