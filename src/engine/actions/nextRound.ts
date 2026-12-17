@@ -4,24 +4,8 @@ import { countDownRareCards } from "../expiry";
 import { lastPlaceCard } from "../getting/last-place";
 import { openShop } from "../getting/shop";
 import type { ActionHandlers, ActionMeta, GameState, HeldBack } from "../types";
-import { toPodium } from "../winners";
+import { gameIsOver, toPodium } from "../winners";
 import { startRound } from "./startRound";
-
-/**
- * rules.md, Game end: checked only at a round end, so the current round is
- * always finished first. `roundNumber` is the round just played.
- */
-export function gameIsOver(state: GameState): boolean {
-  const { gameEnd } = state.settings;
-  switch (gameEnd.kind) {
-    case "rounds":
-      return state.roundNumber >= gameEnd.rounds;
-    case "points":
-      return state.players.some((p) => p.score >= gameEnd.target);
-    case "endless":
-      return false;
-  }
-}
 
 const heldRound: HeldBack = { kind: "shopOrRoundStart" };
 
@@ -47,12 +31,9 @@ export function continueNextRound(
     const shop = openShop(state, meta);
     if (shop.phase.kind === "shop") return shop;
   }
-  return startRound(state, meta);
-}
-
-/** Nobody can play: nothing changes, so the next press counts down once. */
-function unlessRefused(state: GameState, next: GameState): GameState {
-  return next.phase.kind === "roundEnd" ? state : next;
+  const started = startRound(state, meta);
+  // Nobody can play: unchanged, marker kept, so nothing runs twice later.
+  return started.phase.kind === "roundEnd" ? given : started;
 }
 
 const handlers = {
@@ -67,7 +48,7 @@ const handlers = {
     const meta = { now, seed };
     // After the choice: only the remaining steps, so nothing runs twice.
     if (isHeldRound(state)) {
-      return unlessRefused(state, continueNextRound(state, meta));
+      return continueNextRound(state, meta);
     }
     // cards.md: counted down before any card is given, so a new one keeps 3 rounds.
     const given = lastPlaceCard(countDownRareCards(state), meta);
@@ -75,7 +56,9 @@ const handlers = {
     if (given.pendingCards.length > 0) {
       return { ...given, heldBack: [...(given.heldBack ?? []), heldRound] };
     }
-    return unlessRefused(state, continueNextRound(given, meta));
+    const started = continueNextRound(given, meta);
+    // Nobody can play: refused, so the next press counts down once.
+    return started === given ? state : started;
   },
 } satisfies ActionHandlers;
 

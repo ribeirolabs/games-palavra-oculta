@@ -1,5 +1,4 @@
 import { detailsCard } from "./actions/cardDetails";
-import { gameIsOver } from "./actions/nextRound";
 import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
 import { defenses } from "./deck";
@@ -22,6 +21,7 @@ import type {
   RoundState,
   Timer,
 } from "./types";
+import { gameIsOver } from "./winners";
 import { hiddenCount, mask, positionsOf } from "./word";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];

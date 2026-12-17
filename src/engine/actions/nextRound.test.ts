@@ -7,11 +7,16 @@ import { continueNextRound } from "./nextRound";
 import { lastPlaceCard } from "../getting/last-place";
 import { openShop } from "../getting/shop";
 import { giveCard } from "../hand";
+import { startTurnFrom } from "../turn";
 import type { CardId, GameEndMode, GameState, Phase, PlayerId } from "../types";
 
 vi.mock("../getting/last-place", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../getting/last-place")>();
   return { ...actual, lastPlaceCard: vi.fn(actual.lastPlaceCard) };
+});
+vi.mock("../turn", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../turn")>();
+  return { ...actual, startTurnFrom: vi.fn(actual.startTurnFrom) };
 });
 vi.mock("../getting/shop", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../getting/shop")>();
@@ -21,7 +26,12 @@ vi.mock("../getting/shop", async (importOriginal) => {
 beforeEach(() => {
   vi.mocked(lastPlaceCard).mockClear();
   vi.mocked(openShop).mockClear();
+  vi.mocked(startTurnFrom).mockClear();
 });
+
+/** Nobody can play the next round: its first turn never starts. */
+const nobodyCanPlay = () =>
+  vi.mocked(startTurnFrom).mockImplementationOnce((state) => state);
 
 const meta = { now: 1000, seed: 1 };
 
@@ -248,6 +258,17 @@ describe("between rounds", () => {
     expect(handOf(after, "ana")).toEqual([rare("toll", 3)]);
   });
 
+  it("no next round when nobody can play, so nothing counts down twice", () => {
+    nobodyCanPlay();
+    const state = atRoundEnd({
+      players: [
+        makePlayer("ana", { hand: [rare("toll", 2)] }),
+        makePlayer("bruno"),
+      ],
+    });
+    expect(next(state)).toBe(state);
+  });
+
   it("a card already waiting holds the next round", () => {
     const state = atRoundEnd({
       pendingCards: [
@@ -336,6 +357,15 @@ describe("holding back for a full-hand choice", () => {
       expect(after.heldBack).toEqual([]);
     },
   );
+
+  it("a held-back round stays held when nobody can play", () => {
+    nobodyCanPlay();
+    const state = afterTheChoice();
+    expect(continueNextRound(state, meta)).toBe(state);
+    nobodyCanPlay();
+    expect(next(state)).toBe(state);
+    expect(lastPlaceCard).not.toHaveBeenCalled();
+  });
 
   it("a stray prize entry is not a held-back round", () => {
     const after = next(
