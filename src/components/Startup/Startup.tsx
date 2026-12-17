@@ -45,9 +45,20 @@ export function Startup({ mode, onPlay }: StartupProps) {
             <CardBack />
           </div>
         </div>
-        <div data-part="hero" className={s.hero()}>
-          <div className={s.heroZoom()}>
-            <HeroCard />
+        <div data-part="hero" className={s.hero({ class: "transform-3d" })}>
+          <div className={s.heroZoom({ class: "transform-3d" })}>
+            {/* The back only shows while the intro turns the card over */}
+            <div className="relative transform-3d">
+              <div className="backface-hidden">
+                <HeroCard />
+              </div>
+              <div
+                data-part="hero-back"
+                className="absolute -top-1 -left-1 rotate-y-180 backface-hidden"
+              >
+                <CardBack width={528} height={748} />
+              </div>
+            </div>
           </div>
         </div>
         <div data-part="action" className={s.action()}>
@@ -80,13 +91,14 @@ export function Startup({ mode, onPlay }: StartupProps) {
   );
 }
 
-function CardBack() {
+function CardBack({ width = 372, height = 530 }) {
   return (
     <svg
       aria-hidden="true"
-      width={372}
-      height={530}
+      width={width}
+      height={height}
       viewBox="0 0 372 530"
+      preserveAspectRatio="none"
       className="block"
     >
       <rect x={2} y={2} width={368} height={526} rx={36} className="fill-ink" />
@@ -114,13 +126,25 @@ function CardBack() {
   );
 }
 
-function Letters({ word, className }: { word: string; className: string }) {
+function Letters({
+  word,
+  className,
+  letterClassName,
+  part,
+}: {
+  word: string;
+  className: string;
+  letterClassName?: string;
+  part?: string;
+}) {
   return (
     <div
       className={`flex w-[372px] justify-between font-title leading-[78px] font-bold ${className}`}
     >
       {[...word.toUpperCase()].map((letter, i) => (
-        <span key={i}>{letter}</span>
+        <span key={i} data-part={part} className={letterClassName}>
+          {letter}
+        </span>
       ))}
     </div>
   );
@@ -178,7 +202,10 @@ function HeroCard() {
           <div className="h-[3px] w-[372px] bg-brass-470" />
           <Letters
             word={t("ui-startup.bottom")}
-            className="bg-linear-to-b from-gold-145 via-gold-260 via-45% to-gold-510 bg-clip-text text-[82px] text-transparent"
+            className="text-[82px]"
+            // Each letter carries the gradient, so the intro can move it
+            letterClassName="bg-linear-to-b from-gold-145 via-gold-260 via-45% to-gold-510 bg-clip-text text-transparent"
+            part="name-letter"
           />
         </div>
       </div>

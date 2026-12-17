@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { Startup, type StartupProps } from "../components/Startup/Startup";
-import { t } from "../i18n";
 
 // Easings from docs/design/animations/index.html.
 const out = "cubic-bezier(0.33, 1, 0.68, 1)";
@@ -84,6 +83,17 @@ export function StartupIntro(props: StartupProps) {
       1.75,
       0.28,
     );
+    // It rises face down and turns over on its way down
+    play(
+      hero,
+      [
+        { transform: "perspective(2200px) rotateY(180deg)" },
+        { transform: "perspective(2200px) rotateY(0deg)" },
+      ],
+      1.15,
+      0.6,
+      io,
+    );
     play(
       el,
       [1, -0.8, 0.5, -0.3, 0].reduce<Keyframe[]>(
@@ -117,10 +127,7 @@ export function StartupIntro(props: StartupProps) {
     }
 
     // The name's second word pops in letter by letter
-    const letters = [...(hero?.querySelectorAll("span") ?? [])].slice(
-      -[...t("ui-startup.bottom")].length,
-    );
-    letters.forEach((letter, i) =>
+    el.querySelectorAll('[data-part="name-letter"]').forEach((letter, i) =>
       play(
         letter,
         [
