@@ -63,8 +63,6 @@ const span = (row: Placed[]) =>
 
 /** The end-of-game podium, a 1920×1080 canvas for `Stage`'s overlay. */
 export function Podium({ players }: PodiumProps) {
-  const s = podium();
-
   // A tie shares the place and skips the next ones: 52, 52, 33 → 1, 1, 3.
   const placed: Placed[] = players.map((p) => {
     const place = 1 + players.filter((q) => q.score > p.score).length;
@@ -79,7 +77,11 @@ export function Podium({ players }: PodiumProps) {
   // Winners in the middle; the others alternate left and right by place.
   const left: Placed[] = [];
   const right: Placed[] = [];
-  others.forEach((p, i) => (i % 2 ? right.push(p) : left.unshift(p)));
+  // After a tie for first the next one goes right, as in the design.
+  const tie = winners.length > 1;
+  others.forEach((p, i) =>
+    (i % 2 === 0) === tie ? right.push(p) : left.unshift(p),
+  );
   const row = [...left, ...winners, ...right];
 
   const natural = span(row);
@@ -98,10 +100,14 @@ export function Podium({ players }: PodiumProps) {
       ? t("ui-podium.winner", { name: names })
       : t("ui-podium.winners", { names });
 
+  const s = podium({ many: winners.length > 3 });
+
   return (
     <div className={s.root()}>
-      <div aria-hidden="true" className={s.glow()} style={{ left: raysLeft }} />
-      <div aria-hidden="true" className={s.rays()} style={{ left: raysLeft }} />
+      <div aria-hidden="true" className={s.light()} style={{ left: raysLeft }}>
+        <div className={s.glow()} />
+        <div className={s.rays()} />
+      </div>
       <svg
         aria-hidden="true"
         viewBox="0 0 1920 1080"
