@@ -239,3 +239,147 @@ describe("lastPlaceCard", () => {
     ]);
   });
 });
+
+describe("lastPlaceCard edge cases", () => {
+  it("gives nobody a card when the only two players are tied", () => {
+    const state = scores({ ana: 0, bruno: 0 });
+    expect(lastPlaceCard(state, meta)).toBe(state);
+  });
+
+  it("gives the lower of two players the card", () => {
+    const next = lastPlaceCard(scores({ ana: 3, bruno: 1 }), meta);
+    expect(handOf(next, "ana")).toEqual([]);
+    expect(handOf(next, "bruno")).toHaveLength(1);
+  });
+
+  it("gives nobody a card when a joiner is below and the rest are tied", () => {
+    const state = scores(
+      { ana: 5, bruno: 5, carla: 2 },
+      { roundNumber: 3 },
+      { carla: { joinedRound: 3 } },
+    );
+    expect(lastPlaceCard(state, meta)).toBe(state);
+  });
+
+  it("leaves out a player who joined after round 1 at the start of round 2", () => {
+    const state = scores(
+      { ana: 5, bruno: 3, carla: 3 },
+      { roundNumber: 1 },
+      { carla: { joinedRound: 1 } },
+    );
+    const next = lastPlaceCard(state, meta);
+    expect(handOf(next, "carla")).toEqual([]);
+    expect(handOf(next, "bruno")).toHaveLength(1);
+  });
+
+  it("gives a tied player who holds a defense a common card and the other a defense", () => {
+    seq(0, 0, 0, 0);
+    const state = scores({ ana: 1, bruno: 1, carla: 8 }, undefined, {
+      ana: { hand: [held("deflect")] },
+    });
+    const next = lastPlaceCard(state, meta);
+    const anaCard = handOf(next, "ana")[1];
+    expect(common).toContain(anaCard);
+    expect(isDefense(anaCard)).toBe(false);
+    expect(isDefense(handOf(next, "bruno")[0])).toBe(true);
+  });
+
+  it("gives a tied player with a full hand a waiting card and the other one in hand", () => {
+    const state = scores({ ana: 1, bruno: 1, carla: 8 }, undefined, {
+      ana: { hand: [held("double"), held("x-ray"), held("block")] },
+    });
+    const next = lastPlaceCard(state, meta);
+    expect(handOf(next, "ana")).toEqual(["double", "x-ray", "block"]);
+    expect(next.pendingCards).toEqual([
+      expect.objectContaining({ player: "ana", source: "lastPlace" }),
+    ]);
+    expect(handOf(next, "bruno")).toHaveLength(1);
+  });
+
+  it("gives 7 of 8 players tied for last a card each in turn order, never rare", () => {
+    const values = Object.fromEntries(
+      Array.from({ length: 8 }, (_, i) => [`p${i}`, i === 3 ? 4 : 0]),
+    );
+    const state = scores(values);
+    for (let seed = 0; seed < 100; seed++) {
+      const next = lastPlaceCard(state, { now: 0, seed });
+      const events = earned(next);
+      expect(events.map((e) => e.player)).toEqual([
+        "p0",
+        "p1",
+        "p2",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+      ]);
+      expect(events.every((e) => !rare.includes(e.card))).toBe(true);
+      const ids = events.map((e) => e.id);
+      expect(ids).toEqual([...ids].sort((a, b) => a - b));
+      expect(handOf(next, "p3")).toEqual([]);
+    }
+  });
+
+  it("gives a rare card face up with all 3 rounds left", () => {
+    seq(0, 0, 0);
+    const next = lastPlaceCard(scores({ ana: 5, bruno: 2, carla: 8 }), meta);
+    const card = next.players.find((p) => p.id === "bruno")!.hand[0];
+    expect(rare).toContain(card?.card);
+    expect(card).toMatchObject({ faceUp: true, roundsLeft: 3 });
+  });
+
+  it("gives no card when a defense holder has every common card", () => {
+    const state = scores(
+      { ana: 5, bruno: 2, carla: 8 },
+      {
+        pendingCards: [
+          { id: 1, player: "bruno", card: "pressure", source: "prize" },
+          { id: 2, player: "bruno", card: "banned-letter", source: "prize" },
+        ],
+        nextId: 3,
+      },
+      {
+        bruno: {
+          hand: [
+            held("shield"),
+            held("remove-1-letter"),
+            held("second-chance"),
+          ],
+        },
+      },
+    );
+    seq(0.5, 0, 0);
+    expect(lastPlaceCard(state, meta)).toBe(state);
+  });
+
+  it("never changes a score, a full hand or holds two equal cards", () => {
+    const state = scores({ ana: 5, bruno: 2, carla: 2 }, undefined, {
+      bruno: { hand: [held("shield"), held("double")] },
+      carla: { hand: [held("remove-1-letter")] },
+    });
+    for (let seed = 0; seed < 200; seed++) {
+      const next = lastPlaceCard(state, { now: 0, seed });
+      for (const p of next.players) {
+        const before = state.players.find((q) => q.id === p.id)!;
+        expect(p.score).toBe(before.score);
+        expect(p.hand.length).toBeLessThanOrEqual(config.handSize);
+        const all = [
+          ...p.hand.map((h) => h.card),
+          ...next.pendingCards
+            .filter((c) => c.player === p.id)
+            .map((c) => c.card),
+        ];
+        expect(new Set(all).size).toBe(all.length);
+      }
+    }
+  });
+
+  it("gives the same cards for the same seed and leaves the given state alone", () => {
+    const state = scores({ ana: 5, bruno: 2, carla: 2 });
+    const copy = structuredClone(state);
+    const a = lastPlaceCard(state, { now: 0, seed: 42 });
+    const b = lastPlaceCard(state, { now: 0, seed: 42 });
+    expect(a).toEqual(b);
+    expect(state).toEqual(copy);
+  });
+});
