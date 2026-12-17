@@ -28,7 +28,9 @@ export interface AdminScreenProps {
 const WIDTH = 1440;
 const HEIGHT = 900;
 /** Tried in order until the word fits; the last one is used anyway. */
-const WORD_ZOOMS = [1, 0.8, 0.66, 0.55, 0.45];
+// The box under the category is 120 px: one row of 112 px tiles at 1, two rows
+// (236 px) at 0.5 or below. Below 0.45 the area clips.
+const WORD_ZOOMS = [1, 0.8, 0.66, 0.5, 0.45];
 
 const moments = Object.values(
   import.meta.glob<Moment>(["./moments/*.tsx", "!./moments/*.stories.tsx"], {
@@ -75,20 +77,33 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
     return () => observer.disconnect();
   }, []);
 
-  // A long phrase wraps; shrink it until it fits the word box.
+  // A long phrase wraps; shrink it until it fits the word box. Again once the
+  // fonts load and whenever the word's size changes.
   const wordAreaRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const area = wordAreaRef.current;
     const word = wordRef.current;
     if (!area || !word) return;
-    for (const zoom of WORD_ZOOMS) {
-      word.style.zoom = String(zoom);
-      const fits =
-        word.getBoundingClientRect().height <=
-        area.getBoundingClientRect().height;
-      if (fits) break;
-    }
+    let live = true;
+    const fit = () => {
+      if (!live) return;
+      for (const zoom of WORD_ZOOMS) {
+        word.style.zoom = String(zoom);
+        const fits =
+          word.getBoundingClientRect().height <=
+          area.getBoundingClientRect().height;
+        if (fits) break;
+      }
+    };
+    fit();
+    void document.fonts.ready.then(fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(word);
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
   }, [view.word]);
 
   const { phase } = view;
@@ -119,8 +134,9 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
         </div>
 
         <div className="absolute top-14 left-0 flex h-[844px] w-[372px] flex-col border-r-2 border-iron-750 bg-iron-910 py-5 pl-5">
-          {/* The list takes the column's right padding, so a scrollbar fits beside the 332 px rows. */}
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+          {/* The list takes the column's right padding, so a scrollbar fits beside the 332 px rows.
+              The 4 px around them keep the current row's lift and focus ring unclipped. */}
+          <div className="-my-1 -ml-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 pl-1">
             {view.players.map((player) => (
               <div key={player.id} className="w-[332px] flex-none">
                 <PlayerPanel
@@ -177,7 +193,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
               {t("screen-admin.onlyYou")}
             </div>
           </div>
-          <div ref={wordAreaRef} className="min-h-0 flex-1">
+          <div ref={wordAreaRef} className="min-h-0 flex-1 overflow-hidden">
             <div ref={wordRef}>
               <WordBoard
                 look="host"

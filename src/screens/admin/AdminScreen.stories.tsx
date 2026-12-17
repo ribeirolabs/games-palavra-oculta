@@ -18,7 +18,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { AdminScreen } from "./AdminScreen";
+import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -66,9 +66,9 @@ const effect = (id: number, card: CardId, on: string): ActiveEffect => ({
   spent: false,
 });
 
-/** Nina to play in split mode, `leftMs` of 60 s on her clock. "salvador" with four letters hidden: Vale 8. */
-function game(overrides?: Partial<GameState>, leftMs = 45_000): GameState {
-  const state = makeState({
+/** Nina to play in split mode. "salvador" with four letters hidden: Vale 8. The clock is set by `Fresh`. */
+function game(overrides?: Partial<GameState>): GameState {
+  return makeState({
     settings: { ...sampleSettings, screenMode: "split", maxWrongLetters: 3 },
     players,
     round: makeRound({
@@ -84,19 +84,40 @@ function game(overrides?: Partial<GameState>, leftMs = 45_000): GameState {
     nextId: 10,
     ...overrides,
   });
-  return startTimer(
-    state,
-    "turnTimer",
-    { kind: "turn", owner: "nina", durationMs: 60_000 },
-    Date.now() - (60_000 - leftMs),
-  );
+}
+
+/** Starts the turn clock at the story's first render with `leftMs` of 60 s left, so it never runs out while Storybook stays open. */
+function Fresh({
+  state,
+  dispatch,
+  leftMs,
+}: AdminScreenProps & { leftMs: number }) {
+  const [fresh] = useState(() => {
+    if (!state.turn) return state;
+    const now = Date.now();
+    const started = startTimer(
+      state,
+      "turnTimer",
+      { kind: "turn", owner: state.turn.player, durationMs: 60_000 },
+      now - (60_000 - leftMs),
+    );
+    const timer = started.turnTimer;
+    // A paused clock keeps its full duration; show `leftMs` there too.
+    return timer?.endsAt === null
+      ? { ...started, turnTimer: { ...timer, remainingMs: leftMs } }
+      : started;
+  });
+  return <AdminScreen state={fresh} dispatch={dispatch} />;
 }
 
 const meta = {
   title: "Screens/Admin",
   component: AdminScreen,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", leftMs: 45_000 },
   args: { state: game(), dispatch: fn() },
+  render: (args, { parameters }) => (
+    <Fresh {...args} leftMs={parameters.leftMs as number} />
+  ),
 } satisfies Meta<typeof AdminScreen>;
 
 export default meta;
@@ -106,7 +127,7 @@ type Story = StoryObj<typeof meta>;
 export const Turn: Story = {};
 
 export const TimerAtZero: Story = {
-  args: { state: game({}, 0) },
+  parameters: { leftMs: 0 },
 };
 
 export const Paused: Story = {
@@ -222,19 +243,16 @@ export const CardOnTv: Story = {
 /** Davi buys; the center waits for wire-shop. */
 export const ShopBuyer: Story = {
   args: {
-    state: {
-      ...game({
-        settings: { ...sampleSettings, screenMode: "split", shop: true },
-        phase: {
-          kind: "shop",
-          order: ["rui", "davi", "bia"],
-          index: 1,
-          option: null,
-        },
-        turn: null,
-      }),
-      turnTimer: null,
-    },
+    state: game({
+      settings: { ...sampleSettings, screenMode: "split", shop: true },
+      phase: {
+        kind: "shop",
+        order: ["rui", "davi", "bia"],
+        index: 1,
+        option: null,
+      },
+      turn: null,
+    }),
   },
 };
 
