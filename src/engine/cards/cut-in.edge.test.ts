@@ -1,0 +1,394 @@
+import { describe, expect, it } from "vitest";
+import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { toHeldCard } from "../hand";
+import { reduce } from "../reduce";
+import { startTimer } from "../timer";
+import type {
+  ActionInput,
+  ActiveEffect,
+  CardId,
+  GameState,
+  Player,
+  RoundState,
+} from "../types";
+import { hostView } from "../view";
+
+/** Ana to play with a 60 s turn timer started at 0 (ends at 60000). */
+function setup(
+  options: {
+    hands?: Partial<Record<string, CardId[]>>;
+    players?: Partial<Record<string, Partial<Player>>>;
+    effects?: Omit<ActiveEffect, "id" | "sinceRound" | "spent">[];
+    round?: Partial<RoundState>;
+    turnPlayer?: string;
+  } = {},
+): GameState {
+  const hands = options.hands ?? { bruno: ["cut-in"] };
+  const turnPlayer = options.turnPlayer ?? "ana";
+  const state = makeState({
+    players: ["ana", "bruno", "carla"].map((id) =>
+      makePlayer(id, {
+        hand: (hands[id] ?? []).map(toHeldCard),
+        ...options.players?.[id],
+      }),
+    ),
+    round: makeRound(options.round),
+    turn: { player: turnPlayer, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    effects: (options.effects ?? []).map((e, i) => ({
+      ...e,
+      id: 100 + i,
+      sinceRound: 1,
+      spent: false,
+    })),
+  });
+  return startTimer(
+    state,
+    "turnTimer",
+    { kind: "turn", owner: turnPlayer, durationMs: 60000 },
+    0,
+  );
+}
+
+const act = (state: GameState, input: ActionInput, now: number) =>
+  reduce(state, { ...input, now, seed: 7 });
+
+const cutIn = (state: GameState, now = 10000, player = "bruno") =>
+  act(state, { type: "playCard", player, card: "cut-in" }, now);
+
+const judge = (state: GameState, correct: boolean, now = 30000) =>
+  act(state, { type: "judgeGuess", correct }, now);
+
+const pass = (state: GameState) =>
+  act(state, { type: "passTurn" }, state.turnTimer?.endsAt ?? 0);
+
+const player = (state: GameState, id: string) =>
+  state.players.find((p) => p.id === id)!;
+
+describe("cut-in edge cases", () => {
+  it("is refused during the turn player's after-miss pause, and allowed once Second Chance keeps a turn with no letter yet", () => {
+    const state = setup({
+      hands: { ana: ["second-chance"], bruno: ["cut-in"] },
+    });
+    const missed = act(state, { type: "guessWord", guess: "batata" }, 5000);
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(cutIn(missed, 6000)).toBe(missed);
+
+    const kept = act(
+      missed,
+      { type: "playCard", player: "ana", card: "second-chance" },
+      8000,
+    );
+    // 55 s left at the miss, resumed at 8000.
+    expect(kept.turnTimer).toMatchObject({ endsAt: 63000 });
+    const opened = cutIn(kept, 10000);
+    expect(opened.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(opened.turnTimer).toMatchObject({
+      endsAt: null,
+      remainingMs: 53000,
+    });
+    const next = judge(opened, false, 30000);
+    expect(next.turnTimer).toMatchObject({ endsAt: 83000 });
+    expect(next.turn).toEqual(kept.turn);
+  });
+
+  it("a right Cut In guess pays the guesser's Toll to the player who played it", () => {
+    const state = setup({
+      effects: [{ card: "toll", from: "carla", on: "bruno" }],
+    });
+    const next = judge(cutIn(state), true);
+    expect(next.phase).toMatchObject({
+      kind: "roundEnd",
+      end: { kind: "guessed", by: "bruno" },
+    });
+    // 11 hidden letters: 22, half to carla.
+    expect(player(next, "bruno").roundPoints).toBe(11);
+    expect(player(next, "carla").roundPoints).toBe(11);
+    expect(player(next, "ana").roundPoints).toBe(0);
+  });
+
+  it("a right Cut In guess adds to the guesser's streak and carries it, and resets the turn player's", () => {
+    const state = setup({ players: { ana: { streak: 1 } } });
+    const next = judge(cutIn(state), true);
+    expect(player(next, "bruno").streak).toBe(1);
+    expect(player(next, "ana").streak).toBe(0);
+  });
+
+  it("a Toll the guesser played on the turn player pays nothing when the guesser cuts in and wins", () => {
+    const state = setup({
+      effects: [{ card: "toll", from: "bruno", on: "ana" }],
+    });
+    const next = judge(cutIn(state), true);
+    expect(player(next, "bruno").roundPoints).toBe(22);
+    expect(player(next, "ana").roundPoints).toBe(0);
+  });
+
+  it("the guesser's All or Nothing from their own last turn doesn't triple a later Cut In guess", () => {
+    // Owner decision 47: All or Nothing ends with the turn.
+    const state = setup({
+      turnPlayer: "bruno",
+      hands: { bruno: ["all-or-nothing", "cut-in"] },
+      players: { bruno: { roundPoints: 1, score: 1 } },
+    });
+    const bet = act(
+      state,
+      { type: "playCard", player: "bruno", card: "all-or-nothing" },
+      1000,
+    );
+    const carlaTurn = pass(bet);
+    expect(carlaTurn.turn?.player).toBe("carla");
+    const anaReal = pass(carlaTurn);
+    expect(anaReal.turn?.player).toBe("ana");
+    const now = anaReal.turnTimer!.endsAt! - 50000;
+    const next = judge(cutIn(anaReal, now), true, now + 1000);
+    expect(player(next, "bruno").roundPoints).toBe(1 + 22);
+  });
+
+  it("a missed Cut In leaves the turn player's All or Nothing and points alone, and their guess still triples", () => {
+    const state = setup({
+      hands: { ana: ["all-or-nothing"], bruno: ["cut-in"] },
+      players: { ana: { roundPoints: 3, score: 3 } },
+    });
+    const bet = act(
+      state,
+      { type: "playCard", player: "ana", card: "all-or-nothing" },
+      1000,
+    );
+    const missed = judge(cutIn(bet), false);
+    expect(player(missed, "ana").roundPoints).toBe(3);
+    expect(missed.effects.some((e) => e.card === "all-or-nothing")).toBe(true);
+    const won = act(
+      missed,
+      { type: "guessWord", guess: "pão de queijo" },
+      31000,
+    );
+    expect(player(won, "ana").roundPoints).toBe(3 + 66);
+    expect(player(won, "bruno").roundPoints).toBe(0);
+  });
+
+  it("a missed Cut In with Extra Life on the guesser keeps them in at the base limit", () => {
+    const state = setup({
+      players: { bruno: { wrongGuesses: 1 } },
+      effects: [{ card: "extra-life", from: "bruno", on: "bruno" }],
+    });
+    const next = judge(cutIn(state), false);
+    expect(player(next, "bruno").wrongGuesses).toBe(2);
+    expect(player(next, "bruno").out).toBe(false);
+  });
+
+  it("a cursed player's right Cut In guess scores in full and the curse stays", () => {
+    const state = setup({
+      effects: [{ card: "curse", from: "carla", on: "bruno" }],
+    });
+    const next = judge(cutIn(state), true);
+    expect(player(next, "bruno").roundPoints).toBe(22);
+    expect(next.effects.some((e) => e.card === "curse")).toBe(true);
+  });
+
+  it("a missed Cut In leaves the guesser's frozen carried streak alone", () => {
+    const state = setup({
+      players: { bruno: { streak: 2, streakFrozen: true } },
+    });
+    const next = judge(cutIn(state), false);
+    expect(player(next, "bruno").streak).toBe(2);
+  });
+
+  it("a right Cut In guess that completes a carried streak and reveals the star gives the streak card, then the prize waits for a full-hand choice", () => {
+    const state = setup({
+      hands: { bruno: ["cut-in", "shield", "extra-life"] },
+      players: { bruno: { streak: 2, streakFrozen: true } },
+      round: { prizePosition: 0 },
+    });
+    const next = judge(cutIn(state), true);
+    const bruno = player(next, "bruno");
+    expect(bruno.hand).toHaveLength(3);
+    expect(bruno.streak).toBe(0);
+    expect(next.pendingCards).toEqual([
+      expect.objectContaining({ player: "bruno", source: "prize" }),
+    ]);
+    expect(next.pauseReasons).toContain("incomingCard");
+    expect(next.phase.kind).toBe("roundEnd");
+  });
+
+  it("two players cut in on the same turn: both misses count for themselves and the turn keeps its time", () => {
+    const state = setup({ hands: { bruno: ["cut-in"], carla: ["cut-in"] } });
+    const first = judge(cutIn(state, 10000), false, 30000);
+    expect(first.turnTimer).toMatchObject({ endsAt: 80000 });
+    const second = cutIn(first, 40000, "carla");
+    expect(second.turnTimer).toMatchObject({
+      endsAt: null,
+      remainingMs: 40000,
+    });
+    const next = judge(second, false, 50000);
+    expect(player(next, "bruno").wrongGuesses).toBe(1);
+    expect(player(next, "carla").wrongGuesses).toBe(1);
+    expect(player(next, "ana").wrongGuesses).toBe(0);
+    expect(next.turn).toEqual(state.turn);
+    expect(next.turnTimer).toMatchObject({ endsAt: 90000 });
+  });
+
+  it("after a missed Cut In, a second player's right Cut In wins the round", () => {
+    const state = setup({ hands: { bruno: ["cut-in"], carla: ["cut-in"] } });
+    const missed = judge(cutIn(state), false);
+    expect(hostView(missed).cutIn).toEqual(["carla"]);
+    const next = judge(cutIn(missed, 40000, "carla"), true, 50000);
+    expect(next.phase).toMatchObject({
+      kind: "roundEnd",
+      end: { kind: "guessed", by: "carla" },
+    });
+  });
+
+  it("the turn player can't answer the guess of someone who cut in", () => {
+    const opened = cutIn(setup());
+    expect(
+      act(opened, { type: "judgeGuess", correct: true, by: "ana" }, 30000),
+    ).toBe(opened);
+    expect(
+      act(
+        opened,
+        { type: "guessWord", guess: "pão de queijo", by: "ana" },
+        30000,
+      ),
+    ).toBe(opened);
+  });
+
+  it("a player under another player's Banned Letter can cut in and type a guess with that letter", () => {
+    const state = setup({ round: { banned: [{ letter: "Q", by: "carla" }] } });
+    const next = act(
+      cutIn(state),
+      { type: "guessWord", guess: "pão de queijo", by: "bruno" },
+      30000,
+    );
+    expect(next.phase).toMatchObject({
+      kind: "roundEnd",
+      end: { kind: "guessed", by: "bruno" },
+    });
+  });
+
+  it("the guesser's own Banned Letter survives their Cut In and lifts when their turn starts", () => {
+    const state = setup({ round: { banned: [{ letter: "Z", by: "bruno" }] } });
+    const missed = judge(cutIn(state), false);
+    expect(missed.round?.banned).toEqual([{ letter: "Z", by: "bruno" }]);
+    const brunoTurn = pass(missed);
+    expect(brunoTurn.turn?.player).toBe("bruno");
+    expect(brunoTurn.round?.banned).toEqual([]);
+  });
+
+  it("a blocked player can cut in and still loses their next turn", () => {
+    const state = setup({
+      effects: [{ card: "block", from: "carla", on: "bruno" }],
+    });
+    const missed = judge(cutIn(state), false);
+    expect(pass(missed).turn?.player).toBe("carla");
+  });
+
+  it("the peek and card details during the guess hold it, and the turn keeps its exact time", () => {
+    const state = setup({
+      hands: { bruno: ["cut-in"], carla: ["extra-life"] },
+    });
+    const opened = cutIn(state, 10000);
+    const peek = act(
+      opened,
+      { type: "setPause", reason: "peek", paused: true },
+      12000,
+    );
+    expect(judge(peek, false, 13000)).toBe(peek);
+    const unpeeked = act(
+      peek,
+      { type: "setPause", reason: "peek", paused: false },
+      14000,
+    );
+    const details = act(
+      unpeeked,
+      { type: "openCardDetails", details: { owner: "carla", index: 0 } },
+      15000,
+    );
+    expect(judge(details, false, 16000)).toBe(details);
+    const closed = act(details, { type: "closeCardDetails" }, 25000);
+    expect(closed.turnTimer).toMatchObject({
+      endsAt: null,
+      remainingMs: 50000,
+    });
+    const next = judge(closed, false, 30000);
+    expect(player(next, "bruno").wrongGuesses).toBe(1);
+    expect(next.turnTimer).toMatchObject({ endsAt: 80000 });
+  });
+
+  it("the host's pause during the guess leaves the turn's time exact", () => {
+    const opened = cutIn(setup(), 10000);
+    const paused = act(
+      opened,
+      { type: "setPause", reason: "manual", paused: true },
+      20000,
+    );
+    const resumed = act(
+      paused,
+      { type: "setPause", reason: "manual", paused: false },
+      40000,
+    );
+    expect(resumed.turnTimer).toMatchObject({
+      endsAt: null,
+      remainingMs: 50000,
+    });
+    expect(judge(resumed, false, 50000).turnTimer).toMatchObject({
+      endsAt: 100000,
+    });
+  });
+
+  it("a host pause refuses a new Cut In", () => {
+    const paused = act(
+      setup(),
+      { type: "setPause", reason: "manual", paused: true },
+      5000,
+    );
+    expect(cutIn(paused)).toBe(paused);
+  });
+
+  it("when the turn player leaves during a Cut In, their turn passes to the next player", () => {
+    const opened = cutIn(setup(), 10000);
+    const next = act(opened, { type: "playerLeaves", player: "ana" }, 20000);
+    expect(next.players.map((p) => p.id)).toEqual(["bruno", "carla"]);
+    expect(next.turn?.player).toBe("bruno");
+  });
+
+  it("when the guesser leaves, the turn they cut into goes on with the time it had", () => {
+    const opened = cutIn(setup(), 10000);
+    const next = act(opened, { type: "playerLeaves", player: "bruno" }, 20000);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn).toEqual(opened.turn);
+    expect(next.pauseReasons).not.toContain("reaction");
+    expect(next.turnTimer).toMatchObject({ endsAt: 70000 });
+  });
+
+  it("when a third player leaves during the guess, the guess still waits with the timer stopped", () => {
+    const opened = cutIn(setup(), 10000);
+    const next = act(opened, { type: "playerLeaves", player: "carla" }, 20000);
+    expect(next.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 50000 });
+    expect(player(judge(next, false), "bruno").wrongGuesses).toBe(1);
+  });
+
+  it("a Cut In with 1 ms left keeps that 1 ms: the host can't pass during the guess, nor until it runs out after", () => {
+    const opened = cutIn(setup(), 59999);
+    expect(opened.turnTimer).toMatchObject({ endsAt: null, remainingMs: 1 });
+    expect(act(opened, { type: "passTurn" }, 90000)).toBe(opened);
+    const missed = judge(opened, false, 90000);
+    expect(missed.turnTimer).toMatchObject({ endsAt: 90001 });
+    expect(act(missed, { type: "passTurn" }, 90000)).toBe(missed);
+    expect(act(missed, { type: "passTurn" }, 90001).turn?.player).toBe("bruno");
+  });
+
+  it("the same Cut In sequence with the same values gives the same game", () => {
+    const run = () => {
+      let state = setup({
+        hands: { bruno: ["cut-in"], carla: ["cut-in"] },
+        round: { prizePosition: 0 },
+      });
+      state = cutIn(state, 10000);
+      state = judge(state, false, 20000);
+      state = cutIn(state, 25000, "carla");
+      state = judge(state, true, 30000);
+      return state;
+    };
+    expect(run()).toEqual(run());
+  });
+});
