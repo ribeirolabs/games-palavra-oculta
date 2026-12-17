@@ -1,0 +1,51 @@
+import { setPauseReason, timeLeft } from "../engine/timer";
+import type { ActionInput, GameState, PauseReason } from "../engine/types";
+import type { HistoryEntry } from "./db";
+
+/** Not actions for undo: they add no history entry. */
+export const noHistory: ReadonlySet<ActionInput["type"]> = new Set([
+  "setPause",
+  "openCardDetails",
+  "closeCardDetails",
+  // Undoing only a timeout would restore a 0 s timer that expires again.
+  "timerExpired",
+]);
+
+/** Start a new game: they empty the history and add no entry. */
+export const newGame: ReadonlySet<ActionInput["type"]> = new Set([
+  "createGame",
+  "playAgain",
+]);
+
+/** The host's own pauses, kept from the current state on undo. */
+const hostReasons: readonly PauseReason[] = ["manual", "menu", "peek"];
+
+/**
+ * The saved state, with no events, its countdowns at the time they had left
+ * and the host's current pauses. Card details close.
+ */
+export function restore(
+  entry: HistoryEntry,
+  current: GameState,
+  now: number,
+): GameState {
+  const saved = entry.state;
+  const hold = (timer: GameState["turnTimer"]) =>
+    timer && { ...timer, endsAt: null, remainingMs: timeLeft(timer, entry.at) };
+  const held: GameState = {
+    ...saved,
+    events: [],
+    cardDetails: null,
+    turnTimer: hold(saved.turnTimer),
+    countdown: hold(saved.countdown),
+    pauseReasons: [
+      ...saved.pauseReasons.filter(
+        (r) => r !== "cardDetails" && !hostReasons.includes(r),
+      ),
+      ...current.pauseReasons.filter((r) => hostReasons.includes(r)),
+      "cardDetails",
+    ],
+  };
+  // Resumes every timer no remaining reason stops, from the time it had left.
+  return setPauseReason(held, "cardDetails", false, now);
+}
