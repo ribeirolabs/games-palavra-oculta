@@ -21,13 +21,23 @@ function free(round: RoundState, letter: Letter): boolean {
 /**
  * The seats the turn has just come round to: after the last turn player, up
  * to and including `player`. Out players are passed over without hooks, so
- * their seats are counted here. Only `player` when the last turn is unknown.
+ * their seats are counted here (owner decision 46).
  */
 function seatsReached(state: GameState, player: PlayerId): PlayerId[] {
-  const ids = state.players.map((p) => p.id);
-  const from = state.turn ? ids.indexOf(state.turn.player) : -1;
+  const { players } = state;
+  const ids = players.map((p) => p.id);
   const to = ids.indexOf(player);
-  if (from === -1 || to === -1) return [player];
+  if (to === -1) return [player];
+  let from = state.turn ? ids.indexOf(state.turn.player) : -1;
+  if (from === -1) {
+    // The last turn player left, or there was none: the walk came from the
+    // nearest seat in play before `player`, over out seats only.
+    // ponytail: an out seat just behind the leaver also counts as passed;
+    // exact if playerLeaves ever hands the hook the leaver's old seat.
+    from = to;
+    do from = (from - 1 + ids.length) % ids.length;
+    while (from !== to && players[from]?.out);
+  }
   const reached: PlayerId[] = [];
   for (let i = 1; i <= ids.length; i++) {
     const id = ids[(from + i) % ids.length];
