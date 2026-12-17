@@ -99,7 +99,9 @@ export function Card({
               </>
             )}
             <div className={s.medallion()}>{icon}</div>
-            <div className={s.label()}>{name}</div>
+            {(size === "hand" || !back) && (
+              <div className={s.label()}>{name}</div>
+            )}
             {size === "detail" && id && rarity && faceLook && (
               <>
                 <div className={s.text()}>{t(`i18n-cards.${id}.short`)}</div>

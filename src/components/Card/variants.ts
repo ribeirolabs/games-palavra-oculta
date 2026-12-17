@@ -96,8 +96,6 @@ export const card = tv({
       detail: {
         root: "h-125 w-90 rounded-[30px]",
         frame: "rounded-[30px] to-88% shadow-card outline-3 outline-ink",
-        medallion: "top-7.75 left-26.25 h-46 w-37.5 rounded-[75px]",
-        icon: "size-26",
         label: "inset-x-4.75 top-56.25 text-[38px]/[46px]",
         rays: "inset-x-4.5 top-4.5 h-53.5 rounded-[22px]",
         beams: "-top-16.25 -left-3.5 h-85 w-88 [--rays-fade:52%]",
@@ -222,7 +220,31 @@ export const card = tv({
     },
     {
       look: ["backDefense", "backCommon", "backUncommon"],
+      size: "hand",
       class: { medallion: "border-3 border-card-border" },
+    },
+
+    // At detail size, a back has no label and one big medallion.
+    {
+      look: ["attack", "reaction", "defense", "advantage"],
+      size: "detail",
+      class: {
+        medallion: "top-7.75 left-26.25 h-46 w-37.5 rounded-[75px]",
+        icon: "size-26",
+      },
+    },
+    {
+      look: ["backDefense", "backCommon", "backUncommon", "backRare"],
+      size: "detail",
+      class: {
+        medallion: "top-23 left-18.5 h-79 w-53 rounded-[106px]",
+        icon: "size-39.5",
+      },
+    },
+    {
+      look: ["backDefense", "backCommon", "backUncommon"],
+      size: "detail",
+      class: { medallion: "border-4 border-card-border" },
     },
 
     // Rays: a little brighter on a card at hand size than on the details card.
