@@ -1,0 +1,184 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
+
+import type { CardId, HeldCard, Letter, PublicTimer } from "../../engine/types";
+import { publicView } from "../../engine/view";
+import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { t } from "../../i18n";
+import { AdminTurn } from "./AdminTurn";
+
+const now = 0;
+
+/** The 60 s turn timer with `left` to go, read at `now = 0`. */
+function timer(left: number, paused = false): PublicTimer {
+  return {
+    id: "1",
+    kind: "turn",
+    owner: null,
+    durationMs: 60_000,
+    endsAt: paused ? null : left * 1000,
+    remainingMs: left * 1000,
+  };
+}
+
+const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
+  card,
+  faceUp: true,
+  roundsLeft,
+});
+const down = (card: CardId): HeldCard => ({
+  card,
+  faceUp: false,
+  roundsLeft: null,
+});
+
+/** The letters, word value and masked hand the view gives for this round. */
+function view(hand: HeldCard[], banned: Letter[] = ["G"]) {
+  const v = publicView(
+    makeState({
+      players: [makePlayer("nina", { name: "Nina", hand })],
+      round: makeRound({
+        word: "bota preta",
+        called: ["A", "O", "T", "M", "N"],
+        // O, T and A of "bota preta": four letters hidden, "Vale 8".
+        revealed: [1, 2, 3, 8, 9],
+        banned: banned.map((letter) => ({ letter, by: "bruno" })),
+      }),
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    }),
+  );
+  return {
+    letters: v.letters,
+    wordValue: v.wordValue,
+    hand: v.players[0]!.hand,
+  };
+}
+
+const main = view([up("block"), up("x-ray"), down("shield")]);
+
+const meta = {
+  title: "Components/AdminTurn",
+  component: AdminTurn,
+  parameters: { layout: "fullscreen" },
+  args: {
+    playerName: "Nina",
+    turnTimer: timer(45),
+    now,
+    paused: false,
+    locked: false,
+    canPass: false,
+    canCallLetters: true,
+    ...main,
+    playable: ["block", "x-ray"],
+    onPause: fn(),
+    onPass: fn(),
+    onLetter: fn(),
+    onCorrect: fn(),
+    onWrong: fn(),
+    onPlay: fn(),
+    onOpenCard: fn(),
+  },
+  // The center column of host-panel.html, under the word.
+  decorators: [
+    (Story) => (
+      <div className="w-[1000px] texture-stone px-6 pb-8">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof AdminTurn>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const passButton = () => ({
+  name: new RegExp(`^${t("ui-admin-turn-controls.pass")}`),
+});
+
+export const Turn: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", passButton())).toBeDisabled();
+  },
+};
+
+export const TimerAtZero: Story = {
+  args: { turnTimer: timer(0), canPass: true },
+};
+
+export const LastFifteenSeconds: Story = { args: { turnTimer: timer(12) } };
+
+export const Paused: Story = {
+  args: { turnTimer: timer(45, true), paused: true, locked: true },
+};
+
+export const BannedLetter: Story = {
+  args: view([up("block"), up("x-ray"), down("shield")], ["G", "R"]),
+};
+
+export const FaceDownCards: Story = {
+  args: { ...view([down("shield"), down("deflect"), down("reverse")]) },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByRole("button", {
+        name: new RegExp(t("ui-admin-turn-controls.play")),
+      }),
+    ).toBeNull();
+  },
+};
+
+export const NothingPlayable: Story = {
+  args: { ...view([up("cut-in"), up("shield")]), playable: [] },
+};
+
+export const LetterLimited: Story = {
+  args: { canCallLetters: false, canPass: true },
+};
+
+export const RareCardExpiring: Story = {
+  args: {
+    ...view([up("all-or-nothing", 1), up("block")]),
+    playable: ["all-or-nothing", "block"],
+  },
+};
+
+export const EmptyHand: Story = { args: { ...view([]), playable: [] } };
+
+export const LongName: Story = {
+  args: { playerName: "Maria Eduarda Albuquerque" },
+};
+
+export const Clicks: Story = {
+  args: { canPass: true },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = (name: string | RegExp) =>
+      canvas.getByRole("button", { name });
+
+    await userEvent.click(button(t("ui-alphabet.callAdmin", { letter: "B" })));
+    await expect(args.onLetter).toHaveBeenCalledExactlyOnceWith("B");
+    await userEvent.click(button(t("ui-admin-turn-controls.correct")));
+    await expect(args.onCorrect).toHaveBeenCalledOnce();
+    await userEvent.click(button(t("ui-admin-turn-controls.wrong")));
+    await expect(args.onWrong).toHaveBeenCalledOnce();
+    await userEvent.click(
+      button(
+        t("ui-admin-turn-controls.playCard", {
+          card: t("i18n-cards.block.name"),
+        }),
+      ),
+    );
+    await expect(args.onPlay).toHaveBeenCalledExactlyOnceWith("block");
+    await userEvent.click(
+      button(new RegExp(`^${t("ui-admin-turn-controls.pause")}`)),
+    );
+    await expect(args.onPause).toHaveBeenCalledOnce();
+    await userEvent.click(button(passButton().name));
+    await expect(args.onPass).toHaveBeenCalledOnce();
+    await userEvent.click(button(t("i18n-cards.block.name")));
+    await expect(args.onOpenCard).toHaveBeenCalledExactlyOnceWith(0);
+    await expect(
+      canvas.queryByRole("button", {
+        name: t("ui-admin-turn-controls.faceDown"),
+      }),
+    ).toBeNull();
+  },
+};
