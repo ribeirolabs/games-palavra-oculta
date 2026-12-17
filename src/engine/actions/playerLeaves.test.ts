@@ -571,28 +571,12 @@ describe("playerLeaves leaving a choice with nothing to choose", () => {
     play: { player: "ana", card: "card-steal" },
   } as const;
 
-  it("the steal ends if the leaver held the last card that can be stolen", () => {
-    const state = timed({
+  /** Ana is stealing from bruno, who holds a face-up `curse`. */
+  function robbing(anaHand: Player["hand"] = []): GameState {
+    return timed({
       phase: stealing,
       players: [
-        makePlayer("ana"),
-        makePlayer("bruno", {
-          hand: [{ card: "curse", faceUp: true, roundsLeft: null }],
-        }),
-        makePlayer("carla", { hand: [toHeldCard("shield")] }),
-      ],
-    });
-    const next = run(state, leave("bruno"));
-    expect(next.phase).toEqual({ kind: "turn" });
-    expect(next.turn?.player).toBe("ana");
-    expect(held(next)).toEqual(["shield"]);
-  });
-
-  it("the steal goes on while another card can be stolen", () => {
-    const state = timed({
-      phase: stealing,
-      players: [
-        makePlayer("ana"),
+        makePlayer("ana", { hand: anaHand }),
         makePlayer("bruno", {
           hand: [{ card: "curse", faceUp: true, roundsLeft: null }],
         }),
@@ -600,8 +584,54 @@ describe("playerLeaves leaving a choice with nothing to choose", () => {
           hand: [{ card: "block", faceUp: true, roundsLeft: null }],
         }),
       ],
+      effects: [effect(1, "card-steal", "ana", "bruno")],
+      nextId: 2,
     });
-    const next = run(state, leave("bruno"));
+  }
+  const steals = (state: GameState) =>
+    state.effects.filter((e) => e.card === "card-steal");
+
+  it("the robbed player leaving ends the steal and gives the Card Steal back", () => {
+    const next = run(robbing(), leave("bruno"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(next.players[0]?.hand).toEqual([
+      { card: "card-steal", faceUp: true, roundsLeft: null },
+    ]);
+    expect(steals(next)).toEqual([]);
+  });
+
+  it("a Card Steal the thief already holds again is not doubled", () => {
+    const next = run(
+      robbing([{ card: "card-steal", faceUp: true, roundsLeft: null }]),
+      leave("bruno"),
+    );
+    expect(next.players[0]?.hand.map((h) => h.card)).toEqual(["card-steal"]);
+  });
+
+  it("someone else leaving leaves the steal open", () => {
+    const next = run(robbing(), leave("carla"));
     expect(next.phase).toEqual(stealing);
+    expect(steals(next)).toMatchObject([{ from: "ana", on: "bruno" }]);
+  });
+
+  it("a steal ended by the turn player leaving leaves no marker behind", () => {
+    // Bruno deflected the steal onto carla; ana, whose turn it is, leaves.
+    const state = {
+      ...robbing(),
+      phase: { ...stealing, play: { player: "bruno", card: "card-steal" } },
+      effects: [effect(1, "card-steal", "bruno", "carla")],
+    } as GameState;
+    const next = run(state, leave("ana"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(steals(next)).toEqual([]);
+  });
+
+  it("the thief leaving still discards the card", () => {
+    const next = run(robbing(), leave("ana"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("bruno");
+    expect(held(next)).not.toContain("card-steal");
+    expect(steals(next)).toEqual([]);
   });
 });
