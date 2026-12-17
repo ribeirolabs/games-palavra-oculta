@@ -32,6 +32,14 @@ function lobbyWith(...names: string[]): GameState {
   };
 }
 
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const v of Object.values(value)) deepFreeze(v);
+  }
+  return value;
+}
+
 function names(state: GameState): string[] {
   return state.players.map((p) => p.name);
 }
@@ -261,5 +269,173 @@ describe("lobby", () => {
     expect(canStartGame(lobbyWith("Bia", "Leo"))).toBe(true);
     expect(canStartGame(lobbyWith(..."ABCDEFGH"))).toBe(true);
     expect(canStartGame(inPhase(lobbyWith(..."ABCD"), "turn"))).toBe(false);
+  });
+
+  it("a lobby holds at most 8 players, however many are added", () => {
+    const state = Array.from({ length: 12 }, (_, i) => `J${i}`).reduce(
+      (s, name) => act(s, { type: "addPlayer", name }),
+      newLobby(),
+    );
+    expect(state.players).toHaveLength(8);
+    expect(state.nextId).toBe(9);
+  });
+
+  it("removing from an empty lobby changes nothing", () => {
+    const state = newLobby();
+    expect(act(state, { type: "removePlayer", player: "p1" })).toBe(state);
+  });
+
+  it("a player added after a removal never reuses an id", () => {
+    let state = ["Bia", "Leo", "Nina"].reduce(
+      (s, name) => act(s, { type: "addPlayer", name }),
+      newLobby(),
+    );
+    state = act(state, { type: "removePlayer", player: "p3" });
+    state = act(state, { type: "addPlayer", name: "Zé" });
+    expect(state.players.map((p) => p.id)).toEqual(["p1", "p2", "p4"]);
+  });
+
+  it("a full lobby takes a new player once one is removed", () => {
+    let state = lobbyWith(..."ABCDEFGH");
+    state = act(state, { type: "removePlayer", player: "p1" });
+    state = act(state, { type: "addPlayer", name: "Zé" });
+    expect(names(state)).toEqual([..."BCDEFGH", "Zé"]);
+    expect(new Set(state.players.map((p) => p.id)).size).toBe(8);
+  });
+
+  it("a player can move to the last position but not to a fraction or NaN", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    expect(
+      names(act(state, { type: "movePlayer", player: "p1", toIndex: 2 })),
+    ).toEqual(["Leo", "Nina", "Bia"]);
+    for (const toIndex of [1.5, NaN, Infinity, -Infinity, -0.5]) {
+      expect(act(state, { type: "movePlayer", player: "p1", toIndex })).toBe(
+        state,
+      );
+    }
+  });
+
+  it("moving a player to their own position keeps the order", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    expect(
+      names(act(state, { type: "movePlayer", player: "p2", toIndex: 1 })),
+    ).toEqual(["Bia", "Leo", "Nina"]);
+  });
+
+  it("moving keeps every player exactly once", () => {
+    const state = lobbyWith(..."ABCDEFGH");
+    for (const player of state.players) {
+      for (let toIndex = 0; toIndex < 8; toIndex++) {
+        const next = act(state, {
+          type: "movePlayer",
+          player: player.id,
+          toIndex,
+        });
+        expect(next.players[toIndex]).toBe(player);
+        expect(
+          [...next.players].sort((a, b) => a.id.localeCompare(b.id)),
+        ).toEqual([...state.players].sort((a, b) => a.id.localeCompare(b.id)));
+      }
+    }
+  });
+
+  it("renaming keeps the player's id and place", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    const next = act(state, { type: "renamePlayer", player: "p2", name: "Zé" });
+    expect(next.players[1]).toEqual({ ...state.players[1], name: "Zé" });
+  });
+
+  it("the lobby can't be changed in any other phase", () => {
+    const base = lobbyWith("Bia", "Leo", "Nina");
+    const phases: GameState["phase"][] = [
+      { kind: "turn" },
+      { kind: "roundEnd", end: { kind: "nobody" } },
+      { kind: "afterMiss", player: "p1", cards: [] },
+      { kind: "cutInGuess", player: "p1" },
+      { kind: "shop", order: ["p1"], index: 0, option: null },
+      { kind: "podium", winners: ["p1"] },
+    ];
+    const inputs: ActionInput[] = [
+      { type: "addPlayer", name: "Zé" },
+      { type: "removePlayer", player: "p1" },
+      { type: "movePlayer", player: "p1", toIndex: 2 },
+      { type: "renamePlayer", player: "p1", name: "Zé" },
+      { type: "updateSettings", settings: { shop: true } },
+    ];
+    for (const phase of phases) {
+      const state = { ...base, phase };
+      for (const input of inputs) expect(act(state, input)).toBe(state);
+      expect(canStartGame(state)).toBe(false);
+    }
+  });
+
+  it("a streak can't be infinite", () => {
+    const state = newLobby();
+    for (const streakLength of [Infinity, -Infinity]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { streakLength } }),
+      ).toBe(state);
+    }
+  });
+
+  it("a refused streak keeps the other settings in the same change", () => {
+    const state = newLobby();
+    expect(
+      act(state, {
+        type: "updateSettings",
+        settings: { shop: true, streakLength: 6 },
+      }),
+    ).toBe(state);
+  });
+
+  it("lobby actions never change their input", () => {
+    const state = deepFreeze(lobbyWith("Bia", "Leo", "Nina"));
+    const prices = deepFreeze({ defense: 1, common: 1, uncommon: 1, rare: 1 });
+    const inputs: ActionInput[] = [
+      { type: "addPlayer", name: "Zé" },
+      { type: "removePlayer", player: "p2" },
+      { type: "movePlayer", player: "p1", toIndex: 2 },
+      { type: "renamePlayer", player: "p1", name: "Zé" },
+      { type: "updateSettings", settings: { shopPrices: prices } },
+      { type: "updateSettings", settings: { streakLength: 5, shop: true } },
+    ];
+    for (const input of inputs) expect(() => act(state, input)).not.toThrow();
+    expect(config.shopPrices).toEqual({
+      defense: 2,
+      common: 2,
+      uncommon: 4,
+      rare: 7,
+    });
+  });
+
+  it("new prices in one lobby don't leak into the next", () => {
+    const first = act(newLobby(), {
+      type: "updateSettings",
+      settings: { shopPrices: { defense: 9, common: 9, uncommon: 9, rare: 9 } },
+    });
+    expect(first.settings.shopPrices.rare).toBe(9);
+    expect(newLobby().settings.shopPrices).toEqual(config.shopPrices);
+    expect(defaultSettings.shopPrices).toEqual({
+      defense: 2,
+      common: 2,
+      uncommon: 4,
+      rare: 7,
+    });
+  });
+
+  it("the same lobby actions give the same lobby", () => {
+    const inputs: ActionInput[] = [
+      { type: "addPlayer", name: "Bia" },
+      { type: "addPlayer", name: "Leo" },
+      { type: "addPlayer", name: "Nina" },
+      { type: "movePlayer", player: "p3", toIndex: 0 },
+      { type: "removePlayer", player: "p2" },
+      { type: "addPlayer", name: "Zé" },
+      { type: "renamePlayer", player: "p4", name: "José" },
+      { type: "updateSettings", settings: { streakLength: 4, shop: true } },
+    ];
+    const run = () => inputs.reduce(act, newLobby());
+    expect(run()).toEqual(run());
+    expect(names(run())).toEqual(["Nina", "Bia", "José"]);
   });
 });
