@@ -198,3 +198,87 @@ describe("streakCard", () => {
     expect(earned(afterReveal(state, reveal, meta))).toBeDefined();
   });
 });
+
+describe("streakCard edge cases", () => {
+  it("a card already waiting for the full-hand choice is never drawn again", () => {
+    const state = {
+      ...setAna(withStreaks({ ana: 3 }), {
+        hand: [held("shield"), held("pressure"), held("toll")],
+      }),
+      pendingCards: [
+        {
+          id: 1,
+          player: "ana",
+          card: "double" as CardId,
+          source: "prize" as const,
+        },
+      ],
+    };
+    fixed.values = [0, 0.2]; // uncommon, and would be "double"
+    const next = streakCard(state, reveal, meta);
+    expect(earned(next)).toBeDefined();
+    expect(earned(next)).not.toBe("double");
+    expect(next.pendingCards.map((p) => p.card)).toEqual([
+      "double",
+      earned(next),
+    ]);
+  });
+
+  it("holding three rare cards leaves the fourth for a rare draw", () => {
+    const state = setAna(withStreaks({ ana: 3 }), {
+      hand: [held("cut-in"), held("toll"), held("all-or-nothing")],
+    });
+    fixed.values = [0.9, 0];
+    const next = streakCard(state, reveal, meta);
+    expect(earned(next)).toBe("remove-3-letters");
+    expect(next.pendingCards).toEqual([
+      expect.objectContaining({ card: "remove-3-letters", source: "streak" }),
+    ]);
+    expect(next.events).toContainEqual(
+      expect.objectContaining({ kind: "cardEarned", fullHand: true }),
+    );
+  });
+
+  it("a rare streak card counts its 3 rounds from now", () => {
+    fixed.values = [0.9, 0];
+    const next = streakCard(withStreaks({ ana: 3 }), reveal, meta);
+    expect(player(next, "ana").hand).toEqual([
+      { card: "cut-in", faceUp: true, roundsLeft: config.rareExpiryRounds },
+    ]);
+  });
+
+  it("an X-Ray reveal below the length changes nothing", () => {
+    const state = withStreaks({ ana: 2 });
+    const xRay: Reveal = { ...reveal, source: "x-ray" };
+    expect(streakCard(state, xRay, meta)).toBe(state);
+  });
+
+  it("a length of 4 waits for 4", () => {
+    const three = withStreaks({ ana: 3 }, 4);
+    expect(streakCard(three, reveal, meta)).toBe(three);
+    expect(
+      earned(streakCard(withStreaks({ ana: 4 }, 4), reveal, meta)),
+    ).toBeDefined();
+  });
+
+  it("a streak card changes no score", () => {
+    const state = setAna(withStreaks({ ana: 3 }), { score: 9, roundPoints: 4 });
+    const next = streakCard(state, reveal, meta);
+    expect([
+      player(next, "ana").score,
+      player(next, "ana").roundPoints,
+    ]).toEqual([9, 4]);
+  });
+
+  it("the same seed gives the same card, whatever the time", () => {
+    const state = withStreaks({ ana: 3 });
+    expect(streakCard(state, reveal, { now: 0, seed: 5 })).toEqual(
+      streakCard(state, reveal, { now: 777, seed: 5 }),
+    );
+  });
+
+  it("a reveal by a player who isn't in the game changes nothing", () => {
+    const state = withStreaks({ ana: 3 });
+    expect(streakCard(state, { ...reveal, player: "zoe" }, meta)).toBe(state);
+  });
+});
