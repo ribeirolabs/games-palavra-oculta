@@ -366,6 +366,8 @@ export type GameEvent = { id: number } & (
       option: ShopOption;
       /** The hand card thrown away for a full hand, or `null`. */
       discarded: CardId | null;
+      /** The hand slot `discarded` came from, or `null`. */
+      discardedIndex: number | null;
     }
   | { kind: "shopSkipped"; player: PlayerId }
 );

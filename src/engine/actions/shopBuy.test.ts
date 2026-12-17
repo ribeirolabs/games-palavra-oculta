@@ -4,6 +4,7 @@ import { config } from "../config";
 import { defenses, drawCard } from "../deck";
 import { openShop } from "../getting/shop";
 import { reduce } from "../reduce";
+import { publicView } from "../view";
 import type {
   Action,
   CardId,
@@ -186,6 +187,7 @@ describe("shopBuy", () => {
         player: "ana",
         option: "common",
         discarded: null,
+        discardedIndex: null,
       },
       expect.objectContaining({
         kind: "cardEarned",
@@ -326,6 +328,41 @@ describe("shopBuy", () => {
       kind: "shopBought",
       discarded: "x-ray",
     });
+  });
+
+  it("a full hand's purchase names the slot it discards", () => {
+    const next = reduce(chosen("common", { hand: fullHand }), buy(1));
+    expect(next.events[0]).toMatchObject({
+      kind: "shopBought",
+      discarded: "x-ray",
+      discardedIndex: 1,
+    });
+  });
+
+  it("a purchase with room in the hand discards nothing", () => {
+    const next = reduce(
+      chosen("common", { hand: fullHand.slice(0, 2) }),
+      buy(),
+    );
+    expect(next.events[0]).toMatchObject({
+      kind: "shopBought",
+      discarded: null,
+      discardedIndex: null,
+    });
+  });
+
+  it("a discarded defense shows its slot but not its card", () => {
+    const hand: HeldCard[] = [
+      { card: "shield", faceUp: false, roundsLeft: null },
+      ...fullHand.slice(1),
+    ];
+    const view = publicView(reduce(chosen("common", { hand }), buy(0)));
+    expect(view.events[0]).toMatchObject({
+      kind: "shopBought",
+      discarded: { faceDown: true },
+      discardedIndex: 0,
+    });
+    expect(JSON.stringify(view)).not.toContain("shield");
   });
 
   it("the discarded card is never bought back", () => {

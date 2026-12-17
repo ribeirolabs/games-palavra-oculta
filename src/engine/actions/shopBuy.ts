@@ -93,6 +93,7 @@ const handlers = {
           option,
           discarded:
             discard === undefined ? null : (player.hand[discard]?.card ?? null),
+          discardedIndex: discard ?? null,
         },
       ],
       nextId: state.nextId + 1,
