@@ -46,6 +46,8 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   const { players, settings } = state;
   const tvConnected = useTvConnected();
   const [warning, setWarning] = useState(false);
+  // The warning is only for a missing TV: once the TV tab is alive, it goes.
+  if (warning && tvConnected) setWarning(false);
   const areaRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -105,8 +107,9 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
             }
           />
         </div>
-        {/* The panel fills its 700px and grows past it when More options is open. */}
-        <div className="absolute top-10 right-[60px] left-[584px] h-[700px] overflow-y-auto *:min-h-full">
+        {/* The panel fills its 700px and grows past it when More options is
+            open. The padding keeps its outer shadow inside the scroll box. */}
+        <div className="absolute top-10 right-9 left-[562px] h-[736px] overflow-y-auto px-[22px] pb-9 *:min-h-full">
           <LobbySettings
             settings={settings}
             tvConnected={tvConnected}
@@ -148,10 +151,10 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
             </button>
           </div>
         </div>
+        {warning && (
+          <SplitWarning onStart={start} onClose={() => setWarning(false)} />
+        )}
       </div>
-      {warning && (
-        <SplitWarning onStart={start} onClose={() => setWarning(false)} />
-      )}
     </main>
   );
 }
@@ -174,7 +177,8 @@ function SplitWarning({
       aria-modal="true"
       aria-label={t("screen-lobby.splitTitle")}
       tabIndex={-1}
-      className={s.root()}
+      // Inside the zoomed lobby frame, so it covers the frame at its scale.
+      className={s.root({ class: "absolute" })}
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}

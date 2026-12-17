@@ -135,8 +135,9 @@ export const Live: Story = {
     await userEvent.click(add);
     await userEvent.click(add);
 
-    // userEvent's typing changes this uncontrolled input without React's
-    // onChange seeing it, so the rename is fired as one input event.
+    // userEvent.clear + type (and keyboard over the selected name) change
+    // the input's text, but React's onChange never sees it here, so the
+    // record keeps "Jogador 1". One input event renames it instead.
     const first = canvas.getByRole("textbox", { name: "Nome do jogador 1" });
     await fireEvent.input(first, { target: { value: "Bia" } });
     await expect(canvas.getByText("Bia começa")).toBeVisible();
