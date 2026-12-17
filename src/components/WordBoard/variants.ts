@@ -14,6 +14,7 @@ export const tile = tv({
     star: "absolute bottom-4 left-[18px] size-[46px] fill-prize-480 stroke-prize-480",
     oval: "absolute top-[43px] left-[55px] h-[232px] w-[150px]",
     ovalBack: "",
+    caret: "h-[104px] w-1.5 bg-gold-260 motion-safe:animate-pulse",
     tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] bg-brass-420 text-center font-position text-[46px] leading-[70px] text-advantage-to",
   },
   variants: {
@@ -43,6 +44,17 @@ export const tile = tv({
         root: "overflow-hidden from-prize-480 to-prize-775",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
         ovalBack: "fill-[#33263f]",
+      },
+      // A hidden tile the host typed a guess letter on, from `single-screen`.
+      typed: {
+        root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
+        letter: "text-gold-260",
+        tab: "bg-gold-260",
+      },
+      // The next hidden tile to type, with the blinking caret.
+      caret: {
+        root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
+        tab: "bg-gold-260",
       },
     },
   },
