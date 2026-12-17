@@ -1,6 +1,7 @@
 const messages = {
   group: "Letras",
   call: "Pedir a letra {letter}",
+  callAdmin: "Letra {letter}",
   unused: "{letter}",
   correct: "{letter}: certa",
   wrong: "{letter}: errada",

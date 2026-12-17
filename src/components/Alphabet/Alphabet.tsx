@@ -42,7 +42,12 @@ export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
             <button
               key={letter}
               type="button"
-              aria-label={t("ui-alphabet.call", { letter })}
+              aria-label={t(
+                size === "admin" ? "ui-alphabet.callAdmin" : "ui-alphabet.call",
+                {
+                  letter,
+                },
+              )}
               className={key({ size, state: look, clickable: true })}
               onClick={() => onLetter(letter)}
             >
@@ -54,6 +59,7 @@ export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
         const tile = (
           <div
             key={letter}
+            role="img"
             aria-label={t(`ui-alphabet.${state}`, { letter })}
             className={key({ size, state: look })}
           >
