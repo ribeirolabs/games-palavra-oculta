@@ -155,3 +155,146 @@ describe("the game end", () => {
     expect(after.roundNumber).toBe(1);
   });
 });
+
+/** Round 1 over: `last` have 0 points and a full hand, everyone else 5. */
+function roundEnd(
+  overrides: Partial<GameState> = {},
+  last: PlayerId[] = ["ana"],
+): GameState {
+  return makeState({
+    phase: { kind: "roundEnd", end: { kind: "completed" } },
+    turn: null,
+    players: ["ana", "bruno", "carla"].map((id) =>
+      last.includes(id)
+        ? makePlayer(id, { score: 0, hand: full.map(toHeldCard) })
+        : makePlayer(id, { score: 5 }),
+    ),
+    ...overrides,
+  });
+}
+
+describe("carrying on after the choice", () => {
+  it("a last-place card to a full hand holds back the round start until the choice", () => {
+    const held = act(roundEnd(), { type: "nextRound" }, 30000);
+    expect(held.phase.kind).toBe("roundEnd");
+    expect(held.pendingCards).toMatchObject([
+      { player: "ana", source: "lastPlace" },
+    ]);
+    expect(held.heldBack).toEqual([{ kind: "shopOrRoundStart" }]);
+    expect(held.pauseReasons).toEqual(["incomingCard"]);
+
+    const after = choose(held, "new", 40000);
+    expect(after.phase.kind).toBe("turn");
+    expect(after.roundNumber).toBe(2);
+    expect(after.heldBack).toEqual([]);
+    expect(after.pauseReasons).toEqual([]);
+    expect(after.turnTimer?.endsAt).toBe(100000);
+  });
+
+  it("with the shop on it holds back the shop", () => {
+    const state = roundEnd({
+      settings: { ...makeState().settings, shop: true },
+    });
+    const held = act(state, { type: "nextRound" }, 30000);
+    const after = choose(held, 0, 40000);
+    expect(after.phase.kind).toBe("shop");
+    expect(after.countdown).toMatchObject({ kind: "shop", endsAt: 55000 });
+  });
+
+  it("two waiting cards resume only after both", () => {
+    const held = act(
+      roundEnd({}, ["ana", "bruno"]),
+      { type: "nextRound" },
+      30000,
+    );
+    expect(held.pendingCards).toHaveLength(2);
+    const one = choose(held, "new", 40000);
+    expect(one.phase.kind).toBe("roundEnd");
+    expect(one.pauseReasons).toEqual(["incomingCard"]);
+    const both = choose(one, "new", 41000);
+    expect(both.phase.kind).toBe("turn");
+    expect(both.roundNumber).toBe(2);
+  });
+
+  /** ana's Q completes her streak and hits the star. */
+  const prizeTurn = () =>
+    act(
+      turn({ round: makeRound({ prizePosition: 7 }) }),
+      { type: "callLetter", letter: "Q" },
+      10000,
+    );
+
+  it("a prize earned with a waiting streak card is drawn after the choice, leaving out the hand as it is then", () => {
+    const held = prizeTurn();
+    expect(held.events.filter((e) => e.kind === "cardEarned")).toMatchObject([
+      { source: "streak" },
+    ]);
+    expect(held.heldBack).toEqual([{ kind: "prizeDraw", player: "ana" }]);
+
+    const after = choose(held, 0, 20000);
+    expect(after.events.filter((e) => e.kind === "cardEarned")).toMatchObject([
+      { source: "prize" },
+    ]);
+    expect(after.heldBack).toEqual([]);
+    const prize = after.pendingCards[0];
+    expect(prize).toMatchObject({ player: "ana", source: "prize" });
+    expect(handOf(after, "ana")).not.toContain(prize?.card);
+    expect(after.pauseReasons).toEqual(["incomingCard"]);
+  });
+
+  it("the held-back prize comes before the held-back round start", () => {
+    const state = roundEnd({
+      pendingCards: [waiting(50, "ana", "block")],
+      heldBack: [
+        { kind: "prizeDraw", player: "ana" },
+        { kind: "shopOrRoundStart" },
+      ],
+      pauseReasons: ["incomingCard"],
+    });
+    const first = choose(state, "new", 40000);
+    expect(first.pendingCards).toMatchObject([
+      { player: "ana", source: "prize" },
+    ]);
+    expect(first.phase.kind).toBe("roundEnd");
+    expect(first.heldBack).toEqual([{ kind: "shopOrRoundStart" }]);
+    const second = choose(first, "new", 41000);
+    expect(second.phase.kind).toBe("turn");
+    expect(second.roundNumber).toBe(2);
+  });
+
+  it("the game carries on when the player whose card waits leaves, at round end", () => {
+    const state = roundEnd({
+      pendingCards: [
+        { ...waiting(50, "bruno", "shield"), source: "lastPlace" },
+      ],
+      heldBack: [{ kind: "shopOrRoundStart" }],
+      pauseReasons: ["incomingCard"],
+    });
+    const after = act(state, { type: "playerLeaves", player: "bruno" }, 40000);
+    expect(after.phase.kind).toBe("turn");
+    expect(after.roundNumber).toBe(2);
+    expect(after.pauseReasons).toEqual([]);
+  });
+
+  it("a held-back round start nobody can play stays held", () => {
+    cards.block = {
+      id: "block",
+      type: "attack",
+      timing: "turn",
+      needs: "target",
+      canPlay: () => true,
+      play: (s) => s,
+      turnStart: (s) => ({ state: s, skip: true }),
+    };
+    const held = act(roundEnd(), { type: "nextRound" }, 30000);
+    const after = choose(held, "new", 40000);
+    expect(after.phase.kind).toBe("roundEnd");
+    expect(after.heldBack).toEqual([{ kind: "shopOrRoundStart" }]);
+    expect(after.pauseReasons).toEqual([]);
+  });
+
+  it("the same actions at the same times give the same game", () => {
+    const run = () => choose(prizeTurn(), 0, 20000);
+    expect(run()).toEqual(run());
+  });
+});
