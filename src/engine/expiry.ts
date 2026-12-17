@@ -15,7 +15,7 @@ export function countDownRareCards(state: GameState): GameState {
             ? held
             : { ...held, roundsLeft: held.roundsLeft - 1 },
         )
-        .filter((held) => held.roundsLeft !== 0),
+        .filter((held) => held.roundsLeft === null || held.roundsLeft > 0),
     })),
   };
 }

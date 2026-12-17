@@ -224,4 +224,11 @@ describe("countDownRareCards", () => {
     const next = countDownRareCards(game([out]));
     expect(handOf(next, "p1")).toEqual([rare("toll", 1)]);
   });
+
+  it("never keeps a rare card that has no rounds left", () => {
+    const next = countDownRareCards(
+      game([player("p1", [rare("toll", 0), plain("block")])]),
+    );
+    expect(handOf(next, "p1")).toEqual([plain("block")]);
+  });
 });
