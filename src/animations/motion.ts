@@ -6,7 +6,8 @@ export const ease = {
   out: "cubic-bezier(0.33, 1, 0.68, 1)",
   io: "cubic-bezier(0.65, 0, 0.35, 1)",
   inn: "cubic-bezier(0.32, 0, 0.67, 0)",
-  back: "cubic-bezier(0.34, 1.56, 0.64, 1)",
+  // The design's 1 + 2.4(p − 1)³ + 1.4(p − 1)², exactly.
+  back: "cubic-bezier(0.3333, 1.4667, 0.6667, 1)",
 };
 
 /** Moves and timers for one effect, all cancelled by `stop()`. */

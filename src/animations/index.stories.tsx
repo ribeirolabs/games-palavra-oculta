@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage } from "../components/Stage/Stage";
 import type { PublicGameEvent, PublicView } from "../engine/types";
@@ -202,6 +203,28 @@ const layer = (width: number, height: number): LayerStory => ({
   args: { width, height },
   parameters: { layout: "fullscreen" },
   render: (args) => <LayerDemo {...args} />,
+  // Guards the layer's copy of Stage's fit against drift.
+  play: async ({ canvasElement }) => {
+    const word = canvasElement.querySelector('[aria-label="word"]')!;
+    const layer = canvasElement.querySelector('[aria-hidden="true"] > div')!;
+    // The stage's word slot, in canvas px
+    const box = toLayer(word, layer);
+    for (const [value, expected] of [
+      [box.x, 100],
+      [box.y, 304],
+      [box.w, 1720],
+      [box.h, 390],
+    ])
+      await expect(value).toBeCloseTo(expected!, 0);
+    // And the outline drawn in the layer lands on it on screen
+    await waitFor(() => {
+      const outline = layer.querySelector(".border-wrong-200")!;
+      const a = outline.getBoundingClientRect();
+      const b = word.getBoundingClientRect();
+      for (const k of ["x", "y", "width", "height"] as const)
+        expect(a[k]).toBeCloseTo(b[k], 0);
+    });
+  },
 });
 
 export const Layer1920: LayerStory = layer(1920, 1080);

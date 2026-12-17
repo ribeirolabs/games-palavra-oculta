@@ -83,7 +83,8 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
 
-  // ponytail: copies Stage's fit; share a hook once a task owns both.
+  // ponytail: copies the fit in components/Stage/Stage.tsx, guarded by the
+  // Layer stories' play; share a hook once a task owns both files.
   useLayoutEffect(() => {
     const area = box.current;
     const el = canvas.current;
