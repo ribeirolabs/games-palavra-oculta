@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { offerAfterMiss } from "../afterMiss";
 import { allCards } from "../cards";
 import { afterReveal } from "../getting";
 import { reduce } from "../reduce";
@@ -60,6 +61,9 @@ beforeEach(() => {
   vi.mocked(afterReveal)
     .mockReset()
     .mockImplementation((state) => state);
+  vi.mocked(offerAfterMiss)
+    .mockReset()
+    .mockImplementation(() => null);
 });
 
 describe("a correct word guess", () => {
@@ -205,5 +209,89 @@ describe("a correct word guess", () => {
     const state = turn(jbc, {}, { cardDetails: { owner: "ana", index: 0 } });
     expect(reduce(state, judge(true))).toBe(state);
     expect(reduce(state, typed("jabuticaba"))).toBe(state);
+  });
+});
+
+describe("a wrong word guess", () => {
+  it("a wrong guess passes the turn", () => {
+    const next = reduce(turn(jbc, { streak: 2, score: 5 }), judge(false));
+    expect(player(next, "ana")).toMatchObject({
+      wrongGuesses: 1,
+      streak: 0,
+      score: 5,
+    });
+    expect(next.turn?.player).toBe("bruno");
+  });
+
+  it("a wrong typed guess is a miss", () => {
+    const fromTyped = reduce(makeState(), typed("pao de queixo"));
+    const fromHost = reduce(makeState(), judge(false));
+    expect(fromTyped.players).toEqual(fromHost.players);
+    expect(fromTyped.turn).toEqual(fromHost.turn);
+  });
+
+  it("the limit puts a player out", () => {
+    const next = reduce(turn(jbc, { wrongGuesses: 1 }), judge(false));
+    expect(player(next, "ana")).toMatchObject({ wrongGuesses: 2, out: true });
+    expect(next.turn?.player).toBe("bruno");
+  });
+
+  it("below the limit the player stays in", () => {
+    const next = reduce(turn(), judge(false));
+    expect(player(next, "ana")).toMatchObject({ wrongGuesses: 1, out: false });
+  });
+
+  it("a card can raise the limit", () => {
+    useCards({
+      maxWrongGuesses: (_, p, base) => (p === "ana" ? base + 1 : base),
+    });
+    const next = reduce(turn(jbc, { wrongGuesses: 1 }), judge(false));
+    expect(player(next, "ana")).toMatchObject({ wrongGuesses: 2, out: false });
+  });
+
+  it("the miss hook runs after the guess is counted", () => {
+    const seen: (number | undefined)[] = [];
+    useCards({
+      guessMissed: (state, p) => {
+        seen.push(player(state, p)?.wrongGuesses);
+        return {
+          ...state,
+          players: state.players.map((q) =>
+            q.id === p ? { ...q, roundPoints: 0 } : q,
+          ),
+        };
+      },
+    });
+    const next = reduce(turn(jbc, { roundPoints: 4 }), judge(false));
+    expect(seen).toEqual([1]);
+    expect(player(next, "ana")?.roundPoints).toBe(0);
+  });
+
+  it("the last player out ends the round with nobody", () => {
+    const state = turn(jbc, { wrongGuesses: 1, score: 4, roundPoints: 4 });
+    const othersOut = {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === "ana" ? p : { ...p, out: true },
+      ),
+    };
+    const next = reduce(othersOut, judge(false));
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+    });
+    expect(player(next, "ana")).toMatchObject({ score: 4, roundPoints: 4 });
+    expect(offerAfterMiss).not.toHaveBeenCalled();
+  });
+
+  it("the pause after a miss comes before the pass", () => {
+    const marked = makeState({ nextId: 99 });
+    vi.mocked(offerAfterMiss).mockReturnValue(marked);
+    const next = reduce(turn(), judge(false));
+    expect(next).toMatchObject({ nextId: 99 });
+    const [given, guesser] = vi.mocked(offerAfterMiss).mock.calls[0] ?? [];
+    expect(guesser).toBe("ana");
+    expect(player(given!, "ana")?.wrongGuesses).toBe(1);
+    expect(given?.turn?.guesses).toBe(1);
   });
 });

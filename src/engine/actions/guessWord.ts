@@ -1,6 +1,8 @@
+import { offerAfterMiss } from "../afterMiss";
 import { allCards } from "../cards";
 import { afterReveal } from "../getting";
-import { closeRound } from "../round";
+import { closeRound, roundOver } from "../round";
+import { passTheTurn } from "../turn";
 import type {
   ActionHandlers,
   ActionMeta,
@@ -8,6 +10,7 @@ import type {
   PlayerId,
   RoundState,
 } from "../types";
+import { maxWrongGuessesOf } from "../view";
 import { fold, mask } from "../word";
 
 /** rules.md: typed guesses ignore accents; spaces and hyphens are always shown. */
@@ -63,6 +66,30 @@ function scoreGuess(
   return closeRound(next, { kind: "guessed", by: guesser });
 }
 
+/**
+ * rules.md, Turns: a wrong guess counts toward the limit, and a player who
+ * reaches it is out for the round. Card hooks see the miss already counted.
+ */
+function countMiss(state: GameState, guesser: PlayerId): GameState {
+  const counted = {
+    ...state,
+    players: state.players.map((p) =>
+      p.id === guesser ? { ...p, wrongGuesses: p.wrongGuesses + 1 } : p,
+    ),
+  };
+  const next = allCards().reduce(
+    (s, card) => card.guessMissed?.(s, guesser) ?? s,
+    counted,
+  );
+  const limit = maxWrongGuessesOf(next, guesser);
+  return {
+    ...next,
+    players: next.players.map((p) =>
+      p.id === guesser && p.wrongGuesses >= limit ? { ...p, out: true } : p,
+    ),
+  };
+}
+
 /** Refuses by returning `state`. `by` names a guesser other than the turn player only with Cut In. */
 function resolveGuess(
   state: GameState,
@@ -76,8 +103,16 @@ function resolveGuess(
   // cards.md: nothing else happens while a full-hand choice waits; the
   // details band covers the screen until the host closes it.
   if (state.pendingCards.length > 0 || state.cardDetails !== null) return state;
-  if (!correct) return state;
-  return scoreGuess(state, round, turn.player, meta);
+  const guesser = turn.player;
+  if (correct) return scoreGuess(state, round, guesser, meta);
+  const missed = countMiss(
+    { ...state, turn: { ...turn, guesses: turn.guesses + 1 } },
+    guesser,
+  );
+  // rules.md, Round end: the last player still in going out ends it.
+  const end = roundOver(missed);
+  if (end) return closeRound(missed, end);
+  return offerAfterMiss(missed, guesser, meta) ?? passTheTurn(missed, meta.now);
 }
 
 const handlers = {
