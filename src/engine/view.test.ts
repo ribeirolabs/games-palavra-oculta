@@ -499,6 +499,15 @@ describe("playable cards", () => {
     expect(hostView(hidden).playable).toEqual([]);
   });
 
+  it("nothing is playable in the countdown while card details are open", () => {
+    withCards();
+    const state = holding({
+      phase: reaction,
+      cardDetails: { owner: "carla", index: 0 },
+    });
+    expect(hostView(state).playable).toEqual([]);
+  });
+
   it("a defense whose rules say no isn't playable", () => {
     withCards();
     fake("shield", {

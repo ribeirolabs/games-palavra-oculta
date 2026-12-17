@@ -118,7 +118,9 @@ function playable(state: GameState): CardId[] {
     return faceUp(player).filter((card) => canPlayCard(state, player, card));
   }
   if (phase.kind === "reaction") {
-    // canPlayCard refuses defenses, so the defense step checks them here.
+    // canPlayCard refuses defenses, so the defense step checks them here,
+    // with playDefense's own refusal while card details are open.
+    if (state.cardDetails !== null) return [];
     const { target } = phase.attack;
     return faceUp(target).filter(
       (card) =>
