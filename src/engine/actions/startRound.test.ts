@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makePlayer, makeRound, makeState } from "../../fixtures";
 import type { WordEntry } from "../../words";
 import { createRng } from "../rng";
+import type { GameState, PlayerId } from "../types";
 import { letterAt } from "../word";
-import { pickPrizePosition, pickWord } from "./startRound";
+import { newRound, pickPrizePosition, pickWord } from "./startRound";
 
 // The word list, replaced per test.
 const { list } = vi.hoisted(() => ({ list: [] as WordEntry[] }));
@@ -18,6 +20,10 @@ function useWords(...entries: WordEntry[]) {
   list.splice(0, list.length, ...entries);
 }
 
+beforeEach(() => {
+  useWords(...sample);
+});
+
 afterEach(() => {
   list.length = 0;
 });
@@ -26,19 +32,16 @@ const seeds = (count: number) => Array.from({ length: count }, (_, i) => i);
 
 describe("word and star", () => {
   it("the word comes from the list with its category", () => {
-    useWords(...sample);
     for (const seed of seeds(20)) {
       expect(sample).toContainEqual(pickWord(createRng(seed), []));
     }
   });
 
   it("the same seed picks the same word", () => {
-    useWords(...sample);
     expect(pickWord(createRng(7), [])).toEqual(pickWord(createRng(7), []));
   });
 
   it("a word never repeats within a game", () => {
-    useWords(...sample);
     for (const seed of seeds(50)) {
       expect(pickWord(createRng(seed), ["jacaré", "pão de queijo"])).toEqual(
         sample[2],
@@ -80,5 +83,181 @@ describe("word and star", () => {
 
   it("a word with no consonant has no star", () => {
     expect(pickPrizePosition("aí", createRng(0))).toBeNull();
+  });
+});
+
+const meta = { now: 1000, seed: 3 };
+
+/** A state between rounds: the last round was started by `starter`. */
+function afterRound(starter: PlayerId, overrides?: Partial<GameState>) {
+  return makeState({
+    phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    round: makeRound({ startingPlayer: starter }),
+    turn: null,
+    ...overrides,
+  });
+}
+
+function starterAfter(state: GameState): PlayerId | undefined {
+  return newRound(state, meta).round?.startingPlayer;
+}
+
+describe("the new round's word", () => {
+  it("the word comes from the list with its category", () => {
+    for (const seed of seeds(20)) {
+      const round = newRound(afterRound("ana"), { now: 1000, seed }).round;
+      expect(sample).toContainEqual({
+        word: round?.word,
+        category: round?.category,
+      });
+    }
+  });
+
+  it("the same seed picks the same word and star", () => {
+    const a = newRound(afterRound("ana"), { now: 1000, seed: 7 });
+    const b = newRound(afterRound("ana"), { now: 1000, seed: 7 });
+    expect(a.round).toEqual(b.round);
+  });
+
+  it("the picked word is remembered", () => {
+    const next = newRound(afterRound("ana", { usedWords: ["jacaré"] }), meta);
+    expect(next.usedWords).toEqual(["jacaré", next.round?.word]);
+  });
+});
+
+describe("rotation", () => {
+  it("the first round starts with the first player", () => {
+    const lobby = makeState({
+      phase: { kind: "lobby" },
+      round: null,
+      turn: null,
+      roundNumber: 0,
+    });
+    const next = newRound(lobby, meta);
+    expect(next.round?.startingPlayer).toBe("ana");
+    expect(next.roundNumber).toBe(1);
+  });
+
+  it("the starting player rotates", () => {
+    expect(starterAfter(afterRound("ana"))).toBe("bruno");
+  });
+
+  it("the rotation wraps", () => {
+    expect(starterAfter(afterRound("carla"))).toBe("ana");
+  });
+
+  it("whoever won doesn't matter", () => {
+    const state = afterRound("ana", {
+      phase: { kind: "roundEnd", end: { kind: "guessed", by: "carla" } },
+    });
+    expect(starterAfter(state)).toBe("bruno");
+  });
+
+  it("a starter who left is followed by the player after them", () => {
+    // zé sat between ana and bruno; engine-player-leaves moved the seat to ana.
+    expect(starterAfter(afterRound("ana"))).toBe("bruno");
+  });
+
+  it("an unknown starter falls back to the first player", () => {
+    expect(starterAfter(afterRound("zé"))).toBe("ana");
+  });
+});
+
+describe("players and streaks", () => {
+  it("the round starts clean", () => {
+    const state = afterRound("ana", {
+      round: makeRound({
+        revealed: [0, 4],
+        called: ["P", "D"],
+        removed: ["Z"],
+        banned: [{ letter: "Q", by: "bruno" }],
+        prizeLost: true,
+      }),
+    });
+    const round = newRound(state, meta).round;
+    expect(round).toMatchObject({
+      revealed: [],
+      called: [],
+      removed: [],
+      banned: [],
+      prizeLost: false,
+    });
+  });
+
+  it("per-round counters reset", () => {
+    const state = afterRound("ana", {
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", {
+          out: true,
+          wrongGuesses: 2,
+          wrongLetters: 4,
+          roundPoints: 9,
+        }),
+        makePlayer("carla"),
+      ],
+    });
+    const bruno = newRound(state, meta).players[1];
+    expect(bruno).toMatchObject({
+      out: false,
+      wrongGuesses: 0,
+      wrongLetters: 0,
+      roundPoints: 0,
+    });
+  });
+
+  it("scores and hands carry over", () => {
+    const hand = [{ card: "x-ray" as const, faceUp: false, roundsLeft: 2 }];
+    const players = [
+      makePlayer("ana", { score: 10, hand }),
+      makePlayer("bruno", { score: 4 }),
+      makePlayer("carla"),
+    ];
+    const next = newRound(afterRound("ana", { players }), meta).players;
+    expect(next.map((p) => p.score)).toEqual([10, 4, 0]);
+    expect(next[0]?.hand).toEqual(hand);
+  });
+
+  it("a carried streak is frozen", () => {
+    const players = [
+      makePlayer("ana"),
+      makePlayer("bruno", { streak: 2 }),
+      makePlayer("carla"),
+    ];
+    const bruno = newRound(afterRound("carla", { players }), meta).players[1];
+    expect(bruno).toMatchObject({ streak: 2, streakFrozen: true });
+  });
+
+  it("a zero streak isn't frozen", () => {
+    const ana = newRound(afterRound("carla"), meta).players[0];
+    expect(ana).toMatchObject({ streak: 0, streakFrozen: false });
+  });
+
+  it("a Curse carries into the next round", () => {
+    const effects = [
+      {
+        id: 1,
+        card: "curse" as const,
+        from: "ana",
+        on: "bruno",
+        sinceRound: 1,
+        spent: false,
+      },
+    ];
+    const state = afterRound("ana", { effects });
+    expect(newRound(state, meta).effects).toEqual(effects);
+  });
+
+  it("a waiting card still waits", () => {
+    const pendingCards = [
+      {
+        id: 2,
+        player: "bruno",
+        card: "toll" as const,
+        source: "shop" as const,
+      },
+    ];
+    const state = afterRound("ana", { pendingCards });
+    expect(newRound(state, meta).pendingCards).toEqual(pendingCards);
   });
 });
