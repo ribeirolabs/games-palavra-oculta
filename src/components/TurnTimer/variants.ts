@@ -13,3 +13,21 @@ export const bar = tv({
     },
   },
 });
+
+export const disc = tv({
+  slots: {
+    svg: "block size-25",
+    ring: "",
+    face: "",
+  },
+  variants: {
+    tone: {
+      red: {
+        svg: "drop-shadow-glow-attack",
+        ring: "fill-wrong-375",
+        face: "fill-wrong-660",
+      },
+      grey: { ring: "fill-brass-425", face: "fill-iron-600" },
+    },
+  },
+});
