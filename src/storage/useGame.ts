@@ -17,8 +17,11 @@ async function dispatch(input: ActionInput): Promise<void> {
   const action = { ...input, now: Date.now(), seed: Math.random() };
   await db.transaction("rw", db.game, async () => {
     const current = await db.game.get(gameKey);
-    const next = reduce(current ?? newLobby(), action);
-    if (next !== current) await db.game.put(next, gameKey);
+    const base = current ?? newLobby();
+    const next = reduce(base, action);
+    // Only openLobby creates the record; a refused action with none writes nothing.
+    if (next !== base || (!current && action.type === "openLobby"))
+      await db.game.put(next, gameKey);
   });
 }
 
