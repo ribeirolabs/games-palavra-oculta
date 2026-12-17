@@ -184,9 +184,24 @@ function retold(
   change: Partial<Extract<PublicGameEvent, { kind: "letterRevealed" }>>,
   lastActionType = view.lastActionType,
 ): PublicView {
+  const was = view.events.find((e) => e.kind === "letterRevealed");
+  // The stage shows what the edited event scored, not what the engine did.
+  const extra =
+    was?.kind === "letterRevealed" && change.points !== undefined
+      ? change.points - was.points
+      : 0;
   return {
     ...view,
     lastActionType,
+    players: view.players.map((p) =>
+      p.id === was?.player
+        ? {
+            ...p,
+            score: p.score + extra,
+            roundPoints: p.roundPoints + extra,
+          }
+        : p,
+    ),
     events: view.events.map((event) =>
       event.kind === "letterRevealed" ? { ...event, ...change } : event,
     ),

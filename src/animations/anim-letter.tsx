@@ -186,6 +186,14 @@ export default function LetterAnimation({
       inn,
     );
     hold(part("cover"), 0.68);
+    // The real key under it already shows the letter
+    play(
+      part("token"),
+      [{ opacity: 1 }, { opacity: 0 }],
+      event.kind === "letterRevealed" && event.prize ? 2 : 1.8,
+      0.5,
+      io,
+    );
 
     let end = 3;
     if (event.kind === "letterRevealed") {
@@ -232,7 +240,7 @@ export default function LetterAnimation({
           : {
               turn: 0,
               drop: 0.3,
-              worth: 0.25,
+              worth: j > 0 ? 0.3 : 0.25,
               show: 0.45,
               fly: 0.85,
               flyFor: 0.5,
@@ -380,7 +388,7 @@ export default function LetterAnimation({
       });
 
       // The streak gains a diamond
-      const g = 1 + 0.3 * (n - 1) + 1.6;
+      const g = 1 + 0.3 * (n - 1) + (event.prize ? 1.5 : 1.6);
       if (!xRay) play(parts.diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
       end = g + 1.1;
     } else {
