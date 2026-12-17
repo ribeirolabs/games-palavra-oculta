@@ -22,6 +22,6 @@ export function t(
   const text = messages[key.slice(0, dot)]?.[key.slice(dot + 1)];
   if (text === undefined) return key;
   return text.replace(/\{(\w+)\}/g, (match, name: string) =>
-    vars && name in vars ? String(vars[name]) : match,
+    vars && Object.hasOwn(vars, name) ? String(vars[name]) : match,
   );
 }
