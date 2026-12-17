@@ -5,6 +5,7 @@ import { tv } from "tailwind-variants";
 export const pedestal = tv({
   slots: {
     root: "flex w-full flex-col items-center justify-end",
+    header: "flex max-w-full items-center gap-3.5",
     name: "truncate font-title font-medium",
     cap: "relative z-1 self-stretch rounded-[6px_6px_3px_3px] bg-linear-to-b/srgb shadow-podium-cap",
     body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b/srgb shadow-podium",
@@ -15,12 +16,14 @@ export const pedestal = tv({
   variants: {
     size: {
       round: {
+        header: "mb-2",
         name: "text-[54px] leading-[76px]",
         cap: "h-[26px]",
         score:
           "mt-1.5 text-[66px] leading-[68px] text-cream-130 text-shadow-engraved",
       },
       podium: {
+        header: "mb-2.5",
         name: "leading-[1.2]",
         score: "leading-[1.02]",
       },

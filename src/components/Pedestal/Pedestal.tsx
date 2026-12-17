@@ -37,7 +37,7 @@ export function Pedestal({
 
   return (
     <div className={s.root()}>
-      <div className="mb-2 flex max-w-full items-center gap-3.5">
+      <div className={s.header()}>
         <span className={s.name()}>{name}</span>
         {badge && <span className="shrink-0">{badge}</span>}
       </div>
@@ -46,11 +46,9 @@ export function Pedestal({
         {gain !== undefined && <div className={s.gain()}>+{gain}</div>}
         <div className={s.score()}>{score}</div>
         {place !== undefined && (
-          <div
-            className={s.place()}
-            aria-label={t("ui-pedestal.place", { place })}
-          >
-            {place}
+          <div className={s.place()}>
+            <span aria-hidden="true">{place}</span>
+            <span className="sr-only">{t("ui-pedestal.place", { place })}</span>
           </div>
         )}
       </div>
