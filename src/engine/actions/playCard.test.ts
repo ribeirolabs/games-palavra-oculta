@@ -291,3 +291,133 @@ describe("playCard on your own turn", () => {
     }
   });
 });
+
+/** ana's pause after a miss, offering `cards`, with 30 s left on her turn. */
+function afterMiss(
+  hands: Partial<Record<PlayerId, CardId[]>>,
+  cards: CardId[],
+  over: Partial<GameState> = {},
+) {
+  return holding(hands, {
+    phase: { kind: "afterMiss", player: "ana", cards },
+    pauseReasons: ["afterMiss"],
+    turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turnTimer: {
+      id: "1",
+      kind: "turn",
+      owner: "ana",
+      durationMs: 60000,
+      endsAt: null,
+      remainingMs: 30000,
+    },
+    countdown: {
+      id: "2",
+      kind: "afterMiss",
+      owner: "ana",
+      durationMs: 5000,
+      endsAt: 5000,
+      remainingMs: 5000,
+    },
+    ...over,
+  });
+}
+
+describe("playCard after a miss and out of turn", () => {
+  it("an after-miss card plays in the pause after a miss", () => {
+    const state = afterMiss({ ana: ["second-chance"] }, ["second-chance"]);
+    const next = play(state, "ana", "second-chance", 2000);
+    expect(handOf(next, "ana")).toEqual([]);
+    expect(defs["second-chance"]?.play).toHaveBeenCalledOnce();
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.countdown).toBeNull();
+    expect(next.pauseReasons).toEqual([]);
+    expect(next.turnTimer?.endsAt).toBe(32000);
+    expect(next.turn?.cardsPlayed).toBe(0);
+  });
+
+  it("cards can be played again after Second Chance keeps the turn", () => {
+    const state = afterMiss({ ana: ["second-chance", "double"] }, [
+      "second-chance",
+    ]);
+    const kept = play(state, "ana", "second-chance", 2000);
+    expect(handOf(play(kept, "ana", "double", 3000), "ana")).toEqual([]);
+  });
+
+  it("the pause after a miss waits for the host at zero", () => {
+    const state = afterMiss({ ana: ["second-chance"] }, ["second-chance"]);
+    const next = play(state, "ana", "second-chance", 9000);
+    expect(next.phase).toEqual({ kind: "turn" });
+  });
+
+  it("the pause keeps other reasons", () => {
+    const state = afterMiss({ ana: ["second-chance"] }, ["second-chance"], {
+      pauseReasons: ["afterMiss", "manual"],
+    });
+    const next = play(state, "ana", "second-chance", 2000);
+    expect(next.pauseReasons).toEqual(["manual"]);
+    expect(next.turnTimer?.endsAt).toBeNull();
+    expect(next.turnTimer?.remainingMs).toBe(30000);
+  });
+
+  it("Banned Letter waits for its letter", () => {
+    const state = afterMiss({ ana: ["banned-letter"] }, ["banned-letter"]);
+    const next = play(state, "ana", "banned-letter", 2000);
+    expect(next.phase).toEqual({
+      kind: "choosingLetter",
+      play: { player: "ana", card: "banned-letter" },
+    });
+    expect(next.countdown).toBeNull();
+    expect(next.pauseReasons).toEqual([]);
+    expect(handOf(next, "ana")).toEqual([]);
+  });
+
+  it("only the offered card", () => {
+    const state = afterMiss({ ana: ["second-chance", "banned-letter"] }, [
+      "second-chance",
+    ]);
+    expect(play(state, "ana", "banned-letter")).toBe(state);
+  });
+
+  it("only the player who missed", () => {
+    const state = afterMiss({ bruno: ["second-chance"] }, ["second-chance"]);
+    expect(play(state, "bruno", "second-chance")).toBe(state);
+  });
+
+  it("a turn card can't be played in the pause after a miss", () => {
+    const state = afterMiss({ ana: ["double"] }, ["second-chance"]);
+    expect(play(state, "ana", "double")).toBe(state);
+  });
+
+  it("an after-miss card can't be played during the turn", () => {
+    const state = holding({ ana: ["second-chance"] });
+    expect(play(state, "ana", "second-chance")).toBe(state);
+  });
+
+  it("Cut In before the first letter", () => {
+    const next = play(holding({ bruno: ["cut-in"] }), "bruno", "cut-in");
+    expect(next.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(handOf(next, "bruno")).toEqual([]);
+    expect(next.turn?.cardsPlayed).toBe(0);
+  });
+
+  it("Cut In still works after the turn player played a card", () => {
+    const state = holding(
+      { bruno: ["cut-in"] },
+      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 2 } },
+    );
+    expect(play(state, "bruno", "cut-in").phase.kind).toBe("cutInGuess");
+  });
+
+  it("no Cut In after the first letter", () => {
+    const state = holding(
+      { bruno: ["cut-in"] },
+      { turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 } },
+    );
+    expect(play(state, "bruno", "cut-in")).toBe(state);
+  });
+
+  it("Cut In is played outside your own turn", () => {
+    const state = holding({ ana: ["cut-in"] });
+    expect(play(state, "ana", "cut-in")).toBe(state);
+  });
+});

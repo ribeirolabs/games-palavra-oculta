@@ -1,4 +1,5 @@
 import { getCard } from "../cards";
+import { setPauseReason } from "../timer";
 import type {
   ActionHandlers,
   CardDefinition,
@@ -20,7 +21,22 @@ function inTime(
     case "turn":
       // Before any letter or guess, so also between correct letters.
       return state.phase.kind === "turn" && state.turn?.player === player;
-    default:
+    case "afterMiss":
+      // No time check: at zero the pause waits for the host.
+      return (
+        state.phase.kind === "afterMiss" &&
+        state.phase.player === player &&
+        state.phase.cards.includes(definition.id)
+      );
+    case "outOfTurn":
+      // Cut In: another player's turn, before they call their first letter.
+      return (
+        state.phase.kind === "turn" &&
+        state.turn !== null &&
+        state.turn.player !== player &&
+        state.turn.lettersCalled === 0
+      );
+    case "defense":
       return false;
   }
 }
@@ -66,18 +82,30 @@ export default {
   playCard(state, { player, card, now, seed }) {
     const definition = playable(state, player, card);
     if (!definition) return state;
-    const removed: GameState = {
+    let removed: GameState = {
       ...state,
       players: state.players.map((p) =>
         p.id === player
           ? { ...p, hand: p.hand.filter((h) => h.card !== card) }
           : p,
       ),
-      turn: state.turn && {
-        ...state.turn,
-        cardsPlayed: state.turn.cardsPlayed + 1,
-      },
     };
+    if (definition.timing === "turn" && removed.turn) {
+      // Counts only the turn player's own cards.
+      removed.turn = {
+        ...removed.turn,
+        cardsPlayed: removed.turn.cardsPlayed + 1,
+      };
+    }
+    if (definition.timing === "afterMiss") {
+      // Close the pause after the miss here, so no card handles timers.
+      removed = setPauseReason(
+        { ...removed, phase: { kind: "turn" }, countdown: null },
+        "afterMiss",
+        false,
+        now,
+      );
+    }
     const play: CardPlay = { player, card };
     if (definition.needs === "nothing")
       return definition.play(removed, play, { now, seed });
