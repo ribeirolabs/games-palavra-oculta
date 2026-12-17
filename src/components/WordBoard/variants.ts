@@ -3,7 +3,7 @@ import { tv } from "tailwind-variants";
 /** A big tile of the fanned word on the TV, from `tv-round`. */
 export const tile = tv({
   slots: {
-    root: "relative h-[336px] w-[278px] flex-none rounded-[30px] border-9 border-brass-420 bg-linear-to-b shadow-tile outline-3 outline-ink",
+    root: "relative h-[336px] w-[278px] flex-none rounded-[30px] border-9 bg-linear-to-b shadow-tile outline-3 outline-ink",
     number: "absolute top-3 left-5 font-position text-[46px] leading-[52px]",
     letter:
       "absolute top-[94px] left-0.5 flex h-[132px] w-[126px] items-center justify-center font-letter text-[132px] leading-none font-extrabold",
@@ -14,34 +14,36 @@ export const tile = tv({
     star: "absolute bottom-4 left-[18px] size-[46px] fill-prize-480 stroke-prize-480",
     oval: "absolute top-[43px] left-[55px] h-[232px] w-[150px]",
     ovalBack: "",
-    caret: "h-[104px] w-1.5 bg-gold-260 motion-safe:animate-pulse",
-    tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] bg-brass-420 text-center font-position text-[46px] leading-[70px] text-advantage-to",
+    caret: "h-[104px] w-1.5 bg-gold-260",
+    tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] text-center font-position text-[46px] leading-[70px] text-advantage-to",
   },
   variants: {
     state: {
       revealed: {
-        root: "from-tile-50 from-60% to-tile-200",
+        root: "border-brass-420 from-tile-50 from-60% to-tile-200",
         number: "text-brass-550",
         letter: "text-iron-750",
         strip: "from-tile-60 via-tile-180 via-45% to-tile-455",
         stripLetter: "text-tile-55",
       },
       prize: {
-        root: "from-prize-55 from-55% to-prize-235",
+        root: "border-brass-420 from-prize-55 from-55% to-prize-235",
         number: "text-prize-515",
         letter: "text-prize-700",
         strip: "from-prize-85 via-prize-225 via-45% to-prize-480",
         stripLetter: "text-prize-50",
       },
       hidden: {
-        root: "overflow-hidden from-iron-595 to-iron-845",
+        root: "overflow-hidden border-brass-420 from-iron-595 to-iron-845",
+        tab: "bg-brass-420",
         oval: "fill-iron-740",
         ovalBack: "fill-iron-845",
       },
       // The two purples below appear only in the animations reference
       // (docs/design/animations, the hidden prize tile), not in colors.css.
       hiddenPrize: {
-        root: "overflow-hidden from-prize-480 to-prize-775",
+        root: "overflow-hidden border-brass-420 from-prize-480 to-prize-775",
+        tab: "bg-brass-420",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
         ovalBack: "fill-[#33263f]",
       },
@@ -51,7 +53,7 @@ export const tile = tv({
         letter: "text-gold-260",
         tab: "bg-gold-260",
       },
-      // The next hidden tile to type, with the blinking caret.
+      // The next hidden tile to type, with the caret.
       caret: {
         root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
         tab: "bg-gold-260",

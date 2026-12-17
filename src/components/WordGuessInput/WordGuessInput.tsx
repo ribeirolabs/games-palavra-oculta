@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { fold } from "../../engine/word";
 import { t } from "../../i18n";
@@ -30,6 +30,15 @@ export function WordGuessInput({
 }: WordGuessInputProps) {
   const input = useRef<HTMLInputElement>(null);
   const hidden = tiles.filter((letter) => letter === null).length;
+  // While an accent is being composed, the raw text stays here so the
+  // composition isn't cut; it is folded and sent once it ends.
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = (raw: string) =>
+    onChange(
+      fold(raw)
+        .replace(/[^A-Z]/g, "")
+        .slice(0, hidden),
+    );
 
   return (
     // The input inside takes the keys; a click on the word only refocuses it.
@@ -47,15 +56,19 @@ export function WordGuessInput({
         autoFocus
         autoComplete="off"
         aria-label={t("ui-word-guess-input.input")}
-        value={value}
+        spellCheck={false}
+        autoCorrect="off"
+        value={draft ?? value}
+        onCompositionStart={(e) => setDraft(e.currentTarget.value)}
+        onCompositionEnd={(e) => {
+          setDraft(null);
+          commit(e.currentTarget.value);
+        }}
         onChange={(e) =>
-          onChange(
-            fold(e.target.value)
-              .replace(/[^A-Z]/g, "")
-              .slice(0, hidden),
-          )
+          draft !== null ? setDraft(e.target.value) : commit(e.target.value)
         }
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter" && value.length === hidden) onSubmit();
           else if (e.key === "Escape") onCancel();
         }}
