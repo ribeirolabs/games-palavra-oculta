@@ -185,3 +185,95 @@ describe("createGame", () => {
     expect(reduce).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("createGame edge cases", () => {
+  it("refuses a name made only of spaces", () => {
+    const state = lobby({
+      players: [
+        makePlayer("p1", { name: "Ana" }),
+        makePlayer("p2", { name: "   " }),
+      ],
+    });
+    expect(run(state)).toBe(state);
+  });
+
+  it("refuses names that differ only in case and surrounding spaces", () => {
+    const state = lobby({
+      players: [
+        makePlayer("p1", { name: "  BRUNO" }),
+        makePlayer("p2", { name: "bruno\t" }),
+        makePlayer("p3", { name: "Carla" }),
+      ],
+    });
+    expect(run(state)).toBe(state);
+  });
+
+  it("accepts the smallest lobby of 2 players", () => {
+    const state = lobby({ players: lobby().players.slice(0, 2) });
+    expect(run(state).players.map((p) => p.id)).toEqual(["carla", "ana"]);
+    expect(reduce).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["podium", "roundEnd", "shop"] as const)(
+    "refuses to create a game from the %s",
+    (kind) => {
+      const phase =
+        kind === "podium"
+          ? { kind, winners: ["ana"] }
+          : kind === "roundEnd"
+            ? { kind, end: { kind: "nobody" as const } }
+            : { kind, order: ["ana"], index: 0, option: null };
+      const state = makeState({ phase });
+      expect(run(state)).toBe(state);
+      expect(dealStartingHands).not.toHaveBeenCalled();
+    },
+  );
+
+  it("builds a fresh game from the podium for play again", () => {
+    const state = makeState({
+      phase: { kind: "podium", winners: ["ana"] },
+      roundNumber: 6,
+      players: [
+        makePlayer("ana", { score: 30 }),
+        makePlayer("dani", { score: 4, joinedRound: 4 }),
+      ],
+      pendingCards: [{ id: 1, player: "ana", card: "toll", source: "prize" }],
+      effects: [
+        {
+          id: 2,
+          card: "block",
+          from: "ana",
+          on: "dani",
+          sinceRound: 6,
+          spent: false,
+        },
+      ],
+      usedWords: ["pão de queijo", "cavalo"],
+      nextId: 50,
+    });
+    buildGame(state, meta);
+    const given = vi.mocked(dealStartingHands).mock.calls[0]![0];
+    expect(given).toMatchObject({
+      phase: { kind: "lobby" },
+      roundNumber: 0,
+      pendingCards: [],
+      effects: [],
+      usedWords: [],
+      nextId: 50,
+    });
+    expect(given.players).toEqual([makePlayer("ana"), makePlayer("dani")]);
+  });
+
+  it("leaves the lobby state it was given untouched", () => {
+    const state = lobby({
+      players: [
+        makePlayer("ana", { name: " Ana ", score: 3 }),
+        makePlayer("bruno"),
+      ],
+    });
+    const copy = structuredClone(state);
+    buildGame(state, meta);
+    run(state);
+    expect(state).toEqual(copy);
+  });
+});
