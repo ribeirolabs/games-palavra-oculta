@@ -135,3 +135,12 @@ export const Clicks: Story = {
     await expect(args.onDecline).toHaveBeenCalledOnce();
   },
 };
+
+/** The widest stage: the title wraps to fit beside both cards. */
+export const LongNameBothCards: Story = {
+  args: {
+    playerName: "Maria Eduarda Albuquerque",
+    miss: { kind: "letter", letter: "W" },
+    cards: ["second-chance", "banned-letter"],
+  },
+};

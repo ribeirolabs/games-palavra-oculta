@@ -143,7 +143,9 @@ export function AfterMissPrompt({
               onClick={() => onUse?.(card)}
               className={s.option({ tone: "use" })}
             >
-              <Card card={face(card)} className="[zoom:0.9]" />
+              <span aria-hidden="true">
+                <Card card={face(card)} className="[zoom:0.9]" />
+              </span>
               <span className="flex flex-col items-center">
                 <span className={s.optionLabel()}>
                   {t("ui-after-miss-prompt.use", {
