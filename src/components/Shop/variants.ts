@@ -14,7 +14,9 @@ export const shop = tv({
       "absolute inset-x-0 bottom-0 h-123 border-t-8 border-brass-420 texture-wood shadow-floor [--wood-stop:85%] [--wood-y:30%]",
     // Clear of the ring on both sides, so the line stays centered.
     header: "absolute inset-x-82 top-6.5 text-center",
-    title: "truncate font-title text-[66px]/[76px] font-medium text-cream-130",
+    title:
+      "font-title text-[66px]/[76px] font-medium whitespace-nowrap text-cream-130",
+    name: "inline-block max-w-115 truncate align-bottom",
     points: "text-[36px]/[46px] text-cream-300",
     score: "font-bold text-gold-260",
     ring: "absolute top-6.5 left-398",
@@ -32,12 +34,12 @@ export const shop = tv({
     held: "relative shrink-0",
     slot: "h-63 w-46.5 shrink-0 rounded-[22px] bg-wood-910 shadow-slot",
     mark: `absolute -top-3 -right-3 flex size-14 items-center justify-center rounded-full border-4 border-ink bg-wrong-585 ${focus}`,
-    note: "ml-11.5 w-120",
+    note: "ml-11.5 max-w-120 min-w-0 flex-1",
     noteTitle: "text-[46px]/[54px] font-bold text-cream-65",
     noteHint: "mt-2 text-[36px]/[44px] text-cream-300",
-    actions: "ml-auto flex items-center gap-8",
+    actions: "ml-auto flex shrink-0 items-center gap-6",
     skip: `flex items-center gap-4.5 text-[52px]/[60px] font-bold whitespace-nowrap text-gold-260 ${focus}`,
-    back: `flex h-18 items-center rounded-2xl border-3 border-iron-685 px-7 text-[36px]/[1.1] font-bold whitespace-nowrap text-cream-300 ${focus}`,
+    back: `flex h-15 items-center rounded-[14px] border-3 border-iron-685 px-5 text-[30px]/[1.1] font-bold whitespace-nowrap text-cream-300 ${focus}`,
   },
   variants: {
     rare: {

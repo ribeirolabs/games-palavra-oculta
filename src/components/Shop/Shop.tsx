@@ -60,6 +60,8 @@ export function Shop({
   const s = shop();
   const full = player.hand.length >= config.handSize;
   const discarding = full && option !== null;
+  // Only the name is cut when it's long, so the question stays readable.
+  const [before, after] = t("ui-shop.ask").split("{name}");
 
   return (
     <div className={s.root()}>
@@ -68,7 +70,9 @@ export function Shop({
 
       <div className={s.header()}>
         <div className={s.title()}>
-          {t("ui-shop.ask", { name: player.name })}
+          {before}
+          <span className={s.name()}>{player.name}</span>
+          {after}
         </div>
         <div className={s.points()}>
           {t("ui-shop.points")}{" "}
@@ -99,6 +103,7 @@ export function Shop({
             <div className={v.zoom()}>
               <Card card={{ faceDown: true, back: o }} />
               <div
+                role="img"
                 aria-label={
                   price === 1
                     ? t("ui-shop.costOne")
