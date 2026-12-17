@@ -1,3 +1,6 @@
+import { getCard } from "./cards";
+import { config } from "./config";
+import { setPauseReason, startTimer } from "./timer";
 import type { ActionMeta, GameState, PlayerId } from "./types";
 
 export type OfferAfterMiss = (
@@ -11,6 +14,49 @@ export type OfferAfterMiss = (
  * passes. Returns the state in the `afterMiss` phase when the player can use
  * an after-miss card, or `null`, and then the caller passes the turn:
  * `offerAfterMiss(next, player, action) ?? passTheTurn(...)`.
- * Placeholder: engine-after-miss-window replaces the body and keeps the type.
+ * The pause stops the turn timer; its countdown has no `onExpire`, so at zero
+ * it waits for the host to play a card or move on (`declineAfterMiss`).
  */
-export const offerAfterMiss: OfferAfterMiss = () => null;
+export const offerAfterMiss: OfferAfterMiss = (state, player, { now }) => {
+  // Only the turn player's miss: a Cut In miss lets the turn continue.
+  if (state.turn?.player !== player) return null;
+  const owner = state.players.find((p) => p.id === player);
+  // A miss that puts the player out leaves nothing to save.
+  if (!owner || owner.out) return null;
+  const cards = owner.hand
+    .map((held) => held.card)
+    .filter((card) => {
+      const definition = getCard(card);
+      return (
+        definition?.timing === "afterMiss" && definition.canPlay(state, player)
+      );
+    });
+  if (cards.length === 0) return null;
+  const missed = state.events.find(
+    (e) => e.kind === "letterMissed" && e.player === player,
+  );
+  const paused = setPauseReason(
+    {
+      ...state,
+      phase: {
+        kind: "afterMiss",
+        player,
+        cards,
+        ...(missed?.kind === "letterMissed" && { missed: missed.letter }),
+      },
+    },
+    "afterMiss",
+    true,
+    now,
+  );
+  return startTimer(
+    paused,
+    "countdown",
+    {
+      kind: "afterMiss",
+      owner: player,
+      durationMs: config.afterMissSeconds * 1000,
+    },
+    now,
+  );
+};
