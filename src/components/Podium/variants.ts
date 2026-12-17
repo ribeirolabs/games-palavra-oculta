@@ -12,6 +12,7 @@ export const podium = tv({
     kicker: "font-ui text-[38px] leading-[43px] font-bold text-cream-300",
     title:
       "line-clamp-2 bg-linear-to-b from-gold-145 from-12% via-gold-260 via-45% to-gold-510 to-88% bg-clip-text font-title text-[124px] leading-[141px] font-bold text-balance text-transparent drop-shadow-gold",
-    row: "absolute bottom-0 flex items-end gap-3.5",
+    row: "absolute inset-x-0 bottom-0 flex justify-center",
+    pedestals: "flex items-end gap-3.5",
   },
 });
