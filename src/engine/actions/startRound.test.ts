@@ -2,13 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import type { WordEntry } from "../../words";
 import { createRng } from "../rng";
-import type { GameState, PlayerId } from "../types";
+import { reduce } from "../reduce";
+import type { CardDefinition, GameState, PlayerId } from "../types";
 import { letterAt } from "../word";
 import { newRound, pickPrizePosition, pickWord } from "./startRound";
 
 // The word list, replaced per test.
 const { list } = vi.hoisted(() => ({ list: [] as WordEntry[] }));
 vi.mock("../../words", () => ({ words: list }));
+
+// The registered cards, replaced per test with fakes that only have hooks.
+const { cards } = vi.hoisted(() => ({ cards: [] as CardDefinition[] }));
+vi.mock("../cards", () => ({ allCards: () => cards }));
 
 const sample: WordEntry[] = [
   { word: "jacaré", category: "animals" },
@@ -26,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   list.length = 0;
+  cards.length = 0;
 });
 
 const seeds = (count: number) => Array.from({ length: count }, (_, i) => i);
@@ -88,10 +94,10 @@ describe("word and star", () => {
 
 const meta = { now: 1000, seed: 3 };
 
-/** A state between rounds: the last round was started by `starter`. */
+/** In the shop between rounds: the last round was started by `starter`. */
 function afterRound(starter: PlayerId, overrides?: Partial<GameState>) {
   return makeState({
-    phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    phase: { kind: "shop", order: [], index: 0, option: null },
     round: makeRound({ startingPlayer: starter }),
     turn: null,
     ...overrides,
@@ -259,5 +265,96 @@ describe("players and streaks", () => {
     ];
     const state = afterRound("ana", { pendingCards });
     expect(newRound(state, meta).pendingCards).toEqual(pendingCards);
+  });
+});
+
+function start(state: GameState, seed = 3): GameState {
+  return reduce(state, { type: "startRound", now: 1000, seed });
+}
+
+const lobby = (...names: string[]) =>
+  makeState({
+    phase: { kind: "lobby" },
+    round: null,
+    turn: null,
+    roundNumber: 0,
+    players: names.map((name, i) => makePlayer(`p${i}`, { name })),
+  });
+
+describe("first turn and action", () => {
+  it("the first round starts with the first player", () => {
+    const next = start(lobby("Ana", "Bruno"));
+    expect(next.round?.startingPlayer).toBe("p0");
+    expect(next.turn?.player).toBe("p0");
+    expect(next.roundNumber).toBe(1);
+  });
+
+  it("a card that skips the starter passes the first turn on", () => {
+    cards.push({
+      id: "block",
+      type: "attack",
+      timing: "turn",
+      needs: "nothing",
+      canPlay: () => false,
+      play: (state) => state,
+      turnStart: (state, player) => ({ state, skip: player === "bruno" }),
+    });
+    const next = start(afterRound("ana"));
+    expect(next.turn?.player).toBe("carla");
+    expect(next.round?.startingPlayer).toBe("bruno");
+  });
+
+  it("the starter's own carried streak is live at once", () => {
+    const players = [
+      makePlayer("ana"),
+      makePlayer("bruno"),
+      makePlayer("carla", { streak: 2 }),
+    ];
+    const next = start(afterRound("bruno", { players }));
+    expect(next.turn?.player).toBe("carla");
+    expect(next.players[2]).toMatchObject({ streak: 2, streakFrozen: false });
+  });
+
+  it("the turn timer starts for the first player", () => {
+    const timer = start(afterRound("carla")).turnTimer;
+    expect(timer).toMatchObject({ owner: "ana", endsAt: 61000 });
+  });
+
+  it("a host pause carries over", () => {
+    const next = start(afterRound("carla", { pauseReasons: ["manual"] }));
+    expect(next.pauseReasons).toEqual(["manual"]);
+    expect(next.turnTimer?.endsAt).toBeNull();
+  });
+
+  it("a new game starts from the lobby", () => {
+    const next = start(lobby("Ana", "Bruno"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.roundNumber).toBe(1);
+  });
+
+  it("a lobby that can't start is refused", () => {
+    const alone = lobby("Ana");
+    expect(start(alone)).toBe(alone);
+    const twins = lobby("Ana", "ana ");
+    expect(start(twins)).toBe(twins);
+  });
+
+  it("the round starts after the shop", () => {
+    const state = afterRound("ana");
+    const next = start(state);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.roundNumber).toBe(state.roundNumber + 1);
+  });
+
+  it("the round can't be started over a round end", () => {
+    const state = afterRound("ana", {
+      phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    });
+    expect(start(state)).toBe(state);
+  });
+
+  it("the round can't be restarted mid-turn", () => {
+    const state = makeState();
+    expect(start(state)).toBe(state);
   });
 });

@@ -1,7 +1,9 @@
 import { words, type WordEntry } from "../../words";
 import { createRng, pick, type Rng } from "../rng";
 import type { ActionHandlers, ActionMeta, GameState, PlayerId } from "../types";
+import { startTurnFrom } from "../turn";
 import { letterAt } from "../word";
+import { canStartGame } from "./lobby";
 
 const vowels: readonly string[] = ["A", "E", "I", "O", "U"];
 
@@ -64,7 +66,23 @@ export function newRound(state: GameState, meta: ActionMeta): GameState {
   };
 }
 
-// reduce.ts loads every action file and needs a default map.
-const handlers = {} satisfies ActionHandlers;
+/**
+ * Opens the next round and gives its first turn. `round.startingPlayer`
+ * stays the rotation's player even if a card skips them.
+ */
+export function startRound(state: GameState, meta: ActionMeta): GameState {
+  const next = newRound(state, meta);
+  // newRound always sets the round
+  return startTurnFrom(next, next.round?.startingPlayer ?? "", meta.now);
+}
+
+const handlers = {
+  // From a valid lobby (createGame hands over) or after the shop; never over
+  // a round end, so nextRound's last-place card and shop can't be skipped.
+  startRound: (state, meta) =>
+    canStartGame(state) || state.phase.kind === "shop"
+      ? startRound(state, meta)
+      : state,
+} satisfies ActionHandlers;
 
 export default handlers;
