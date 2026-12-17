@@ -1,0 +1,616 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { makePlayer, makeRound, makeState } from "../fixtures";
+import { toHeldCard } from "./hand";
+import { canPlayCard } from "./actions/playCard";
+import type {
+  CardDefinition,
+  CardId,
+  GameState,
+  HeldCard,
+  Letter,
+} from "./types";
+import { hostView, publicView, singleView } from "./view";
+
+// The registered cards, replaced per test with fakes.
+const { cards } = vi.hoisted(() => ({
+  cards: {} as Partial<Record<string, CardDefinition>>,
+}));
+vi.mock("./cards", () => ({
+  getCard: (id: string) => cards[id],
+  allCards: () => Object.values(cards),
+}));
+
+afterEach(() => {
+  for (const id of Object.keys(cards)) delete cards[id];
+});
+
+function fake(id: CardId, hooks: Partial<CardDefinition>): CardDefinition {
+  const definition: CardDefinition = {
+    id,
+    type: "advantage",
+    timing: "turn",
+    needs: "nothing",
+    canPlay: () => true,
+    play: (state) => state,
+    ...hooks,
+  };
+  cards[id] = definition;
+  return definition;
+}
+
+const serialized = (value: unknown) => JSON.stringify(value);
+
+const roundEnd: GameState["phase"] = {
+  kind: "roundEnd",
+  end: { kind: "nobody" },
+};
+
+describe("the word", () => {
+  it("the TV view has no hidden letter", () => {
+    const view = publicView(
+      makeState({ round: makeRound({ revealed: [0, 5, 9] }) }),
+    );
+    expect(view.tiles).toEqual([
+      "p",
+      null,
+      null,
+      " ",
+      null,
+      "e",
+      " ",
+      null,
+      null,
+      "e",
+      null,
+      null,
+      null,
+    ]);
+    expect(serialized(view)).not.toContain("queijo");
+    expect(serialized(view)).not.toContain("pão");
+  });
+
+  it("revealed letters keep their accent", () => {
+    const view = publicView(makeState({ round: makeRound({ revealed: [1] }) }));
+    expect(view.tiles[1]).toBe("ã");
+  });
+
+  it("a phrase shows its spaces from the start", () => {
+    const { tiles } = publicView(makeState());
+    tiles.forEach((tile, i) =>
+      expect(tile).toBe(i === 3 || i === 6 ? " " : null),
+    );
+  });
+
+  it("the word shows whole at the round end", () => {
+    const view = publicView(makeState({ phase: roundEnd }));
+    expect(view.tiles.join("")).toBe("pão de queijo");
+  });
+
+  it("the word stays hidden on the podium", () => {
+    const view = publicView(
+      makeState({ phase: { kind: "podium", winners: ["ana"] } }),
+    );
+    expect(view.tiles[0]).toBeNull();
+    expect(serialized(view)).not.toContain("queijo");
+  });
+
+  it("no round, no tiles", () => {
+    const view = publicView(makeState({ round: null }));
+    expect(view.tiles).toEqual([]);
+    expect(view.category).toBeNull();
+    expect(view.prizePosition).toBeNull();
+  });
+
+  it("the prize position is passed on", () => {
+    const view = publicView(
+      makeState({ round: makeRound({ prizePosition: 7 }) }),
+    );
+    expect(view.prizePosition).toBe(7);
+  });
+
+  it("the category follows the hints option", () => {
+    const state = makeState();
+    expect(publicView(state).category).toBe("food");
+    const off = { ...state, settings: { ...state.settings, hints: false } };
+    expect(publicView(off).category).toBeNull();
+  });
+
+  it("the word is worth double its hidden letters", () => {
+    expect(publicView(makeState()).wordValue).toBe(22);
+    const revealed = makeState({ round: makeRound({ revealed: [0, 5, 9] }) });
+    expect(publicView(revealed).wordValue).toBe(16);
+    expect(publicView(makeState({ round: null })).wordValue).toBe(0);
+  });
+
+  it("lastAction shows only its type", () => {
+    const view = publicView(
+      makeState({ lastAction: { type: "guessWord", guess: "pao de queixo" } }),
+    );
+    expect(view.lastActionType).toBe("guessWord");
+    expect(serialized(view)).not.toContain("queixo");
+  });
+});
+
+describe("letters", () => {
+  it("called letters in the word are correct, others wrong", () => {
+    const { letters } = publicView(
+      makeState({ round: makeRound({ called: ["A", "Z"] }) }),
+    );
+    expect(letters.A).toBe("correct");
+    expect(letters.Z).toBe("wrong");
+  });
+
+  it("C reveals Ç", () => {
+    const { letters } = publicView(
+      makeState({ round: makeRound({ word: "açaí", called: ["C"] }) }),
+    );
+    expect(letters.C).toBe("correct");
+  });
+
+  it("removed letters are marked", () => {
+    const { letters } = publicView(
+      makeState({ round: makeRound({ removed: ["K", "W", "Y"] }) }),
+    );
+    expect([letters.K, letters.W, letters.Y]).toEqual([
+      "removed",
+      "removed",
+      "removed",
+    ]);
+  });
+
+  it("banned letters are marked", () => {
+    const { letters } = publicView(
+      makeState({
+        round: makeRound({ banned: [{ letter: "R", by: "ana" }] }),
+      }),
+    );
+    expect(letters.R).toBe("banned");
+  });
+
+  it("every other letter is unused", () => {
+    expect(publicView(makeState()).letters.B).toBe("unused");
+    const { letters } = publicView(makeState({ round: null }));
+    const keys = Object.keys(letters) as Letter[];
+    expect(keys).toEqual("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""));
+    expect(keys.every((k) => letters[k] === "unused")).toBe(true);
+  });
+});
+
+describe("hidden defenses", () => {
+  const withHand = (...hand: ReturnType<typeof toHeldCard>[]) =>
+    makeState({
+      players: [
+        makePlayer("ana", { hand }),
+        makePlayer("bruno"),
+        makePlayer("carla"),
+      ],
+    });
+
+  it("no view names a face-down defense", () => {
+    const view = publicView(
+      withHand(toHeldCard("shield"), toHeldCard("double")),
+    );
+    expect(view.players[0]?.hand).toEqual([
+      { faceDown: true },
+      { faceDown: false, card: "double", roundsLeft: null },
+    ]);
+    expect(serialized(view)).not.toContain("shield");
+  });
+
+  it("a revealed defense that wasn't used shows face up", () => {
+    const view = publicView(
+      withHand({ card: "deflect", faceUp: true, roundsLeft: null }),
+    );
+    expect(view.players[0]?.hand[0]).toEqual({
+      faceDown: false,
+      card: "deflect",
+      roundsLeft: null,
+    });
+  });
+
+  it("a waiting defense shows only its back", () => {
+    const view = publicView(
+      makeState({
+        pendingCards: [
+          { id: 1, player: "ana", card: "reverse", source: "streak" },
+        ],
+      }),
+    );
+    expect(view.pendingCards[0]?.card).toEqual({ faceDown: true });
+    expect(serialized(view)).not.toContain("reverse");
+  });
+
+  it("an earned defense's event shows only its back", () => {
+    const earned = (id: number, card: CardId) => ({
+      id,
+      kind: "cardEarned" as const,
+      player: "ana",
+      card,
+      source: "streak" as const,
+      fullHand: false,
+    });
+    const view = publicView(
+      makeState({ events: [earned(1, "capture"), earned(2, "toll")] }),
+    );
+    expect(view.events).toEqual([
+      { ...earned(1, "capture"), card: { faceDown: true } },
+      {
+        ...earned(2, "toll"),
+        card: { faceDown: false, card: "toll", roundsLeft: 3 },
+      },
+    ]);
+    expect(serialized(view)).not.toContain("capture");
+  });
+
+  it("other events are passed as they are", () => {
+    const events: GameState["events"] = [
+      { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
+    ];
+    expect(publicView(makeState({ events })).events).toEqual(events);
+  });
+
+  it("a rare card shows its rounds left", () => {
+    const view = publicView(
+      withHand({ card: "toll", faceUp: true, roundsLeft: 2 }),
+    );
+    expect(view.players[0]?.hand[0]).toEqual({
+      faceDown: false,
+      card: "toll",
+      roundsLeft: 2,
+    });
+  });
+
+  it("the defense countdown names revealed cards only", () => {
+    const phase: GameState["phase"] = {
+      kind: "reaction",
+      attack: {
+        card: "block",
+        from: "ana",
+        target: "carla",
+        chain: [{ by: "bruno", defense: "deflect", to: "carla" }],
+      },
+    };
+    expect(publicView(makeState({ phase })).phase).toEqual(phase);
+  });
+});
+
+describe("players and timers", () => {
+  it("the streak is hidden with the shop on", () => {
+    const state = makeState({
+      players: [makePlayer("ana", { streak: 2 })],
+    });
+    expect(publicView(state).players[0]?.streak).toBe(2);
+    const shop = { ...state, settings: { ...state.settings, shop: true } };
+    expect(publicView(shop).players[0]?.streak).toBeNull();
+  });
+
+  it("the wrong-guess limit comes from the setting", () => {
+    const view = publicView(makeState());
+    expect(view.players.map((p) => p.maxWrongGuesses)).toEqual([2, 2, 2]);
+  });
+
+  it("a card can raise one player's limit", () => {
+    fake("extra-life", {
+      maxWrongGuesses: (_state, player, base) =>
+        player === "ana" ? base + 1 : base,
+    });
+    const view = publicView(makeState());
+    expect(view.players.map((p) => p.maxWrongGuesses)).toEqual([3, 2, 2]);
+  });
+
+  it("a timer's follow-up stays out of the view", () => {
+    const timer = {
+      id: "t1",
+      kind: "shop" as const,
+      owner: "ana",
+      durationMs: 10_000,
+      endsAt: 20_000,
+      remainingMs: 10_000,
+    };
+    const view = publicView(
+      makeState({
+        countdown: { ...timer, onExpire: { type: "shopSkip" } },
+        turnTimer: { ...timer, id: "t2", kind: "turn" },
+      }),
+    );
+    expect(view.countdown).toEqual(timer);
+    expect(view.countdown).not.toHaveProperty("onExpire");
+    expect(view.turnTimer).toEqual({ ...timer, id: "t2", kind: "turn" });
+  });
+
+  it("the rest of the game is passed as it is", () => {
+    const state = makeState({
+      cardDetails: { owner: "ana", index: 0 },
+      pauseReasons: ["cardDetails"],
+    });
+    const view = publicView(state);
+    expect(view.phase).toBe(state.phase);
+    expect(view.settings).toBe(state.settings);
+    expect(view.roundNumber).toBe(1);
+    expect(view.turn).toBe(state.turn);
+    expect(view.effects).toBe(state.effects);
+    expect(view.cardDetails).toBe(state.cardDetails);
+    expect(view.pauseReasons).toBe(state.pauseReasons);
+  });
+});
+
+describe("host views", () => {
+  it("the admin view has the word", () => {
+    expect(hostView(makeState()).word).toBe("pão de queijo");
+    expect(hostView(makeState({ round: null })).word).toBe("");
+  });
+
+  it("the single screen's view has no word unless the host is peeking", () => {
+    const view = singleView(makeState());
+    expect(view.word).toBe("");
+    expect(serialized(view)).not.toContain("queijo");
+    const peek = singleView(makeState({ pauseReasons: ["peek"] }));
+    expect(peek.word).toBe("pão de queijo");
+  });
+
+  it("no host view shows a typed guess", () => {
+    const state = makeState({
+      lastAction: { type: "guessWord", guess: "pao de queixo" },
+    });
+    expect(serialized(hostView(state))).not.toContain("queixo");
+    expect(serialized(singleView(state))).not.toContain("queixo");
+  });
+
+  it("no host view names a face-down defense", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { hand: [toHeldCard("shield")] }),
+        makePlayer("bruno"),
+      ],
+    });
+    expect(serialized(hostView(state))).not.toContain("shield");
+  });
+
+  it("no host view shows a streak with the shop on", () => {
+    const state = makeState({ players: [makePlayer("ana", { streak: 2 })] });
+    const shop = { ...state, settings: { ...state.settings, shop: true } };
+    expect(hostView(shop).players[0]?.streak).toBeNull();
+    expect(singleView(shop).players[0]?.streak).toBeNull();
+  });
+});
+
+describe("playable cards", () => {
+  function withCards() {
+    fake("double", { timing: "turn", canPlay: () => true });
+    fake("x-ray", { timing: "turn", canPlay: () => false });
+    fake("second-chance", { timing: "afterMiss", canPlay: () => true });
+    fake("shield", { type: "reaction", timing: "defense" });
+  }
+
+  const holding = (overrides: Partial<GameState>, ...hand: HeldCard[]) =>
+    makeState({
+      players: [
+        makePlayer("ana", { hand }),
+        makePlayer("bruno", {
+          hand: [toHeldCard("second-chance"), toHeldCard("double")],
+        }),
+        makePlayer("carla", {
+          hand: [
+            { card: "shield", faceUp: true, roundsLeft: null },
+            toHeldCard("double"),
+          ],
+        }),
+      ],
+      ...overrides,
+    });
+
+  const anaHand = [toHeldCard("double"), toHeldCard("x-ray")];
+  const afterMiss: GameState["phase"] = {
+    kind: "afterMiss",
+    player: "bruno",
+    cards: ["second-chance"],
+  };
+
+  it("only cards the acting player can play now", () => {
+    withCards();
+    expect(hostView(holding({}, ...anaHand)).playable).toEqual(["double"]);
+  });
+
+  it("cards stay playable between correct letters", () => {
+    withCards();
+    const state = holding(
+      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
+      ...anaHand,
+    );
+    expect(hostView(state).playable).toEqual(["double"]);
+  });
+
+  it("the view agrees with the action", () => {
+    withCards();
+    const states = [
+      holding({}, ...anaHand),
+      holding({ phase: afterMiss }),
+      holding({ cardDetails: { owner: "ana", index: 0 } }, ...anaHand),
+    ];
+    for (const state of states) {
+      const acting =
+        state.phase.kind === "afterMiss" ? state.phase.player : "ana";
+      const hand = state.players.find((p) => p.id === acting)?.hand ?? [];
+      expect(hostView(state).playable).toEqual(
+        hand
+          .map((h) => h.card)
+          .filter((card) => canPlayCard(state, acting, card)),
+      );
+    }
+  });
+
+  it("nothing is playable while card details are open or a full-hand card waits", () => {
+    withCards();
+    const details = holding(
+      { cardDetails: { owner: "ana", index: 0 } },
+      ...anaHand,
+    );
+    expect(hostView(details).playable).toEqual([]);
+    const waiting = holding(
+      {
+        pendingCards: [
+          { id: 1, player: "bruno", card: "toll", source: "streak" },
+        ],
+      },
+      ...anaHand,
+    );
+    expect(hostView(waiting).playable).toEqual([]);
+  });
+
+  it("a face-down card is never playable", () => {
+    withCards();
+    fake("shield", { type: "reaction", timing: "turn", canPlay: () => true });
+    const state = holding({}, toHeldCard("shield"), toHeldCard("double"));
+    expect(hostView(state).playable).toEqual(["double"]);
+  });
+
+  it("a card with no definition isn't playable", () => {
+    withCards();
+    const state = holding({}, toHeldCard("curse"), toHeldCard("double"));
+    expect(hostView(state).playable).toEqual(["double"]);
+  });
+
+  it("after a miss, the player who missed acts", () => {
+    withCards();
+    expect(hostView(holding({ phase: afterMiss })).playable).toEqual([
+      "second-chance",
+    ]);
+  });
+
+  const reaction: GameState["phase"] = {
+    kind: "reaction",
+    attack: { card: "block", from: "ana", target: "carla", chain: [] },
+  };
+
+  it("during the defense countdown, the target's defenses are playable", () => {
+    withCards();
+    expect(hostView(holding({ phase: reaction })).playable).toEqual(["shield"]);
+  });
+
+  it("a face-down defense isn't playable in the countdown", () => {
+    withCards();
+    const state = holding({ phase: reaction });
+    const hidden = {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === "carla" ? { ...p, hand: [toHeldCard("shield")] } : p,
+      ),
+    };
+    expect(hostView(hidden).playable).toEqual([]);
+  });
+
+  it("nothing is playable in the countdown while card details are open", () => {
+    withCards();
+    const state = holding({
+      phase: reaction,
+      cardDetails: { owner: "carla", index: 0 },
+    });
+    expect(hostView(state).playable).toEqual([]);
+  });
+
+  it("a defense whose rules say no isn't playable", () => {
+    withCards();
+    fake("shield", {
+      type: "reaction",
+      timing: "defense",
+      canPlay: () => false,
+    });
+    expect(hostView(holding({ phase: reaction })).playable).toEqual([]);
+  });
+
+  it("nothing is playable between rounds", () => {
+    withCards();
+    expect(hostView(holding({ phase: roundEnd }, ...anaHand)).playable).toEqual(
+      [],
+    );
+  });
+});
+
+describe("targets", () => {
+  const choosing: GameState["phase"] = {
+    kind: "choosingTarget",
+    play: { player: "ana", card: "block" },
+  };
+
+  it("an attack can't target its own player", () => {
+    expect(hostView(makeState({ phase: choosing })).targets).toEqual([
+      "bruno",
+      "carla",
+    ]);
+  });
+
+  it("a card's own target rule is followed", () => {
+    fake("block", {
+      type: "attack",
+      needs: "target",
+      canTarget: (_state, _from, target) => target !== "carla",
+    });
+    expect(hostView(makeState({ phase: choosing })).targets).toEqual(["bruno"]);
+  });
+
+  it("a redirected attack skips the attacker and the player redirecting", () => {
+    const state = makeState({
+      phase: {
+        kind: "choosingRedirectTarget",
+        attack: { card: "block", from: "ana", target: "bruno", chain: [] },
+      },
+      players: ["ana", "bruno", "carla", "dani"].map((id) => makePlayer(id)),
+    });
+    expect(hostView(state).targets).toEqual(["carla", "dani"]);
+  });
+
+  it("no targets outside a choosing step", () => {
+    expect(hostView(makeState()).targets).toEqual([]);
+  });
+});
+
+describe("next player", () => {
+  it("the next player follows the turn order", () => {
+    expect(publicView(makeState()).nextPlayer).toBe("bruno");
+  });
+
+  it("an out player isn't next", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { out: true }),
+        makePlayer("carla"),
+      ],
+    });
+    expect(publicView(state).nextPlayer).toBe("carla");
+  });
+
+  it("a card that skips a turn is respected", () => {
+    fake("block", {
+      turnStart: (state, player) => ({ state, skip: player === "bruno" }),
+    });
+    expect(publicView(makeState()).nextPlayer).toBe("carla");
+  });
+
+  it("no next player between rounds", () => {
+    const state = makeState({ phase: roundEnd, turn: null });
+    expect(publicView(state).nextPlayer).toBeNull();
+  });
+
+  it("building a view never changes the game", () => {
+    const seen: string[] = [];
+    fake("block", {
+      turnStart: (state, player) => {
+        seen.push(player);
+        return { state: { ...state, roundNumber: 99 }, skip: false };
+      },
+    });
+    const state = structuredClone(makeState());
+    const freeze = (value: unknown): void => {
+      if (value && typeof value === "object") {
+        Object.values(value).forEach(freeze);
+        Object.freeze(value);
+      }
+    };
+    freeze(state);
+    const view = hostView(state);
+    expect(seen).toEqual(["bruno"]);
+    expect(view.nextPlayer).toBe("bruno");
+    expect(view.roundNumber).toBe(1);
+  });
+});

@@ -1,0 +1,166 @@
+import { canPlayCard } from "./actions/playCard";
+import { allCards, getCard } from "./cards";
+import { defenses } from "./deck";
+import { toHeldCard } from "./hand";
+import { peekNextPlayer } from "./turn";
+import type {
+  CardId,
+  GameState,
+  HostView,
+  HeldCard,
+  Letter,
+  LetterState,
+  PlayerId,
+  PublicCard,
+  PublicGameEvent,
+  PublicTimer,
+  PublicView,
+  RoundState,
+  Timer,
+} from "./types";
+import { hiddenCount, mask, positionsOf } from "./word";
+
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
+
+/** A face-down card loses its id, so no screen can tell which defense it is. */
+function publicCard(held: HeldCard): PublicCard {
+  return held.faceUp
+    ? { faceDown: false, card: held.card, roundsLeft: held.roundsLeft }
+    : { faceDown: true };
+}
+
+/** The wrong-guess limit after every card's hook (Extra Life). */
+export function maxWrongGuessesOf(state: GameState, player: PlayerId): number {
+  return allCards().reduce(
+    (max, card) => card.maxWrongGuesses?.(state, player, max) ?? max,
+    state.settings.maxWrongGuesses,
+  );
+}
+
+// Field by field, so `onExpire` (an action) never reaches a screen.
+function publicTimer(timer: Timer | null): PublicTimer | null {
+  if (!timer) return null;
+  const { id, kind, owner, durationMs, endsAt, remainingMs } = timer;
+  return { id, kind, owner, durationMs, endsAt, remainingMs };
+}
+
+function letterState(round: RoundState | null, letter: Letter): LetterState {
+  if (!round) return "unused";
+  if (round.called.includes(letter))
+    return positionsOf(round.word, letter).length > 0 ? "correct" : "wrong";
+  if (round.removed.includes(letter)) return "removed";
+  if (round.banned.some((b) => b.letter === letter)) return "banned";
+  return "unused";
+}
+
+function tiles(state: GameState): (string | null)[] {
+  const { round } = state;
+  if (!round) return [];
+  // rules.md: the word is revealed at the round end.
+  const revealed =
+    state.phase.kind === "roundEnd"
+      ? mask(round.word, []).map((_, i) => i)
+      : round.revealed;
+  return mask(round.word, revealed);
+}
+
+/** For the TV: no hidden letter, no face-down defense, no typed guess. */
+export function publicView(state: GameState): PublicView {
+  const { round, settings } = state;
+  return {
+    phase: state.phase,
+    settings,
+    roundNumber: state.roundNumber,
+    players: state.players.map(({ hand, streak, ...player }) => ({
+      ...player,
+      hand: hand.map(publicCard),
+      streak: settings.shop ? null : streak,
+      maxWrongGuesses: maxWrongGuessesOf(state, player.id),
+    })),
+    tiles: tiles(state),
+    category: round && settings.hints ? round.category : null,
+    prizePosition: round?.prizePosition ?? null,
+    letters: Object.fromEntries(
+      alphabet.map((letter) => [letter, letterState(round, letter)]),
+    ) as Record<Letter, LetterState>,
+    turn: state.turn,
+    nextPlayer: peekNextPlayer(state),
+    effects: state.effects,
+    pendingCards: state.pendingCards.map((pending) => ({
+      ...pending,
+      card: publicCard(toHeldCard(pending.card)),
+    })),
+    cardDetails: state.cardDetails,
+    events: state.events.map((event): PublicGameEvent =>
+      event.kind === "cardEarned"
+        ? { ...event, card: publicCard(toHeldCard(event.card)) }
+        : event,
+    ),
+    turnTimer: publicTimer(state.turnTimer),
+    countdown: publicTimer(state.countdown),
+    pauseReasons: state.pauseReasons,
+    lastActionType: state.lastAction?.type ?? null,
+    wordValue: round ? 2 * hiddenCount(round.word, round.revealed) : 0,
+  };
+}
+
+/** Face-up cards the acting player can play now, in hand order. */
+function playable(state: GameState): CardId[] {
+  const { phase } = state;
+  const faceUp = (player: PlayerId) =>
+    (state.players.find((p) => p.id === player)?.hand ?? [])
+      .filter((h) => h.faceUp)
+      .map((h) => h.card);
+
+  if (phase.kind === "turn" || phase.kind === "afterMiss") {
+    const player = phase.kind === "turn" ? state.turn?.player : phase.player;
+    if (!player) return [];
+    return faceUp(player).filter((card) => canPlayCard(state, player, card));
+  }
+  if (phase.kind === "reaction") {
+    // canPlayCard refuses defenses, so the defense step checks them here,
+    // with playDefense's own refusal while card details are open.
+    if (state.cardDetails !== null) return [];
+    const { target } = phase.attack;
+    return faceUp(target).filter(
+      (card) =>
+        (defenses as readonly CardId[]).includes(card) &&
+        getCard(card)?.canPlay(state, target) === true,
+    );
+  }
+  return [];
+}
+
+function targets(state: GameState): PlayerId[] {
+  const { phase } = state;
+  const ids = state.players.map((p) => p.id);
+  if (phase.kind === "choosingTarget") {
+    const { player, card } = phase.play;
+    const canTarget = getCard(card)?.canTarget;
+    return ids.filter(
+      (id) => id !== player && (canTarget?.(state, player, id) ?? true),
+    );
+  }
+  if (phase.kind === "choosingRedirectTarget") {
+    // cards.md: redirected to someone other than the attacker.
+    const { from, target } = phase.attack;
+    return ids.filter((id) => id !== from && id !== target);
+  }
+  return [];
+}
+
+/** For the admin: the word, playable cards and targets. Hands stay masked. */
+export function hostView(state: GameState): HostView {
+  return {
+    ...publicView(state),
+    word: state.round?.word ?? "",
+    playable: playable(state),
+    targets: targets(state),
+  };
+}
+
+/** For the single screen: the word only while the host peeks at it. */
+export function singleView(state: GameState): HostView {
+  const view = hostView(state);
+  return state.pauseReasons.includes("peek") ? view : { ...view, word: "" };
+}
