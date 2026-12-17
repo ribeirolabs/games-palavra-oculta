@@ -32,7 +32,7 @@ function isStopped(kind: TimerKind, reasons: readonly PauseReason[]): boolean {
 export function timeLeft(timer: Timer, now: number): number {
   return timer.endsAt === null
     ? timer.remainingMs
-    : Math.max(0, timer.endsAt - now);
+    : Math.min(timer.durationMs, Math.max(0, timer.endsAt - now));
 }
 
 /** Replaces any timer in the slot; the new id makes the old one stale. */

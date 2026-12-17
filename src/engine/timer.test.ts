@@ -396,4 +396,16 @@ describe("timer edge cases", () => {
     expect(before).toEqual(copy);
     expect(paused).toEqual(pausedCopy);
   });
+
+  it("never shows more than a timer's length when the clock goes back", () => {
+    const timer: Timer = {
+      id: "1",
+      kind: "turn",
+      owner: null,
+      durationMs: 5000,
+      endsAt: 15000,
+      remainingMs: 5000,
+    };
+    expect(timeLeft(timer, 5000)).toBe(5000);
+  });
 });
