@@ -54,8 +54,8 @@ export const config = {
   timerWarningSeconds: 15,
   // Scope (cards.md): turn seconds under Pressure
   pressureSeconds: 5,
-  // Pending G1: the scope gives a range, not a value
-  defenseCountdownSeconds: { min: 3, max: 5 },
+  // Scope: cards.md (owner's answer to G1)
+  defenseCountdownSeconds: 5,
   // Pending G1: the scope gives a range, not a value
   afterMissSeconds: { min: 3, max: 5 },
   // Scope: screens.md (lobby)
