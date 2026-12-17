@@ -168,6 +168,10 @@ export function StealPicker({
   }
 
   const st = stage();
+  // The text around the name, so only the name is cut.
+  const [whichBefore = "", whichAfter = ""] = t("ui-steal-picker.which", {
+    name: "\u0000",
+  }).split("\u0000");
   return (
     <div
       role="region"
@@ -197,7 +201,9 @@ export function StealPicker({
       </div>
       <div className={st.who()}>
         <span className={s.which()}>
-          {t("ui-steal-picker.which", { name: targetName })}
+          <span className={s.whichText()}>{whichBefore}</span>
+          <span className={s.whichName()}>{targetName}</span>
+          <span className={s.whichText()}>{whichAfter}</span>
         </span>
       </div>
 

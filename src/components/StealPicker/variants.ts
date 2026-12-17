@@ -6,33 +6,35 @@ import { tv } from "tailwind-variants";
  */
 export const steal = tv({
   slots: {
-    area: "flex flex-col items-center justify-center",
+    area: "flex flex-col",
     hand: "flex items-start",
     // The card sets the width; the label wraps under it instead of widening it.
     slot: "flex flex-none flex-col items-center",
     card: "",
     chip: "flex-none text-center font-bold",
     label: "line-clamp-2 w-0 min-w-full text-center text-balance text-iron-440",
-    nothing: "text-center",
-    // Inside `stage().who`, which has no width: long names end in "…".
-    which: "block max-w-[800px] truncate",
+    nothing: "",
+    // Inside `stage().who`, which has no width: only the name ends in "…".
+    which: "flex max-w-[800px]",
+    whichText: "shrink-0 whitespace-pre",
+    whichName: "min-w-0 truncate",
   },
   variants: {
     layout: {
       // In `stage().rows`, down to the band: 176 to 784.
       stage: {
-        area: "h-[608px] w-[780px] gap-4",
+        area: "h-[608px] w-[780px] items-center justify-center gap-4",
         hand: "gap-[18px]",
         slot: "gap-5",
         // The target picker's chip, from `single-screen`.
         chip: "size-16 rounded-[14px] border-3 border-gold-260 font-ui text-[38px] leading-[56px] text-gold-260",
         label: "h-16 font-ui text-[26px] leading-8",
         nothing:
-          "font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",
+          "text-center font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",
       },
-      // In `admin().tiles`, as tall as the target tiles.
+      // In `admin().tiles`, as tall as the target tiles, from the left like them.
       admin: {
-        area: "h-[404px] w-full gap-6",
+        area: "h-[404px] w-full items-start justify-start gap-6",
         hand: "gap-6",
         slot: "gap-3.5",
         // The tile key, as in `TargetPicker`'s admin tiles.
