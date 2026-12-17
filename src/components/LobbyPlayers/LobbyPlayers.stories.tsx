@@ -1,0 +1,140 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import { LobbyPlayers, type LobbyPlayersProps } from "./LobbyPlayers";
+
+const named = (...names: string[]) =>
+  names.map((name, i) => ({ id: `p${i + 1}`, name }));
+
+const meta = {
+  title: "Components/LobbyPlayers",
+  component: LobbyPlayers,
+  args: {
+    players: [],
+    invalid: [],
+    onAdd: fn(),
+    onRemove: fn(),
+    onMove: fn(),
+    onRename: fn(),
+  },
+  // The column from lobby.html: 500 x 700.
+  decorators: (Story) => (
+    <div className="h-175 w-125">
+      <Story />
+    </div>
+  ),
+} satisfies Meta<typeof LobbyPlayers>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Empty: Story = {};
+
+export const TwoPlayers: Story = {
+  args: { players: named("Bia", "Leo") },
+};
+
+export const FivePlayers: Story = {
+  args: { players: named("Bia", "Leo", "Nina", "Davi", "Rui") },
+};
+
+export const EightPlayers: Story = {
+  args: {
+    players: named("Bia", "Leo", "Nina", "Davi", "Rui", "Ana", "Caio", "Lia"),
+  },
+};
+
+export const LongNames: Story = {
+  args: {
+    players: named(
+      "Maria Eduarda Albuquerque",
+      "João Pedro de Oliveira Santos",
+      "Ana Carolina Vasconcelos de Albuquerque",
+      "Bia",
+      "Leo",
+      "Nina",
+      "Davi",
+      "Rui",
+    ),
+  },
+};
+
+export const InvalidNames: Story = {
+  args: {
+    players: named("Bia", "", " bia ", "Leo"),
+    invalid: [
+      { player: "p2", reason: "blank" },
+      { player: "p1", reason: "taken" },
+      { player: "p3", reason: "taken" },
+    ],
+  },
+};
+
+function Stateful(props: LobbyPlayersProps) {
+  const [players, setPlayers] = useState(props.players);
+  const [next, setNext] = useState(players.length + 1);
+  return (
+    <LobbyPlayers
+      {...props}
+      players={players}
+      onAdd={() => {
+        props.onAdd();
+        setPlayers((ps) => [
+          ...ps,
+          { id: `p${next}`, name: `Jogador ${next}` },
+        ]);
+        setNext(next + 1);
+      }}
+      onRemove={(id) => {
+        props.onRemove(id);
+        setPlayers((ps) => ps.filter((p) => p.id !== id));
+      }}
+      onMove={(id, to) => {
+        props.onMove(id, to);
+        setPlayers((ps) => {
+          const rest = ps.filter((p) => p.id !== id);
+          rest.splice(
+            to,
+            0,
+            ps.find((p) => p.id === id)!,
+          );
+          return rest;
+        });
+      }}
+      onRename={(id, name) => {
+        props.onRename(id, name);
+        setPlayers((ps) => ps.map((p) => (p.id === id ? { ...p, name } : p)));
+      }}
+    />
+  );
+}
+
+export const Playground: Story = {
+  args: { players: named("Bia", "Leo") },
+  render: (args) => <Stateful {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Adicionar jogador" }),
+    );
+    const added = canvas.getByRole<HTMLInputElement>("textbox", {
+      name: "Nome do jogador 3",
+    });
+    await expect(added).toHaveFocus();
+    await expect(added).toHaveValue("Jogador 3");
+    await expect(added.selectionStart).toBe(0);
+    await expect(added.selectionEnd).toBe("Jogador 3".length);
+    await userEvent.keyboard("Nina");
+    await expect(added).toHaveValue("Nina");
+
+    canvas.getByRole("button", { name: "Arrastar Bia" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(
+      canvas.getByRole("textbox", { name: "Nome do jogador 2" }),
+    ).toHaveValue("Bia");
+    await expect(
+      canvas.getByRole("button", { name: "Arrastar Bia" }),
+    ).toHaveFocus();
+  },
+};
