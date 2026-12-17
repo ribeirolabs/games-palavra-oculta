@@ -91,14 +91,16 @@ function Lead({
   card,
   name,
   caption,
+  captionTone = "brass",
   onOpen,
 }: {
   card: CardFace;
   name?: string;
   caption?: string;
+  captionTone?: "brass" | "cream";
   onOpen?: () => void;
 }) {
-  const s = choice();
+  const s = choice({ caption: captionTone });
   return (
     <>
       <div className={s.lead()}>
@@ -173,6 +175,8 @@ export function AdminCountdown({
     players.find((p) => p.id === attack.target)?.hand ?? []
   ).flatMap((card) => (!card.faceDown && isDefense(card.card) ? [card] : []));
   const zoom = artZoom(shown.length >= 3);
+  // Three or more options beside the attack card.
+  const cramped = shown.length >= 2;
 
   return (
     <section aria-label={t("ui-attack-countdown.region")} className={s.root()}>
@@ -192,7 +196,7 @@ export function AdminCountdown({
           })}
           onOpen={onOpenAttack}
         />
-        <div className={s.options()}>
+        <div className={choice({ cramped }).options()}>
           {shown.map((card, i) => (
             <ChoiceOption
               key={i}
@@ -205,17 +209,19 @@ export function AdminCountdown({
               keyLabel={String(i + 1)}
               shortcut={String(i + 1)}
               disabled={locked || !playable.includes(card.card)}
+              cramped={cramped}
               onClick={() => isDefense(card.card) && onDefend(card.card)}
             />
           ))}
           <ChoiceOption
             tone="decline"
-            art={<SkipArt />}
+            art={<SkipArt cramped={cramped} />}
             label={t("ui-admin-choice.letThrough")}
             detail={t(`i18n-cards.${attack.card}.short`)}
             keyLabel={t("ui-after-miss-prompt.keyEsc")}
             shortcut="Escape"
             disabled={locked}
+            cramped={cramped}
             onClick={onLetThrough}
           />
         </div>
@@ -336,8 +342,9 @@ export function AdminShop({
             card={{ faceDown: true, back: option }}
             name={optionName(option)}
             caption={priceKeeps(option)}
+            captionTone="cream"
           />
-          <div className={s.options()}>
+          <div className={choice({ cramped: true }).options()}>
             {player.hand.map((card, i) => (
               <ChoiceOption
                 key={i}
@@ -351,6 +358,7 @@ export function AdminShop({
                 keyLabel={String(i + 1)}
                 shortcut={String(i + 1)}
                 disabled={locked}
+                cramped
                 onClick={() => onDiscard(i)}
               />
             ))}
@@ -433,7 +441,7 @@ export function AdminDiscard({
       />
       <div className={s.body()}>
         <Lead card={card} onOpen={onOpenCard && (() => onOpenCard("new"))} />
-        <div className={s.options()}>
+        <div className={choice({ cramped: true }).options()}>
           {hand.map((held, i) => (
             <ChoiceOption
               key={i}
@@ -444,17 +452,19 @@ export function AdminDiscard({
               keyLabel={String(i + 1)}
               shortcut={String(i + 1)}
               disabled={locked}
+              cramped
               onClick={() => onDiscard(i)}
             />
           ))}
           <ChoiceOption
             tone="decline"
-            art={<SkipArt />}
+            art={<SkipArt cramped />}
             label={t("ui-incoming-card.refuse")}
             detail={t("ui-admin-choice.keepHand")}
             keyLabel={t("ui-after-miss-prompt.keyEsc")}
             shortcut="Escape"
             disabled={locked}
+            cramped
             onClick={() => onDiscard("new")}
           />
         </div>
