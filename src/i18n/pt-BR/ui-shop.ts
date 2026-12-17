@@ -1,7 +1,7 @@
 const messages = {
   ask: "{name}, quer comprar uma carta?",
-  // `points` wraps the bold `pointsN` or `pointsOne`.
-  points: "Você tem {points}",
+  // "Você tem" is followed by the bold `pointsN` or `pointsOne`.
+  points: "Você tem",
   pointsN: "{n} pontos",
   pointsOne: "1 ponto",
 
