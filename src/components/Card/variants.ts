@@ -21,7 +21,7 @@ export const card = tv({
     ornament: "absolute text-rare-ornament",
     hatch: "absolute",
     pips: "absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2",
-    pip: "rounded-[5px] ring-rare-ring-edge",
+    pip: "rounded-[5px]",
   },
   variants: {
     look: {
@@ -86,7 +86,7 @@ export const card = tv({
         icon: "size-19",
         label:
           "inset-x-3.25 top-39.5 flex h-18 items-center justify-center text-[32px]/[33px] text-balance",
-        rays: "inset-x-2.5 top-2.5 h-37.5 rounded-[13px]",
+        rays: "inset-x-3 top-3 h-37.5 rounded-[13px]",
         beams: "-top-10.75 -left-7.25 h-60 w-55",
         ornament: "top-1.75 left-1.75 h-59.5 w-43",
         hatch: "top-1.75 left-1.75 h-59.5 w-43",
@@ -109,8 +109,13 @@ export const card = tv({
       true: { root: "opacity-32" },
     },
     filled: {
-      true: { pip: "bg-linear-to-b/srgb from-gold-260 to-gold-510" },
-      false: { pip: "bg-ink" },
+      true: {
+        pip: "bg-linear-to-b/srgb from-gold-260 to-gold-510 ring-rare-ring-edge",
+      },
+      // ponytail: one arbitrary inset shadow; no theme token has it without the socket ring.
+      false: {
+        pip: "bg-iron-910 inset-shadow-[0_2px_4px_rgb(0_0_0/0.8)] ring-brass-700",
+      },
     },
   },
   compoundVariants: [
