@@ -23,6 +23,7 @@ export const countdown = tv({
     used: "absolute top-[154px] left-[398px] rotate-9",
     usedZoom: "[zoom:1.3]",
     band: "absolute inset-x-0 top-[784px] h-[296px] border-t-8 border-iron-605 bg-linear-to-b/srgb from-iron-805 to-iron-895",
+    wordZoom: "[zoom:.6]",
     word: "absolute inset-x-0 top-[826px] flex h-[202px] items-center justify-center opacity-80",
     bandTimer:
       "absolute top-[906px] left-[60px] flex h-[52px] items-center gap-3 font-ui text-[38px] leading-[52px] font-bold whitespace-nowrap text-brass-305",
@@ -55,11 +56,14 @@ export const countdown = tv({
     /** How many cards share the side: one big, two medium, three small (`Alvo com três defesas`). */
     defenses: {
       1: {
-        // Wider and tighter than the design's 568 px: the `short` texts are longer than its captions.
-        column: "w-[656px] gap-3.5",
+        column: "w-[656px]",
         zoom: "[zoom:2]",
-        caption: "w-[656px] text-[40px] leading-[44px]",
+        // Wider than the design's 568 px: the `short` texts are longer than its captions.
+        // One line sits at y=706 as drawn; two lines fill 680-784 and clear the band.
+        caption:
+          "flex h-[104px] w-[656px] items-center justify-center text-[40px] leading-[52px]",
       },
+      // No board draws two defenses: sizes interpolated between one and three.
       2: {
         cardArea: "gap-[18px] pt-[54px]",
         column: "w-[279px] gap-5",
@@ -85,7 +89,19 @@ export const countdown = tv({
   compoundVariants: [
     // Card centers: 444 and 1492 on the main board, 428 and 1410 in "Reverso: o ataque volta".
     { place: "left", chain: false, class: { cardArea: "left-[444px]" } },
-    { place: "right", chain: false, class: { cardArea: "left-[1492px]" } },
+    {
+      place: "right",
+      chain: false,
+      defenses: 1,
+      class: { cardArea: "left-[1492px]" },
+    },
+    // "Alvo com três defesas": the group is centered at 1532.
+    {
+      place: "right",
+      chain: false,
+      defenses: [2, 3],
+      class: { cardArea: "left-[1532px]" },
+    },
     { place: "left", chain: true, class: { cardArea: "left-[428px]" } },
     { place: "right", chain: true, class: { cardArea: "left-[1410px]" } },
     { place: "left", defenses: 1, class: { tilt: "-rotate-4" } },

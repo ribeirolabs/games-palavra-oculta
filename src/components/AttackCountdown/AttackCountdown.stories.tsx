@@ -158,6 +158,20 @@ export const ChainedDeflect: Story = {
   }),
 };
 
+/** cards.md: Reverse after Deflect goes back to the deflector. */
+export const ReverseAfterDeflect: Story = {
+  args: setup({
+    attack: {
+      chain: [
+        { by: "davi", defense: "deflect", to: "bia" },
+        { by: "bia", defense: "reverse", to: "davi" },
+      ],
+    },
+    hands: { davi: [up("shield")] },
+    left: 5,
+  }),
+};
+
 export const RareAttack: Story = {
   args: setup({
     attack: { card: "toll" },

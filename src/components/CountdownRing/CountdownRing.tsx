@@ -1,7 +1,7 @@
 import { timeLeft } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
-import { geometry, ring, type RingSize } from "./variants";
+import { geometry, ring, ringTone, type RingSize } from "./variants";
 
 interface CountdownRingProps {
   timer: PublicTimer;
@@ -23,8 +23,7 @@ export function CountdownRing({
   const ms = timeLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
   const paused = timer.endsAt === null;
-  const tone = paused ? "grey" : seconds <= warnSeconds ? "red" : "gold";
-  const slots = ring({ tone, size });
+  const slots = ring({ tone: ringTone(timer, now, warnSeconds), size });
 
   const g = geometry[size];
   const box = g.outer * 2;

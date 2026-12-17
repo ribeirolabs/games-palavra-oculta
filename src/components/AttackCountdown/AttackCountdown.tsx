@@ -9,6 +9,7 @@ import type {
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
+import { ringTone } from "../CountdownRing/variants";
 import { WordBoard } from "../WordBoard/WordBoard";
 import { countdown } from "./variants";
 
@@ -64,10 +65,7 @@ export function AttackCountdown({
   );
   const count = Math.min(Math.max(shown.length, 1), 3) as 1 | 2 | 3;
 
-  const seconds = Math.ceil(timeLeft(timer, now) / 1000);
-  const tone = timer.endsAt === null ? "grey" : seconds <= 4 ? "red" : "gold";
-
-  const s = countdown({ chain, tone });
+  const s = countdown({ chain, tone: ringTone(timer, now) });
   const attackPlace = chain ? "right" : "left";
   const defensePlace = chain ? "left" : "right";
 
@@ -206,7 +204,7 @@ export function AttackCountdown({
         </div>
       )}
       <div className={s.word()}>
-        <div className="[zoom:.6]">
+        <div className={s.wordZoom()}>
           <WordBoard
             look="stage"
             tiles={tiles}
