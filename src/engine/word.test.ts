@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fold, letterAt, letterCount, positionsOf } from "./word";
+import {
+  fold,
+  hiddenAboveLimit,
+  hiddenCount,
+  letterAt,
+  letterCount,
+  mask,
+  positionsOf,
+} from "./word";
 
 describe("letter count", () => {
   it('counts 11 letters in "pão de queijo"', () => {
@@ -54,5 +62,53 @@ describe("positions a letter reveals", () => {
 
   it("gives nothing for a letter not in the word", () => {
     expect(positionsOf("pão", "Z")).toEqual([]);
+  });
+});
+
+describe("masking", () => {
+  it("shows spaces from the start and hides every letter", () => {
+    const tiles = mask("pão de queijo", []);
+    expect(tiles).toHaveLength(13);
+    tiles.forEach((tile, i) =>
+      expect(tile).toBe(i === 3 || i === 6 ? " " : null),
+    );
+  });
+
+  it("shows hyphens from the start", () => {
+    const tiles = mask("guarda-chuva", []);
+    tiles.forEach((tile, i) => expect(tile).toBe(i === 6 ? "-" : null));
+  });
+
+  it("keeps the accent on a revealed letter", () => {
+    expect(mask("pão", [1])).toEqual([null, "ã", null]);
+  });
+});
+
+describe("hidden letters and the limit", () => {
+  const limit = 0.5;
+
+  it("counts the letters not revealed", () => {
+    expect(hiddenCount("pão de queijo", [0, 1, 2])).toBe(8);
+  });
+
+  it("does not count spaces as hidden", () => {
+    expect(hiddenCount("pão de queijo", [])).toBe(11);
+  });
+
+  it("exactly half hidden is not more than half", () => {
+    expect(hiddenAboveLimit("chocolates", [0, 1, 2, 3, 4], limit)).toBe(false);
+  });
+
+  it("one more hidden than half is more than half", () => {
+    expect(hiddenAboveLimit("chocolates", [0, 1, 2, 3], limit)).toBe(true);
+  });
+
+  it("with an odd count, 6 of 11 hidden is more than half and 5 is not", () => {
+    expect(hiddenAboveLimit("pão de queijo", [0, 1, 2, 4, 5], limit)).toBe(
+      true,
+    );
+    expect(hiddenAboveLimit("pão de queijo", [0, 1, 2, 4, 5, 7], limit)).toBe(
+      false,
+    );
   });
 });

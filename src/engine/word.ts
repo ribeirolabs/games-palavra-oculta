@@ -28,3 +28,29 @@ export function positionsOf(word: string, letter: Letter): number[] {
     letterAt(word, i) === letter ? [i] : [],
   );
 }
+
+// One tile per position: a revealed letter keeps its accent, a hidden one is
+// null, and anything that isn't a letter always shows.
+export function mask(
+  word: string,
+  revealed: readonly number[],
+): (string | null)[] {
+  return chars(word).map((char, i) =>
+    letterAt(word, i) === null || revealed.includes(i) ? char : null,
+  );
+}
+
+export function hiddenCount(word: string, revealed: readonly number[]): number {
+  return chars(word).filter(
+    (_, i) => letterAt(word, i) !== null && !revealed.includes(i),
+  ).length;
+}
+
+// Strictly greater: exactly half hidden is not "more than half".
+export function hiddenAboveLimit(
+  word: string,
+  revealed: readonly number[],
+  limit: number,
+): boolean {
+  return hiddenCount(word, revealed) > letterCount(word) * limit;
+}
