@@ -318,4 +318,10 @@ describe("playerJoins, edge cases", () => {
       expect(join(state, name)).toBe(state);
     }
   });
+
+  it("a joiner's name is saved tidy", () => {
+    expect(join(roundEndState(), " Ana   Lu ").players.at(-1)!.name).toBe(
+      "Ana Lu",
+    );
+  });
 });

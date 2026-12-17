@@ -492,4 +492,30 @@ describe("lobby", () => {
     });
     expect(canStartGame(state)).toBe(false);
   });
+
+  it("a new player's name is saved tidy", () => {
+    const next = act(newLobby(), { type: "addPlayer", name: " Ana   Lu " });
+    expect(names(next)).toEqual(["Ana Lu"]);
+  });
+
+  it("a name being typed keeps the space after a word", () => {
+    let state = lobbyWith("Bia");
+    state = act(state, { type: "renamePlayer", player: "p1", name: "Ana " });
+    expect(names(state)).toEqual(["Ana "]);
+    state = act(state, { type: "renamePlayer", player: "p1", name: "Ana L" });
+    expect(names(state)).toEqual(["Ana L"]);
+  });
+
+  it("a name being typed loses leading and repeated spaces", () => {
+    const next = act(lobbyWith("Bia"), {
+      type: "renamePlayer",
+      player: "p1",
+      name: "  Ana   Lu",
+    });
+    expect(names(next)).toEqual(["Ana Lu"]);
+  });
+
+  it("a lobby of 9 can't start", () => {
+    expect(canStartGame(lobbyWith(..."ABCDEFGHI"))).toBe(false);
+  });
 });

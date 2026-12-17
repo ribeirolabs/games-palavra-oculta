@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { nameIsFree } from "../names";
+import { cleanName, nameIsFree } from "../names";
 import type { ActionHandlers } from "../types";
 
 export default {
@@ -18,7 +18,7 @@ export default {
         ...state.players,
         {
           id: `p${state.nextId}`,
-          name: name.trim(),
+          name: cleanName(name),
           score: lastPlace,
           hand: [],
           // getting-last-place skips them until they have played a full round.
