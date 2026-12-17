@@ -1,0 +1,96 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import type { Settings } from "../../engine/types";
+import { sampleSettings } from "../../fixtures";
+import { LobbyMoreOptions } from "./LobbyMoreOptions";
+
+const shopOn: Settings = { ...sampleSettings, shop: true };
+
+const meta = {
+  title: "Components/LobbyMoreOptions",
+  component: LobbyMoreOptions,
+  args: { settings: shopOn, onChange: fn() },
+  decorators: [
+    // A strip of the settings panel: 796px wide with 32px sides (lobby.html),
+    // the section under the brass rule LobbySettings draws.
+    (Story) => (
+      <div className="w-[796px] texture-panel px-8 py-4">
+        <div className="mt-1 border-t-2 border-brass-470">
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof LobbyMoreOptions>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Closed: Story = {};
+
+export const OpenShopOn: Story = { args: { defaultOpen: true } };
+
+export const OpenShopOff: Story = {
+  args: { defaultOpen: true, settings: { ...sampleSettings, shop: false } },
+};
+
+export const StreakAtFive: Story = {
+  args: {
+    defaultOpen: true,
+    settings: { ...sampleSettings, shop: false, streakLength: 5 },
+  },
+};
+
+export const PricesAtTheBounds: Story = {
+  args: {
+    defaultOpen: true,
+    settings: {
+      ...shopOn,
+      shopPrices: { ...shopOn.shopPrices, defense: 1, rare: 20 },
+    },
+  },
+};
+
+export const Playground: Story = {
+  args: { settings: { ...sampleSettings, shop: false } },
+  render: function Render(args) {
+    const [settings, setSettings] = useState(args.settings);
+    return (
+      <div className="flex flex-col gap-4">
+        <LobbyMoreOptions
+          settings={settings}
+          onChange={(change) => {
+            args.onChange(change);
+            setSettings((s) => ({ ...s, ...change }));
+          }}
+        />
+        <label className="flex items-center gap-2 text-cream-145">
+          <input
+            type="checkbox"
+            checked={settings.shop}
+            onChange={(e) =>
+              setSettings({ ...settings, shop: e.target.checked })
+            }
+          />
+          Loja (story only)
+        </label>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText("Mais opções"));
+    const streak = canvas.getByRole("group", {
+      name: "Cartas por sequência: acertos seguidos",
+    });
+    const plus = within(streak).getByRole("button", { name: "Aumentar" });
+    await userEvent.click(plus);
+    await userEvent.click(plus);
+    await expect(streak).toHaveTextContent("5");
+    await expect(plus).toBeDisabled();
+    await userEvent.click(canvas.getByRole("checkbox"));
+    await expect(canvas.getByText("Preços da loja")).toBeVisible();
+  },
+};
