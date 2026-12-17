@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { fn } from "storybook/test";
+
 import { publicView } from "../../engine/view";
 import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
@@ -91,7 +93,12 @@ const meta = {
   title: "Components/PlayerPanel",
   component: PlayerPanel,
   parameters: { layout: "fullscreen" },
-  args: { player: bia!, layout: "tv", maxWrongLetters: 3 },
+  args: {
+    player: bia!,
+    layout: "tv",
+    maxWrongLetters: 3,
+    onCardClick: fn(),
+  },
   decorators: (Story) => (
     // The stage: 100 px margins, room below for the timer disc.
     <div className="w-480 texture-stone px-[100px] pb-28">
@@ -130,5 +137,33 @@ export const TvRow: Story = {
       <PlayerPanel {...args} player={davi!} role="next" />
       <PlayerPanel {...args} player={rui!} />
     </PlayerRow>
+  ),
+};
+
+/** host-panel's left column: Bia's cards open their details. */
+export const Admin: Story = {
+  args: { layout: "admin" },
+  decorators: (Story) => (
+    <div className="flex w-[372px] flex-col gap-2 bg-iron-910 p-5">
+      <Story />
+    </div>
+  ),
+  render: (args) => (
+    <>
+      {view().map((p) => (
+        <PlayerPanel
+          key={p.id}
+          {...args}
+          player={p}
+          role={
+            p.id === "nina" ? "current" : p.id === "davi" ? "next" : undefined
+          }
+          streak={
+            <StreakTray streak={p.streak ?? 0} length={3} size="compact" />
+          }
+          onCardClick={p.id === "bia" ? args.onCardClick : undefined}
+        />
+      ))}
+    </>
   ),
 };

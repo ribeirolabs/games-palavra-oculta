@@ -37,8 +37,10 @@ export function PlayerPanel({
   turnTimer,
   now,
   streak,
+  note,
   onCardClick,
 }: PlayerPanelProps) {
+  const admin = layout === "admin";
   const current = role === "current";
   const s = panel({ layout, current, out: player.out });
   const { letters, guesses } = counters(player, maxWrongLetters, s);
@@ -54,14 +56,28 @@ export function PlayerPanel({
         <div className={s.title()}>
           <Marks player={player} s={s} />
           <div className={s.name()}>{player.name}</div>
+          {admin && (
+            <div className={s.label()}>{note ?? label(role, player)}</div>
+          )}
         </div>
         <div className={s.points()}>
+          {admin && gain}
           <div className={s.score()}>{player.score}</div>
-          {gain}
+          {!admin && gain}
         </div>
       </div>
       <div aria-hidden="true" className={s.line()} />
-      {current ? (
+      {admin ? (
+        // The admin row always shows the hand, the current player's too.
+        <div className={s.body()}>
+          <Hand player={player} s={s} onCardClick={onCardClick} />
+          {streak}
+          <div className={s.counters()}>
+            {letters}
+            {guesses}
+          </div>
+        </div>
+      ) : current ? (
         // The current player's hand is in the stage footer (tv-round).
         <div className={s.body()}>
           <div>{letters}</div>
@@ -79,7 +95,7 @@ export function PlayerPanel({
           </div>
         </div>
       )}
-      {current && turnTimer && now !== undefined && (
+      {!admin && current && turnTimer && now !== undefined && (
         <div className="absolute inset-x-0 bottom-0">
           <TurnTimer timer={turnTimer} now={now} />
         </div>
@@ -100,6 +116,12 @@ export function PlayerRow({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+function label(role: PlayerPanelProps["role"], player: PublicPlayer) {
+  if (role === "current") return t("ui-player-panel.current");
+  if (role === "next") return t("ui-player-panel.next");
+  return player.out ? t("ui-player-panel.out") : null;
 }
 
 function Marks({ player, s }: { player: PublicPlayer; s: Slots }) {
@@ -145,6 +167,7 @@ function Hand({
             key={i}
             card={card}
             size="mini"
+            className={s.card()}
             disabled={player.out}
             onClick={onCardClick && (() => onCardClick(i))}
           />
