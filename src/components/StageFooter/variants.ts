@@ -15,6 +15,9 @@ export const footer = tv({
     wood: "absolute inset-x-0 -top-2 h-[296px] bg-linear-to-b from-wood-745 to-wood-875 [clip-path:polygon(1204px_0,1920px_0,1920px_296px,1143px_296px)]",
     band: "h-2 bg-brass-420",
     alphabet: "absolute top-8 left-[100px] w-[1000px]",
+    slots: "absolute top-[18px] left-[1229px] flex gap-3",
+    well: "relative h-[252px] w-[189px] rounded-[26px] bg-wood-910 shadow-slot",
+    card: "absolute top-1.5 left-1.5 [zoom:.95]",
     // single-screen "Chute": a scrim over the wood and the cards.
     scrim:
       "absolute inset-x-0 -top-2 h-[296px] bg-iron-975/72 [clip-path:polygon(1204px_0,1920px_0,1920px_296px,1143px_296px)]",

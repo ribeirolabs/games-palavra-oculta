@@ -1,5 +1,7 @@
 import type { Letter, LetterState, PublicCard } from "../../engine/types";
+import { t } from "../../i18n";
 import { Alphabet } from "../Alphabet/Alphabet";
+import { Card } from "../Card/Card";
 import { footer } from "./variants";
 
 export interface StageFooterProps {
@@ -15,7 +17,13 @@ export interface StageFooterProps {
 }
 
 /** The bottom of the stage: the alphabet, a gold diagonal and the hand's three slots. */
-export function StageFooter({ letters, onLetter, dimmed }: StageFooterProps) {
+export function StageFooter({
+  letters,
+  hand,
+  onLetter,
+  onCardClick,
+  dimmed,
+}: StageFooterProps) {
   const s = footer({ dimmed });
 
   return (
@@ -28,6 +36,32 @@ export function StageFooter({ letters, onLetter, dimmed }: StageFooterProps) {
       </div>
       <div className={s.alphabet()}>
         <Alphabet letters={letters} size="stage" onLetter={onLetter} />
+      </div>
+      <div
+        role="group"
+        aria-label={t("ui-stage-footer.hand")}
+        className={s.slots()}
+      >
+        {[0, 1, 2].map((i) => {
+          const card = hand[i];
+          return card ? (
+            <div key={i} className={s.well()}>
+              <Card
+                card={card}
+                size="hand"
+                className={s.card()}
+                onClick={onCardClick && (() => onCardClick(i))}
+              />
+            </div>
+          ) : (
+            <div
+              key={i}
+              role="img"
+              aria-label={t("ui-stage-footer.empty")}
+              className={s.well()}
+            />
+          );
+        })}
       </div>
       <div className={s.scrim()} />
     </div>
