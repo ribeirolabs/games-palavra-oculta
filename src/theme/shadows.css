@@ -1,2 +1,80 @@
+/* Plain rings (0 0 0 Npx <color>) are not here: use ring-N ring-<color> or inset-ring-N. */
 @theme static {
+  /* Cards */
+  --shadow-card: 0 8px 18px rgb(0 0 0 / 0.55);
+  --shadow-card-soft: 0 8px 18px rgb(0 0 0 / 0.45);
+  --shadow-card-mini: 0 0 0 1px #0c0d0d, 0 4px 6px rgb(0 0 0 / 0.6);
+  --shadow-medallion:
+    inset 0 4px 10px rgb(0 0 0 / 0.4), 0 1px 0 rgb(255 255 255 / 0.13);
+  --shadow-medallion-rare:
+    inset 0 4px 10px rgb(0 0 0 / 0.6), 0 0 0 3px #d3b878, 0 0 0 4.5px #2a2010;
+  --shadow-medallion-rare-lg:
+    inset 0 4px 10px rgb(0 0 0 / 0.6), 0 0 0 4px #d3b878, 0 0 0 6px #2a2010;
+  --shadow-glow-attack: 0 0 70px rgb(255 150 110 / 0.55);
+  --shadow-glow-gold: 0 0 24px 3px rgb(240 212 138 / 0.25);
+  --shadow-glow-gold-sm: 0 0 0 2px #0c0d0d, 0 0 18px rgb(240 212 138 / 0.45);
+
+  /* Slots and wells */
+  --shadow-slot: inset 0 5px 10px rgb(0 0 0 / 0.8), 0 1px 0 #75674f;
+  --shadow-slot-iron: inset 0 5px 10px rgb(0 0 0 / 0.8), 0 1px 0 #616d6b;
+  --shadow-well: inset 0 5px 10px rgb(0 0 0 / 0.75), 0 1px 0 #616d6b;
+  --shadow-well-md: inset 0 4px 8px rgb(0 0 0 / 0.75), 0 1px 0 #616d6b;
+  --shadow-well-sm: inset 0 3px 7px rgb(0 0 0 / 0.75), 0 1px 0 #616d6b;
+  --shadow-well-out: inset 0 5px 10px rgb(0 0 0 / 0.75), 0 1px 0 #303735;
+  --shadow-well-sm-out: inset 0 3px 7px rgb(0 0 0 / 0.75), 0 1px 0 #303735;
+  --shadow-well-brass: inset 0 5px 10px rgb(0 0 0 / 0.75), 0 1px 0 #7d6f51;
+  --shadow-field: inset 0 4px 8px rgb(0 0 0 / 0.75);
+  --shadow-field-soft: inset 0 4px 8px rgb(0 0 0 / 0.6);
+  --shadow-toggle: inset 0 3px 6px rgb(0 0 0 / 0.6), 0 1px 0 #616d6b;
+  --shadow-socket: inset 0 2px 4px rgb(0 0 0 / 0.8), 0 0 0 2px #5e523c;
+
+  /* Panels */
+  --shadow-panel:
+    inset 2px 0 0 #0c0d0d, inset -2px 0 0 #0c0d0d, inset 3px 0 0 #454d4c,
+    inset -3px 0 0 #2b302f, inset 0 -2px 0 #3d4343,
+    inset 0 10px 12px rgb(0 0 0 / 0.3);
+  --shadow-panel-raised:
+    inset 2px 0 0 #0c0d0d, inset -2px 0 0 #0c0d0d, inset 3px 0 0 #454d4c,
+    inset -3px 0 0 #2b302f, inset 0 -2px 0 #3d4343, 0 10px 22px rgb(0 0 0 / 0.5);
+  --shadow-float: 0 12px 30px rgb(0 0 0 / 0.6);
+  --shadow-hero: 0 18px 40px rgb(0 0 0 / 0.6);
+  --shadow-floor: 0 -14px 34px rgb(0 0 0 / 0.6);
+  --shadow-drawer: -24px 0 50px rgb(0 0 0 / 0.7);
+
+  /* Keys, tiles and buttons */
+  --shadow-drop-3: 0 3px 0 #0c0d0d;
+  --shadow-drop-4: 0 4px 0 #0c0d0d;
+  --shadow-drop-5: 0 5px 0 #0c0d0d;
+  --shadow-tile: -10px 6px 18px rgb(0 0 0 / 0.45);
+  --shadow-button: inset 0 1px 0 #616d6b, 0 2px 4px rgb(0 0 0 / 0.5);
+  --shadow-button-disabled: inset 0 1px 0 #3d4343;
+  --shadow-button-gold: inset 0 2px 0 #fbe9b8, 0 5px 12px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.6);
+
+  /* Timer */
+  --shadow-timer-track: inset 0 3px 5px rgb(0 0 0 / 0.8), 0 -1px 0 #6b5f49;
+  --shadow-timer-bar:
+    inset 0 2px 0 rgb(255 246 214 / 0.45), inset 0 -3px 4px rgb(60 38 8 / 0.4);
+
+  /* Round end */
+  --shadow-podium: 0 0 0 2px #0c0d0d, 0 12px 30px rgb(0 0 0 / 0.5);
+  --shadow-podium-cap:
+    0 0 0 2px #0c0d0d, inset 0 3px 0 rgb(255 255 255 / 0.35),
+    0 8px 12px rgb(0 0 0 / 0.5);
+  --shadow-gold-bar: inset 0 -4px 0 #7d6130;
+
+  /* Text */
+  --text-shadow-title: 0 4px 0 rgb(0 0 0 / 0.55), 0 10px 26px rgb(0 0 0 / 0.6);
+  --text-shadow-engraved:
+    0 -2px 0 rgb(0 0 0 / 0.65), 0 2px 0 rgb(255 255 255 / 0.14);
+  --text-shadow-embossed: 0 2px 0 rgb(255 255 255 / 0.4);
+  --text-shadow-drop-3: 0 3px 0 rgb(0 0 0 / 0.5);
+  --text-shadow-drop-4: 0 4px 0 rgb(0 0 0 / 0.5);
+  --text-shadow-drop-5: 0 5px 0 rgb(0 0 0 / 0.6);
+  --text-shadow-drop-5-soft: 0 5px 0 rgb(0 0 0 / 0.55);
+  --text-shadow-gold: 0 3px 0 #2a2010;
+
+  /* Filters */
+  --drop-shadow-gold: 0 3px 0 #2a2010, 0 8px 14px rgb(0 0 0 / 0.6);
+  --drop-shadow-glow-attack: 0 0 13px rgb(255 90 66 / 0.9);
 }

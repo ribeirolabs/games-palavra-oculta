@@ -1,2 +1,19 @@
-@theme static {
+@utility texture-stone {
+  background-color: var(--color-stone);
+  background-image: url("./stone.png");
+}
+
+/* Rare cards' and podium's rays. Set [--rays-alpha:.16] or [--rays-shade:0] or [--rays-fade:52%] on the element to vary them. */
+@utility texture-rays {
+  background-image: repeating-conic-gradient(
+    from -3.75deg at 50% 50%,
+    rgb(236 206 138 / var(--rays-alpha, 0.26)) 0deg 7.5deg,
+    rgb(20 13 5 / 0.2) 7.51deg 9.1deg,
+    rgb(20 13 5 / var(--rays-shade, 0.05)) 9.11deg 15deg
+  );
+  mask-image: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    #000 var(--rays-fade, 54%),
+    transparent 100%
+  );
 }
