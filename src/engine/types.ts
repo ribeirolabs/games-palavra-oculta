@@ -262,7 +262,13 @@ export interface Timer {
 }
 
 export type PauseReason =
-  "manual" | "menu" | "peek" | "cardDetails" | "reaction" | "afterMiss";
+  | "manual"
+  | "menu"
+  | "peek"
+  | "cardDetails"
+  | "reaction"
+  | "afterMiss"
+  | "incomingCard";
 
 // --- Phases and events ---
 
@@ -301,10 +307,19 @@ export type Phase =
     }
   | { kind: "podium"; winners: PlayerId[] };
 
-export interface CardDetails {
-  owner: PlayerId;
-  index: number;
-}
+/** What the details modal points at. `kind` is optional on a hand card so the shape from engine-card-details stays valid. */
+export type CardDetails =
+  | { kind?: "hand"; owner: PlayerId; index: number }
+  /** A card waiting for a full-hand choice: `PendingCard.id`. */
+  | { kind: "pending"; id: number }
+  /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
+  | { kind: "attack" };
+
+/** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
+export type HeldBack =
+  | { kind: "prizeDraw"; player: PlayerId }
+  /** The rest of the next-round sequence after the last-place card: the shop, or the round start. */
+  | { kind: "shopOrRoundStart" };
 
 /** Ids increase, so an animation replays only on a new event. */
 export type GameEvent = { id: number } & (
@@ -358,6 +373,8 @@ export interface GameState {
   nextId: number;
   /** Words already used in this game, so none repeats. Reset by a new game. */
   usedWords: string[];
+  /** Missing or empty: nothing held back. */
+  heldBack?: HeldBack[];
 }
 
 // --- Actions ---
@@ -398,7 +415,7 @@ export type ActionInput =
   | { type: "chooseRedirectTarget"; target: PlayerId }
   | { type: "declineAfterMiss" }
   | { type: "resolveIncomingCard"; pending: number; discard: number | "new" }
-  | { type: "openCardDetails"; owner: PlayerId; index: number }
+  | { type: "openCardDetails"; details: CardDetails }
   | { type: "closeCardDetails" }
   // Shop
   | { type: "shopChoose"; option: ShopOption }
@@ -456,6 +473,13 @@ export type PublicGameEvent =
   | Exclude<GameEvent, CardEarnedEvent>
   | (Omit<CardEarnedEvent, "card"> & { card: PublicCard });
 
+/** The open card, resolved and masked by the view: a face-down defense has no id. */
+export interface PublicCardDetails {
+  at: CardDetails;
+  owner: PlayerId;
+  card: PublicCard;
+}
+
 /** For the TV. Face-down defenses are masked everywhere. */
 export interface PublicView {
   phase: Phase;
@@ -474,7 +498,7 @@ export interface PublicView {
   nextPlayer: PlayerId | null;
   effects: ActiveEffect[];
   pendingCards: PublicPendingCard[];
-  cardDetails: CardDetails | null;
+  cardDetails: PublicCardDetails | null;
   /** Events of the last action. */
   events: PublicGameEvent[];
   turnTimer: PublicTimer | null;

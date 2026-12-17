@@ -320,6 +320,7 @@ describe("players and timers", () => {
 
   it("the rest of the game is passed as it is", () => {
     const state = makeState({
+      players: [makePlayer("ana", { hand: [toHeldCard("block")] })],
       cardDetails: { owner: "ana", index: 0 },
       pauseReasons: ["cardDetails"],
     });
@@ -329,7 +330,11 @@ describe("players and timers", () => {
     expect(view.roundNumber).toBe(1);
     expect(view.turn).toBe(state.turn);
     expect(view.effects).toBe(state.effects);
-    expect(view.cardDetails).toBe(state.cardDetails);
+    expect(view.cardDetails).toEqual({
+      at: state.cardDetails,
+      owner: "ana",
+      card: { faceDown: false, card: "block", roundsLeft: null },
+    });
     expect(view.pauseReasons).toBe(state.pauseReasons);
   });
 });

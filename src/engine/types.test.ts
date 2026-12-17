@@ -5,10 +5,14 @@ import type {
   ActionMeta,
   CardChoice,
   CardDefinition,
+  CardDetails,
   GameState,
+  HeldBack,
   HostView,
   Letter,
+  PauseReason,
   PublicCard,
+  PublicCardDetails,
   PublicPlayer,
   PublicTimer,
   PublicView,
@@ -73,5 +77,37 @@ describe("types", () => {
   it("gives both views the word value", () => {
     expectTypeOf<PublicView["wordValue"]>().toEqualTypeOf<number>();
     expectTypeOf<HostView["wordValue"]>().toEqualTypeOf<number>();
+  });
+
+  it("gives the full-hand choice its own pause reason", () => {
+    expectTypeOf<"incomingCard">().toExtend<PauseReason>();
+  });
+
+  it("points card details at a hand, a waiting card or the attack card", () => {
+    expectTypeOf<CardDetails["kind"]>().toEqualTypeOf<
+      "hand" | "pending" | "attack" | undefined
+    >();
+    expectTypeOf<
+      Extract<CardDetails, { kind: "pending" }>["id"]
+    >().toEqualTypeOf<number>();
+  });
+
+  it("holds back a prize draw or the rest of the next round", () => {
+    expectTypeOf<HeldBack["kind"]>().toEqualTypeOf<
+      "prizeDraw" | "shopOrRoundStart"
+    >();
+    expectTypeOf<GameState["heldBack"]>().toEqualTypeOf<
+      HeldBack[] | undefined
+    >();
+  });
+
+  it("names what to open when opening details", () => {
+    expectTypeOf<
+      Extract<Action, { type: "openCardDetails" }>["details"]
+    >().toEqualTypeOf<CardDetails>();
+  });
+
+  it("never names a face-down card in the view's details", () => {
+    expectTypeOf<PublicCardDetails["card"]>().toEqualTypeOf<PublicCard>();
   });
 });

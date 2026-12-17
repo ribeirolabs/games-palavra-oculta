@@ -8,8 +8,7 @@ import handlers from "./cardDetails";
 const open = (state: GameState, owner: string, index: number, now = 0) =>
   handlers.openCardDetails(state, {
     type: "openCardDetails",
-    owner,
-    index,
+    details: { owner, index },
     now,
     seed: 0,
   });
@@ -51,7 +50,7 @@ describe("card details edge cases", () => {
   it("switching to another card of the same player keeps the remaining time", () => {
     const first = open(withTurnTimer(game()), "ana", 0, 5000);
     const next = open(first, "ana", 1, 9000);
-    expect(next.cardDetails).toEqual({ owner: "ana", index: 1 });
+    expect(next.cardDetails).toEqual({ kind: "hand", owner: "ana", index: 1 });
     expect(next.turnTimer).toEqual(first.turnTimer);
     expect(close(next, 20000).turnTimer?.endsAt).toBe(75000);
   });

@@ -2,14 +2,21 @@ import { describe, expect, it } from "vitest";
 import { makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { setPauseReason, startTimer } from "../timer";
-import type { CardId, GameState, TimerKind } from "../types";
+import type { CardDetails, CardId, GameState, TimerKind } from "../types";
 import handlers from "./cardDetails";
 
 const open = (state: GameState, owner: string, index: number, now = 0) =>
   handlers.openCardDetails(state, {
     type: "openCardDetails",
-    owner,
-    index,
+    details: { owner, index },
+    now,
+    seed: 0,
+  });
+
+const openAt = (state: GameState, details: CardDetails, now = 0) =>
+  handlers.openCardDetails(state, {
+    type: "openCardDetails",
+    details,
     now,
     seed: 0,
   });
@@ -49,7 +56,7 @@ function withTimers(state: GameState, countdown: TimerKind): GameState {
 describe("card details", () => {
   it("opening a card pauses every countdown", () => {
     const next = open(withTimers(game(), "shop"), "ana", 0, 5000);
-    expect(next.cardDetails).toEqual({ owner: "ana", index: 0 });
+    expect(next.cardDetails).toEqual({ kind: "hand", owner: "ana", index: 0 });
     expect(next.pauseReasons).toEqual(["cardDetails"]);
     expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 55000 });
     expect(next.countdown).toMatchObject({ endsAt: null, remainingMs: 10000 });
@@ -68,7 +75,11 @@ describe("card details", () => {
     const state = game();
     const next = open(state, "bruno", 0);
     expect(next).not.toBe(state);
-    expect(next.cardDetails).toEqual({ owner: "bruno", index: 0 });
+    expect(next.cardDetails).toEqual({
+      kind: "hand",
+      owner: "bruno",
+      index: 0,
+    });
     expect(next.players[1]?.hand[0]).toEqual({
       card: "shield",
       faceUp: false,
@@ -79,7 +90,11 @@ describe("card details", () => {
   it("opening another card replaces it", () => {
     const first = open(withTimers(game(), "shop"), "ana", 0, 5000);
     const next = open(first, "carla", 1, 7000);
-    expect(next.cardDetails).toEqual({ owner: "carla", index: 1 });
+    expect(next.cardDetails).toEqual({
+      kind: "hand",
+      owner: "carla",
+      index: 1,
+    });
     expect(next.pauseReasons).toEqual(["cardDetails"]);
     expect(next.turnTimer).toEqual(first.turnTimer);
     expect(next.countdown).toEqual(first.countdown);
@@ -88,6 +103,7 @@ describe("card details", () => {
   it("opening the open card again changes nothing", () => {
     const state = open(game(), "ana", 0);
     expect(open(state, "ana", 0, 3000)).toBe(state);
+    expect(openAt(state, { kind: "hand", owner: "ana", index: 0 })).toBe(state);
   });
 
   it("only a card in a hand opens", () => {
@@ -96,6 +112,13 @@ describe("card details", () => {
     expect(open(state, "ana", -1)).toBe(state);
     expect(open(state, "ana", 2)).toBe(state);
     expect(open(state, "ana", 0.5)).toBe(state);
+  });
+
+  it("a waiting card can't open yet", () => {
+    const state = game({
+      pendingCards: [{ id: 1, player: "ana", card: "curse", source: "streak" }],
+    });
+    expect(openAt(state, { kind: "pending", id: 1 })).toBe(state);
   });
 
   it("closing with nothing open changes nothing", () => {
@@ -143,6 +166,7 @@ describe("card details", () => {
       pendingCards: [{ id: 1, player: "ana", card: "curse", source: "streak" }],
     });
     expect(open(state, "ana", 2).cardDetails).toEqual({
+      kind: "hand",
       owner: "ana",
       index: 2,
     });
@@ -153,7 +177,7 @@ describe("card details", () => {
       phase: { kind: "roundEnd", end: { kind: "nobody" } },
     });
     const next = open(state, "ana", 1);
-    expect(next.cardDetails).toEqual({ owner: "ana", index: 1 });
+    expect(next.cardDetails).toEqual({ kind: "hand", owner: "ana", index: 1 });
     expect(next.pauseReasons).toEqual(["cardDetails"]);
   });
 });

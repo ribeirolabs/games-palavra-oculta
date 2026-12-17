@@ -1,3 +1,4 @@
+import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
 import { defenses } from "./deck";
@@ -12,6 +13,7 @@ import type {
   LetterState,
   PlayerId,
   PublicCard,
+  PublicCardDetails,
   PublicGameEvent,
   PublicTimer,
   PublicView,
@@ -35,6 +37,15 @@ export function maxWrongGuessesOf(state: GameState, player: PlayerId): number {
     (max, card) => card.maxWrongGuesses?.(state, player, max) ?? max,
     state.settings.maxWrongGuesses,
   );
+}
+
+/** The open card, resolved and masked; `null` when nothing is open or it is gone. */
+function cardDetails(state: GameState): PublicCardDetails | null {
+  const at = state.cardDetails;
+  const found = at && detailsCard(state, at);
+  return found
+    ? { at, owner: found.owner, card: publicCard(found.card) }
+    : null;
 }
 
 // Field by field, so `onExpire` (an action) never reaches a screen.
@@ -90,7 +101,7 @@ export function publicView(state: GameState): PublicView {
       ...pending,
       card: publicCard(toHeldCard(pending.card)),
     })),
-    cardDetails: state.cardDetails,
+    cardDetails: cardDetails(state),
     events: state.events.map((event): PublicGameEvent =>
       event.kind === "cardEarned"
         ? { ...event, card: publicCard(toHeldCard(event.card)) }
