@@ -121,6 +121,8 @@ export function LobbyPlayers({
                 className={parts.handle()}
                 onPointerDown={() => setArmed(id)}
                 onPointerUp={() => setArmed(null)}
+                onPointerLeave={() => setArmed(null)}
+                onLostPointerCapture={() => setArmed(null)}
                 onKeyDown={(e) => {
                   const to = index + (keyMoves[e.key] ?? 0);
                   if (to === index || to < 0 || to >= players.length) return;
