@@ -182,3 +182,39 @@ describe("cardsOf", () => {
     expect(cardsOf(state, "p1")).toEqual(["block", "curse"]);
   });
 });
+
+describe("giveCard with two cards at once", () => {
+  it("fills the last free slot with the first of two cards and makes the second wait", () => {
+    const state = game([player("p1", [up("block"), up("double")])]);
+    const next = giveCard(
+      giveCard(state, "p1", "x-ray", "prize"),
+      "p1",
+      "curse",
+      "streak",
+    );
+    expect(next.players[0]?.hand.map((h) => h.card)).toEqual([
+      "block",
+      "double",
+      "x-ray",
+    ]);
+    expect(next.pendingCards).toEqual([
+      { id: 11, player: "p1", card: "curse", source: "streak" },
+    ]);
+    expect(
+      next.events.map((e) => e.kind === "cardEarned" && e.fullHand),
+    ).toEqual([false, true]);
+  });
+});
+
+describe("giveCard purity", () => {
+  it("leaves the state it was given untouched", () => {
+    const state = game(
+      [player("p1", fullHand()), player("p2", [up("shield")])],
+      [{ id: 1, player: "p1", card: "curse", source: "streak" }],
+    );
+    const before = structuredClone(state);
+    giveCard(state, "p1", "toll", "prize");
+    giveCard(state, "p2", "reverse", "lastPlace");
+    expect(state).toEqual(before);
+  });
+});
