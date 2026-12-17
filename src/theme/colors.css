@@ -45,6 +45,7 @@
   --color-iron-905: #161a1a;
   --color-iron-910: #151817; /* also #141817, #171a19 */
   --color-iron-940: #0e1010; /* also #101211 */
+  --color-iron-975: #090a0a; /* scrim, used as rgba(9,10,10,.55-.985) */
 
   --color-brass-300: #d3c193;
   --color-brass-305: #c4b9a1;
@@ -120,6 +121,7 @@
   --color-wrong-265: #ee9a8c;
   --color-wrong-290: #d99b92;
   --color-wrong-375: #e0705f;
+  --color-wrong-420: #e0503c; /* glow behind the attack target, used as rgba(224,80,60,.6) */
   --color-wrong-455: #b8665d;
   --color-wrong-585: #a8362b;
   --color-wrong-610: #8d4a3a;
