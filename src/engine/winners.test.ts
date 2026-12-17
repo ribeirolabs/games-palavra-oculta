@@ -141,3 +141,39 @@ describe("toPodium", () => {
     expect(next.nextId).toBe(11);
   });
 });
+
+describe("winners, edge cases", () => {
+  it("a single player wins alone", () => {
+    expect(winners([player("A", 0)])).toEqual(["A"]);
+  });
+
+  it("eight players all tied share the win", () => {
+    const ids = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    expect(winners(ids.map((id) => player(id, 7)))).toEqual(ids);
+  });
+
+  it("a player who is out of the round can still win the game", () => {
+    const out = player("A", 20);
+    out.out = true;
+    out.wrongGuesses = 1;
+    expect(winners([out, player("B", 12)])).toEqual(["A"]);
+  });
+});
+
+describe("toPodium, edge cases", () => {
+  it("doesn't change the state it was given", () => {
+    const state = game({
+      pauseReasons: ["reaction"],
+      cardDetails: { owner: "A", index: 0 },
+      pendingCards: [{ id: 3, player: "A", card: "double", source: "prize" }],
+    });
+    const before = structuredClone(state);
+    toPodium(state);
+    expect(state).toEqual(before);
+  });
+
+  it("the same state always gives the same podium", () => {
+    const state = game({ players: [player("A", 5), player("B", 5)] });
+    expect(toPodium(state)).toEqual(toPodium(state));
+  });
+});

@@ -150,3 +150,79 @@ describe("endGame", () => {
     expect(endGame(state)).toBe(state);
   });
 });
+
+describe("endGame in every moment of a game", () => {
+  const attack = { card: "block" as const, from: "A", target: "B", chain: [] };
+  const play = { player: "A", card: "block" as const };
+  const phases: GameState["phase"][] = [
+    { kind: "turn" },
+    { kind: "choosingTarget", play },
+    { kind: "choosingPosition", play: { player: "A", card: "x-ray" } },
+    { kind: "choosingLetter", play: { player: "A", card: "banned-letter" } },
+    { kind: "choosingSteal", play: { player: "A", card: "card-steal" } },
+    { kind: "reaction", attack },
+    {
+      kind: "choosingRedirectTarget",
+      attack: {
+        ...attack,
+        chain: [{ by: "B", defense: "deflect", to: "A" }],
+      },
+    },
+    { kind: "afterMiss", player: "A", cards: ["second-chance"] },
+    { kind: "cutInGuess", player: "B" },
+    { kind: "roundEnd", end: { kind: "guessed", by: "B" } },
+    { kind: "shop", order: ["A", "B"], index: 1, option: "rare" },
+  ];
+
+  it.each(phases.map((phase) => [phase.kind, phase] as const))(
+    "ending during %s shows the podium and stops every timer",
+    (_, phase) => {
+      const state = game({
+        phase,
+        turnTimer: timer("turn", { endsAt: null }),
+        countdown: timer("afterMiss", {
+          onExpire: { type: "declineAfterMiss" },
+        }),
+        pauseReasons: ["afterMiss", "reaction"],
+      });
+      const next = endGame(state);
+      expect(next.phase).toEqual({ kind: "podium", winners: ["B"] });
+      expect(next.turnTimer).toBeNull();
+      expect(next.countdown).toBeNull();
+      expect(next.pauseReasons).toEqual([]);
+      expect(next.players).toEqual(state.players);
+    },
+  );
+
+  it("ending from the open menu leaves no pause behind", () => {
+    const next = endGame(game({ pauseReasons: ["menu", "manual", "peek"] }));
+    expect(next.pauseReasons).toEqual([]);
+  });
+
+  it("ending a points game before anyone reaches the target still shows the podium", () => {
+    const state = game();
+    state.settings.gameEnd = { kind: "points", target: 100 };
+    expect(endGame(state).phase).toEqual({ kind: "podium", winners: ["B"] });
+  });
+
+  it("ending with everyone at zero shares the win among all", () => {
+    const next = endGame(
+      game({ players: [player("A", 0), player("B", 0), player("C", 0)] }),
+    );
+    expect(next.phase).toEqual({ kind: "podium", winners: ["A", "B", "C"] });
+  });
+
+  it("ending doesn't change the state it was given", () => {
+    const state = game({
+      phase: {
+        kind: "reaction",
+        attack: { card: "curse", from: "A", target: "B", chain: [] },
+      },
+      countdown: timer("reaction", { onExpire: { type: "letAttackThrough" } }),
+      pauseReasons: ["reaction"],
+    });
+    const before = structuredClone(state);
+    endGame(state);
+    expect(state).toEqual(before);
+  });
+});
