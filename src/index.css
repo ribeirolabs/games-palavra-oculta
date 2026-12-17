@@ -1,1 +1,21 @@
 @import "tailwindcss";
+@import "./theme/fonts.css";
+@import "./theme/colors.css";
+@import "./theme/shadows.css";
+@import "./theme/textures.css";
+
+@theme static {
+  --font-*: initial;
+  --font-title: "Frank Ruhl Libre", Georgia, serif;
+  --font-ui: "Share", "Trebuchet MS", sans-serif;
+  --font-position: "Bree Serif", Georgia, serif;
+  --font-letter: "Work Sans", Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-stone);
+    font-family: var(--font-ui);
+    color: var(--color-cream-300);
+  }
+}
