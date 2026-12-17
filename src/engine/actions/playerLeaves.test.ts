@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { openShop } from "../getting/shop";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduceWith } from "../reduce";
@@ -419,5 +420,59 @@ describe("playerLeaves during attacks, choosing steps and windows", () => {
     expectAttackEnded(next);
     expect(next.players[0]?.hand.map((h) => h.card)).toEqual(["block"]);
     expect(next.turn?.player).toBe("ana");
+  });
+});
+
+/** The shop opened at 0 after round 1, at `index`. */
+function shopAt(index: number): GameState {
+  const opened = openShop(makeState({ roundNumber: 1, turn: null }), {
+    now: 0,
+    seed: 0,
+  });
+  return { ...opened, phase: { ...opened.phase, index } } as GameState;
+}
+
+describe("playerLeaves during the shopping round", () => {
+  it("on their shop turn, they skip and pay nothing", () => {
+    const base = shopAt(1);
+    const state = {
+      ...base,
+      phase: { ...base.phase, option: "rare" },
+      countdown: { ...base.countdown, owner: "bruno" },
+    } as GameState;
+    const next = run(state, leave("bruno"));
+    expect(next.phase).toEqual({
+      kind: "shop",
+      order: ["ana", "carla"],
+      index: 1,
+      option: null,
+    });
+    expect(next.countdown).toMatchObject({
+      owner: "carla",
+      endsAt: 1000 + 15000,
+    });
+    expect(next.players).toEqual(state.players.filter((p) => p.id !== "bruno"));
+    expect(next.events).toEqual([]);
+  });
+
+  it("a player who already shopped leaves", () => {
+    const state = shopAt(1);
+    const next = run(state, leave("ana"));
+    expect(next.phase).toMatchObject({ order: ["bruno", "carla"], index: 0 });
+    expect(next.countdown).toEqual(state.countdown);
+  });
+
+  it("a player still to shop leaves", () => {
+    const state = shopAt(0);
+    const next = run(state, leave("carla"));
+    expect(next.phase).toMatchObject({ order: ["ana", "bruno"], index: 0 });
+    expect(next.countdown).toEqual(state.countdown);
+  });
+
+  it("the last shopper leaving starts the round", () => {
+    const state = shopAt(2);
+    const next = run(state, leave("carla"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.roundNumber).toBe(2);
   });
 });

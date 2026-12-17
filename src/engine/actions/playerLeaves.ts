@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { nextShopper } from "../getting/shop";
 import { closeRound, roundOver } from "../round";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
@@ -16,6 +17,7 @@ const leavable: readonly GameState["phase"]["kind"][] = [
   "afterMiss",
   "cutInGuess",
   "roundEnd",
+  "shop",
 ];
 
 /** Back to the turn: no hit and no card hook; revealed defenses stay up. */
@@ -119,7 +121,7 @@ function remove(state: GameState, player: PlayerId, now: number): GameState {
  * turn order, the scoreboard and the podium. Not with only two players left.
  */
 export default {
-  playerLeaves(state, { player, now }) {
+  playerLeaves(state, { player, now, seed }) {
     const { players, phase } = state;
     const i = players.findIndex((p) => p.id === player);
     if (i === -1 || players.length <= config.minPlayers) return state;
@@ -127,6 +129,21 @@ export default {
     const after = players[(i + 1) % players.length]?.id ?? player;
 
     const removed = remove(endWaiting(state, player, now), player, now);
+    if (phase.kind === "shop") {
+      const at = phase.order.indexOf(player);
+      const order = phase.order.filter((id) => id !== player);
+      if (at === phase.index) {
+        // screens.md: on their shop turn, they skip and pay nothing. No
+        // `shopSkipped`: the screens could no longer find the player.
+        return nextShopper(
+          { ...removed, phase: { ...phase, order, index: at - 1 } },
+          { now, seed },
+        );
+      }
+      const index =
+        at !== -1 && at < phase.index ? phase.index - 1 : phase.index;
+      return { ...removed, phase: { ...phase, order, index } };
+    }
     if (phase.kind === "roundEnd") return removed;
     const end = roundOver(removed);
     if (end) return closeRound(removed, end);
