@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
 
-import { mask } from "../../engine/word";
+import type { Letter } from "../../engine/types";
+import { mask, positionsOf } from "../../engine/word";
 import { WordBoard } from "./WordBoard";
 
 const meta = {
@@ -115,5 +117,72 @@ export const HostHyphen: Story = {
     word: "guarda-chuva",
     tiles: mask("guarda-chuva", [1, 2, 5, 9, 11]),
     prizePosition: 8,
+  },
+};
+
+// The word after these letters were called.
+const called = (word: string, letters: Letter[]) =>
+  mask(
+    word,
+    letters.flatMap((letter) => positionsOf(word, letter)),
+  );
+
+/** X-Ray on the single screen: the six hidden tiles are buttons. */
+export const PickStage: Story = {
+  args: {
+    look: "stage",
+    tiles: called("pão de queijo", ["A", "O", "E"]),
+    prizePosition: null,
+    onPick: fn(),
+  },
+};
+
+/** The star's tile can be picked too. */
+export const PickPrize: Story = {
+  args: {
+    look: "stage",
+    tiles: mask("aeroporto", [0, 3, 5, 8]),
+    prizePosition: 7,
+    onPick: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("button", {
+        name: "Escolher a posição 8. Posição premiada",
+      }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const PickHost: Story = {
+  args: {
+    look: "host",
+    word: "pão de queijo",
+    tiles: called("pão de queijo", ["A", "O", "E"]),
+    prizePosition: 11,
+    onPick: fn(),
+  },
+};
+
+export const PickLongPhrase: Story = {
+  args: {
+    look: "stage",
+    tiles: called("quem não tem cão caça com gato", ["A", "M"]),
+    prizePosition: 19,
+    onPick: fn(),
+  },
+};
+
+/** The hidden Q is index 7 (spaces count) but shows number 6. */
+export const PickClicks: Story = {
+  args: PickStage.args,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("button")).toHaveLength(6);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Escolher a posição 6" }),
+    );
+    await expect(args.onPick).toHaveBeenCalledWith(7);
   },
 };
