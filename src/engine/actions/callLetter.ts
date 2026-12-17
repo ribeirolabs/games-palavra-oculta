@@ -1,6 +1,8 @@
 import { allCards } from "../cards";
+import { offerAfterMiss } from "../afterMiss";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
+import { passTheTurn } from "../turn";
 import type { ActionHandlers, GameState, Letter, PlayerId } from "../types";
 import { positionsOf } from "../word";
 
@@ -34,7 +36,7 @@ export default {
       return state;
 
     const positions = positionsOf(round.word, letter);
-    if (positions.length === 0) return state;
+    if (positions.length === 0) return missLetter(state, letter, now, seed);
 
     const scored = scoreLetter(state, player.id, positions.length);
     const s = scored.state;
@@ -93,5 +95,36 @@ function callable(state: GameState, letter: Letter, player: PlayerId): boolean {
     !round.called.includes(letter) &&
     !round.removed.includes(letter) &&
     !round.banned.some((b) => b.letter === letter && b.by !== player)
+  );
+}
+
+/**
+ * A wrong letter: card hooks hear it with 0 points (their points are
+ * ignored), then the after-miss pause or the pass. Never ends the round.
+ */
+function missLetter(
+  state: GameState,
+  letter: Letter,
+  now: number,
+  seed: number,
+): GameState {
+  const player = state.turn?.player;
+  if (!player) return state;
+  const s = scoreLetter(state, player, 0).state;
+  const missed: GameState = {
+    ...s,
+    players: s.players.map((p) =>
+      p.id === player ? { ...p, wrongLetters: p.wrongLetters + 1 } : p,
+    ),
+    round: s.round && { ...s.round, called: [...s.round.called, letter] },
+    turn: s.turn && { ...s.turn, lettersCalled: s.turn.lettersCalled + 1 },
+    events: [
+      ...s.events,
+      { id: s.nextId, kind: "letterMissed", player, letter },
+    ],
+    nextId: s.nextId + 1,
+  };
+  return (
+    offerAfterMiss(missed, player, { now, seed }) ?? passTheTurn(missed, now)
   );
 }

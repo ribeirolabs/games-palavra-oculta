@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
+import type { OfferAfterMiss } from "../afterMiss";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type {
@@ -12,20 +18,24 @@ import type {
 } from "../types";
 
 // The registered cards, replaced per test with fakes that only have hooks.
-const { cards, afterReveal } = vi.hoisted(() => ({
+const { cards, afterReveal, offerAfterMiss } = vi.hoisted(() => ({
   cards: [] as CardDefinition[],
   afterReveal: vi.fn((state: GameState) => state),
+  offerAfterMiss: vi.fn<OfferAfterMiss>(() => null),
 }));
 vi.mock("../cards", () => ({
   allCards: () => cards,
   getCard: () => undefined,
 }));
 vi.mock("../getting", () => ({ afterReveal }));
+vi.mock("../afterMiss", () => ({ offerAfterMiss }));
 
 afterEach(() => {
   cards.length = 0;
   afterReveal.mockReset();
   afterReveal.mockImplementation((state: GameState) => state);
+  offerAfterMiss.mockReset();
+  offerAfterMiss.mockImplementation(() => null);
 });
 
 function fake(hooks: Partial<CardDefinition>): CardDefinition {
@@ -273,5 +283,97 @@ describe("callLetter: a correct letter", () => {
     );
     expect(reduce(state, call("E"))).toBe(state);
     expect(reduce(state, call("Z"))).toBe(state);
+  });
+});
+
+describe("callLetter: a wrong letter", () => {
+  it("a wrong letter passes the turn", () => {
+    const next = reduce(turn({ streak: 3 }), call("Z"));
+    expect(next.turn?.player).toBe("bruno");
+    expect(ana(next)).toMatchObject({ streak: 0, wrongLetters: 1 });
+    expect(next.round?.called).toEqual(["Z"]);
+    expect(next.events.filter((e) => e.kind === "letterMissed")).toEqual([
+      { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
+    ]);
+  });
+
+  it("a wrong letter scores nothing", () => {
+    const next = reduce(turn({ score: 4, roundPoints: 2 }), call("Z"));
+    expect(ana(next)).toMatchObject({ score: 4, roundPoints: 2 });
+  });
+
+  it("card hooks hear a wrong letter", () => {
+    const seen: [string, number][] = [];
+    cards.push(
+      fake({
+        scoreLetter: (state, player, points) => {
+          seen.push([player, points]);
+          return { state, points: 5 };
+        },
+      }),
+    );
+    const next = reduce(turn({ score: 4 }), call("Z"));
+    expect(seen).toEqual([["ana", 0]]);
+    expect(ana(next)?.score).toBe(4);
+  });
+
+  it("a card hook's state change on a wrong letter is kept", () => {
+    cards.push(
+      fake({
+        scoreLetter: (state, _player, points) => ({
+          state: { ...state, usedWords: ["marked"] },
+          points,
+        }),
+      }),
+    );
+    expect(reduce(turn(), call("Z")).usedWords).toEqual(["marked"]);
+  });
+
+  it("the pause after a miss comes before the pass", () => {
+    const marked = turn({}, {}, { usedWords: ["marked"] });
+    offerAfterMiss.mockImplementation(() => marked);
+    const next = reduce(turn(), call("Z"));
+    expect(next.usedWords).toEqual(["marked"]);
+    expect(offerAfterMiss).toHaveBeenCalledTimes(1);
+    const [given, player, meta] = offerAfterMiss.mock.calls[0] as unknown as [
+      GameState,
+      string,
+      unknown,
+    ];
+    expect(ana(given)?.wrongLetters).toBe(1);
+    expect(player).toBe("ana");
+    expect(meta).toEqual({ now: 1000, seed: 1 });
+  });
+
+  it("a wrong letter counts as calling a letter", () => {
+    reduce(turn(), call("Z"));
+    const [given] = offerAfterMiss.mock.calls[0] as unknown as [GameState];
+    expect(given.turn?.lettersCalled).toBe(1);
+  });
+
+  it("reaching the wrong-letter limit keeps the player in", () => {
+    const state = turn(
+      { wrongLetters: 1 },
+      {},
+      { settings: { ...sampleSettings, maxWrongLetters: 2 } },
+    );
+    const next = reduce(state, call("Z"));
+    expect(ana(next)).toMatchObject({ wrongLetters: 2, out: false });
+    expect(next.turn?.player).toBe("bruno");
+  });
+
+  it("a player at the limit can't call letters", () => {
+    const state = turn(
+      { wrongLetters: 2 },
+      {},
+      { settings: { ...sampleSettings, maxWrongLetters: 2 } },
+    );
+    expect(reduce(state, call("Z"))).toBe(state);
+    expect(reduce(state, call("E"))).toBe(state);
+  });
+
+  it("no limit by default", () => {
+    const next = reduce(turn({ wrongLetters: 10 }), call("Z"));
+    expect(ana(next)?.wrongLetters).toBe(11);
   });
 });
