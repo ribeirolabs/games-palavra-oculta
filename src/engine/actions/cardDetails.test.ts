@@ -114,11 +114,74 @@ describe("card details", () => {
     expect(open(state, "ana", 0.5)).toBe(state);
   });
 
-  it("a waiting card can't open yet", () => {
+  it("details open on a waiting card", () => {
+    const state = game({
+      players: [makePlayer("ana", { hand: hand("block", "double", "x-ray") })],
+      pendingCards: [{ id: 1, player: "ana", card: "curse", source: "streak" }],
+    });
+    const next = openAt(state, { kind: "pending", id: 1 });
+    expect(next.cardDetails).toEqual({ kind: "pending", id: 1 });
+    expect(next.pauseReasons).toEqual(["cardDetails"]);
+  });
+
+  it("a card that no longer waits can't open", () => {
     const state = game({
       pendingCards: [{ id: 1, player: "ana", card: "curse", source: "streak" }],
     });
-    expect(openAt(state, { kind: "pending", id: 1 })).toBe(state);
+    expect(openAt(state, { kind: "pending", id: 7 })).toBe(state);
+  });
+
+  const attack = {
+    card: "block" as const,
+    from: "ana",
+    target: "bruno",
+    chain: [],
+  };
+
+  it("details open on the attack card during the countdown", () => {
+    const next = openAt(game({ phase: { kind: "reaction", attack } }), {
+      kind: "attack",
+    });
+    expect(next.cardDetails).toEqual({ kind: "attack" });
+    expect(next.pauseReasons).toEqual(["cardDetails"]);
+  });
+
+  it("details open on the attack card while its target is chosen", () => {
+    const state = game({
+      phase: {
+        kind: "choosingTarget",
+        play: { player: "ana", card: "block" },
+      },
+    });
+    expect(openAt(state, { kind: "attack" }).cardDetails).toEqual({
+      kind: "attack",
+    });
+  });
+
+  it("details open on the attack card while a deflected attack waits for its new target", () => {
+    const state = game({ phase: { kind: "choosingRedirectTarget", attack } });
+    expect(openAt(state, { kind: "attack" }).cardDetails).toEqual({
+      kind: "attack",
+    });
+  });
+
+  it("no attack card outside an attack", () => {
+    const turn = game();
+    expect(openAt(turn, { kind: "attack" })).toBe(turn);
+    const end = game({ phase: { kind: "roundEnd", end: { kind: "nobody" } } });
+    expect(openAt(end, { kind: "attack" })).toBe(end);
+  });
+
+  it("switching from a hand card to the attack card keeps the time left", () => {
+    const state = withTimers(
+      game({ phase: { kind: "reaction", attack } }),
+      "reaction",
+    );
+    const first = open(state, "ana", 0, 5000);
+    const next = openAt(first, { kind: "attack" }, 9000);
+    expect(next.cardDetails).toEqual({ kind: "attack" });
+    expect(next.turnTimer).toEqual(first.turnTimer);
+    expect(next.countdown).toEqual(first.countdown);
   });
 
   it("closing with nothing open changes nothing", () => {

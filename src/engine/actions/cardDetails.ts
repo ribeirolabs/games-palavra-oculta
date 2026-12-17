@@ -1,3 +1,4 @@
+import { toHeldCard } from "../hand";
 import { setPauseReason } from "../timer";
 import type {
   ActionHandlers,
@@ -12,7 +13,32 @@ export function detailsCard(
   state: GameState,
   details: CardDetails,
 ): { owner: PlayerId; card: HeldCard } | null {
-  if (details.kind === "pending" || details.kind === "attack") return null;
+  if (details.kind === "pending") {
+    const pending = state.pendingCards.find((p) => p.id === details.id);
+    // toHeldCard: a waiting defense is face down, as it is in the hand.
+    return pending
+      ? { owner: pending.player, card: toHeldCard(pending.card) }
+      : null;
+  }
+  if (details.kind === "attack") {
+    // Face up: an attack is never a defense.
+    const { phase } = state;
+    if (phase.kind === "choosingTarget") {
+      const { player, card, roundsLeft } = phase.play;
+      return {
+        owner: player,
+        card: { card, faceUp: true, roundsLeft: roundsLeft ?? null },
+      };
+    }
+    if (phase.kind === "reaction" || phase.kind === "choosingRedirectTarget") {
+      const { from, card, roundsLeft } = phase.attack;
+      return {
+        owner: from,
+        card: { card, faceUp: true, roundsLeft: roundsLeft ?? null },
+      };
+    }
+    return null;
+  }
   const { owner, index } = details;
   const card = Number.isInteger(index)
     ? state.players.find((p) => p.id === owner)?.hand[index]
