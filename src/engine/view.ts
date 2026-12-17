@@ -4,6 +4,7 @@ import { allCards, getCard } from "./cards";
 import { defenses } from "./deck";
 import { lastPlaceRecipients } from "./getting/last-place";
 import { toHeldCard } from "./hand";
+import { canRedirectTo } from "./redirect";
 import { peekNextPlayer } from "./turn";
 import type {
   CardId,
@@ -176,9 +177,12 @@ function targets(state: GameState): PlayerId[] {
     );
   }
   if (phase.kind === "choosingRedirectTarget") {
-    // cards.md: redirected to someone other than the attacker.
-    const { from, target } = phase.attack;
-    return ids.filter((id) => id !== from && id !== target);
+    // cards.md: redirected to someone other than the attacker, within the
+    // attack card's own limit, as chooseRedirectTarget accepts.
+    const { attack } = phase;
+    return ids.filter(
+      (id) => id !== attack.from && canRedirectTo(state, attack, id),
+    );
   }
   return [];
 }
