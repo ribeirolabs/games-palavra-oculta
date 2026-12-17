@@ -39,7 +39,7 @@ All tasks start as `todo`. Every task depends on `foundation`. Every `ui-*` task
 
 | Id         | Goal                                                                             | Covers                                                                          | Files owned                                                    | Depends on | Done when                                                                                                         | Wave | Status |
 | ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------- | ---- | ------ |
-| foundation | Define every shared type and Proposed value, and create the empty folder layout. | technical.md (engine, cards, timers, languages); every scope file for the types | `E/types.ts`, `E/config.ts`, a `.gitkeep` in each empty folder | none       | `pnpm typecheck` passes, every "Proposed" value in the scope is in `config.ts`, and the types listed above exist. | 1    | todo   |
+| foundation | Define every shared type and Proposed value, and create the empty folder layout. | technical.md (engine, cards, timers, languages); every scope file for the types | `E/types.ts`, `E/config.ts`, a `.gitkeep` in each empty folder | none       | `pnpm typecheck` passes, every "Proposed" value in the scope is in `config.ts`, and the types listed above exist. | 1    | done   |
 
 ## Wave 2
 
