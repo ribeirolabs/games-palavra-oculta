@@ -8,7 +8,8 @@ export function collectCards(modules: CardModules): CardMap {
   const cards: CardMap = {};
   const owners: Partial<Record<CardId, string>> = {};
   for (const [file, { default: card }] of Object.entries(modules)) {
-    if (owners[card.id]) {
+    if (!card) throw new Error(`${file} has no default export`);
+    if (Object.hasOwn(owners, card.id)) {
       throw new Error(
         `Card "${card.id}" is defined by both ${owners[card.id]} and ${file}`,
       );

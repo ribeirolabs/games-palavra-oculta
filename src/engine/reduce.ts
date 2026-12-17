@@ -7,8 +7,9 @@ export function mergeHandlers(modules: HandlerModules): ActionHandlers {
   const merged: ActionHandlers = {};
   const owners: Record<string, string> = {};
   for (const [file, module] of Object.entries(modules)) {
+    if (!module.default) throw new Error(`${file} has no default export`);
     for (const type of Object.keys(module.default)) {
-      if (owners[type]) {
+      if (Object.hasOwn(owners, type)) {
         throw new Error(
           `Action "${type}" is handled by both ${owners[type]} and ${file}`,
         );
