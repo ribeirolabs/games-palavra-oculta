@@ -165,9 +165,13 @@ const layerFiles = { "anim-letter": Outline };
 
 function LayerDemo({ width, height }: { width: number; height: number }) {
   const [clicks, setClicks] = useState(0);
-  // Events seen on mount don't play, so the event arrives after it.
+  // Events seen on mount don't play, so the event arrives after it, once the
+  // layer has fitted and mounted the queue.
   const [events, setEvents] = useState<PublicGameEvent[]>([]);
-  useEffect(() => setEvents(actionEvents(1).slice(0, 1)), []);
+  useEffect(() => {
+    const timer = setTimeout(() => setEvents(actionEvents(1).slice(0, 1)));
+    return () => clearTimeout(timer);
+  }, []);
   const view = { events } as unknown as PublicView;
 
   const box = (label?: string) => (
@@ -198,24 +202,33 @@ function LayerDemo({ width, height }: { width: number; height: number }) {
 
 type LayerStory = StoryObj<typeof LayerDemo>;
 
-const layer = (width: number, height: number): LayerStory => ({
+/** Where the stage's word slot and footer land in the layer, in its px. */
+const layer = (
+  width: number,
+  height: number,
+  { x = 100, w = 1720, bottom = 1080 } = {},
+): LayerStory => ({
   name: `Layer ${width}×${height}`,
   args: { width, height },
   parameters: { layout: "fullscreen" },
   render: (args) => <LayerDemo {...args} />,
-  // Guards the layer's copy of Stage's fit against drift.
+  // Guards the layer's fit against drifting from Stage's.
   play: async ({ canvasElement }) => {
     const word = canvasElement.querySelector('[aria-label="word"]')!;
     const layer = canvasElement.querySelector('[aria-hidden="true"] > div')!;
     // The stage's word slot, in canvas px
     const box = toLayer(word, layer);
     for (const [value, expected] of [
-      [box.x, 100],
+      [box.x, x],
       [box.y, 304],
-      [box.w, 1720],
+      [box.w, w],
       [box.h, 390],
     ])
       await expect(value).toBeCloseTo(expected!, 0);
+    // The footer, pinned to the bottom, ends where the layer ends
+    const footer = canvasElement.querySelector("button")!.parentElement!;
+    const end = toLayer(footer, layer);
+    await expect(end.y + end.h).toBeCloseTo(bottom, 0);
     // And the outline drawn in the layer lands on it on screen
     await waitFor(() => {
       const outline = layer.querySelector(".border-wrong-200")!;
@@ -229,5 +242,9 @@ const layer = (width: number, height: number): LayerStory => ({
 
 export const Layer1920: LayerStory = layer(1920, 1080);
 export const Layer1280: LayerStory = layer(1280, 720);
-/** Letterboxed: the canvas centres with bands above and below. */
-export const Layer1440: LayerStory = layer(1440, 900);
+/** 16:10: the stage and the layer grow taller. */
+export const Layer1440: LayerStory = layer(1440, 900, { bottom: 1200 });
+/** 21:9: the stage widens around its centre; the layer stays 1920 wide. */
+export const Layer2560: LayerStory = layer(2560, 1080, { x: -220, w: 2360 });
+/** 4:3, the tallest the stage grows: the layer is 1440 tall. */
+export const Layer4x3: LayerStory = layer(1440, 1080, { bottom: 1440 });

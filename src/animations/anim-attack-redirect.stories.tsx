@@ -101,7 +101,13 @@ function After({ view }: { view: PublicView }) {
   return null;
 }
 
-function Replay(setup: Setup) {
+/** The window: 1920×1080 by default, wider or taller to check the fit. */
+interface Size {
+  width?: number;
+  height?: number;
+}
+
+function Replay({ width = 1920, height = 1080, ...setup }: Setup & Size) {
   const [view] = useState(() => viewAfter(setup));
   const [run, setRun] = useState(0);
   const [done, setDone] = useState(false);
@@ -118,7 +124,7 @@ function Replay(setup: Setup) {
         Replay
       </button>{" "}
       {done && "done"}
-      <main className="relative h-[1080px] w-[1920px]">
+      <main className="relative" style={{ width, height }}>
         <Stage
           players={null}
           word={null}
@@ -237,4 +243,14 @@ export const DeflectLongNames: Story = {
     },
     actions: [{ type: "playDefense", card: "deflect" }],
   },
+};
+
+/** A 21:9 window: the stage widens; the copies must reach its sides. */
+export const Wide2560: Story = {
+  args: { ...Reverse.args, width: 2560, height: 1080 },
+};
+
+/** A 4:3 window: the stage grows taller; parts on the footer sit lower. */
+export const Tall1440x1080: Story = {
+  args: { ...Reverse.args, width: 1440, height: 1080 },
 };

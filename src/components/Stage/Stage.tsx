@@ -10,7 +10,7 @@ export interface StageProps {
   footer: ReactNode;
   /** Full mode: the host's line under the stage. Absent on the TV. */
   controls?: ReactNode;
-  /** Covers the whole 1920×1080 stage, above every slot: card details, countdowns. */
+  /** Covers the whole stage, above every slot: card details, countdowns. */
   overlay?: ReactNode;
 }
 
@@ -20,7 +20,10 @@ const HEIGHT = 1080;
 /** `cond && <X />` and `cond ? <X /> : null` must not leave an empty layer that blocks clicks. */
 const shown = (node: ReactNode) => node != null && node !== false;
 
-/** The 1920×1080 design canvas, zoomed to fit the space it gets. */
+/**
+ * The 1920×1080 design canvas, zoomed to fit the space it gets. It grows to
+ * the space's shape: wider around its centre, taller above the footer.
+ */
 export function Stage({
   players,
   word,
@@ -33,7 +36,7 @@ export function Stage({
   const canvasRef = useRef<HTMLDivElement>(null);
   const s = stage();
 
-  useFit(areaRef, canvasRef, WIDTH, HEIGHT);
+  useFit(areaRef, canvasRef, WIDTH, HEIGHT, "both");
 
   return (
     <div className={s.root()}>
