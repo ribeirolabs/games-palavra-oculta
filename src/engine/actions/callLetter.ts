@@ -72,6 +72,7 @@ export default {
           letter,
           positions,
           prize,
+          points: scored.points,
         },
       ],
       nextId: s.nextId + 1,

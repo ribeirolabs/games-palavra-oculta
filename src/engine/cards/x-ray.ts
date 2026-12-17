@@ -65,6 +65,7 @@ const xRay: CardDefinition = {
           letter,
           positions,
           prize: false,
+          points,
         },
       ],
       nextId: state.nextId + 1,

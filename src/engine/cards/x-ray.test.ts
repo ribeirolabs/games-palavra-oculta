@@ -89,9 +89,33 @@ describe("x-ray", () => {
         letter: "O",
         positions: [2, 12],
         prize: false,
+        points: 2,
       },
     ]);
     expect(next.nextId).toBe(8);
+  });
+
+  it("an X-Ray on a letter that appears once scores nothing", () => {
+    const next = xray(makeState(), 0);
+    expect(next.events[0]).toMatchObject({ points: 0, prize: false });
+  });
+
+  it("an X-Ray on a letter that appears twice scores 1 per position", () => {
+    expect(xray(makeState(), 2).events[0]).toMatchObject({ points: 2 });
+  });
+
+  it("an X-Ray with Double active doubles its points and uses Double up", () => {
+    const next = xray(makeState({ effects: [effect("double", "ana")] }), 2);
+    expect(next.events[0]).toMatchObject({ points: 4 });
+    expect(ana(next).score).toBe(4);
+    expect(next.effects).toEqual([]);
+  });
+
+  it("an X-Ray that scores nothing leaves Double for the next letter", () => {
+    const double = effect("double", "ana");
+    const next = xray(makeState({ effects: [double] }), 0);
+    expect(next.events[0]).toMatchObject({ points: 0 });
+    expect(next.effects).toEqual([double]);
   });
 
   it("loses the prize card when it reveals the prize position", () => {

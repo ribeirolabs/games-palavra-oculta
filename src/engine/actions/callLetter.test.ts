@@ -8,6 +8,7 @@ import {
 import type { OfferAfterMiss } from "../afterMiss";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
+import { publicView } from "../view";
 import type {
   Action,
   CardDefinition,
@@ -142,6 +143,7 @@ describe("callLetter: a correct letter", () => {
         letter: "E",
         positions: [5, 9],
         prize: false,
+        points: 2,
       },
     ]);
     expect(next.nextId).toBe(2);
@@ -179,6 +181,41 @@ describe("callLetter: a correct letter", () => {
     expect(next.round?.revealed).toEqual([5, 9]);
     expect(ana(next)?.streak).toBe(1);
     expect(seen).toEqual([["ana", 0]]);
+  });
+
+  it("a letter scores 1 for each position it reveals, and its event says so", () => {
+    const next = reduce(turn({ score: 3 }), call("E"));
+    expect(next.events[0]).toMatchObject({ positions: [5, 9], points: 2 });
+    expect(ana(next)?.score).toBe(5);
+  });
+
+  it("the event's points are the points the score gained", () => {
+    const plain = reduce(turn({ score: 3 }), call("D"));
+    expect(plain.events[0]).toMatchObject({ points: 1 });
+    expect(ana(plain)?.score).toBe(4);
+
+    cards.push(
+      fake({
+        scoreLetter: (state, _p, points) => ({ state, points: points * 2 }),
+      }),
+    );
+    const doubled = reduce(turn({ score: 3 }), call("E"));
+    expect(doubled.events[0]).toMatchObject({ points: 4 });
+    expect(ana(doubled)?.score).toBe(7);
+
+    cards.length = 0;
+    cards.push(fake({ scoreLetter: (state) => ({ state, points: 0 }) }));
+    const cursed = reduce(turn({ score: 3 }), call("E"));
+    expect(cursed.events[0]).toMatchObject({ points: 0 });
+    expect(ana(cursed)?.score).toBe(3);
+  });
+
+  it("the public view passes a letter's points through", () => {
+    const next = reduce(turn(), call("E"));
+    expect(publicView(next).events[0]).toMatchObject({
+      kind: "letterRevealed",
+      points: 2,
+    });
   });
 
   it("card hooks hear the position count", () => {

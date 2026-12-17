@@ -342,6 +342,8 @@ export type GameEvent = { id: number } & (
       letter: Letter;
       positions: number[];
       prize: boolean;
+      /** What the letter scored, after card hooks: 0 under Curse, doubled under Double, 0 for an X-Ray that finds one position. */
+      points: number;
     }
   | { kind: "letterMissed"; player: PlayerId; letter: Letter }
   | {
