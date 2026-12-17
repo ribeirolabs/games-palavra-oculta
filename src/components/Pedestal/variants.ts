@@ -6,9 +6,9 @@ export const pedestal = tv({
   slots: {
     root: "flex w-full flex-col items-center justify-end",
     name: "truncate font-title font-medium",
-    cap: "relative z-1 self-stretch rounded-[6px_6px_3px_3px] bg-linear-to-b shadow-podium-cap",
-    body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b shadow-podium",
-    gain: "flex h-19 items-center justify-center self-stretch bg-linear-to-b from-gold-145 via-gold-375 via-55% to-gold-510 font-ui text-[64px] leading-[70px] font-bold text-wood-870 shadow-gold-bar text-shadow-embossed",
+    cap: "relative z-1 self-stretch rounded-[6px_6px_3px_3px] bg-linear-to-b/srgb shadow-podium-cap",
+    body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b/srgb shadow-podium",
+    gain: "flex h-19 items-center justify-center self-stretch bg-linear-to-b/srgb from-gold-145 via-gold-375 via-55% to-gold-510 font-ui text-[64px] leading-[70px] font-bold text-wood-870 shadow-gold-bar text-shadow-embossed",
     score: "font-ui font-bold whitespace-nowrap",
     place: "mt-auto font-title leading-[1.08] font-bold",
   },
