@@ -4,6 +4,7 @@ import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type { ActionInput, CardId, GameState, Phase, Player } from "../types";
+import { hostView } from "../view";
 import { getCard } from "./index";
 
 // Second Chance is real: its `canPlay` is always true, so it stands in for
@@ -180,5 +181,20 @@ describe("cut-in", () => {
       kind: "cutInGuess",
       player: "carla",
     });
+  });
+  it("lists in the host view who can Cut In now", () => {
+    const state = setup({
+      hands: { bruno: ["cut-in"], carla: ["cut-in"] },
+      players: { carla: { out: true } },
+    });
+    expect(hostView(state).cutIn).toEqual(["bruno"]);
+    const called = act(state, { type: "callLetter", letter: "E" }, 5000);
+    expect(hostView(called).cutIn).toEqual([]);
+    expect(hostView(cutIn(state)).cutIn).toEqual([]);
+  });
+
+  it("never lists the turn player in the host view", () => {
+    const state = setup({ hands: { ana: ["cut-in"], bruno: ["cut-in"] } });
+    expect(hostView(state).cutIn).toEqual(["bruno"]);
   });
 });

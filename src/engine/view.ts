@@ -194,6 +194,9 @@ export function hostView(state: GameState): HostView {
     word: state.round?.word ?? "",
     playable: playable(state),
     targets: targets(state),
+    cutIn: state.players
+      .filter((p) => canPlayCard(state, p.id, "cut-in"))
+      .map((p) => p.id),
   };
 }
 
