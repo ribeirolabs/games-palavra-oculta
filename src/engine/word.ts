@@ -11,7 +11,7 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
 }
 
-// Pending G32: anything that is not A to Z after folding is treated like a space.
+// rules.md: words hold only letters, spaces and hyphens; anything not A to Z after folding shows like a space.
 export function letterAt(word: string, position: number): Letter | null {
   const char = chars(word)[position];
   if (char === undefined) return null;
