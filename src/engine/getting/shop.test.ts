@@ -105,6 +105,16 @@ describe("nextShopper", () => {
     expect(next).toEqual(started);
   });
 
+  it("the round starts even when given the whole skip action as meta", () => {
+    const action = { type: "shopSkip" as const, ...meta };
+    nextShopper(shopAt(2), action);
+    expect(reduce).toHaveBeenCalledWith(expect.anything(), {
+      type: "startRound",
+      now: 1000,
+      seed: 3,
+    });
+  });
+
   it("the last shopper's skip is kept with the round start's events", () => {
     const skipped: GameEvent = { id: 1, kind: "shopSkipped", player: "carla" };
     const marker: GameEvent = { id: 2, kind: "shopSkipped", player: "ana" };

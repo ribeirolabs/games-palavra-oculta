@@ -52,7 +52,8 @@ export function nextShopper(state: GameState, meta: ActionMeta): GameState {
   }
   const cleared: GameState = { ...state, countdown: null };
   // Called here, never at load time: reduce → actions → getting → reduce.
-  const next = reduce(cleared, { type: "startRound", ...meta });
+  const { now, seed } = meta;
+  const next = reduce(cleared, { type: "startRound", now, seed });
   // `reduce` starts from empty events; keep this action's skip or purchase.
   if (next === cleared) return cleared;
   return { ...next, events: [...cleared.events, ...next.events] };
