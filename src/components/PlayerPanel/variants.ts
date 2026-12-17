@@ -1,19 +1,21 @@
 import { tv } from "tailwind-variants";
 
 // Values from tv-round. tailwind-merge isn't installed, so no two variants set
-// the same property on a slot: colors live only in the `out` variant.
+// the same property on a slot: each look is one compound variant.
 export const panel = tv({
   slots: {
     root: "relative flex flex-none flex-col",
     header: "flex items-center justify-between",
     title: "flex min-w-0 flex-1 items-center",
     name: "min-w-0 flex-1 truncate",
-    score: "flex-none font-ui font-bold",
+    points: "flex flex-none items-baseline font-ui font-bold",
+    score: "",
+    gain: "text-gold-260",
     line: "h-0.5 flex-none",
-    body: "flex",
+    body: "",
     well: "flex flex-none items-center border border-ink",
     empty: "h-19 w-11.25 flex-none",
-    counters: "flex flex-col",
+    counters: "flex",
     counter: "flex items-center",
     letterBox: "flex flex-none justify-center",
     letterIcon: "",
@@ -23,17 +25,24 @@ export const panel = tv({
     block: "text-wrong-255",
   },
   variants: {
-    layout: {
-      tv: {
+    layout: { tv: {}, admin: {} },
+    current: { true: {}, false: {} },
+    out: { true: {}, false: {} },
+  },
+  compoundVariants: [
+    {
+      layout: "tv",
+      current: false,
+      class: {
         root: "h-47 w-80 border-b-6 border-ink px-[15px] pt-2 shadow-panel",
         header: "h-12 gap-3",
         title: "gap-2.5",
         name: "font-title text-[38px]/12 font-medium",
         score: "text-[46px]/12",
         line: "mt-1.5 mb-[9px]",
-        body: "items-stretch gap-[11px]",
+        body: "flex items-stretch gap-[11px]",
         well: "h-24 gap-1 rounded-xl px-1.5",
-        counters: "m-auto gap-1.5",
+        counters: "m-auto flex-col gap-1.5",
         counter: "gap-2.5",
         letterBox: "w-[62px]",
         letterIcon: "size-11",
@@ -43,10 +52,32 @@ export const panel = tv({
         curse: "-m-[1.5px] size-[39px]",
         block: "size-9",
       },
-      admin: {},
     },
-    out: {
-      false: {
+    {
+      layout: "tv",
+      current: true,
+      class: {
+        root: "h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float",
+        title: "gap-3.5",
+        name: "text-[50px]/[58px] font-bold",
+        points: "gap-3",
+        score: "text-[60px]/[58px]",
+        gain: "text-[40px]/[58px]",
+        line: "my-3.5 bg-brass-470",
+        body: "grid h-[66px] grid-cols-[1fr_auto_1fr] items-center",
+        counter: "gap-2",
+        letterIcon: "size-[42px]",
+        guessIcon: "h-[42px] w-[59px]",
+        count: "text-[47px]/[42px]",
+        curse: "-m-[2px] size-[50px]",
+        block: "size-[46px]",
+      },
+    },
+    {
+      layout: "tv",
+      current: false,
+      out: false,
+      class: {
         root: "texture-panel",
         name: "text-cream-300",
         score: "text-cream-110",
@@ -55,7 +86,12 @@ export const panel = tv({
         counters: "text-cream-145",
         curse: "text-cream-300",
       },
-      true: {
+    },
+    {
+      layout: "tv",
+      current: false,
+      out: true,
+      class: {
         root: "bg-linear-to-b from-stone to-ink",
         name: "text-iron-480",
         score: "text-iron-480",
@@ -65,6 +101,6 @@ export const panel = tv({
         curse: "text-iron-480",
       },
     },
-  },
-  defaultVariants: { layout: "tv", out: false },
+  ],
+  defaultVariants: { layout: "tv", current: false, out: false },
 });

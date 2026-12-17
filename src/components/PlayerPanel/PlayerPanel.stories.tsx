@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { publicView } from "../../engine/view";
-import type { CardId, HeldCard, Player } from "../../engine/types";
+import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
-import { PlayerPanel } from "./PlayerPanel";
+import { StreakTray } from "../StreakTray/StreakTray";
+import { PlayerPanel, PlayerRow } from "./PlayerPanel";
 
 const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
   card,
@@ -72,7 +73,19 @@ function view(players: Player[] = sample) {
   ).players.map((p) => ({ ...p, ...marks[p.id] }));
 }
 
-const [bia, leo, , davi, rui] = view();
+const [bia, leo, nina, davi, rui] = view();
+
+/** A turn timer at `now = 0` with `leftMs` to go, running or paused. */
+function timer(leftMs: number, paused = false): PublicTimer {
+  return {
+    id: "1",
+    kind: "turn",
+    owner: null,
+    durationMs: 60_000,
+    endsAt: paused ? null : leftMs,
+    remainingMs: leftMs,
+  };
+}
 
 const meta = {
   title: "Components/PlayerPanel",
@@ -80,7 +93,8 @@ const meta = {
   parameters: { layout: "fullscreen" },
   args: { player: bia!, layout: "tv", maxWrongLetters: 3 },
   decorators: (Story) => (
-    <div className="w-480 texture-stone p-10">
+    // The stage: 100 px margins, room below for the timer disc.
+    <div className="w-480 texture-stone px-[100px] pb-28">
       <Story />
     </div>
   ),
@@ -96,5 +110,25 @@ export const Plain: Story = {
         <PlayerPanel key={p.id} {...args} player={p} />
       ))}
     </div>
+  ),
+};
+
+/** tv-round: Nina plays, cursed, +4, 75 % of her time left. */
+export const TvRow: Story = {
+  render: (args) => (
+    <PlayerRow>
+      <PlayerPanel {...args} player={bia!} />
+      <PlayerPanel {...args} player={leo!} />
+      <PlayerPanel
+        {...args}
+        player={nina!}
+        role="current"
+        turnTimer={timer(45_000)}
+        now={0}
+        streak={<StreakTray streak={1} length={3} />}
+      />
+      <PlayerPanel {...args} player={davi!} role="next" />
+      <PlayerPanel {...args} player={rui!} />
+    </PlayerRow>
   ),
 };

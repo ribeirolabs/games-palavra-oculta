@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 
 import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
 import { panel } from "./variants";
 
@@ -31,10 +32,21 @@ type Slots = ReturnType<typeof panel>;
 export function PlayerPanel({
   player,
   layout,
+  role,
   maxWrongLetters,
+  turnTimer,
+  now,
+  streak,
   onCardClick,
 }: PlayerPanelProps) {
-  const s = panel({ layout, out: player.out });
+  const current = role === "current";
+  const s = panel({ layout, current, out: player.out });
+  const { letters, guesses } = counters(player, maxWrongLetters, s);
+  const gain = current && player.roundPoints > 0 && (
+    <div aria-label={t("ui-player-panel.roundPoints")} className={s.gain()}>
+      +{player.roundPoints}
+    </div>
+  );
 
   return (
     <div className={s.root()}>
@@ -43,17 +55,49 @@ export function PlayerPanel({
           <Marks player={player} s={s} />
           <div className={s.name()}>{player.name}</div>
         </div>
-        <div className={s.score()}>{player.score}</div>
-      </div>
-      <div aria-hidden="true" className={s.line()} />
-      <div className={s.body()}>
-        <Hand player={player} s={s} onCardClick={onCardClick} />
-        <div className="flex min-w-0 flex-1">
-          <div className={s.counters()}>
-            <Counters player={player} maxWrongLetters={maxWrongLetters} s={s} />
-          </div>
+        <div className={s.points()}>
+          <div className={s.score()}>{player.score}</div>
+          {gain}
         </div>
       </div>
+      <div aria-hidden="true" className={s.line()} />
+      {current ? (
+        // The current player's hand is in the stage footer (tv-round).
+        <div className={s.body()}>
+          <div>{letters}</div>
+          {streak}
+          <div className="justify-self-end">{guesses}</div>
+        </div>
+      ) : (
+        <div className={s.body()}>
+          <Hand player={player} s={s} onCardClick={onCardClick} />
+          <div className="flex min-w-0 flex-1">
+            <div className={s.counters()}>
+              {letters}
+              {guesses}
+            </div>
+          </div>
+        </div>
+      )}
+      {current && turnTimer && now !== undefined && (
+        <div className="absolute inset-x-0 bottom-0">
+          <TurnTimer timer={turnTimer} now={now} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The TV's row of panels, shrunk to fit the 1720 px between the stage's margins:
+ * five panels (one current) fill it exactly, as in tv-round.
+ */
+export function PlayerRow({ children }: { children: ReactNode }) {
+  const count = Children.count(children);
+  const zoom = Math.min(1, 1720 / (440 + 320 * (count - 1)));
+  return (
+    <div className="flex items-start" style={{ zoom }}>
+      {children}
     </div>
   );
 }
@@ -112,29 +156,25 @@ function Hand({
   );
 }
 
-function Counters({
-  player,
-  maxWrongLetters,
-  s,
-}: {
-  player: PublicPlayer;
-  maxWrongLetters: number | null;
-  s: Slots;
-}) {
-  return (
-    <>
-      {maxWrongLetters !== null && (
-        <Counter
-          kind="wrongLetters"
-          used={player.wrongLetters}
-          max={maxWrongLetters}
-          s={s}
-        >
-          <div className={s.letterBox()}>
-            <LetterIcon className={s.letterIcon()} />
-          </div>
-        </Counter>
-      )}
+function counters(
+  player: PublicPlayer,
+  maxWrongLetters: number | null,
+  s: Slots,
+) {
+  return {
+    letters: maxWrongLetters !== null && (
+      <Counter
+        kind="wrongLetters"
+        used={player.wrongLetters}
+        max={maxWrongLetters}
+        s={s}
+      >
+        <div className={s.letterBox()}>
+          <LetterIcon className={s.letterIcon()} />
+        </div>
+      </Counter>
+    ),
+    guesses: (
       <Counter
         kind="guesses"
         used={player.wrongGuesses}
@@ -143,8 +183,8 @@ function Counters({
       >
         <GuessIcon className={s.guessIcon()} />
       </Counter>
-    </>
-  );
+    ),
+  };
 }
 
 /** Shows what is left, never below 0. */
