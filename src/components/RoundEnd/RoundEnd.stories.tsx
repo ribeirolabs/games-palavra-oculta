@@ -31,7 +31,7 @@ const meta = {
     round: 3,
     tiles: tiles("aeroporto"),
     prizePosition: 7,
-    nextRound: 4,
+    podium: false,
   },
 } satisfies Meta<typeof RoundEnd>;
 
@@ -101,7 +101,7 @@ export const BeforePodium: Story = {
   args: {
     ...Guessed.args,
     round: 10,
-    nextRound: null,
+    podium: true,
     lastPlace: [],
   },
 };
@@ -109,7 +109,6 @@ export const BeforePodium: Story = {
 export const FirstRoundZeroes: Story = {
   args: {
     round: 1,
-    nextRound: 2,
     end: { kind: "nobody" },
     players: players(["Nina", 0], ["Bia", 0], ["Rui", 0], ["Leo", 0]),
     lastPlace: [],

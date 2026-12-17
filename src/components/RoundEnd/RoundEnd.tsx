@@ -24,8 +24,8 @@ export interface RoundEndProps {
   players: RoundEndPlayer[];
   /** Who gets the last-place card before the next round: `view.afterRound.lastPlace`. Empty for none. */
   lastPlace: PlayerId[];
-  /** The next round's number, or `null` when the podium comes next (`view.afterRound.podium`). */
-  nextRound: number | null;
+  /** The podium comes next instead of another round: `view.afterRound.podium`. */
+  podium: boolean;
 }
 
 const COLUMN = 252;
@@ -110,7 +110,7 @@ export function RoundEnd({
   prizePosition,
   players,
   lastPlace,
-  nextRound,
+  podium,
 }: RoundEndProps) {
   // `by` may have left the game; the lines then read without a name.
   const byName =
@@ -224,9 +224,9 @@ export function RoundEnd({
       </div>
       <div className={s.bar()}>
         <span className={s.barNext()}>
-          {nextRound === null
+          {podium
             ? t("ui-round-end.podiumNext")
-            : t("ui-round-end.nextRound", { round: nextRound })}
+            : t("ui-round-end.nextRound", { round: round + 1 })}
         </span>
         {last && (
           <>

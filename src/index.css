@@ -10,6 +10,10 @@
   --font-ui: "Share", "Trebuchet MS", sans-serif;
   --font-position: "Bree Serif", Georgia, serif;
   --font-letter: "Work Sans", Arial, sans-serif;
+
+  /* The TV boards' small lines: round, details, bars. */
+  --text-stage-line: 36px;
+  --text-stage-line--line-height: 40px;
 }
 
 @layer base {
