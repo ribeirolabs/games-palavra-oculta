@@ -8,7 +8,7 @@ The admin and TV views are two tabs of one React app that share state through In
 - **Storage and sync:** Dexie stores the whole game as one record in IndexedDB. Its `useLiveQuery` hook updates each tab when the record changes, with no server.
 - **Hosting:** the game is a static site on GitHub Pages, at https://ribeirolabs.github.io/games-palavra-oculta/. It still runs entirely in the browser, with no server.
 - **Same browser:** both tabs must run in the same browser profile on the notebook, with the TV connected as an external display.
-- **Game engine:** rules are pure functions that take the current state and return the next one, separate from storage and screens. This matters because card effects interact and need tests. It also keeps both undo options possible, because previous states can be stored and restored.
+- **Game engine:** rules are pure functions that take the current state and return the next one, separate from storage and screens. This matters because card effects interact and need tests. It also keeps both undo options possible, because previous states can be stored and restored. That history starts empty with each new game.
 - **Automated tests:** at first, only the game engine has them, with Vitest. There are no React component tests.
 - **Storybook:** components are checked by hand there, each one on its own and in all its states, without starting a game.
 - **Cards:** each card is a definition with its type, timing, expiry, conditions and effect, so cards can be added or rebalanced without changing the turn logic. The rules for getting cards live in one module with two versions, earning and shop, and the lobby option picks which one runs.

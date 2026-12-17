@@ -7,3 +7,7 @@ A lobby option that replaces the time per turn with a time budget per player. It
 - Each player starts every round with the same total, for example 3 minutes, which only runs down during their own turns.
 - Reaction countdowns and the card details modal pause it, as they do with the turn timer.
 - Proposed: a player whose clock reaches zero is out for the round.
+
+## Export a game
+
+A menu item that downloads the current game's state history as a file, so a problem found during a real game can be replayed in a test.

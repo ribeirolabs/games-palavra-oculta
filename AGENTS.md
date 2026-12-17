@@ -26,7 +26,7 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 
 - **Engine is pure.** Functions in `src/engine` take the state and an action and return the next state. No React, Dexie, DOM, `Date.now()` or `Math.random()` inside: time and randomness come in as arguments, so any game can be replayed in a test.
 - **Engine has tests.** Every rule gets one, named after the rule. There are no React component tests for now.
-- **Components get everything through props.** Only the top screen components read from Dexie. This is what lets Storybook show any state.
+- **Components get everything through props.** Only `App.tsx` reads the game, through `useGame()`, and passes the state and `dispatch` to the screen it shows. Everything below gets them through props. This is what lets Storybook show any state.
 - **Every shared component has stories** for each of its states, including the hard ones: full hand, cursed, blocked, out of the round, eight players, long phrases.
 - **Styling** uses Tailwind, with variants in Tailwind Variants. Colors, fonts and shadows go in the theme, not in repeated arbitrary values.
 - **The TV never leaks.** It must not show the hidden word or which defense a face-down card is, and neither may the admin panel for the defense.
