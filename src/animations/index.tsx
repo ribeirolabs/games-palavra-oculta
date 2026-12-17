@@ -104,7 +104,7 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
     <div
       ref={box}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
     >
       <div ref={canvas} className="relative h-[1080px] w-[1920px] shrink-0">
         {children}
