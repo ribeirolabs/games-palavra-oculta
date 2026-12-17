@@ -3,6 +3,7 @@ import { makePlayer, makeState, sampleSettings } from "../../fixtures";
 // Loaded before the mocked modules: shop.ts imports reduce, which loads this
 // action, and an action loaded inside a mock's own loading gets the original.
 import { reduce } from "../reduce";
+import { continueNextRound } from "./nextRound";
 import { lastPlaceCard } from "../getting/last-place";
 import { openShop } from "../getting/shop";
 import { giveCard } from "../hand";
@@ -255,5 +256,107 @@ describe("between rounds", () => {
     });
     expect(next(state)).toBe(state);
     expect(lastPlaceCard).not.toHaveBeenCalled();
+  });
+});
+
+const common = (card: CardId) => ({ card, faceUp: true, roundsLeft: null });
+
+/** Ana is last with a full hand; the others are ahead. */
+function anaLastWithFullHand(overrides: Partial<GameState> = {}) {
+  return atRoundEnd({
+    players: [
+      makePlayer("ana", {
+        score: 0,
+        hand: [common("block"), common("curse"), common("pressure")],
+      }),
+      makePlayer("bruno", { score: 10 }),
+      makePlayer("carla", { score: 10 }),
+    ],
+    ...overrides,
+  });
+}
+
+const heldRound = { kind: "shopOrRoundStart" } as const;
+const prizeDraw = { kind: "prizeDraw", player: "ana" } as const;
+
+/** Ana already chose: nothing waits, the round start is held back. */
+function afterTheChoice(settings = sampleSettings) {
+  return atRoundEnd({
+    settings,
+    heldBack: [heldRound],
+    players: [
+      makePlayer("ana", { hand: [rare("toll", 2)] }),
+      makePlayer("bruno"),
+    ],
+  });
+}
+
+describe("holding back for a full-hand choice", () => {
+  it("a last-place card to a full hand stops before the shop", () => {
+    const after = next(anaLastWithFullHand({ settings: withShop }));
+    expect(after.phase.kind).toBe("roundEnd");
+    expect(after.pendingCards).toEqual([
+      expect.objectContaining({ player: "ana", source: "lastPlace" }),
+    ]);
+    expect(after.heldBack).toEqual([heldRound]);
+    expect(openShop).not.toHaveBeenCalled();
+  });
+
+  it("a last-place card to a full hand holds back the round start", () => {
+    const after = next(anaLastWithFullHand());
+    expect(after.phase.kind).toBe("roundEnd");
+    expect(after.roundNumber).toBe(1);
+    expect(after.heldBack).toEqual([heldRound]);
+  });
+
+  it("pressing next while the card waits is refused", () => {
+    const held = next(anaLastWithFullHand());
+    expect(next(held)).toBe(held);
+  });
+
+  it("after the choice, next carries on without counting down again", () => {
+    const after = next(afterTheChoice());
+    expect(after.phase.kind).toBe("turn");
+    expect(handOf(after, "ana")).toEqual([rare("toll", 2)]);
+    expect(lastPlaceCard).not.toHaveBeenCalled();
+    expect(after.heldBack).toEqual([]);
+  });
+
+  it.each([
+    { shop: false, phase: "turn" },
+    { shop: true, phase: "shop" },
+  ])(
+    "continueNextRound carries on the same way (shop $shop)",
+    ({ shop, phase }) => {
+      const after = continueNextRound(
+        afterTheChoice({ ...sampleSettings, shop }),
+        meta,
+      );
+      expect(after.phase.kind).toBe(phase);
+      expect(after.heldBack).toEqual([]);
+    },
+  );
+
+  it("a stray prize entry is not a held-back round", () => {
+    const after = next(
+      atRoundEnd({
+        heldBack: [prizeDraw],
+        players: [
+          makePlayer("ana", { hand: [rare("toll", 2)] }),
+          makePlayer("bruno"),
+        ],
+      }),
+    );
+    expect(handOf(after, "ana")).toEqual([rare("toll", 1)]);
+    expect(lastPlaceCard).toHaveBeenCalled();
+    expect(after.heldBack).toEqual([prizeDraw]);
+  });
+
+  it("carrying on removes only its own entry", () => {
+    const after = continueNextRound(
+      atRoundEnd({ heldBack: [prizeDraw, heldRound] }),
+      meta,
+    );
+    expect(after.heldBack).toEqual([prizeDraw]);
   });
 });
