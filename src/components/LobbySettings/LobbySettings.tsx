@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import type { GameEndMode, ScreenMode, Settings } from "../../engine/types";
 import { t } from "../../i18n";
@@ -47,13 +47,14 @@ export function LobbySettings({
   children,
 }: LobbySettingsProps) {
   const p = panel();
+  const titleId = useId();
   const { gameEnd, maxWrongGuesses, maxWrongLetters } = settings;
   const letters = choices.wrongLetters;
 
   return (
-    <section className={p.base()} aria-labelledby="lobby-settings-title">
+    <section className={p.base()} aria-labelledby={titleId}>
       <div className={p.header()}>
-        <h2 id="lobby-settings-title" className={p.title()}>
+        <h2 id={titleId} className={p.title()}>
           {t("ui-lobby-settings.title")}
         </h2>
       </div>
@@ -110,6 +111,7 @@ export function LobbySettings({
           />
         )}
         <Segmented
+          label={t("ui-lobby-settings.gameEnd")}
           size="md"
           options={(["rounds", "points", "endless"] as const).map((kind) => ({
             label: t(`ui-lobby-settings.${kind}`),
@@ -121,6 +123,7 @@ export function LobbySettings({
 
       <Row label={t("ui-lobby-settings.turnTime")}>
         <Segmented
+          label={t("ui-lobby-settings.turnTime")}
           size="lg"
           options={choices.turnSeconds.map((n) => ({
             label: t("ui-lobby-settings.seconds", { n }),
@@ -145,6 +148,7 @@ export function LobbySettings({
           </>
         )}
         <Segmented
+          label={t("ui-lobby-settings.screen")}
           size="sm"
           options={screenModes.map((mode) => ({
             label: t(`ui-lobby-settings.${mode}`),
@@ -272,14 +276,16 @@ function Stepper({
 }
 
 function Segmented({
+  label,
   options,
   size,
 }: {
+  label: string;
   options: { label: string; selected: boolean; onSelect: () => void }[];
   size: "sm" | "md" | "lg";
 }) {
   return (
-    <div role="group" className={segmentGroup()}>
+    <div role="group" aria-label={label} className={segmentGroup()}>
       {options.map((o) => (
         <button
           key={o.label}
