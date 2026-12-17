@@ -1,0 +1,503 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+
+import { key } from "../components/Alphabet/variants";
+import { WordBoard } from "../components/WordBoard/WordBoard";
+import { tile } from "../components/WordBoard/variants";
+import { t } from "../i18n";
+import type { AnimationProps } from ".";
+import {
+  ease,
+  partsRoot,
+  reducedMotion,
+  timeline,
+  toLayer,
+  type Box,
+} from "./motion";
+
+const { out, io, inn, back } = ease;
+
+// WordBoard's, not exported there.
+const starPoints =
+  "50.0,44.0 59.4,67.1 84.2,68.9 65.2,84.9 71.2,109.1 50.0,96.0 28.8,109.1 34.8,84.9 15.8,68.9 40.6,67.1";
+
+const isGap = (c: string | null) => c === " " || c === "-";
+
+/** The real screen parts the scene moves or covers, found by their names. */
+interface Parts {
+  board?: HTMLElement;
+  boardBox?: Box;
+  key?: Box;
+  clickable: boolean;
+  score?: HTMLElement;
+  scoreBox?: Box;
+  gain?: HTMLElement;
+  worth?: HTMLElement;
+  diamond?: Element;
+  count?: HTMLElement;
+}
+
+function measure(
+  root: HTMLElement,
+  { event, view }: Pick<AnimationProps, "event" | "view">,
+): Parts {
+  const main = partsRoot(root);
+  if (
+    !main ||
+    (event.kind !== "letterRevealed" && event.kind !== "letterMissed")
+  )
+    return { clickable: false };
+  const named = (within: Element, role: string, label: string) =>
+    [...within.querySelectorAll<HTMLElement>(`[role="${role}"]`)].find(
+      (el) => el.getAttribute("aria-label") === label,
+    );
+  const hit = event.kind === "letterRevealed";
+  const player = view.players.find((p) => p.id === event.player);
+  // Every panel has a wrong-letter counter: look in the one with the player's name.
+  const name = [...main.querySelectorAll("div")].find(
+    (el) => !el.children.length && el.textContent === player?.name,
+  );
+  const max = view.settings.maxWrongLetters;
+  const counterLabel =
+    player && max !== null
+      ? t("ui-player-panel.wrongLetters", {
+          left: Math.max(0, max - player.wrongLetters),
+          max,
+        })
+      : null;
+  let panel: Element | null | undefined = name;
+  while (panel && counterLabel && !named(panel, "img", counterLabel))
+    panel = panel.parentElement;
+
+  const board = named(main, "group", t("ui-word.board"));
+  const keyEl = named(
+    main,
+    "img",
+    t(hit ? "ui-alphabet.correct" : "ui-alphabet.wrong", {
+      letter: event.letter,
+    }),
+  );
+  const gain =
+    player &&
+    named(
+      main,
+      "img",
+      t("ui-player-panel.roundPoints", { n: player.roundPoints }),
+    );
+  const score = gain?.previousElementSibling as HTMLElement | null | undefined;
+  const streak = player?.streak ?? 0;
+  const length = view.settings.streakLength;
+  const tray =
+    streak > 0 &&
+    named(
+      main,
+      "img",
+      t("ui-streak-tray.label", { count: Math.min(streak, length), length }),
+    );
+
+  return {
+    board,
+    boardBox: board && toLayer(board, root),
+    key: keyEl && toLayer(keyEl, root),
+    clickable: !!named(main, "group", t("ui-alphabet.group"))?.querySelector(
+      "button",
+    ),
+    gain: gain ?? undefined,
+    score: score ?? undefined,
+    scoreBox: score ? toLayer(score, root) : undefined,
+    worth: [...main.querySelectorAll("span")].find((el) =>
+      el.textContent?.startsWith(t("ui-round-info.worth")),
+    ),
+    diamond: tray
+      ? tray.firstElementChild?.children[Math.min(streak, length) - 1]
+      : undefined,
+    count:
+      (panel && counterLabel
+        ? named(panel, "img", counterLabel)?.querySelector("span")
+        : null) ?? undefined,
+  };
+}
+
+/** Places `children`, drawn at `w` px wide, over `box`. */
+function Over({
+  box,
+  w,
+  children,
+}: {
+  box: Box;
+  w: number;
+  children: ReactNode;
+}) {
+  return (
+    <div className="absolute" style={{ left: box.x, top: box.y }}>
+      <div style={{ zoom: box.w / w }}>{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A called letter: it drops onto its key, and either the word's tiles turn
+ * over and send their points to the score, or the word says no. Scenes
+ * "Letra certa", "Letra errada" and "Letra com estrela" of the design's animations.
+ */
+export default function LetterAnimation({
+  event: liveEvent,
+  view: liveView,
+  onDone,
+}: AnimationProps) {
+  const root = useRef<HTMLDivElement>(null);
+  // Frozen at mount: what the scene draws doesn't follow later views.
+  const [{ event, view }] = useState(() => ({
+    event: liveEvent,
+    view: liveView,
+  }));
+  const hit = event.kind === "letterRevealed";
+  const positions = hit ? event.positions : [];
+  const [tiles, setTiles] = useState(() =>
+    view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
+  );
+  const [parts, setParts] = useState<Parts | null>(null);
+
+  // Measure the real screen first, then draw the copies over it.
+  useLayoutEffect(() => {
+    if (reducedMotion()) onDone();
+    else if (root.current) setParts(measure(root.current, { event, view }));
+  }, [event, view, onDone]);
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !parts) return;
+    const part = (name: string) =>
+      el.querySelector<HTMLElement>(`[data-part="${name}"]`);
+    const { play, after, stop } = timeline("forwards");
+    // The counter's red goes back to the panel's own colour.
+    const flash = timeline("none");
+    const hold = (target: Element | null | undefined, at: number) =>
+      play(target, [{ opacity: 0 }, { opacity: 0 }], at, 0);
+
+    // The letter drops onto its key
+    play(
+      part("token"),
+      [
+        { scale: 1.9, opacity: 0 },
+        { scale: 1, opacity: 1 },
+      ],
+      0.4,
+      0.28,
+      inn,
+    );
+    hold(part("cover"), 0.68);
+
+    let end = 3;
+    if (event.kind === "letterRevealed") {
+      play(
+        part("ring"),
+        [
+          { scale: 0.24, opacity: 0.9 },
+          { scale: 0.24 * 1.35, opacity: 0 },
+        ],
+        0.68,
+        0.45,
+        out,
+      );
+      hold(parts.board, 0);
+
+      const n = event.positions.length;
+      const share = event.points / n;
+      const whole = Number.isInteger(share);
+      const xRay = view.lastActionType === "choosePosition";
+      const copy = part("board");
+      const copyTiles = copy ? [...copy.querySelectorAll('[role="img"]')] : [];
+      const sc = parts.scoreBox;
+
+      event.positions.forEach((position, j) => {
+        const t = 1 + 0.3 * j;
+        const k = view.tiles.slice(0, position).filter((c) => !isGap(c)).length;
+        const face = copyTiles[k];
+        if (!face) return;
+        const box = toLayer(face, el);
+        const z = box.w / 278;
+        const floats = event.prize && position === view.prizePosition;
+        // The star's own beats in the reference
+        const b = floats
+          ? {
+              turn: 0.04,
+              drop: 0.32,
+              worth: 0.3,
+              show: 0.5,
+              fly: 0.9,
+              flyFor: 0.45,
+              gone: 1.35,
+              bump: 1.37,
+            }
+          : {
+              turn: 0,
+              drop: 0.3,
+              worth: 0.25,
+              show: 0.45,
+              fly: 0.85,
+              flyFor: 0.5,
+              gone: 1.3,
+              bump: 1.34,
+            };
+
+        // The tile lifts, turns over and drops back
+        const wrapper = face.parentElement;
+        play(
+          wrapper,
+          [{ translate: "0 0" }, { translate: "0 -34px" }],
+          t,
+          0.25,
+          out,
+        );
+        play(
+          wrapper,
+          [
+            { transform: "perspective(1400px) rotateY(0deg)" },
+            { offset: 0.5, transform: "perspective(1400px) rotateY(90deg)" },
+            { offset: 0.5, transform: "perspective(1400px) rotateY(-90deg)" },
+            { transform: "perspective(1400px) rotateY(0deg)" },
+          ],
+          t + b.turn,
+          0.5,
+          io,
+        );
+        // Edge-on, so the new face never shows mirrored
+        after(t + b.turn + 0.25, () =>
+          setTiles((now) =>
+            now.map((c, i) => (i === position ? (view.tiles[i] ?? null) : c)),
+          ),
+        );
+        play(
+          wrapper,
+          [{ translate: "0 -34px" }, { translate: "0 0" }],
+          t + b.drop,
+          0.3,
+          io,
+        );
+
+        play(
+          parts.worth,
+          [
+            { scale: 1.18, transformOrigin: "0 50%" },
+            { scale: 1, transformOrigin: "0 50%" },
+          ],
+          t + b.worth,
+          0.25,
+          out,
+        );
+
+        // The star comes loose and floats above its tile
+        if (floats) {
+          hold(face.querySelector("polygon"), t);
+          const star = part("star");
+          // Centred on the tile's oval, as big as its star
+          if (star)
+            Object.assign(star.style, {
+              left: `${box.x + (139 - 75) * z}px`,
+              top: `${box.y + (166 - 75) * z}px`,
+              width: `${150 * z}px`,
+              height: `${150 * z}px`,
+            });
+          play(star, [{ opacity: 1 }, { opacity: 1 }], t, 0);
+          play(
+            star,
+            [
+              { translate: "0 0", scale: 1, rotate: "0deg" },
+              {
+                translate: `${-55 * z}px ${-209 * z}px`,
+                scale: 1.12,
+                rotate: "72deg",
+              },
+            ],
+            t + 0.02,
+            0.5,
+            out,
+          );
+          play(
+            star,
+            [
+              { translate: `${-55 * z}px ${-209 * z}px` },
+              { translate: `${-55 * z}px ${-199 * z}px` },
+            ],
+            t + 0.52,
+            0.5,
+            io,
+          );
+        }
+
+        // Its points fly to the score
+        if (!whole && j < n - 1) return;
+        const chip = part(`chip-${j}`);
+        if (chip) {
+          // The star's chip sits one tile to the left, below the star
+          const [cx, cy] = floats ? [-78, -53] : [70, -113];
+          chip.style.left = `${box.x + cx * z}px`;
+          chip.style.top = `${box.y + cy * z}px`;
+        }
+        play(
+          chip,
+          [
+            { scale: 0.6, opacity: 0 },
+            { scale: 1, opacity: 1 },
+          ],
+          t + b.show,
+          0.2,
+          back,
+        );
+        if (event.points === 0 || !sc || !chip) {
+          play(chip, [{ opacity: 1 }, { opacity: 0 }], t + b.fly, 0.3);
+          return;
+        }
+        const from = toLayer(chip, el);
+        play(
+          chip,
+          [
+            { translate: "0 0", scale: 1 },
+            {
+              translate: `${sc.x + sc.w / 2 - from.x}px ${sc.y + sc.h / 2 - from.y}px`,
+              scale: 0.55,
+            },
+          ],
+          t + b.fly,
+          b.flyFor,
+          io,
+        );
+        play(chip, [{ opacity: 1 }, { opacity: 0 }], t + b.gone, 0.06);
+        play(
+          parts.score,
+          [{ scale: 1.35 }, { scale: 1 }],
+          t + b.bump,
+          0.25,
+          out,
+        );
+        play(
+          parts.gain,
+          [{ scale: 1.25 }, { scale: 1 }],
+          t + b.bump,
+          0.25,
+          out,
+        );
+      });
+
+      // The streak gains a diamond
+      const g = 1 + 0.3 * (n - 1) + 1.6;
+      if (!xRay) play(parts.diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
+      end = g + 1.1;
+    } else {
+      // The word says no
+      play(
+        parts.board,
+        [0, 16, -13, 9, -5, 0].map((x) => ({
+          translate: `${x}px 0`,
+          easing: io,
+        })),
+        0.75,
+        0.35,
+      );
+      // One chance less
+      play(parts.count, [{ scale: 1.7 }, { scale: 1 }], 1.3, 0.35, out);
+      flash.play(
+        parts.count,
+        [
+          { color: "var(--color-wrong-245)" },
+          { color: "var(--color-wrong-245)" },
+        ],
+        1.3,
+        0.9,
+      );
+    }
+    after(end, onDone);
+    return () => {
+      stop();
+      flash.stop();
+    };
+  }, [parts, event, view, onDone]);
+
+  const chips =
+    event.kind === "letterRevealed"
+      ? event.positions.map((_, j) => {
+          const share = event.points / event.positions.length;
+          const whole = Number.isInteger(share);
+          if (!whole && j < event.positions.length - 1) return null;
+          return (
+            <div
+              key={j}
+              data-part={`chip-${j}`}
+              className="absolute flex size-0 items-center justify-center opacity-0"
+            >
+              <div className="font-ui text-[84px] leading-[90px] font-bold whitespace-nowrap text-gold-260 text-shadow-title">
+                +{whole ? share : event.points}
+              </div>
+            </div>
+          );
+        })
+      : null;
+
+  return (
+    <div ref={root} className="absolute inset-0">
+      {hit && parts?.board && parts.boardBox && (
+        <div
+          data-part="board"
+          className="absolute"
+          style={{ left: parts.boardBox.x, top: parts.boardBox.y }}
+        >
+          <WordBoard
+            look="stage"
+            tiles={tiles}
+            prizePosition={view.prizePosition}
+            maxWidth={parts.boardBox.w}
+          />
+        </div>
+      )}
+      {parts?.key && (
+        <>
+          <Over box={parts.key} w={66}>
+            <div
+              data-part="cover"
+              className={key({
+                size: "stage",
+                state: "unused",
+                clickable: parts.clickable,
+              })}
+            >
+              {event.kind === "letterRevealed" || event.kind === "letterMissed"
+                ? event.letter
+                : null}
+            </div>
+          </Over>
+          <Over box={parts.key} w={66}>
+            <div
+              data-part="token"
+              className={`${key({ size: "stage", state: hit ? "correct" : "wrong" })} opacity-0`}
+            >
+              {event.kind === "letterRevealed" || event.kind === "letterMissed"
+                ? event.letter
+                : null}
+            </div>
+          </Over>
+          {hit && (
+            <div
+              data-part="ring"
+              className="absolute h-[504px] w-[372px] rounded-[44px] border-8 border-gold-260 opacity-0"
+              style={{
+                left: parts.key.x + parts.key.w / 2 - 186,
+                top: parts.key.y + parts.key.h / 2 - 252,
+              }}
+            />
+          )}
+        </>
+      )}
+      {hit && event.prize && (
+        <svg
+          data-part="star"
+          aria-hidden="true"
+          viewBox="0 26.5 100 100"
+          className={`absolute opacity-0 ${tile({ state: "hiddenPrize" }).oval()}`}
+        >
+          <polygon points={starPoints} strokeWidth={5} strokeLinejoin="round" />
+        </svg>
+      )}
+      {chips}
+    </div>
+  );
+}
