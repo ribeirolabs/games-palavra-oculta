@@ -35,5 +35,5 @@ export const stepValue = tv({
 });
 
 export const stepButton = tv({
-  base: "flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] border border-ink bg-linear-to-b from-iron-720 to-iron-840 text-cream-145 shadow-button disabled:cursor-not-allowed disabled:from-iron-845 disabled:to-iron-845 disabled:text-iron-595 disabled:shadow-button-disabled",
+  base: "flex size-11 flex-none cursor-pointer items-center justify-center rounded-[10px] border border-ink bg-linear-to-b from-iron-720 to-iron-840 text-cream-145 shadow-button disabled:cursor-not-allowed disabled:opacity-35",
 });
