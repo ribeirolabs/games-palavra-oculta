@@ -58,8 +58,8 @@ export const config = {
   defenseCountdownSeconds: { min: 3, max: 5 },
   // Pending G1: the scope gives a range, not a value
   afterMissSeconds: { min: 3, max: 5 },
-  // Pending G4
+  // Scope: screens.md (lobby)
   minPlayers: 2,
-  // Pending G4: only the design shows it
+  // Scope: screens.md (lobby)
   maxPlayers: 8,
 } as const;

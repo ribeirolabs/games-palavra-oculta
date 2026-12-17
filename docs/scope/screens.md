@@ -15,7 +15,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 
 ## Screens
 
-- **Lobby:** add players and set how the game ends, turn time, screen mode, the maximum number of wrong word guesses, the optional limit on wrong letters, the hints option and the card shop.
+- **Lobby:** add 2 to 8 players and set how the game ends, turn time, screen mode, the maximum number of wrong word guesses, the optional limit on wrong letters, the hints option and the card shop.
 - **Startup screen:** one big gold card with the upside-down question mark from the card backs and the game's name, with two card backs behind it. The host starts with any key or the Jogar button. While the host sets up the lobby in split mode, the TV keeps this screen with "Já vai começar".
 - **Lobby layout:** two columns, with the players in turn order on the left and one row per setting on the right. More options opens in place, and shows the shop prices or the streak length depending on whether the shop is on.
 - **More options:** a section of the lobby, closed by default, for values that rarely change. The rest of the lobby only has what people change often. It holds the streak length, the shop prices and how much of the word must be hidden for All or Nothing and the Remove Letter cards.
