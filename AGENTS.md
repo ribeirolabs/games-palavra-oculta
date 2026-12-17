@@ -5,6 +5,7 @@ A hangman party game with power cards, played around a TV and run by a host on a
 ## Where things are
 
 - `docs/scope/`: what the game does. Start at [the index](docs/scope/README.md) and open only the files the task touches. It wins over code, plans and your own ideas.
+- `docs/design/`: the approved screens and animations. Read [its guide](docs/design/README.md) before building anything visual.
 - `docs/plans/`: one file per planned task.
 - `src/engine/`: the game rules.
 - `.claude/agents/`: the project's agents.
@@ -43,6 +44,8 @@ In English, [Conventional Commits](https://www.conventionalcommits.org): `feat: 
 2. `plan-reviewer` and `product-manager` check it. The planner fixes what they find.
 3. The owner approves the plan.
 4. `implementer` builds it.
-5. `code-reviewer` checks the code and `product-manager` checks the behavior against the scope. The implementer fixes what they find.
+5. `code-reviewer` checks the code and `product-manager` checks the behavior against the scope. `rules-tester` joins when the engine changed, and `design-reviewer` when something visual did. The implementer fixes what they find.
+
+`balance-simulator` is for questions about card chances, prices and game length, once the engine can play a full game.
 
 A small fix with an obvious solution can skip the plan, but not the code review.
