@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState } from "../fixtures";
 import type { CardDefinition, GameState, PlayerId } from "./types";
-import { peekNextPlayer } from "./turn";
+import { passTheTurn, peekNextPlayer, startTurnFrom } from "./turn";
 
 // The registered cards, replaced per test with fakes that only have hooks.
 const { cards } = vi.hoisted(() => ({ cards: [] as CardDefinition[] }));
@@ -160,5 +160,189 @@ describe("next player", () => {
 
   it("peeking with no turn gives nobody", () => {
     expect(peekNextPlayer(makeState({ turn: null }))).toBeNull();
+  });
+});
+
+function player(state: GameState, id: PlayerId) {
+  return state.players.find((p) => p.id === id);
+}
+
+function turnPlayer(state: GameState): PlayerId | undefined {
+  return state.turn?.player;
+}
+
+describe("passing the turn", () => {
+  it("the turn goes to the next player in order", () => {
+    const next = passTheTurn(
+      makeState({ phase: { kind: "afterMiss", player: "ana", cards: [] } }),
+      0,
+    );
+    expect(turnPlayer(next)).toBe("bruno");
+    expect(next.phase).toEqual({ kind: "turn" });
+  });
+
+  it("after the last player comes the first", () => {
+    const state = makeState({
+      turn: { player: "carla", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    });
+    expect(turnPlayer(passTheTurn(state, 0))).toBe("ana");
+  });
+
+  it("players who are out are passed over", () => {
+    expect(turnPlayer(passTheTurn(withOut("bruno"), 0))).toBe("carla");
+  });
+
+  it("the only player still in keeps the turn", () => {
+    const state = withOut("bruno", "carla");
+    const before = {
+      ...state,
+      turn: { player: "ana", lettersCalled: 2, guesses: 1, cardsPlayed: 0 },
+    };
+    const first = passTheTurn(before, 0);
+    const second = passTheTurn(first, 0);
+    expect(turnPlayer(second)).toBe("ana");
+    expect(first.turn?.lettersCalled).toBe(0);
+    expect(second.turnTimer?.id).not.toBe(first.turnTimer?.id);
+  });
+
+  it("nobody to pass to changes nothing", () => {
+    const state = withOut("ana", "bruno", "carla");
+    expect(passTheTurn(state, 0)).toBe(state);
+  });
+
+  it("with no turn, passing changes nothing", () => {
+    const state = makeState({ turn: null });
+    expect(passTheTurn(state, 0)).toBe(state);
+  });
+
+  it("passing resets the passer's streak", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { streak: 2 }),
+        makePlayer("bruno"),
+        makePlayer("carla"),
+      ],
+    });
+    expect(player(passTheTurn(state, 0), "ana")?.streak).toBe(0);
+  });
+
+  it("passing touches no other streak", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { streak: 1 }),
+      ],
+    });
+    expect(player(passTheTurn(state, 0), "carla")?.streak).toBe(1);
+  });
+
+  it("a carried streak wakes on its owner's first turn", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { streak: 2, streakFrozen: true }),
+        makePlayer("carla"),
+      ],
+    });
+    const bruno = player(passTheTurn(state, 0), "bruno");
+    expect(bruno).toMatchObject({ streak: 2, streakFrozen: false });
+  });
+
+  it("a carried streak stays frozen until then", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { streak: 2, streakFrozen: true }),
+      ],
+    });
+    const carla = player(passTheTurn(state, 0), "carla");
+    expect(carla).toMatchObject({ streak: 2, streakFrozen: true });
+  });
+
+  it("a card hook that skips a turn keeps its change", () => {
+    skipping("bruno");
+    const next = passTheTurn(makeState(), 0);
+    expect(turnPlayer(next)).toBe("carla");
+    expect(marked(next)).toEqual(["bruno"]);
+  });
+
+  it("a skipped player's streak is untouched", () => {
+    skipping("bruno");
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { streak: 1, streakFrozen: true }),
+        makePlayer("carla"),
+      ],
+    });
+    const bruno = player(passTheTurn(state, 0), "bruno");
+    expect(bruno).toMatchObject({ streak: 1, streakFrozen: true });
+  });
+
+  it("the new turn starts clean", () => {
+    const state = makeState({
+      turn: { player: "ana", lettersCalled: 3, guesses: 1, cardsPlayed: 2 },
+    });
+    expect(passTheTurn(state, 0).turn).toEqual({
+      player: "bruno",
+      lettersCalled: 0,
+      guesses: 0,
+      cardsPlayed: 0,
+    });
+  });
+
+  it("peek and pass agree", () => {
+    const states = [
+      withOut("bruno"),
+      withOut("bruno", "carla"),
+      makeState({ players: [makePlayer("ana"), makePlayer("bruno")] }),
+    ];
+    skipOnce();
+    for (const state of states) {
+      expect(peekNextPlayer(state)).toBe(turnPlayer(passTheTurn(state, 0)));
+    }
+  });
+});
+
+describe("turn timer", () => {
+  it("restarts with the setting", () => {
+    const next = passTheTurn(makeState({ nextId: 7 }), 1000);
+    expect(next.turnTimer).toMatchObject({
+      id: "7",
+      kind: "turn",
+      owner: "bruno",
+      durationMs: 60000,
+      endsAt: 61000,
+    });
+  });
+
+  it("a card can shorten the turn, and the smallest wins", () => {
+    cards.push(fake({ turnSeconds: (_, p) => (p === "bruno" ? 5 : null) }));
+    expect(passTheTurn(makeState(), 1000).turnTimer?.endsAt).toBe(6000);
+    cards.push(fake({ turnSeconds: () => 20 }));
+    expect(passTheTurn(makeState(), 1000).turnTimer?.endsAt).toBe(6000);
+  });
+
+  it("a card answering null keeps the setting", () => {
+    cards.push(fake({ turnSeconds: () => null }));
+    expect(passTheTurn(makeState(), 0).turnTimer?.durationMs).toBe(60000);
+  });
+
+  it("starts paused during a pause", () => {
+    const next = passTheTurn(makeState({ pauseReasons: ["manual"] }), 0);
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 60000 });
+  });
+});
+
+describe("starting a turn", () => {
+  it("starting from a player gives them the turn", () => {
+    expect(turnPlayer(startTurnFrom(makeState(), "carla", 0))).toBe("carla");
+  });
+
+  it("starting from a skipped player moves on", () => {
+    skipping("carla");
+    expect(turnPlayer(startTurnFrom(makeState(), "carla", 0))).toBe("ana");
   });
 });

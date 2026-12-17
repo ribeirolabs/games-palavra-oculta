@@ -1,4 +1,5 @@
 import { allCards } from "./cards";
+import { startTimer } from "./timer";
 import type { GameState, PlayerId } from "./types";
 
 /**
@@ -42,4 +43,60 @@ export function peekNextPlayer(state: GameState): PlayerId | null {
   if (!state.turn) return null;
   const after = playerAfter(state, state.turn.player);
   return after === undefined ? null : (findTurn(state, after)?.player ?? null);
+}
+
+/** Seconds for this player's turn: the shortest a card asks for, or the setting. */
+function turnSeconds(state: GameState, player: PlayerId): number {
+  const asked = allCards()
+    .map((card) => card.turnSeconds?.(state, player) ?? null)
+    .filter((seconds) => seconds !== null);
+  return asked.length > 0 ? Math.min(...asked) : state.settings.turnSeconds;
+}
+
+/**
+ * Gives the turn to `first`, or the next player whose turn starts, with a
+ * fresh turn timer. Their carried streak counts again. Unchanged when nobody
+ * can play.
+ */
+export function startTurnFrom(
+  state: GameState,
+  first: PlayerId,
+  now: number,
+): GameState {
+  const found = findTurn(state, first);
+  if (!found) return state;
+  const { player } = found;
+  const next: GameState = {
+    ...found.state,
+    phase: { kind: "turn" },
+    turn: { player, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    players: found.state.players.map((p) =>
+      p.id === player ? { ...p, streakFrozen: false } : p,
+    ),
+  };
+  return startTimer(
+    next,
+    "turnTimer",
+    {
+      kind: "turn",
+      owner: player,
+      durationMs: turnSeconds(next, player) * 1000,
+    },
+    now,
+  );
+}
+
+/** Ends the current turn: the passer's streak resets, the next player plays. */
+export function passTheTurn(state: GameState, now: number): GameState {
+  if (!state.turn) return state;
+  const passer = state.turn.player;
+  const after = playerAfter(state, passer);
+  if (after === undefined || !findTurn(state, after)) return state;
+  const reset: GameState = {
+    ...state,
+    players: state.players.map((p) =>
+      p.id === passer ? { ...p, streak: 0 } : p,
+    ),
+  };
+  return startTurnFrom(reset, after, now);
 }
