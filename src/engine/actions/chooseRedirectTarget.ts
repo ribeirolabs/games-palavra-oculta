@@ -10,7 +10,11 @@ import type { ActionHandlers } from "../types";
 export default {
   chooseRedirectTarget(state, { target, now, seed }) {
     const { phase } = state;
-    if (phase.kind !== "choosingRedirectTarget" || state.cardDetails !== null)
+    if (
+      phase.kind !== "choosingRedirectTarget" ||
+      state.cardDetails !== null ||
+      state.pendingCards.length > 0
+    )
       return state;
     const { attack } = phase;
     if (target === attack.from || !canRedirectTo(state, attack, target))

@@ -13,7 +13,12 @@ import type { ActionHandlers, GameEvent, GameState } from "../types";
 export default {
   playDefense(state, { card, now, seed }) {
     const { phase } = state;
-    if (phase.kind !== "reaction" || state.cardDetails !== null) return state;
+    if (
+      phase.kind !== "reaction" ||
+      state.cardDetails !== null ||
+      state.pendingCards.length > 0
+    )
+      return state;
     const { attack } = phase;
     const target = state.players.find((p) => p.id === attack.target);
     const index = target?.hand.findIndex((h) => h.card === card) ?? -1;

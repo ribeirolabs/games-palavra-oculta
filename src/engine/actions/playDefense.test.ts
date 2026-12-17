@@ -218,4 +218,14 @@ describe("playDefense", () => {
     const state = { ...open(0), cardDetails: { owner: "bruno", index: 0 } };
     expect(run(state, defend("shield"))).toBe(state);
   });
+
+  it("is refused while a full-hand choice waits", () => {
+    const state: GameState = {
+      ...open(0),
+      pendingCards: [
+        { id: 50, player: "carla", card: "block", source: "streak" },
+      ],
+    };
+    expect(run(state, defend("shield"))).toBe(state);
+  });
 });
