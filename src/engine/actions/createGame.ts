@@ -1,5 +1,7 @@
 import { dealStartingHands } from "../getting";
+import { reduce } from "../reduce";
 import type { ActionHandlers, ActionMeta, GameState } from "../types";
+import { canStartGame } from "./lobby";
 
 /**
  * A fresh game from the lobby's players and settings, hands dealt, no round
@@ -39,6 +41,16 @@ export function buildGame(state: GameState, meta: ActionMeta): GameState {
   return dealStartingHands(game, meta);
 }
 
-const handlers = {} satisfies ActionHandlers;
+const handlers = {
+  // One action builds the game and starts round 1: no in-between state on the
+  // TV, and one undo goes back to the lobby. reduce clears the deal's events,
+  // so the starting hands don't animate. Each draw uses its own rng stream, so
+  // sharing the seed is safe.
+  createGame: (state, { now, seed }) => {
+    if (!canStartGame(state)) return state;
+    const meta = { now, seed };
+    return reduce(buildGame(state, meta), { type: "startRound", ...meta });
+  },
+} satisfies ActionHandlers;
 
 export default handlers;

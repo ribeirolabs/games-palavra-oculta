@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState } from "../../fixtures";
 import { dealStartingHands } from "../getting";
-import type { GameState, HeldCard } from "../types";
-import { buildGame } from "./createGame";
+import { reduce } from "../reduce";
+import type { Action, GameState, HeldCard } from "../types";
+import handlers, { buildGame } from "./createGame";
 import { newLobby } from "./lobby";
 
 // The real deal and round start belong to other tasks; fakes keep these tests
@@ -17,9 +18,13 @@ vi.mock("../getting", () => {
     })),
   };
 });
+// Loading the real reduce in the factory would load
+// this handler before the mock exists (reduce.ts globs actions/).
 vi.mock("../reduce", () => ({
   reduce: vi.fn((state: GameState) => state),
 }));
+const { reduceWith } =
+  await vi.importActual<typeof import("../reduce")>("../reduce");
 
 const meta = { now: 1000, seed: 3 };
 
@@ -136,5 +141,47 @@ describe("buildGame", () => {
     const settings = { ...newLobby().settings, shop: true };
     buildGame(lobby({ settings }), meta);
     expect(dealStartingHands).toHaveBeenCalledTimes(1);
+  });
+});
+
+const create: Action = { type: "createGame", ...meta };
+const run = (state: GameState) => reduceWith(handlers, state, create);
+
+describe("createGame", () => {
+  it("starts the round in the same action", () => {
+    const next = run(lobby());
+    const game = vi.mocked(dealStartingHands).mock.results[0]?.value;
+    expect(reduce).toHaveBeenCalledTimes(1);
+    expect(reduce).toHaveBeenCalledWith(game, { type: "startRound", ...meta });
+    expect(next).toEqual({ ...game, lastAction: create });
+  });
+
+  it.each([0, 1])("refuses a lobby with %i players", (count) => {
+    const state = lobby({ players: lobby().players.slice(0, count) });
+    expect(run(state)).toBe(state);
+    expect(dealStartingHands).not.toHaveBeenCalled();
+    expect(reduce).not.toHaveBeenCalled();
+  });
+
+  it("refuses a lobby with a blank or shared name", () => {
+    const state = lobby({
+      players: [
+        makePlayer("p1", { name: "Ana" }),
+        makePlayer("p2", { name: "ana " }),
+      ],
+    });
+    expect(run(state)).toBe(state);
+  });
+
+  it("can't create a game twice", () => {
+    const state = makeState();
+    expect(run(state)).toBe(state);
+  });
+
+  it("creates a game with 8 players", () => {
+    const players = Array.from({ length: 8 }, (_, i) => makePlayer(`p${i}`));
+    const next = run(lobby({ players }));
+    expect(next.players).toHaveLength(8);
+    expect(reduce).toHaveBeenCalledTimes(1);
   });
 });
