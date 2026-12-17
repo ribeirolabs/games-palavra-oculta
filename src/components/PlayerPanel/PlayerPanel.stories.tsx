@@ -1,0 +1,420 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+
+import type { ReactNode } from "react";
+import { fn } from "storybook/test";
+
+import { publicView } from "../../engine/view";
+import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
+import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import { StreakTray } from "../StreakTray/StreakTray";
+import { PlayerPanel, PlayerRow } from "./PlayerPanel";
+
+const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
+  card,
+  faceUp: true,
+  roundsLeft,
+});
+const down = (card: CardId = "shield"): HeldCard => ({
+  card,
+  faceUp: false,
+  roundsLeft: null,
+});
+
+// The tv-round sample. Curse and Block have no `mark` hook yet, so the marks are
+// set on the view's players, not from the state's effects.
+const marks: Record<string, { cursed?: boolean; blocked?: boolean }> = {
+  leo: { cursed: true },
+  nina: { cursed: true },
+  davi: { blocked: true },
+};
+
+const sample: Player[] = [
+  makePlayer("bia", {
+    name: "Bia",
+    score: 14,
+    hand: [down(), up("double")],
+    wrongLetters: 1,
+  }),
+  makePlayer("leo", {
+    name: "Leo",
+    score: 9,
+    hand: [up("card-steal")],
+    wrongGuesses: 1,
+    wrongLetters: 2,
+  }),
+  makePlayer("nina", {
+    name: "Nina",
+    score: 17,
+    roundPoints: 4,
+    streak: 1,
+    hand: [up("block"), up("x-ray"), down()],
+    wrongLetters: 1,
+  }),
+  makePlayer("davi", {
+    name: "Davi",
+    score: 6,
+    hand: [down("reverse"), up("cut-in", 2)],
+  }),
+  makePlayer("rui", {
+    name: "Rui",
+    score: 12,
+    hand: [up("x-ray"), up("curse"), down()],
+    wrongGuesses: 2,
+    wrongLetters: 3,
+    out: true,
+  }),
+];
+
+/** The players as the TV sees them. */
+function view(players: Player[] = sample) {
+  return publicView(
+    makeState({
+      players,
+      settings: { ...sampleSettings, maxWrongLetters: 3 },
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    }),
+  ).players.map((p) => ({ ...p, ...marks[p.id] }));
+}
+
+const [bia, leo, nina, davi, rui] = view();
+
+/** One player, as the TV sees them, with marks the engine can't set yet. */
+function one(
+  overrides: Partial<Player>,
+  mark: { cursed?: boolean; blocked?: boolean } = {},
+) {
+  return {
+    ...view([makePlayer("bia", { name: "Bia", ...overrides })])[0]!,
+    ...mark,
+  };
+}
+
+const eight = ["Ana", "Bia", "Caio", "Davi", "Eva", "Gil", "Leo", "Nina"].map(
+  (name, i) =>
+    one({
+      name,
+      score: 20 - 2 * i,
+      hand: [up("double"), down()].slice(0, i % 3),
+      wrongLetters: i % 3,
+    }),
+);
+
+/** host-panel's player column. */
+function AdminColumn({
+  children,
+  className = "w-[372px]",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex flex-none flex-col gap-2 bg-iron-910 p-5 ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A turn timer at `now = 0` with `leftMs` to go, running or paused. */
+function timer(leftMs: number, paused = false): PublicTimer {
+  return {
+    id: "1",
+    kind: "turn",
+    owner: null,
+    durationMs: 60_000,
+    endsAt: paused ? null : leftMs,
+    remainingMs: leftMs,
+  };
+}
+
+const meta = {
+  title: "Components/PlayerPanel",
+  component: PlayerPanel,
+  parameters: { layout: "fullscreen" },
+  args: {
+    player: bia!,
+    layout: "tv",
+    maxWrongLetters: 3,
+    onCardClick: fn(),
+  },
+  decorators: (Story) => (
+    // The stage: 100 px margins, room below for the timer disc.
+    <div className="w-480 texture-stone px-[100px] pb-28">
+      <Story />
+    </div>
+  ),
+} satisfies Meta<typeof PlayerPanel>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** tv-round: Nina plays, cursed, +4, 75 % of her time left. */
+export const TvRow: Story = {
+  render: (args) => (
+    <PlayerRow>
+      <PlayerPanel {...args} player={bia!} />
+      <PlayerPanel {...args} player={leo!} />
+      <PlayerPanel
+        {...args}
+        player={nina!}
+        role="current"
+        turnTimer={timer(45_000)}
+        now={0}
+        streak={<StreakTray streak={1} length={3} />}
+      />
+      <PlayerPanel {...args} player={davi!} role="next" />
+      <PlayerPanel {...args} player={rui!} />
+    </PlayerRow>
+  ),
+};
+
+/** host-panel's left column: Bia's cards open their details. */
+export const Admin: Story = {
+  args: { layout: "admin" },
+  decorators: (Story) => (
+    <AdminColumn>
+      <Story />
+    </AdminColumn>
+  ),
+  render: (args) => (
+    <>
+      {view().map((p) => (
+        <PlayerPanel
+          key={p.id}
+          {...args}
+          player={p}
+          role={
+            p.id === "nina" ? "current" : p.id === "davi" ? "next" : undefined
+          }
+          streak={
+            <StreakTray streak={p.streak ?? 0} length={3} size="compact" />
+          }
+          onCardClick={p.id === "bia" ? args.onCardClick : undefined}
+        />
+      ))}
+    </>
+  ),
+};
+
+/** Eight players shrink the whole row to 0.64 to fit 1720 px. */
+export const EightPlayers: Story = {
+  render: (args) => (
+    <PlayerRow>
+      {eight.map((p, i) => (
+        <PlayerPanel
+          key={i}
+          {...args}
+          player={p}
+          role={i === 2 ? "current" : undefined}
+          turnTimer={timer(30_000)}
+          now={0}
+          streak={<StreakTray streak={2} length={3} />}
+        />
+      ))}
+    </PlayerRow>
+  ),
+};
+
+export const TwoPlayers: Story = {
+  render: (args) => (
+    <PlayerRow>
+      <PlayerPanel
+        {...args}
+        player={nina!}
+        role="current"
+        turnTimer={timer(45_000)}
+        now={0}
+        streak={<StreakTray streak={1} length={3} />}
+      />
+      <PlayerPanel {...args} player={bia!} role="next" />
+    </PlayerRow>
+  ),
+};
+
+/** A face-down defense and a rare card with 1 round left. The DOM has no defense id. */
+export const FullHand: Story = {
+  args: {
+    player: one({ hand: [up("double"), down("reverse"), up("toll", 1)] }),
+  },
+};
+
+export const EmptyHand: Story = { args: { player: one({ hand: [] }) } };
+
+function MarksRow({
+  args,
+  mark,
+}: {
+  args: Story["args"];
+  mark: { cursed?: boolean; blocked?: boolean };
+}) {
+  return (
+    <div className="flex items-start gap-10">
+      <PlayerPanel
+        {...args}
+        layout="tv"
+        maxWrongLetters={3}
+        player={one({ hand: [up("double")] }, mark)}
+      />
+      <PlayerPanel
+        {...args}
+        layout="tv"
+        maxWrongLetters={3}
+        player={one({ name: "Nina", score: 17, roundPoints: 4 }, mark)}
+        role="current"
+        streak={<StreakTray streak={0} length={3} />}
+      />
+      <AdminColumn>
+        <PlayerPanel
+          {...args}
+          layout="admin"
+          maxWrongLetters={3}
+          player={one({ hand: [up("double")] }, mark)}
+        />
+      </AdminColumn>
+    </div>
+  );
+}
+
+export const Cursed: Story = {
+  render: (args) => <MarksRow args={args} mark={{ cursed: true }} />,
+};
+
+export const Blocked: Story = {
+  render: (args) => <MarksRow args={args} mark={{ blocked: true }} />,
+};
+
+export const CursedAndBlocked: Story = {
+  render: (args) => (
+    <MarksRow args={args} mark={{ cursed: true, blocked: true }} />
+  ),
+};
+
+export const Out: Story = {
+  render: (args) => (
+    <div className="flex items-start gap-10">
+      <PlayerPanel {...args} player={rui!} />
+      <PlayerPanel
+        {...args}
+        player={one({ name: "Rui", out: true, wrongGuesses: 2 })}
+      />
+      <AdminColumn>
+        <PlayerPanel {...args} layout="admin" player={rui!} />
+      </AdminColumn>
+    </div>
+  ),
+};
+
+const long = one({
+  name: "Maria Eduarda Albuquerque",
+  score: 128,
+  roundPoints: 12,
+  hand: [up("double")],
+});
+
+/** The name is cut with an ellipsis; the score never moves. */
+export const LongName: Story = {
+  render: (args) => (
+    <div className="flex items-start gap-10">
+      <PlayerPanel {...args} player={long} />
+      <PlayerPanel
+        {...args}
+        player={long}
+        role="current"
+        streak={<StreakTray streak={0} length={3} />}
+      />
+      <AdminColumn>
+        <PlayerPanel {...args} layout="admin" player={long} role="current" />
+      </AdminColumn>
+    </div>
+  ),
+};
+
+/** No wrong-letter limit: the counter is gone on both layouts. */
+export const NoLetterLimit: Story = {
+  args: { maxWrongLetters: null },
+  render: (args) => (
+    <div className="flex items-start gap-10">
+      <PlayerPanel {...args} />
+      <PlayerPanel
+        {...args}
+        player={nina!}
+        role="current"
+        streak={<StreakTray streak={1} length={3} />}
+      />
+      <AdminColumn>
+        <PlayerPanel {...args} layout="admin" />
+      </AdminColumn>
+    </div>
+  ),
+};
+
+/** At 40 s, at 9 s (red, with the disc) and paused. */
+export const CurrentTimer: Story = {
+  render: (args) => (
+    <div className="flex items-start gap-10">
+      {[timer(40_000), timer(9_000), timer(40_000, true)].map((t, i) => (
+        <PlayerPanel
+          key={i}
+          {...args}
+          player={nina!}
+          role="current"
+          turnTimer={t}
+          now={0}
+          streak={<StreakTray streak={1} length={3} />}
+        />
+      ))}
+    </div>
+  ),
+};
+
+/** With the shop on there is no streak tray. */
+export const ShopOn: Story = {
+  args: { player: nina!, role: "current", turnTimer: timer(45_000), now: 0 },
+};
+
+export const AdminNotes: Story = {
+  args: { layout: "admin" },
+  render: (args) => (
+    <AdminColumn>
+      <PlayerPanel {...args} player={bia!} note="Pulou" />
+      <PlayerPanel {...args} player={leo!} note="Comprou, −2" />
+      <PlayerPanel
+        {...args}
+        player={nina!}
+        role="current"
+        note="Compra agora"
+      />
+    </AdminColumn>
+  ),
+};
+
+/** host-panel's "Ataque esperando a defesa": Davi chooses a defense. */
+export const AdminAnswering: Story = {
+  args: { layout: "admin" },
+  render: (args) => (
+    <AdminColumn>
+      <PlayerPanel {...args} player={nina!} role="current" />
+      <PlayerPanel {...args} player={davi!} answering />
+    </AdminColumn>
+  ),
+};
+
+/** Eight rows scroll inside a column the height of the admin panel (844 px in host-panel). */
+export const AdminEightPlayers: Story = {
+  args: { layout: "admin" },
+  render: (args) => (
+    // Wider by the scrollbar, so the rows keep their 332 px.
+    <AdminColumn className="h-[844px] w-fit overflow-y-auto">
+      {eight.map((p, i) => (
+        <PlayerPanel
+          key={i}
+          {...args}
+          player={p}
+          role={i === 2 ? "current" : i === 3 ? "next" : undefined}
+          streak={<StreakTray streak={1} length={3} size="compact" />}
+        />
+      ))}
+    </AdminColumn>
+  ),
+};
