@@ -32,6 +32,7 @@ export function buildGame(state: GameState, meta: ActionMeta): GameState {
     turn: null,
     effects: [],
     pendingCards: [],
+    heldBack: [],
     cardDetails: null,
     turnTimer: null,
     countdown: null,

@@ -2,6 +2,7 @@ import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
 import { defenses } from "./deck";
+import { lastPlaceRecipients } from "./getting/last-place";
 import { toHeldCard } from "./hand";
 import { peekNextPlayer } from "./turn";
 import type {
@@ -20,6 +21,7 @@ import type {
   RoundState,
   Timer,
 } from "./types";
+import { gameIsOver } from "./winners";
 import { hiddenCount, mask, positionsOf } from "./word";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
@@ -75,6 +77,13 @@ function tiles(state: GameState): (string | null)[] {
   return mask(round.word, revealed);
 }
 
+/** At a round end: whether the podium comes next, else who gets the last-place card. */
+function afterRound(state: GameState): PublicView["afterRound"] {
+  if (state.phase.kind !== "roundEnd") return null;
+  const podium = gameIsOver(state);
+  return { podium, lastPlace: podium ? [] : lastPlaceRecipients(state) };
+}
+
 /** For the TV: no hidden letter, no face-down defense, no typed guess. */
 export function publicView(state: GameState): PublicView {
   const { round, settings } = state;
@@ -125,6 +134,7 @@ export function publicView(state: GameState): PublicView {
     pauseReasons: state.pauseReasons,
     lastActionType: state.lastAction?.type ?? null,
     wordValue: round ? 2 * hiddenCount(round.word, round.revealed) : 0,
+    afterRound: afterRound(state),
   };
 }
 

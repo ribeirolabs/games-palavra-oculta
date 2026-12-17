@@ -24,3 +24,19 @@ export function toPodium(state: GameState): GameState {
     pendingCards: [],
   };
 }
+
+/**
+ * rules.md, Game end: checked only at a round end, so the current round is
+ * always finished first. `roundNumber` is the round just played.
+ */
+export function gameIsOver(state: GameState): boolean {
+  const { gameEnd } = state.settings;
+  switch (gameEnd.kind) {
+    case "rounds":
+      return state.roundNumber >= gameEnd.rounds;
+    case "points":
+      return state.players.some((p) => p.score >= gameEnd.target);
+    case "endless":
+      return false;
+  }
+}
