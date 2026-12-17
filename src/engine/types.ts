@@ -103,7 +103,13 @@ export interface CardDefinition {
   timing: CardTiming;
   needs: CardNeeds;
   canPlay(state: GameState, player: PlayerId): boolean;
-  play(state: GameState, play: CardPlay, choice?: CardChoice): GameState;
+  /** `meta` is the action's `now` and `seed`; a card draws with `createRng(meta.seed, <card id>)`. */
+  play(
+    state: GameState,
+    play: CardPlay,
+    meta: ActionMeta,
+    choice?: CardChoice,
+  ): GameState;
   canTarget?(state: GameState, from: PlayerId, target: PlayerId): boolean;
   /** `skip: true` makes the player lose the turn (Block). */
   turnStart?(
@@ -351,6 +357,8 @@ export interface GameState {
   lastAction: ActionInput | null;
   /** Deterministic ids for timers, events and effects. */
   nextId: number;
+  /** Words already used in this game, so none repeats. Reset by a new game. */
+  usedWords: string[];
 }
 
 // --- Actions ---
@@ -476,6 +484,8 @@ export interface PublicView {
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
+  /** What a correct guess scores now: double the hidden letters. Computed by engine-public-view. */
+  wordValue: number;
 }
 
 /**

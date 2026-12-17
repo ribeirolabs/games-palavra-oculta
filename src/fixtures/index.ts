@@ -78,6 +78,7 @@ export function makeState(overrides?: Partial<GameState>): GameState {
     events: [],
     lastAction: null,
     nextId: 1,
+    usedWords: [],
     ...overrides,
   };
 }

@@ -46,6 +46,7 @@ function game(overrides: Partial<GameState> = {}): GameState {
     events: [],
     lastAction: null,
     nextId: 10,
+    usedWords: [],
     ...overrides,
   };
 }

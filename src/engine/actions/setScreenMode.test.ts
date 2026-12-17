@@ -88,6 +88,7 @@ const midGame: GameState = {
   events: [],
   lastAction: { type: "callLetter", letter: "A" },
   nextId: 5,
+  usedWords: [],
 };
 
 const switchTo = (state: GameState, mode: ScreenMode) =>

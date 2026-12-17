@@ -83,7 +83,12 @@ describe("lobby", () => {
       events: [],
       lastAction: null,
       nextId: 1,
+      usedWords: [],
     });
+  });
+
+  it("a new lobby has used no word", () => {
+    expect(newLobby().usedWords).toEqual([]);
   });
 
   it("opening the lobby again keeps its players", () => {
