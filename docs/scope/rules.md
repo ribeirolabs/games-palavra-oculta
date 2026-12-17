@@ -14,7 +14,7 @@ Every word belongs to a category, such as animal or food, and the category is sh
 
 - A correct letter keeps the turn, with no limit on letters in a row. A player who reads the word well can win the round in one turn, and that is intended. A wrong letter or a wrong word guess passes it to the next player.
 - When the turn timer reaches zero, nothing happens by itself: the host passes the turn. That resets the streak but doesn't count as a wrong letter.
-- The turn timer pauses while the host looks at the word or has the game menu open.
+- The turn timer pauses while the host looks at the word, has the game menu open or presses pause. So does every other countdown: the defense countdown, the pause after a miss and the shop timer.
 - On their turn, a player can guess the whole word instead of asking for a letter. Guessing outside the turn requires the Cut In card.
 - The maximum number of wrong word guesses is set when the game is created, for example 2. A player who reaches it is out for that round.
 - Accents don't matter. Calling A also reveals Á, Â and Ã, and calling C also reveals Ç. The board shows the letter with its accent. Typed word guesses ignore accents too.

@@ -6,6 +6,7 @@ The admin and TV views are two tabs of one React app that share state through In
 - **TypeScript:** `tsc` is TypeScript 7, which is faster. TypeScript 6 is installed under the name `typescript`, for tools that still need its API, such as typescript-eslint.
 - **Styling:** shared pieces such as cards, player panels and letter tiles are components with their variants defined in [Tailwind Variants](https://www.tailwind-variants.org/). For example, a card has a type, a rarity, a size and a face-down state.
 - **Storage and sync:** Dexie stores the whole game as one record in IndexedDB. Its `useLiveQuery` hook updates each tab when the record changes, with no server.
+- **Hosting:** the game is a static site on GitHub Pages, at https://ribeirolabs.github.io/games-palavra-oculta/. It still runs entirely in the browser, with no server.
 - **Same browser:** both tabs must run in the same browser profile on the notebook, with the TV connected as an external display.
 - **Game engine:** rules are pure functions that take the current state and return the next one, separate from storage and screens. This matters because card effects interact and need tests. It also keeps both undo options possible, because previous states can be stored and restored.
 - **Automated tests:** at first, only the game engine has them, with Vitest. There are no React component tests.

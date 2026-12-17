@@ -15,7 +15,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 
 ## Screens
 
-- **Lobby:** add 2 to 8 players and set how the game ends, turn time, screen mode, the maximum number of wrong word guesses, the optional limit on wrong letters, the hints option and the card shop.
+- **Lobby:** add 2 to 8 players and set how the game ends, turn time, screen mode, the maximum number of wrong word guesses, the optional limit on wrong letters, the hints option and the card shop. A new game starts with 10 rounds, 60 seconds per turn, 2 wrong word guesses, the TV setup and the shop off.
 - **Startup screen:** one big gold card with the upside-down question mark from the card backs and the game's name, with two card backs behind it. The host starts with any key or the Jogar button. While the host sets up the lobby in split mode, the TV keeps this screen with "Já vai começar".
 - **Lobby layout:** two columns, with the players in turn order on the left and one row per setting on the right. More options opens in place, and shows the shop prices or the streak length depending on whether the shop is on.
 - **More options:** a section of the lobby, closed by default, for values that rarely change. The rest of the lobby only has what people change often. It holds the streak length, the shop prices and how much of the word must be hidden for All or Nothing and the Remove Letter cards.
@@ -36,7 +36,7 @@ Cards on screen show only their name and art, so the interface stays light. Clic
 
 - In split mode, the host clicks the card in the admin panel and the modal also opens on the TV, because the TV view is read-only.
 - The host closes it from the admin panel, with a button or the Esc key.
-- The turn timer pauses while the modal is open.
+- The turn timer and every other countdown pause while the modal is open.
 - The modal is a band at the bottom of the screen: the large card on the left, and its owner, rules and expiry on the right.
 - A dark backdrop covers everything else, including the word and all the players, so only the card information stands out.
 
@@ -45,5 +45,5 @@ Cards on screen show only their name and art, so the interface stays light. Clic
 The host can fix mistakes and change who is playing without restarting the game, in both setups.
 
 - **Undo:** the host needs a way to recover from a mistake, such as clicking the wrong letter. How it behaves will be decided while building and playtesting.
-- **Player leaves:** they are removed from the turn order and their cards are discarded. If it was their turn, it passes to the next player. Their score stays on the scoreboard, marked as left, and they can come back.
-- **Player joins:** the host can add someone between rounds. They start with the same score as last place and no cards. They are ignored when the last-place card is given out until they have played one full round, so joining never takes that card, or its chance of a rare, from another player.
+- **Player leaves:** they are removed from the game: from the turn order, the scoreboard and the podium, and their cards are discarded. If it was their turn, it passes to the next player. They can only come back as a new player, following the rules for joining.
+- **Player joins:** the host can add someone at the end of a round, but not during the shopping round. They go last in the turn order and start with no cards and the same score as last place, counting only players still playing. They are ignored when the last-place card is given out until they have played one full round, so joining never takes that card, or its chance of a rare, from another player.
