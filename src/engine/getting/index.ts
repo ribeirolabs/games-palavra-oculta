@@ -20,7 +20,7 @@ export const dealStartingHands: GiveCards = startingHand;
 
 /**
  * Called after a reveal, once the player's `streak` is updated. Streak cards
- * are off with the shop on. Streak first is a placeholder order (G34).
+ * are off with the shop on. The streak card comes first (getting-cards.md).
  */
 export const afterReveal: GiveCardsOnReveal = (state, reveal, meta) => {
   const next = state.settings.shop ? state : streakCard(state, reveal, meta);
