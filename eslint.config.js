@@ -31,7 +31,8 @@ export default defineConfig([
                 "dexie",
                 "dexie-react-hooks",
               ],
-              message: "The game engine must not depend on screens or the database.",
+              message:
+                "The game engine must not depend on screens or the database.",
             },
           ],
         },
