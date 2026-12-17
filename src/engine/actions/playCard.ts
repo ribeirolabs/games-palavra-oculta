@@ -49,7 +49,8 @@ function playable(
 ): CardDefinition | undefined {
   if (state.pendingCards.length > 0 || state.cardDetails !== null) return;
   const owner = state.players.find((p) => p.id === player);
-  if (!owner?.hand.some((h) => h.card === card)) return;
+  // An out player is out for the round: no turn, no Cut In.
+  if (!owner || owner.out || !owner.hand.some((h) => h.card === card)) return;
   const definition = getCard(card);
   if (!definition || definition.timing === "defense") return;
   if (!inTime(state, player, definition)) return;

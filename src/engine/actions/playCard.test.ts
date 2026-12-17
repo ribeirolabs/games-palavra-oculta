@@ -417,6 +417,12 @@ describe("playCard after a miss and out of turn", () => {
     expect(play(state, "bruno", "cut-in")).toBe(state);
   });
 
+  it("a player who is out of the round can't Cut In", () => {
+    const state = holding({ bruno: ["cut-in"] });
+    state.players[1] = { ...state.players[1]!, out: true, wrongGuesses: 2 };
+    expect(play(state, "bruno", "cut-in")).toBe(state);
+  });
+
   it("Cut In is played outside your own turn", () => {
     const state = holding({ ana: ["cut-in"] });
     expect(play(state, "ana", "cut-in")).toBe(state);
