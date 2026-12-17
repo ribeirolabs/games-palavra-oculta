@@ -1,6 +1,7 @@
-import { timeLeft } from "../../engine/timer";
 import type { CardId, Letter, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
+import { TurnPaused } from "../AdminChoice/AdminChoice";
+import { ChoiceOption, SkipArt } from "../AdminChoice/ChoiceOption";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
 import { prompt } from "./variants";
@@ -112,84 +113,43 @@ export function AfterMissPrompt({
     );
   }
 
-  const turnSeconds = turnTimer
-    ? Math.ceil(timeLeft(turnTimer, now) / 1000)
-    : null;
-
   return (
     <section aria-label={t("ui-after-miss-prompt.region")} className={s.root()}>
       <div className={s.row()}>
         <CountdownRing timer={countdown} now={now} size="xs" />
         {text}
-        {turnSeconds !== null && (
-          <div className="ml-auto flex shrink-0 items-center gap-2 text-xl/[25px] text-brass-305">
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
-              <path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" />
-            </svg>
-            <span>
-              {turnSeconds} {t("ui-after-miss-prompt.turnPaused")}
-            </span>
-          </div>
-        )}
+        {turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
       </div>
       <div className={s.options()}>
-        {cards.map((card, i) => {
-          const detail = detailOf(card, playerName);
-          return (
-            <button
-              key={card}
-              type="button"
-              aria-keyshortcuts={String(i + 1)}
-              onClick={() => onUse?.(card)}
-              className={s.option({ tone: "use" })}
-            >
-              <span aria-hidden="true">
-                <Card card={face(card)} className="[zoom:0.9]" />
-              </span>
-              <span className="flex flex-col items-center">
-                <span className={s.optionLabel()}>
-                  {t("ui-after-miss-prompt.use", {
-                    card: t(`i18n-cards.${card}.name`),
-                  })}
-                </span>
-                {detail && <span className={s.optionDetail()}>{detail}</span>}
-              </span>
-              <span aria-hidden="true" className={s.key()}>
-                {i + 1}
-              </span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          aria-keyshortcuts="Escape"
-          onClick={onDecline}
-          className={s.option({ tone: "decline" })}
-        >
-          <span className="flex h-56.5 items-center">
-            <svg aria-hidden="true" width="92" height="92" viewBox="0 0 24 24">
-              <path
-                d="M4 4l10 8-10 8zM16 4h4v16h-4z"
-                className="fill-brass-305"
-              />
-            </svg>
-          </span>
-          <span className="flex flex-col items-center">
-            <span className={s.optionLabel()}>
-              {t("ui-after-miss-prompt.decline")}
-            </span>
-            <span className={s.optionDetail()}>
-              {nextPlayerName
-                ? t("ui-after-miss-prompt.declineDetail", {
-                    name: nextPlayerName,
-                  })
-                : t("ui-after-miss-prompt.declineDetailNoName")}
-            </span>
-          </span>
-          <span aria-hidden="true" className={s.key()}>
-            {t("ui-after-miss-prompt.keyEsc")}
-          </span>
-        </button>
+        {cards.map((card, i) => (
+          <ChoiceOption
+            key={card}
+            tone="use"
+            art={<Card card={face(card)} className="[zoom:0.9]" />}
+            label={t("ui-after-miss-prompt.use", {
+              card: t(`i18n-cards.${card}.name`),
+            })}
+            detail={detailOf(card, playerName) ?? undefined}
+            keyLabel={String(i + 1)}
+            shortcut={String(i + 1)}
+            onClick={() => onUse?.(card)}
+          />
+        ))}
+        <ChoiceOption
+          tone="decline"
+          art={<SkipArt />}
+          label={t("ui-after-miss-prompt.decline")}
+          detail={
+            nextPlayerName
+              ? t("ui-after-miss-prompt.declineDetail", {
+                  name: nextPlayerName,
+                })
+              : t("ui-after-miss-prompt.declineDetailNoName")
+          }
+          keyLabel={t("ui-after-miss-prompt.keyEsc")}
+          shortcut="Escape"
+          onClick={() => onDecline?.()}
+        />
       </div>
     </section>
   );

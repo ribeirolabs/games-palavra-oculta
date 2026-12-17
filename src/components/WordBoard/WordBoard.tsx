@@ -7,6 +7,8 @@ type WordBoardProps = {
   tiles: (string | null)[];
   /** Index into tiles, or null. */
   prizePosition: number | null;
+  /** When given, each hidden tile is a button that calls it with its index in `tiles` (the engine's position). On the stage look it is ignored while `guess` is given. */
+  onPick?: (position: number) => void;
 } & (
   | {
       look: "stage";
@@ -60,16 +62,23 @@ function Star({ className }: { className?: string }) {
   );
 }
 
+const pickLabel = (number: number, prize: boolean) =>
+  [t("ui-position-picker.pick", { n: number }), prize && t("ui-word.prize")]
+    .filter(Boolean)
+    .join(". ");
+
 function StageTile({
   slot,
   prize,
   typed,
   caret,
+  onPick,
 }: {
   slot: Slot;
   prize: boolean;
   typed?: string;
   caret?: boolean;
+  onPick?: () => void;
 }) {
   const { letter, number } = slot;
 
@@ -101,7 +110,8 @@ function StageTile({
       : prize
         ? "prize"
         : "revealed";
-  const s = tile({ state });
+  const pickable = letter === null && onPick !== undefined;
+  const s = tile({ state, pickable });
   const label = [
     letter === null
       ? t("ui-word.hidden", { n: number })
@@ -110,9 +120,19 @@ function StageTile({
   ]
     .filter(Boolean)
     .join(". ");
+  const Root = pickable ? "button" : "div";
 
   return (
-    <div role="img" aria-label={label} className={s.root()}>
+    <Root
+      {...(pickable
+        ? {
+            type: "button",
+            "aria-label": pickLabel(number, prize),
+            onClick: onPick,
+          }
+        : { role: "img", "aria-label": label })}
+      className={s.root()}
+    >
       {letter === null ? (
         <>
           <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
@@ -141,7 +161,7 @@ function StageTile({
           </div>
         </>
       )}
-    </div>
+    </Root>
   );
 }
 
@@ -151,14 +171,17 @@ function HostTile({
   slot,
   prize,
   chars,
+  onPick,
 }: {
   slot: Slot;
   prize: boolean;
   chars: string[];
+  onPick?: () => void;
 }) {
   const hidden = slot.letter === null;
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
-  const s = hostTile({ hidden, prize });
+  const pickable = hidden && onPick !== undefined;
+  const s = hostTile({ hidden, prize, pickable });
   const label = [
     t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
     prize && t("ui-word.prize"),
@@ -166,17 +189,30 @@ function HostTile({
     .filter(Boolean)
     .join(". ");
 
+  const Root = pickable ? "button" : "div";
+
   return (
-    <div role="img" aria-label={label} className={s.root()}>
+    <Root
+      {...(pickable
+        ? {
+            type: "button",
+            "aria-label": pickLabel(slot.number, prize),
+            onClick: onPick,
+          }
+        : { role: "img", "aria-label": label })}
+      className={s.root()}
+    >
       <span className={s.number()}>{slot.number}</span>
       {prize && <Star className={s.star()} />}
       {letter}
-    </div>
+    </Root>
   );
 }
 
 export function WordBoard(props: WordBoardProps) {
-  const { tiles, prizePosition } = props;
+  const { tiles, prizePosition, onPick } = props;
+  const pick = (slot: Slot) =>
+    onPick && slot.letter === null ? () => onPick(slot.index) : undefined;
   const parts = split(tiles);
 
   if (props.look === "host") {
@@ -207,6 +243,7 @@ export function WordBoard(props: WordBoardProps) {
                   slot={slot}
                   prize={slot.index === prizePosition}
                   chars={chars}
+                  onPick={pick(slot)}
                 />
               ))}
             </div>
@@ -255,6 +292,7 @@ export function WordBoard(props: WordBoardProps) {
                     prize={slot.index === prizePosition}
                     typed={guess !== undefined && k >= 0 ? guess[k] : undefined}
                     caret={guess !== undefined && k === guess.length}
+                    onPick={guess === undefined ? pick(slot) : undefined}
                   />
                 </div>
               );

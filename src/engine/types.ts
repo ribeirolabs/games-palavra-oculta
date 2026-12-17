@@ -563,6 +563,8 @@ export type HostView = PublicView & {
   playable: CardId[];
   /** Computed by engine-public-view: valid targets for the current choosing step. */
   targets: PlayerId[];
+  /** Computed by engine-public-view: players who can play Cut In now. */
+  cutIn: PlayerId[];
 };
 
 // --- Translations ---
