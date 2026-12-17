@@ -2,7 +2,7 @@
 
 ## Starting hand
 
-Every player draws two random cards at the start of the game, from the common and uncommon levels. Rare cards are left out so nobody opens with one. With the card shop on, they draw one card instead of two.
+Every player draws two random cards at the start of the game, from the common and uncommon levels. Rare cards are left out so nobody opens with one. Each card is common 2 times in 3 and uncommon 1 time in 3, the same ratio as the prize letter. With the card shop on, they draw one card instead of two.
 
 ## Earning cards
 
