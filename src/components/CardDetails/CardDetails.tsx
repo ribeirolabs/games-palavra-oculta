@@ -4,14 +4,21 @@ import type { PublicCard } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt } from "../CardArt/CardArt";
 import { Card } from "../Card/Card";
+import { key } from "../HostControls/variants";
 import { cardDetails } from "./variants";
 
 export interface CardDetailsProps {
   card: PublicCard;
   /** The owner's name: "Carta de Davi". */
   owner: string;
-  /** stage (default): the full-stage overlay on the TV and the single screen. */
-  layout?: "stage";
+  /**
+   * stage (default): the full-stage overlay on the TV and the single screen.
+   * admin: the center column block. Its moment header already names the owner,
+   * so, as in host-panel, the block shows only the rules.
+   */
+  layout?: "stage" | "admin";
+  /** Admin only: the "Fechar na TV" button. */
+  onClose?: () => void;
 }
 
 const sections = ["when", "effect", "ifMiss", "points", "limits"] as const;
@@ -19,6 +26,7 @@ const sections = ["when", "effect", "ifMiss", "points", "limits"] as const;
 /** The owner, the expiry and the rules. A face-down card shows the four defenses, never which one it is. */
 function Info({ card, owner, layout }: CardDetailsProps) {
   const s = cardDetails({ layout, faceDown: card.faceDown });
+  const showHead = layout !== "admin";
   const ownerLine = (
     <div className={s.owner()}>
       {t("ui-card-details.owner", { name: owner })}
@@ -28,12 +36,14 @@ function Info({ card, owner, layout }: CardDetailsProps) {
   if (card.faceDown) {
     return (
       <div className={s.info()}>
-        <div className={s.head()}>
-          {ownerLine}
-          <div className={s.faceDownTitle()}>
-            {t("i18n-cards.faceDown.title")}
+        {showHead && (
+          <div className={s.head()}>
+            {ownerLine}
+            <div className={s.faceDownTitle()}>
+              {t("i18n-cards.faceDown.title")}
+            </div>
           </div>
-        </div>
+        )}
         <div className={s.intro()}>
           <b className={s.introLead()}>{t("i18n-cards.faceDown.oneOfFour")}</b>{" "}
           {t("i18n-cards.faceDown.nobodyKnows")}
@@ -61,31 +71,33 @@ function Info({ card, owner, layout }: CardDetailsProps) {
   const { card: id, roundsLeft } = card;
   return (
     <div className={s.info()}>
-      <div className={s.head()}>
-        {ownerLine}
-        {roundsLeft !== null && (
-          <div className={s.expiry()}>
-            <Hourglass className={s.hourglass()} />
-            <span>
-              {roundsLeft === 1
-                ? t("ui-card-details.expiresThisRound")
-                : t("ui-card-details.expiresIn", { n: roundsLeft })}
-            </span>
-            <div
-              role="img"
-              aria-label={t("ui-card.roundsLeft", {
-                left: roundsLeft,
-                total: config.rareExpiryRounds,
-              })}
-              className={s.pips()}
-            >
-              {Array.from({ length: config.rareExpiryRounds }, (_, i) => (
-                <div key={i} className={s.pip({ filled: i < roundsLeft })} />
-              ))}
+      {showHead && (
+        <div className={s.head()}>
+          {ownerLine}
+          {roundsLeft !== null && (
+            <div className={s.expiry()}>
+              <Hourglass className={s.hourglass()} />
+              <span>
+                {roundsLeft === 1
+                  ? t("ui-card-details.expiresThisRound")
+                  : t("ui-card-details.expiresIn", { n: roundsLeft })}
+              </span>
+              <div
+                role="img"
+                aria-label={t("ui-card.roundsLeft", {
+                  left: roundsLeft,
+                  total: config.rareExpiryRounds,
+                })}
+                className={s.pips()}
+              >
+                {Array.from({ length: config.rareExpiryRounds }, (_, i) => (
+                  <div key={i} className={s.pip({ filled: i < roundsLeft })} />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       <div className={s.sections()}>
         {sections
           .map((section) => ({
@@ -121,10 +133,48 @@ export function CardDetails({
   card,
   owner,
   layout = "stage",
+  onClose,
 }: CardDetailsProps) {
   const s = cardDetails({ layout });
   // A rare card's rounds left show once, in the band, not also on the card's edge.
   const big: PublicCard = card.faceDown ? card : { ...card, roundsLeft: null };
+
+  if (layout === "admin") {
+    return (
+      <section aria-label={t("ui-card-details.dialog")} className={s.root()}>
+        <Card card={big} size="detail" className={s.card()} />
+        <div className={s.text()}>
+          <Info card={card} owner={owner} layout={layout} />
+          {onClose && (
+            <button
+              type="button"
+              aria-keyshortcuts="Escape"
+              onClick={onClose}
+              className={s.close()}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className={s.closeIcon()}
+              >
+                <path
+                  d="M5 5l14 14M19 5L5 19"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={4}
+                />
+              </svg>
+              <span>{t("ui-card-details.close")}</span>
+              <span aria-hidden="true" className={key()}>
+                {t("ui-host-controls.keyEsc")}
+              </span>
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div
       role="dialog"
@@ -133,7 +183,9 @@ export function CardDetails({
     >
       <div aria-hidden="true" className={s.backdrop()} />
       <div className={s.band()}>
-        <Info card={card} owner={owner} layout={layout} />
+        <div className={s.text()}>
+          <Info card={card} owner={owner} layout={layout} />
+        </div>
       </div>
       <div className={s.cardSlot()}>
         <Card card={big} size="detail" className={s.card()} />
