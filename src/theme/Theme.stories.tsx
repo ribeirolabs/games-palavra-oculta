@@ -146,6 +146,20 @@ function TextureList() {
           texture-rays [--rays-alpha:.28]
         </figcaption>
       </figure>
+      <figure className="flex flex-col gap-2">
+        <div className="size-64 texture-panel ring-2 ring-ink" />
+        <figcaption className="text-xs">texture-panel</figcaption>
+      </figure>
+      <figure className="flex flex-col gap-2">
+        <div className="size-64 texture-wood ring-2 ring-ink" />
+        <figcaption className="text-xs">texture-wood</figcaption>
+      </figure>
+      <figure className="flex flex-col gap-2">
+        <div className="size-64 texture-wood ring-2 ring-ink [--wood-stop:85%] [--wood-to:var(--color-price-text)] [--wood-y:30%]" />
+        <figcaption className="text-xs">
+          texture-wood [--wood-y:30%] [--wood-stop:85%] [--wood-to:price-text]
+        </figcaption>
+      </figure>
     </div>
   );
 }

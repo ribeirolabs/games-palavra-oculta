@@ -17,3 +17,22 @@
     transparent 100%
   );
 }
+
+/* The iron panel's fill. */
+@utility texture-panel {
+  background-image: radial-gradient(
+    ellipse at 50% 38%,
+    var(--color-iron-760),
+    var(--color-iron-855) 62%,
+    var(--color-iron-895)
+  );
+}
+
+/* The wood fill. The design also uses [--wood-y:30%], [--wood-stop:85%] and [--wood-to:#2a251d] (price-text). */
+@utility texture-wood {
+  background-image: radial-gradient(
+    ellipse at 50% var(--wood-y, 45%),
+    var(--color-wood-715),
+    var(--wood-to, var(--color-wood-875)) var(--wood-stop, 80%)
+  );
+}
