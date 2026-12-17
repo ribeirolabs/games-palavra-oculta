@@ -151,7 +151,7 @@ export default function RoundEndAnimation({
     const guessed = end.kind === "guessed";
     const d = guessed ? 0.5 : 0.65;
     const gap = guessed ? Math.min(0.4, 1.6 / (n - 1)) : 0.14;
-    const L = turning ? 0.3 + gap * (n - 1) + d + (guessed ? 0.7 : 1) : 0;
+    const L = turning ? 0.3 + gap * (n - 1) + d + (guessed ? 0.7 : 1.03) : 0;
     if (turning)
       revealed.forEach((pos, j) => {
         const at = 0.3 + gap * j;
@@ -174,19 +174,13 @@ export default function RoundEndAnimation({
           at,
           d,
         );
-        // It lifts and glows until the word leaves, then settles
-        const span = L + 0.85 - at;
-        const settle = (L + 0.2 - at) / span;
+        // It lifts, and stays lifted
         play(
           part,
-          [
-            { translate: "0 0", easing: out },
-            { offset: d / span, translate: "0 -28px" },
-            { offset: settle, translate: "0 -28px", easing: io },
-            { translate: "0 0" },
-          ],
+          [{ translate: "0 0" }, { translate: "0 -28px" }],
           at,
-          span,
+          d,
+          out,
         );
         if (!guessed) return;
         const { position, borderRadius } = part.style;
@@ -196,17 +190,12 @@ export default function RoundEndAnimation({
         });
         play(
           part,
-          [
-            { boxShadow: NO_GLOW },
-            { offset: d / 2 / span, boxShadow: NO_GLOW, easing: out },
-            { offset: d / span, boxShadow: GLOW },
-            { offset: settle, boxShadow: GLOW, easing: io },
-            { boxShadow: NO_GLOW },
-          ],
-          at,
-          span,
+          [{ boxShadow: NO_GLOW }, { boxShadow: GLOW }],
+          at + d / 2,
+          d / 2,
+          out,
         );
-        // "+2" pops in under the tile, and fades as the word leaves
+        // "+2" pops in under the tile
         const chip = document.createElement("div");
         chip.className =
           "absolute top-[374px] left-[6px] flex h-[62px] w-[130px] items-center justify-center font-ui text-[52px] font-bold text-gold-260 text-shadow-gold";
@@ -220,24 +209,12 @@ export default function RoundEndAnimation({
         play(
           chip,
           [
-            { translate: "0 -26px", scale: "0.6" },
-            { translate: "0 0", scale: "1" },
+            { translate: "0 -26px", scale: "0.6", opacity: 0 },
+            { translate: "0 0", scale: "1", opacity: 1 },
           ],
           pop,
           0.24,
           back,
-        );
-        const life = L + 0.5 - pop;
-        play(
-          chip,
-          [
-            { opacity: 0, easing: back },
-            { offset: 0.24 / life, opacity: 1 },
-            { offset: (L + 0.2 - pop) / life, opacity: 1 },
-            { opacity: 0 },
-          ],
-          pop,
-          life,
         );
       });
 
@@ -289,18 +266,54 @@ export default function RoundEndAnimation({
         : end.kind === "completed"
           ? [b + 0.8, 0.08, 0.7]
           : [b + 0.95, 0, 0.8];
-    [...columns]
-      .reverse()
-      .forEach(({ column, box, zoom }, i) =>
+    // A completed word shows the row as it was, then "Bia passa Nina"
+    const before =
+      end.kind === "completed"
+        ? [...columns].sort(
+            (a, b) =>
+              b.player.score -
+              b.player.roundPoints -
+              (a.player.score - a.player.roundPoints),
+          )
+        : columns;
+    const c = rise + riseGap * (columns.length - 1) + riseFor;
+    const z = c + 0.6;
+    [...before].reverse().forEach((col, i) => {
+      const { column, box, zoom } = col;
+      const start = rise + riseGap * i;
+      const below: Keyframe = { translate: `0 ${(1080 - box.y) / zoom}px` };
+      const was = before.indexOf(col);
+      const now = columns.indexOf(col);
+      // From its old place to its new one, in its own px
+      const dx = (columns[was]!.box.x - box.x) / zoom;
+      const from = { transform: `translateX(${dx}px)` };
+      const home = { transform: "translateX(0)" };
+      if (was > now) play(column, [from, home], z + 0.2, 0.55, io);
+      if (was < now) {
+        play(column, [from, home], z + 0.5, 0);
+        // Rise, then drop out of the way and come back up in the new place
+        const span = z + 1 - start;
         play(
           column,
-          [{ translate: `0 ${(1080 - box.y) / zoom}px` }, { translate: "0 0" }],
-          rise + riseGap * i,
-          riseFor,
-          out,
-        ),
-      );
-    const c = rise + riseGap * (columns.length - 1) + riseFor;
+          [
+            { ...below, easing: out },
+            { offset: riseFor / span, translate: "0 0" },
+            { offset: (z - start) / span, translate: "0 0", easing: inn },
+            { offset: (z + 0.36 - start) / span, translate: "0 335px" },
+            {
+              offset: (z + 0.55 - start) / span,
+              translate: "0 335px",
+              easing: out,
+            },
+            { translate: "0 0" },
+          ],
+          start,
+          span,
+        );
+        return;
+      }
+      play(column, [below, { translate: "0 0" }], start, riseFor, out);
+    });
 
     // ---------- "O pedestal cresce": the guesser's grows by the points won
     let frame = 0;
@@ -342,17 +355,20 @@ export default function RoundEndAnimation({
         grow,
         io,
       );
-      const bottom = "50% 100%";
-      play(
-        band,
-        [
-          { scale: "0", transformOrigin: bottom },
-          { scale: "1", transformOrigin: bottom },
-        ],
-        f,
-        grow,
-        io,
-      );
+      // The band opens under the name and pushes the score down, "+n" growing
+      if (band instanceof HTMLElement) {
+        const { height: tall, fontSize } = getComputedStyle(band);
+        play(
+          band,
+          [
+            { height: "0px", fontSize: "0px" },
+            { height: tall, fontSize },
+          ],
+          f,
+          grow,
+          io,
+        );
+      }
       play(
         body?.children[1],
         [
@@ -365,15 +381,18 @@ export default function RoundEndAnimation({
       );
       if (score) {
         // The score counts up with the growth
-        const start = performance.now();
-        const count = (now: number) => {
-          const p = Math.min(Math.max((now - start) / 1000 - f, 0) / grow, 1);
-          score.nodeValue = String(
-            Math.round(from + player.roundPoints * curve.io(p)),
-          );
-          if (p < 1) frame = requestAnimationFrame(count);
-        };
-        count(start);
+        score.nodeValue = String(from);
+        after(f, () => {
+          const start = performance.now();
+          const count = (now: number) => {
+            const p = Math.min(Math.max(now - start, 0) / 1000 / grow, 1);
+            score.nodeValue = String(
+              Math.round(from + player.roundPoints * curve.io(p)),
+            );
+            if (p < 1) frame = requestAnimationFrame(count);
+          };
+          count(start);
+        });
         cleanups.push(() => (score.nodeValue = String(player.score)));
       }
     }
@@ -386,10 +405,23 @@ export default function RoundEndAnimation({
           : c + 0.7;
 
     // ---------- the rank arrows, then "Carta para o último"
+    const arrowsAt = end.kind === "completed" ? e - 1.07 : e - 0.6;
     arrows.forEach((arrow, i) =>
-      play(arrow, come(14), e - 0.6 + 0.25 * i, 0.28, out),
+      play(arrow, come(14), arrowsAt + 0.25 * i, 0.28, out),
     );
     freeCards.forEach(({ card, dx }) => {
+      // The name, centred alone, makes room for the card
+      const name = columns.find((col) => col.column.contains(card))?.name;
+      play(
+        name,
+        [
+          { transform: `translateX(${(card.offsetWidth + 14) / 2}px)` },
+          { transform: "translateX(0)" },
+        ],
+        e + 0.9,
+        0.3,
+        io,
+      );
       play(card, [{ opacity: 0 }, { opacity: 1 }], e, 0.12);
       // x and y ease apart over the same moments: drawn frame by frame
       const x = (s: number) =>
@@ -443,9 +475,7 @@ export default function RoundEndAnimation({
   }, [scene, onDone]);
 
   return (
-    // z-10: the pedestal caps under the layer are z-1 and would paint through it.
-    // ponytail: belongs on the layer box (index.tsx) once a task owns it.
-    <div ref={root} className="absolute inset-0 z-10">
+    <div ref={root} className="absolute inset-0">
       {scene && <RoundEnd {...scene.props} tiles={tiles} />}
     </div>
   );
