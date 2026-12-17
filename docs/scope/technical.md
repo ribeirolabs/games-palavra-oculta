@@ -18,4 +18,4 @@ The admin and TV views are two tabs of one React app that share state through In
 - **TV presence:** the TV tab writes a heartbeat, so the admin can show whether it is connected.
 - **Rendering:** React for both views, because the admin is mostly inputs and buttons. Three.js is a possible later addition for the TV view.
 - **Languages:** all interface text and card names live in translation files, with Brazilian Portuguese as the default. Word lists are kept per language.
-- **Visual design:** the approved screens and animations are in the project's design canvas and animation prototype, which live outside this repo. When a task needs one that isn't available, ask for it instead of inventing a look.
+- **Visual design:** the approved screens and animations are in [docs/design](../design/README.md). When a task needs one that isn't there, ask for it instead of inventing a look.

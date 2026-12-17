@@ -1,4 +1,5 @@
 dist
 storybook-static
 coverage
+docs/design/**/*.html
 pnpm-lock.yaml

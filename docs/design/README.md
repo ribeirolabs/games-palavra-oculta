@@ -1,0 +1,43 @@
+# Approved design
+
+These screens and animations are approved by the owner. Match them. When they disagree with [`docs/scope`](../scope/README.md), the scope wins for behavior and these win for looks. Report the difference either way.
+
+## Screens
+
+Each screen is in `screens/` twice:
+
+- **`.html`** is the exact version. Read it for colors, sizes, gradients and SVG icons, and open it in a browser to see the real fonts.
+- **`.jpg`** is a quick look. It was rendered without the web fonts, so the lettering and text widths are not final.
+
+Take the values from the HTML, not its structure: it was written by a design tool, with inline styles, and is not production code. Names, scores and words are samples.
+
+| Screen            | What it shows                                             |
+| ----------------- | --------------------------------------------------------- |
+| `startup`         | Title screen, on the TV and on the notebook               |
+| `lobby`           | Players and game settings                                 |
+| `tv-round`        | The TV during a round                                     |
+| `tv-card-details` | A card opened for everyone to read                        |
+| `tv-attack`       | Choosing a target, the defense countdown and its outcomes |
+| `tv-round-end`    | End of a round and the podium, with their variations      |
+| `tv-shop`         | Card shop, with a full hand and a face-down defense       |
+| `host-panel`      | The host's panel, used together with the TV               |
+| `single-screen`   | The whole game on one notebook                            |
+| `cards-detail`    | Every card with its text                                  |
+| `cards-table`     | Every card as it looks in a hand                          |
+| `brand`           | App icon, favicon and link preview image                  |
+
+The TV screens are drawn at 1920x1080. A board taller than that has more states below the main one. `stone.png` is the background texture.
+
+## Animations
+
+Open `animations/index.html` in a browser. It plays every approved animation, with slow motion, a timeline and a button for each step. Its script has the timings: each `to(...)` call is an object, a start time, a duration in seconds and the values it ends with. It is a reference for timing and movement, not code to copy.
+
+## Look
+
+- Simple wins: plain shapes, one clear focus, few effects. No glows, light rays, cracks or brick texture beyond what is already here.
+- The numbers that matter, such as the score, are the biggest thing on screen. Positions and labels stay small.
+- Things move like objects: they lift, turn, hit and settle. The same object travels from one screen to the next instead of fading out and in.
+
+## Changing the design
+
+Screens change in the design tool first. Then the files here are exported again.

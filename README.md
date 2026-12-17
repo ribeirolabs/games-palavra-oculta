@@ -49,6 +49,7 @@ pnpm dev
 ## Documentação
 
 - [`docs/scope`](docs/scope/README.md): as regras do jogo e o que entra na primeira versão (em inglês).
+- [`docs/design`](docs/design/README.md): as telas e animações aprovadas (em inglês).
 - [`AGENTS.md`](AGENTS.md): como o projeto funciona e como os agentes de IA trabalham nele.
 
 ## Decisões
