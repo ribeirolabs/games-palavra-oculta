@@ -117,14 +117,14 @@ function StageTile({ slot, prize }: { slot: Slot; prize: boolean }) {
 function HostTile({
   slot,
   prize,
-  word,
+  chars,
 }: {
   slot: Slot;
   prize: boolean;
-  word: string;
+  chars: string[];
 }) {
   const hidden = slot.letter === null;
-  const letter = upper(slot.letter ?? [...word][slot.index] ?? "");
+  const letter = upper(slot.letter ?? chars[slot.index] ?? "");
   const s = hostTile({ hidden, prize });
   const label = [
     t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
@@ -147,6 +147,8 @@ export function WordBoard(props: WordBoardProps) {
   const parts = split(tiles);
 
   if (props.look === "host") {
+    // Same characters as mask() in the engine, so indexes line up.
+    const chars = [...props.word.normalize("NFC")];
     return (
       <div
         role="group"
@@ -171,7 +173,7 @@ export function WordBoard(props: WordBoardProps) {
                   key={slot.index}
                   slot={slot}
                   prize={slot.index === prizePosition}
-                  word={props.word}
+                  chars={chars}
                 />
               ))}
             </div>
