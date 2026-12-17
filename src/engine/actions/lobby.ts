@@ -92,7 +92,6 @@ const handlers: ActionHandlers = {
       name: name.trim(),
       score: 0,
       hand: [],
-      status: "playing",
       joinedRound: state.roundNumber,
       streak: 0,
       streakFrozen: false,

@@ -23,7 +23,6 @@ function player(id: string, hand: HeldCard[], score = 0): Player {
     name: id,
     score,
     hand,
-    status: "playing",
     joinedRound: 1,
     streak: 0,
     streakFrozen: false,

@@ -8,7 +8,6 @@ function player(id: string, score: number): Player {
     name: id,
     score,
     hand: [],
-    status: "playing",
     joinedRound: 1,
     streak: 0,
     streakFrozen: false,

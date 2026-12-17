@@ -17,7 +17,6 @@ export function buildGame(state: GameState, meta: ActionMeta): GameState {
       name: p.name.trim(),
       score: 0,
       hand: [],
-      status: "playing",
       joinedRound: 0,
       streak: 0,
       streakFrozen: false,

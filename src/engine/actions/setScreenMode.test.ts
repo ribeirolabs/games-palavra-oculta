@@ -9,7 +9,6 @@ const player = (id: string, score: number): GameState["players"][number] => ({
   name: id.toUpperCase(),
   score,
   hand: [],
-  status: "playing",
   joinedRound: 1,
   streak: 0,
   streakFrozen: false,
