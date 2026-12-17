@@ -16,6 +16,10 @@ const DOWN = 330;
 /** A detail card's own width and height. */
 const CARD_W = 360;
 const CARD_H = 500;
+/** A hand card's, and the zoom that makes one as wide as a detail card. */
+const HAND_W = 186;
+const HAND_H = 252;
+const HAND_ZOOM = CARD_W / HAND_W;
 
 const options = ["defense", "common", "uncommon", "rare"] as const;
 
@@ -150,6 +154,9 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
   const resultRef = useRef<HTMLDivElement>(null);
   const fly = useRef<HTMLDivElement>(null);
   const spin = useRef<HTMLDivElement>(null);
+  const big = useRef<HTMLDivElement>(null);
+  const small = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLDivElement>(null);
   const { card, option, discardedIndex, price, score } = scene;
   const full = discardedIndex !== null;
   const defense = card.faceDown;
@@ -190,6 +197,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     const [scoreEl, delta] = kids(total);
     const texts = kids(info).slice(1);
     const resultCard = result.lastElementChild;
+    const headerScore = header?.querySelector("b");
 
     // --- Boxes, measured before anything moves
     const chosen = columns[options.indexOf(option)];
@@ -199,10 +207,17 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     const discarded = full ? held[discardedIndex] : undefined;
     const slotEl = discarded ?? empty[0];
     const slot = slotEl && toLayer(slotEl, layer);
-    if (!from || !to || !slot) {
+    if (!from || !to || !slot || !scoreEl || !total) {
       onDone();
       return;
     }
+    // The score's way from the header to the result, centre to centre
+    const scoreBox = toLayer(scoreEl, layer);
+    const headerBox = headerScore ? toLayer(headerScore, layer) : scoreBox;
+    const dx = headerBox.x + headerBox.w / 2 - (scoreBox.x + scoreBox.w / 2);
+    const dy = headerBox.y + headerBox.h / 2 - (scoreBox.y + scoreBox.h / 2);
+    const gold = headerScore ? getComputedStyle(headerScore).color : "";
+    const white = getComputedStyle(scoreEl).color;
     // The fly's transform for a card centred on (cx, cy), w wide, from the canvas' top-left.
     const at = (cx: number, cy: number, w: number): Keyframe => {
       const s = w / CARD_W;
@@ -301,6 +316,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     go(divider, a, 0, 0, 0.2);
     go(actions, a, 90, 0, 0.25);
     go(header, a, 0, -24, 0.22);
+    track(play, headerScore, { opacity: 1 }, [[a, 0, { opacity: 0 }, lin]]);
 
     // Vai para a mão, timed from the price
     const m = a + 0.25;
@@ -343,6 +359,14 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     track(play, chosenCard?.parentElement, { opacity: 1 }, [
       [m, 0, { opacity: 0 }, lin],
     ]);
+    // Its price tag fades as it leaves; it takes the hand look as it drops in.
+    track(play, tag.current, { opacity: 1 }, [[m, 0.2, { opacity: 0 }, io]]);
+    track(play, big.current, { opacity: 1 }, [
+      [q + 0.2, 0.65, { opacity: 0 }, io],
+    ]);
+    track(play, small.current, { opacity: 0 }, [
+      [q + 0.2, 0.65, { opacity: 1 }, io],
+    ]);
     const start = full ? 1 : 1.045;
     track(play, fly.current, { ...center(from, start), opacity: 0 }, [
       [m, 0, { ...center(from, start), opacity: 1 }, lin],
@@ -368,24 +392,31 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       );
 
     // --- The result: its line, then the price counting off the score
-    const come = (
-      el: Element | undefined,
-      at: number,
-      dx: number,
-      dy: number,
-    ) =>
-      track(play, el, { translate: `${dx}px ${dy}px`, opacity: 0 }, [
-        [at, 0.4, { translate: "0 0", opacity: 1 }, out],
-      ]);
-    come(line, m + 0.7, 40, 0);
-    // In place of the reference's score leaving the header (see the plan's decisions)
-    track(play, scoreEl, { opacity: 0 }, [[a + 0.45, 0.6, { opacity: 1 }, io]]);
+    // At q it slides right, clear of the hand; the number stays inside the
+    // canvas, where the design's +180 px would push this full-width row out.
+    track(play, line, { translate: "40px 0", opacity: 0 }, [
+      [m + 0.7, 0.4, { translate: "0 0", opacity: 1 }, out],
+      [q, 0.4, { translate: "180px 0", opacity: 1 }, io],
+    ]);
+    // The score leaves the header and becomes the result's big number
+    const g = a + (defense ? 0.55 : 0.45);
+    track(play, scoreEl, { opacity: 0 }, [[a, 0, { opacity: 1 }, lin]]);
+    track(play, total, { translate: `${dx}px 0` }, [
+      [g, 0.5, { translate: "0 0" }, out],
+    ]);
+    const landed = { translate: "0 0", scale: 1, color: white };
+    track(
+      play,
+      scoreEl,
+      { translate: `0 ${dy}px`, scale: 0.375, color: gold },
+      [
+        [g, 0.6, landed, io],
+        [e, 0, { ...landed, scale: 1.28 }, lin],
+        [e, 0.28, landed, out],
+      ],
+    );
     track(play, delta, { scale: 1.7, opacity: 0 }, [
       [z, 0.25, { scale: 1, opacity: 1 }, out],
-    ]);
-    track(play, scoreEl, { scale: 1 }, [
-      [e, 0, { scale: 1.28 }, lin],
-      [e, 0.28, { scale: 1 }, out],
     ]);
     texts.forEach((el, i) => {
       const at = e + (i === 0 ? 0.2 : 0.65);
@@ -394,12 +425,31 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
         [q, 0.22, { translate: "0 10px", opacity: 0 }, inn],
       ]);
     });
-    track(play, result, { opacity: 1 }, [[q, 0.4, { opacity: 0 }, io]]);
+    // The row moves down to the table beside the hand. The result's backdrop
+    // and table give way to the shop's, the same by now, so the hand shows.
+    track(play, info?.firstElementChild, { translate: "0 0" }, [
+      [q, 0.4, { translate: `0 ${914 - (scoreBox.y + scoreBox.h / 2)}px` }, io],
+    ]);
+    track(play, backdrop, {}, [[q, 0, { visibility: "hidden" }, lin]]);
+    track(play, resultFloor, {}, [
+      [
+        q,
+        0,
+        {
+          backgroundImage: "none",
+          backgroundColor: "transparent",
+          borderTopColor: "transparent",
+          boxShadow: "none",
+        },
+        lin,
+      ],
+    ]);
 
+    // The count follows the scene's own clock, so it keeps to z + 0.3.
+    const clock = fly.current.getAnimations()[0];
     let frame = 0;
-    const startedAt = performance.now();
     const count = () => {
-      const s = (performance.now() - startedAt) / 1000 - (z + 0.3);
+      const s = Number(clock?.currentTime ?? 0) / 1000 - (z + 0.3);
       const p = price > 0 ? Math.min(1, Math.max(0, s / (price * 0.13))) : 1;
       if (scoreEl)
         scoreEl.textContent = String(Math.round(score + price - price * p));
@@ -413,6 +463,35 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       cancelAnimationFrame(frame);
     };
   }, [scene, onDone, full, discardedIndex, option, price, score, defense]);
+
+  // The card as it ends: detail size, and the hand look over it for the drop.
+  const front = (
+    <>
+      <div ref={big}>
+        <Card card={card} size="detail" />
+      </div>
+      <div
+        ref={small}
+        className="absolute left-0"
+        // A zoomed element's own lengths are zoomed too.
+        style={{ top: (CARD_H / HAND_ZOOM - HAND_H) / 2, zoom: HAND_ZOOM }}
+      >
+        <Card card={card} />
+      </div>
+    </>
+  );
+  // The option's price, placed as on the shop's card
+  const priceTag = (
+    <div
+      ref={tag}
+      className="absolute top-0 left-0"
+      style={{ width: HAND_W, height: HAND_H, zoom: HAND_ZOOM }}
+    >
+      <div className={shopStyles({ rare: option === "rare" }).tag()}>
+        {t("ui-shop.price", { n: price })}
+      </div>
+    </div>
+  );
 
   return (
     <div ref={root} className="absolute inset-0">
@@ -440,14 +519,16 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
         }}
       >
         {defense ? (
-          <Card card={card} size="detail" />
+          <div className="relative">
+            {front}
+            {priceTag}
+          </div>
         ) : (
           <div ref={spin} className="relative transform-3d">
-            <div className="backface-hidden">
-              <Card card={card} size="detail" />
-            </div>
+            <div className="relative backface-hidden">{front}</div>
             <div className="absolute inset-0 rotate-y-180 backface-hidden">
               <Card card={{ faceDown: true, back: option }} size="detail" />
+              {priceTag}
             </div>
           </div>
         )}
