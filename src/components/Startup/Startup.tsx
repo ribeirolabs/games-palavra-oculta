@@ -33,7 +33,7 @@ export function Startup({ mode, onPlay }: StartupProps) {
 
   return (
     <div ref={rootRef} className={s.root()}>
-      <div ref={frameRef} className={s.frame()}>
+      <div ref={frameRef} data-part="frame" className={s.frame()}>
         <div data-part="floor" className={s.floor()} />
         <div data-part="back-left" className={s.backLeft()}>
           <div className={s.backZoom()}>

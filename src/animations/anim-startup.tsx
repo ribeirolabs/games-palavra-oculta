@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { Startup, type StartupProps } from "../components/Startup/Startup";
+import { frameSize } from "../components/Startup/variants";
 
 // Easings from docs/design/animations/index.html.
 const out = "cubic-bezier(0.33, 1, 0.68, 1)";
@@ -19,8 +20,11 @@ export function StartupIntro(props: StartupProps) {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // Design px are the TV frame's; the notebook frame is 900 / 1080 of it.
-    const k = props.mode === "notebook" ? 0.83 : 1;
+    // Design px are the TV frame's; the notebook frame is smaller.
+    const k =
+      props.mode === "notebook"
+        ? frameSize.notebook.height / frameSize.tv.height
+        : 1;
     const px = (n: number) => `${n * k}px`;
     const part = (name: string) =>
       el.querySelector<HTMLElement>(`[data-part="${name}"]`);
@@ -95,7 +99,7 @@ export function StartupIntro(props: StartupProps) {
       io,
     );
     play(
-      el,
+      part("frame"),
       [1, -0.8, 0.5, -0.3, 0].reduce<Keyframe[]>(
         (frames, m) => [
           ...frames,
@@ -142,6 +146,12 @@ export function StartupIntro(props: StartupProps) {
 
     // The action arrives last and pulses once
     const action = part("action");
+    // Invisible until 3.1 s, so not clickable either
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (action) {
+      action.inert = true;
+      timer = setTimeout(() => (action.inert = false), 3100);
+    }
     play(
       action,
       [{ translate: `0 ${px(30)}` }, { translate: "0 0" }],
@@ -162,7 +172,11 @@ export function StartupIntro(props: StartupProps) {
       2,
     );
 
-    return () => running.forEach((animation) => animation.cancel());
+    return () => {
+      running.forEach((animation) => animation.cancel());
+      clearTimeout(timer);
+      if (action) action.inert = false;
+    };
   }, [props.mode]);
 
   return (
