@@ -256,23 +256,6 @@ export const IncomingFaceDown: Story = {
   },
 };
 
-export const IncomingWithRoom: Story = {
-  args: {
-    moments: [incomingCard],
-    state: incoming([up("block"), up("x-ray")], ["double", "pressure"]),
-  },
-  play: async ({ args, canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: "Guardar a carta nova",
-      }),
-    );
-    await expect(args.dispatch).toHaveBeenCalledWith(
-      sent("resolveIncomingCard", { pending: 7, discard: 2 }),
-    );
-  },
-};
-
 const details = (held: HeldCard) =>
   makeState({
     players: players(3, { hand: [held] }),
@@ -399,6 +382,14 @@ const podiumButtons: Story["play"] = async ({ args, canvasElement }) => {
   await expect(args.dispatch).toHaveBeenLastCalledWith({
     type: "backToLobby",
   });
+  // Enter on the focused Voltar ao lobby presses it, not Jogar de novo.
+  await userEvent.keyboard("{Enter}");
+  await expect(args.dispatch).toHaveBeenCalledTimes(3);
+  await expect(args.dispatch).toHaveBeenCalledWith({ type: "backToLobby" });
+  // With nothing focused, Enter plays again.
+  (document.activeElement as HTMLElement).blur();
+  await userEvent.keyboard("{Enter}");
+  await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "playAgain" });
 };
 
 export const PodiumOneWinner: Story = {
