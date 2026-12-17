@@ -35,7 +35,13 @@ export function CountdownRing({
     <div
       role="timer"
       aria-label={t(
-        paused ? "ui-countdown-ring.labelPaused" : "ui-countdown-ring.label",
+        seconds === 1
+          ? paused
+            ? "ui-countdown-ring.labelOnePaused"
+            : "ui-countdown-ring.labelOne"
+          : paused
+            ? "ui-countdown-ring.labelPaused"
+            : "ui-countdown-ring.label",
         { n: seconds },
       )}
       className={`relative shrink-0 ${className ?? ""}`}
