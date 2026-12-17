@@ -130,7 +130,7 @@ export function AdminTurn({
           />
         )}
         <div className="flex min-w-0 flex-col gap-0.5">
-          <div className={s.title()}>
+          <div title={playerName} className={s.title()}>
             {t("ui-admin-turn-controls.turnOf", name)}
           </div>
           <div className={s.subtitle({ late })}>

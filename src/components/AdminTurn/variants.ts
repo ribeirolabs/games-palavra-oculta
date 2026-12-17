@@ -69,7 +69,8 @@ export const adminTurn = tv({
     },
     {
       disabled: true,
-      class: { button: off, guessButton: off, playButton: off },
+      // Opacity too, so a disabled header button reads off without its colour.
+      class: { button: `${off} opacity-60`, guessButton: off, playButton: off },
     },
   ],
   defaultVariants: { tone: "plain", disabled: false, late: false },
