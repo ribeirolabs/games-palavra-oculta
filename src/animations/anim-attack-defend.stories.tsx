@@ -270,6 +270,17 @@ export const HitAfterReverse: Story = {
   }),
 };
 
+/** Davi deflected it to Bia, who had no defense: it falls back in from the top. */
+export const HitAfterDeflect: Story = {
+  args: after({
+    attack: {
+      target: "bia",
+      chain: [{ by: "davi", defense: "deflect", to: "bia" }],
+    },
+    lastAction: "playDefense",
+  }),
+};
+
 /** Bia's face-down Capture never reaches the screen, in the copy or the stage. */
 export const FaceDownElsewhere: Story = {
   args: after({
@@ -296,6 +307,19 @@ export const LongNames: Story = {
       nina: "Maria Eduarda Fernandes",
       davi: "Davi Albuquerque Monteiro",
     },
+  }),
+};
+
+/** In a chain the text mirrors, so a long name stays clear of the shield. */
+export const LongNamesInAChain: Story = {
+  args: after({
+    attack: {
+      target: "nina",
+      chain: [{ by: "davi", defense: "reverse", to: "nina" }],
+    },
+    defense: "shield",
+    lastAction: "playDefense",
+    names: { nina: "Maria Eduarda Fernandes" },
   }),
 };
 

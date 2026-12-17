@@ -39,8 +39,11 @@ interface Scene {
   turnTimer: PublicTimer | null;
   tiles: (string | null)[];
   prizePosition: number | null;
-  /** A direct hit right after a Reverse starts where `anim-attack-redirect` leaves the card. */
-  afterReverse: boolean;
+  /**
+   * Where a direct hit starts, as the reference's (x, y, s, r): where the
+   * target list draws the card, or where `anim-attack-redirect` leaves it.
+   */
+  start: [number, number, number, number];
 }
 
 /** What the scene draws, in the state before the event. */
@@ -94,8 +97,24 @@ function sceneOf(event: PublicGameEvent, view: PublicView): Scene | null {
     },
     tiles: view.tiles,
     prizePosition: view.prizePosition,
-    afterReverse: view.lastActionType === "playDefense",
+    start: startOf(attack, view.lastActionType),
   };
+}
+
+function startOf(
+  attack: Attack,
+  lastAction: PublicView["lastActionType"],
+): Scene["start"] {
+  const link = attack.chain.at(-1);
+  // A redirect in this same action: the hit follows its animation
+  if (link && lastAction === "playDefense") {
+    const mirrored = attack.chain.length > 1;
+    // A Reverse keeps the card on the right; a Deflect throws it off the top,
+    // so it falls back in from there (the reference's Deflect re-entry).
+    if (link.defense === "reverse") return [1224, 176, 2, 4];
+    return mirrored ? [1920 - 420 - 372, -560, 2, -30] : [420, -560, 2, 30];
+  }
+  return [348, 176, 2, -4];
 }
 
 const kebab = (key: string) =>
@@ -209,20 +228,35 @@ export default function AttackDefendAnimation({
         : nameEl?.parentElement?.querySelector(
             `[role="img"][aria-label="${markName}"]`,
           );
-    const popMark = (when: number) => {
-      set(mark, 0, { opacity: 0 });
-      set(mark, when, { scale: "1.9" });
-      move(mark, when, 0.28, { scale: "1", opacity: 1 }, out);
+    // A captured card already sits in the target's real hand: the last one in
+    // their panel (name, title, header, panel).
+    const kept =
+      outcome === "capture"
+        ? [
+            ...(nameEl?.parentElement?.parentElement?.parentElement?.querySelectorAll(
+              `[role="group"][aria-label="${t(`i18n-cards.${attack.card}.name`)}"]`,
+            ) ?? []),
+          ].at(-1)
+        : null;
+    // A real part waits hidden, then pops in from `from` times its size.
+    const pop = (
+      el: Element | null | undefined,
+      when: number,
+      from: number,
+      duration: number,
+    ) => {
+      set(el, 0, { opacity: 0 });
+      set(el, when, { scale: String(from) });
+      move(el, when, duration, { scale: "1", opacity: 1 }, out);
     };
 
     if (outcome === "direct") {
       const card = measure(lone.current);
-      const [x, r] = scene.afterReverse ? [1224, 4] : [348, -4];
       const box = card && homes.get(card);
-      if (box) set(card, 0, place(box, x, 176, 2, r));
+      if (box) set(card, 0, place(box, ...scene.start));
       move(card, 0, 0.6, onName(card, 0.24));
       move(card, 0.6, 0.12, { opacity: 0 });
-      popMark(0.6);
+      pop(mark, 0.6, 1.9, 0.28);
       after(0.9, onDone);
       return stop;
     }
@@ -344,7 +378,10 @@ export default function AttackDefendAnimation({
         move(el, when, 0.22, { translate: `${dx}px 0px`, opacity: 0 }, inn);
       });
     const textIn = (when: number) => {
-      set(text.current, when, { translate: "60px 0px", opacity: 0 });
+      set(text.current, when, {
+        translate: `${chain ? -60 : 60}px 0px`,
+        opacity: 0,
+      });
       move(text.current, when, 0.4, { translate: "0px 0px", opacity: 1 }, out);
     };
     const lunge = (when: number, x: number) => {
@@ -411,12 +448,13 @@ export default function AttackDefendAnimation({
         lift(e);
         move(atk, e + 0.1, 0.65, onName(atk, 0.26), io);
         move(atk, e + 0.74, 0.08, { opacity: 0 });
+        pop(kept, e + 0.72, 1.35, 0.25);
       }
       end = e + 0.9;
     } else {
       ringOut(0);
       leave(captions, 0);
-      leave(headlines, 0);
+      headlinesOut(0);
       move(atk, 0, 0.32, at(atk, 150, 176, 2.1, -12), out);
       move(atk, 0.34, 0.2, at(atk, 1000, 176, 2.1, 4), inn);
       const h = 0.54;
@@ -441,7 +479,7 @@ export default function AttackDefendAnimation({
         });
         move(atk, e + 0.05, 0.6, onName(atk, 0.24), io);
         move(atk, e + 0.6, 0.12, { opacity: 0 });
-        popMark(e + 0.6);
+        pop(mark, e + 0.6, 1.9, 0.28);
       }
       end = e + 0.9;
     }
@@ -486,13 +524,22 @@ export default function AttackDefendAnimation({
           />
           <div
             ref={text}
-            className="absolute inset-0 origin-[700px_400px] font-ui font-bold opacity-0"
+            className={`absolute inset-0 font-ui font-bold opacity-0 ${
+              // In a chain the card sits on the right, so the text mirrors.
+              chain
+                ? "origin-[1220px_400px] text-right"
+                : "origin-[700px_400px]"
+            }`}
           >
-            <div className="absolute top-[200px] left-[670px] w-[1100px] truncate text-[170px] leading-[180px] text-white text-shadow-title">
+            <div
+              className={`absolute top-[200px] w-[1100px] truncate text-[170px] leading-[180px] text-white text-shadow-title ${
+                chain ? "left-[150px]" : "left-[670px]"
+              }`}
+            >
               {scene.name}
             </div>
             <div
-              className={`absolute top-[382px] left-[672px] w-[1100px] text-[112px] leading-[124px] whitespace-nowrap text-shadow-title ${
+              className={`absolute top-[382px] w-[1100px] ${chain ? "left-[148px]" : "left-[672px]"} text-[112px] leading-[124px] whitespace-nowrap text-shadow-title ${
                 outcome === "hit" ? "text-rust-115" : "text-gold-260"
               }`}
             >
@@ -504,7 +551,11 @@ export default function AttackDefendAnimation({
                     : "anim-attack-defend.shielded",
               )}
             </div>
-            <div className="absolute top-[526px] left-[676px] w-[1100px] text-[56px] leading-[63px] text-balance text-cream-95">
+            <div
+              className={`absolute top-[526px] w-[1100px] text-[56px] leading-[63px] text-balance text-cream-95 ${
+                chain ? "left-[144px]" : "left-[676px]"
+              }`}
+            >
               {outcome === "hit"
                 ? t(`i18n-cards.${attack.card}.short`)
                 : t(
