@@ -9,6 +9,7 @@ import type { Action, ActiveEffect, Attack, GameState, Player } from "../types";
 import { hostView } from "../view";
 import endGameHandlers from "./endGame";
 import handlers from "./playerLeaves";
+import shopSkipHandlers from "./shopSkip";
 import { newRound } from "./startRound";
 
 vi.mock("../cards", () => ({ allCards: () => [], getCard: () => undefined }));
@@ -20,7 +21,11 @@ const leave = (player: string): Action => ({
   ...meta,
 });
 const run = (state: GameState, action: Action) =>
-  reduceWith({ ...handlers, ...endGameHandlers }, state, action);
+  reduceWith(
+    { ...handlers, ...endGameHandlers, ...shopSkipHandlers },
+    state,
+    action,
+  );
 
 /** `makeState` with ana's turn timer running since 0. */
 function timed(overrides: Partial<GameState> = {}): GameState {
@@ -474,5 +479,12 @@ describe("playerLeaves during the shopping round", () => {
     const next = run(state, leave("carla"));
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.roundNumber).toBe(2);
+  });
+
+  it("the shop never waits on a player who left", () => {
+    const left = run(shopAt(0), leave("bruno"));
+    const next = run(left, { type: "shopSkip", ...meta });
+    expect(next.phase).toMatchObject({ order: ["ana", "carla"], index: 1 });
+    expect(next.countdown?.owner).toBe("carla");
   });
 });
