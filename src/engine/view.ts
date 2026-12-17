@@ -2,6 +2,7 @@ import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
 import { defenses } from "./deck";
 import { toHeldCard } from "./hand";
+import { peekNextPlayer } from "./turn";
 import type {
   CardId,
   GameState,
@@ -83,7 +84,7 @@ export function publicView(state: GameState): PublicView {
       alphabet.map((letter) => [letter, letterState(round, letter)]),
     ) as Record<Letter, LetterState>,
     turn: state.turn,
-    nextPlayer: null,
+    nextPlayer: peekNextPlayer(state),
     effects: state.effects,
     pendingCards: state.pendingCards.map((pending) => ({
       ...pending,

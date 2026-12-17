@@ -554,3 +554,54 @@ describe("targets", () => {
     expect(hostView(makeState()).targets).toEqual([]);
   });
 });
+
+describe("next player", () => {
+  it("the next player follows the turn order", () => {
+    expect(publicView(makeState()).nextPlayer).toBe("bruno");
+  });
+
+  it("an out player isn't next", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { out: true }),
+        makePlayer("carla"),
+      ],
+    });
+    expect(publicView(state).nextPlayer).toBe("carla");
+  });
+
+  it("a card that skips a turn is respected", () => {
+    fake("block", {
+      turnStart: (state, player) => ({ state, skip: player === "bruno" }),
+    });
+    expect(publicView(makeState()).nextPlayer).toBe("carla");
+  });
+
+  it("no next player between rounds", () => {
+    const state = makeState({ phase: roundEnd, turn: null });
+    expect(publicView(state).nextPlayer).toBeNull();
+  });
+
+  it("building a view never changes the game", () => {
+    const seen: string[] = [];
+    fake("block", {
+      turnStart: (state, player) => {
+        seen.push(player);
+        return { state: { ...state, roundNumber: 99 }, skip: false };
+      },
+    });
+    const state = structuredClone(makeState());
+    const freeze = (value: unknown): void => {
+      if (value && typeof value === "object") {
+        Object.values(value).forEach(freeze);
+        Object.freeze(value);
+      }
+    };
+    freeze(state);
+    const view = hostView(state);
+    expect(seen).toEqual(["bruno"]);
+    expect(view.nextPlayer).toBe("bruno");
+    expect(view.roundNumber).toBe(1);
+  });
+});
