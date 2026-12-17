@@ -1,0 +1,212 @@
+@theme static {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+
+  --color-ink: #0c0d0d; /* also #0b0d0c, #0d0f0e */
+
+  --color-stone: #121414; /* also #121514, #131615 */
+
+  --color-iron-200: #c9d0ce;
+  --color-iron-260: #b9c1bf;
+  --color-iron-310: #b9b3a4;
+  --color-iron-315: #a9b4b2;
+  --color-iron-320: #aab1ae;
+  --color-iron-350: #a9aaa2;
+  --color-iron-440: #8a9390;
+  --color-iron-475: #8d8782;
+  --color-iron-480: #7f8988;
+  --color-iron-540: #6b7f7a;
+  --color-iron-550: #6d7876;
+  --color-iron-570: #68736f;
+  --color-iron-595: #616d6b; /* also #626e6c */
+  --color-iron-600: #6f6858;
+  --color-iron-605: #62686b;
+  --color-iron-620: #5d6466;
+  --color-iron-685: #4b5654; /* also #4c5755, #4d5653 */
+  --color-iron-715: #454d4c;
+  --color-iron-720: #424c49;
+  --color-iron-730: #3f4a47;
+  --color-iron-740: #3d4747; /* also #3d4745, #3f4745, #3f4947 */
+  --color-iron-745: #3b4643;
+  --color-iron-750: #3d4343; /* also #3c4543 */
+  --color-iron-760: #39423f;
+  --color-iron-770: #34423f;
+  --color-iron-780: #343d3b; /* also #333c3a */
+  --color-iron-800: #303735; /* also #2f3634, #2f3836, #313937 */
+  --color-iron-805: #303436;
+  --color-iron-820: #2b302f; /* also #2b3231 */
+  --color-iron-840: #262b2a; /* also #272d2c */
+  --color-iron-845: #252928; /* also #232a28 */
+  --color-iron-855: #222726; /* also #212625, #232827 */
+  --color-iron-870: #1f2322; /* also #1f2423, #202524 */
+  --color-iron-885: #1b1f1e; /* also #1b201f */
+  --color-iron-895: #191c1b; /* also #181b1a, #1b1c1b */
+  --color-iron-905: #161a1a;
+  --color-iron-910: #151817; /* also #141817, #171a19 */
+  --color-iron-940: #0e1010; /* also #101211 */
+  --color-iron-975: #090a0a; /* scrim, used as rgba(9,10,10,.55-.985) */
+
+  --color-brass-300: #d3c193;
+  --color-brass-305: #c4b9a1;
+  --color-brass-420: #ab9c7b;
+  --color-brass-425: #a39a86;
+  --color-brass-470: #9b8966;
+  --color-brass-535: #8b8063;
+  --color-brass-540: #8f7e5b;
+  --color-brass-550: #8a7a55;
+  --color-brass-565: #857859;
+  --color-brass-595: #7d6f51;
+  --color-brass-610: #7d6e4b;
+  --color-brass-620: #75674f;
+  --color-brass-645: #6b5f49; /* also #6b5f4a */
+  --color-brass-680: #6e5c35;
+  --color-brass-700: #5e523c;
+
+  --color-gold-145: #fbe9b8;
+  --color-gold-175: #f7e4ae;
+  --color-gold-215: #f5dd9c;
+  --color-gold-260: #f0d48a;
+  --color-gold-335: #d9bd7a;
+  --color-gold-375: #d9b866;
+  --color-gold-465: #c09a52;
+  --color-gold-470: #b99a55;
+  --color-gold-510: #b08d4a;
+  --color-gold-525: #a8874a;
+  --color-gold-660: #7d6130;
+
+  --color-cream-50: #fff3ea;
+  --color-cream-65: #f4f1ea;
+  --color-cream-80: #fff3cf;
+  --color-cream-95: #f4ece0;
+  --color-cream-100: #f1ebdc; /* also #f0eadb, #f2ecdd */
+  --color-cream-105: #f1ead9;
+  --color-cream-110: #e9e3e0;
+  --color-cream-130: #e9e3d3;
+  --color-cream-145: #e5dfd0;
+  --color-cream-300: #d8d1c0;
+
+  --color-wood-715: #524a3f;
+  --color-wood-745: #4a4238;
+  --color-wood-810: #3a3428;
+  --color-wood-820: #3a3122;
+  --color-wood-855: #2f281b;
+  --color-wood-870: #33270f;
+  --color-wood-875: #26211a;
+  --color-wood-880: #23201a;
+  --color-wood-900: #1f1b14;
+  --color-wood-905: #1d1917;
+  --color-wood-910: #1a1613;
+
+  --color-tile-50: #ffffff;
+  --color-tile-55: #f6f7f7;
+  --color-tile-60: #eef0f1;
+  --color-tile-180: #cdd2d4;
+  --color-tile-200: #c9cdce;
+  --color-tile-455: #868d90;
+
+  --color-correct-125: #cfeedd;
+  --color-correct-265: #9fd8b8;
+  --color-correct-405: #6fc09a;
+  --color-correct-510: #5f9c7f;
+  --color-correct-555: #4f9470;
+  --color-correct-595: #45896a;
+  --color-correct-700: #326850;
+  --color-correct-720: #2f5f49;
+
+  --color-wrong-200: #f3b3a6;
+  --color-wrong-245: #f0a090;
+  --color-wrong-255: #f0a08c;
+  --color-wrong-260: #e3a596;
+  --color-wrong-265: #ee9a8c;
+  --color-wrong-290: #d99b92;
+  --color-wrong-375: #e0705f;
+  --color-wrong-420: #e0503c; /* glow behind the attack target, used as rgba(224,80,60,.6) */
+  --color-wrong-455: #b8665d;
+  --color-wrong-585: #a8362b;
+  --color-wrong-610: #8d4a3a;
+  --color-wrong-630: #7f443d;
+  --color-wrong-660: #8e2a20;
+  --color-wrong-680: #7a2f2a;
+  --color-wrong-690: #7a2a23;
+  --color-wrong-790: #4e211d;
+
+  --color-rust-115: #ffd0c4;
+  --color-rust-330: #c79f8e;
+  --color-rust-500: #8f7a70; /* also #8d7b72 */
+  --color-rust-535: #8a6e62;
+  --color-rust-555: #9a5c49;
+  --color-rust-605: #7a5c50;
+  --color-rust-660: #7a4334;
+  --color-rust-740: #5a352a;
+  --color-rust-795: #3f302a;
+  --color-rust-870: #2b1c18;
+  --color-rust-910: #1f1310;
+  --color-rust-915: #1c1110;
+
+  --color-steel-375: #7fa6c0;
+  --color-steel-555: #56758e;
+  --color-steel-690: #35506a;
+  --color-steel-765: #2a3d4d;
+  --color-steel-850: #1a2733;
+
+  --color-prize-50: #f6f0fa;
+  --color-prize-55: #f3ebf9;
+  --color-prize-85: #eadff3;
+  --color-prize-105: #e6d9f0;
+  --color-prize-225: #c6b1da;
+  --color-prize-235: #c4aed9;
+  --color-prize-480: #86699f;
+  --color-prize-515: #7d5f99;
+  --color-prize-700: #4d3466;
+  --color-prize-775: #3a2b48;
+
+  --color-attack-from: #9b7c6f;
+  --color-attack-to: #4b3a33;
+  --color-attack-icon: #e9e3e0;
+  --color-attack-rare-from: #8a5847;
+  --color-attack-rare-to: #2f1a14;
+  --color-attack-medallion-from: #3a211a;
+  --color-attack-medallion-to: #170c09;
+  --color-reaction-from: #3f6483;
+  --color-reaction-to: #121f2c;
+  --color-reaction-icon: #d9e5ee;
+  --color-reaction-medallion-from: #1a2e3f;
+  --color-reaction-medallion-to: #0a131b;
+  --color-defense-from: #616d6b; /* also #626e6c */
+  --color-defense-to: #252928; /* also #232a28 */
+  --color-defense-icon: #bdc3c2;
+  --color-defense-hatch: #8b9794; /* also #8d9694 */
+  --color-defense-medallion-from: #303736;
+  --color-defense-medallion-to: #191c1c;
+  --color-advantage-from: #ab9c7b;
+  --color-advantage-to: #4a412d;
+  --color-advantage-icon: #f1ebdc; /* also #f0eadb, #f2ecdd */
+  --color-advantage-rare-from: #8f7a4c;
+  --color-advantage-rare-to: #2c2413;
+  --color-advantage-medallion-from: #33291a;
+  --color-advantage-medallion-to: #15100a;
+  --color-back-common-from: #77736b;
+  --color-back-common-to: #292826;
+  --color-back-common-hatch: #b5b0a4;
+  --color-back-common-mark: #d8d1c0;
+  --color-back-uncommon-from: #8c7040;
+  --color-back-uncommon-to: #2e2413;
+  --color-back-uncommon-hatch: #d9b866;
+  --color-back-uncommon-mark: #e3cf9b;
+  --color-back-rare-from: #57482a;
+  --color-back-rare-to: #14110b;
+  --color-back-rare-mark: #f0d48a;
+  --color-back-medallion-from: #34312b; /* also #35332b */
+  --color-back-medallion-to: #1a1815; /* also #1b1915 */
+  --color-card-border: #ab9c7b;
+  --color-card-label: #ffffff;
+  --color-card-label-rare: #f0d99c;
+  --color-price-text: #2c261c; /* also #2a241a, #2a251d */
+  --color-rare-frame-from: #ecd69f;
+  --color-rare-frame-via: #cdac64;
+  --color-rare-frame-to: #94743c;
+  --color-rare-ornament: #d3c193;
+  --color-rare-ring: #d3b878;
+  --color-rare-ring-edge: #2a2010;
+}
