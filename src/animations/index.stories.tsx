@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { expect, waitFor } from "storybook/test";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Stage } from "../components/Stage/Stage";
 import type { PublicGameEvent, PublicView } from "../engine/types";
-import { AnimationQueue, type AnimationProps } from ".";
+import { AnimationLayer, AnimationQueue, type AnimationProps } from ".";
+import { home, partsRoot, place, timeline, toLayer } from "./motion";
 
 // Developer text, not game text.
 
@@ -116,3 +119,115 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Queue: Story = {};
+
+/** Outlines the stage's word box and moves a card outline, as an `anim-*` file would. */
+function Outline() {
+  const root = useRef<HTMLDivElement>(null);
+  const word = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const layer = root.current;
+    const target = partsRoot(layer)?.querySelector('[aria-label="word"]');
+    if (!layer || !word.current || !card.current) return;
+    if (target) {
+      const box = toLayer(target, layer);
+      Object.assign(word.current.style, {
+        left: `${box.x}px`,
+        top: `${box.y}px`,
+        width: `${box.w}px`,
+        height: `${box.h}px`,
+      });
+    }
+    const from = home(card.current, layer);
+    const { play, stop } = timeline();
+    play(
+      card.current,
+      [place(from, 100, 100, 1), place(from, 1000, 400, 2, 10)],
+      0.3,
+      1,
+    );
+    return stop; // Never calls onDone, so it stays.
+  }, []);
+
+  return (
+    <div ref={root} className="absolute inset-0">
+      <div ref={word} className="absolute border-4 border-wrong-200" />
+      <div
+        ref={card}
+        className="absolute top-0 left-0 h-[252px] w-[186px] border-4 border-wrong-200"
+      />
+    </div>
+  );
+}
+
+const layerFiles = { "anim-letter": Outline };
+
+function LayerDemo({ width, height }: { width: number; height: number }) {
+  const [clicks, setClicks] = useState(0);
+  // Events seen on mount don't play, so the event arrives after it.
+  const [events, setEvents] = useState<PublicGameEvent[]>([]);
+  useEffect(() => setEvents(actionEvents(1).slice(0, 1)), []);
+  const view = { events } as unknown as PublicView;
+
+  const box = (label?: string) => (
+    <div aria-label={label} className="size-full border-2 border-dashed" />
+  );
+
+  return (
+    <main className="relative" style={{ width, height }}>
+      <Stage
+        players={null}
+        word={box("word")}
+        info={box()}
+        footer={
+          <button
+            className="m-8 border-2 px-8 py-4 text-4xl text-white"
+            onClick={() => setClicks(clicks + 1)}
+          >
+            Clicks: {clicks}
+          </button>
+        }
+      />
+      <AnimationLayer>
+        <AnimationQueue view={view} files={layerFiles} />
+      </AnimationLayer>
+    </main>
+  );
+}
+
+type LayerStory = StoryObj<typeof LayerDemo>;
+
+const layer = (width: number, height: number): LayerStory => ({
+  name: `Layer ${width}×${height}`,
+  args: { width, height },
+  parameters: { layout: "fullscreen" },
+  render: (args) => <LayerDemo {...args} />,
+  // Guards the layer's copy of Stage's fit against drift.
+  play: async ({ canvasElement }) => {
+    const word = canvasElement.querySelector('[aria-label="word"]')!;
+    const layer = canvasElement.querySelector('[aria-hidden="true"] > div')!;
+    // The stage's word slot, in canvas px
+    const box = toLayer(word, layer);
+    for (const [value, expected] of [
+      [box.x, 100],
+      [box.y, 304],
+      [box.w, 1720],
+      [box.h, 390],
+    ])
+      await expect(value).toBeCloseTo(expected!, 0);
+    // And the outline drawn in the layer lands on it on screen
+    await waitFor(() => {
+      const outline = layer.querySelector(".border-wrong-200")!;
+      const a = outline.getBoundingClientRect();
+      const b = word.getBoundingClientRect();
+      for (const k of ["x", "y", "width", "height"] as const)
+        expect(a[k]).toBeCloseTo(b[k], 0);
+    });
+  },
+});
+
+export const Layer1920: LayerStory = layer(1920, 1080);
+export const Layer1280: LayerStory = layer(1280, 720);
+/** Letterboxed: the canvas centres with bands above and below. */
+export const Layer1440: LayerStory = layer(1440, 900);

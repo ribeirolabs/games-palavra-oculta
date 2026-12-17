@@ -432,13 +432,27 @@ describe("the full-hand pause reason", () => {
     const on = setPauseReason(state, "incomingCard", true, 1000);
     const off = setPauseReason(on, "incomingCard", false, 1000);
     expect(off.turnTimer).toEqual(state.turnTimer);
-    expect(off.countdown).toEqual(state.countdown);
+    // A running timer's `remainingMs` is only read once it pauses again.
+    expect(off.countdown).toEqual({
+      ...state.countdown,
+      remainingMs: on.countdown?.remainingMs,
+    });
   });
 
-  // Deferred by the plan to engine-resume-after-choice (timer.ts pausedBy).
-  it.todo(
-    "a full-hand choice pauses the turn and every countdown, and they resume with their time left once it is made",
-  );
+  it("a full-hand choice pauses the turn and every countdown, and they resume with their time left once it is made", () => {
+    const turn = setPauseReason(game(), "incomingCard", true, 4000);
+    expect(turn.turnTimer).toMatchObject({ endsAt: null, remainingMs: 56000 });
+    expect(
+      setPauseReason(turn, "incomingCard", false, 9000).turnTimer?.endsAt,
+    ).toBe(65000);
+
+    const defense = setPauseReason(countdown(), "incomingCard", true, 1000);
+    const left = defense.countdown?.remainingMs ?? 0;
+    expect(defense.countdown?.endsAt).toBeNull();
+    expect(
+      setPauseReason(defense, "incomingCard", false, 3000).countdown?.endsAt,
+    ).toBe(3000 + left);
+  });
 });
 
 describe("the cursed and blocked marks", () => {

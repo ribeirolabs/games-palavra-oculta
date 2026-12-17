@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toHeldCard } from "../hand";
 import type { CardId, GameState, PendingCard, Player } from "../types";
+import details from "./cardDetails";
 import handlers from "./resolveIncomingCard";
 
 const resolve = (state: GameState, pending: number, discard: number | "new") =>
@@ -71,6 +72,21 @@ const handOf = (state: GameState, i = 0) =>
   state.players[i]?.hand.map((h) => h.card);
 
 describe("resolveIncomingCard", () => {
+  it("the full-hand choice is refused while card details are open", () => {
+    const state: GameState = {
+      ...game([player("p1", full)], [waiting(1, "curse")]),
+      cardDetails: { kind: "pending", id: 1 },
+      pauseReasons: ["cardDetails"],
+    };
+    expect(resolve(state, 1, "new")).toBe(state);
+    const closed = details.closeCardDetails(state, {
+      type: "closeCardDetails",
+      now: 0,
+      seed: 0,
+    });
+    expect(resolve(closed, 1, "new").pendingCards).toEqual([]);
+  });
+
   it("keeps the hand and gives up the new card", () => {
     const state = game([player("p1", full)], [waiting(1, "curse")]);
     const next = resolve(state, 1, "new");

@@ -266,11 +266,11 @@ describe("a tie for last place", () => {
     const one = choose(held, first?.id ?? -1, "new");
     expect(one.pendingCards).toHaveLength(1);
     expect(next(one)).toBe(one);
+    expect(one.phase.kind).toBe("roundEnd");
     const both = choose(one, second?.id ?? -1, 0);
-    const after = next(both);
-    expect(after.phase.kind).toBe("turn");
-    expect(after.roundNumber).toBe(2);
-    expect(after.heldBack ?? []).toEqual([]);
+    expect(both.phase.kind).toBe("turn");
+    expect(both.roundNumber).toBe(2);
+    expect(both.heldBack ?? []).toEqual([]);
   });
 
   it("only the tied player with a full hand waits; the other card goes straight in", () => {
@@ -306,25 +306,23 @@ describe("last place with a full hand", () => {
       ...overrides,
     });
 
-  it("swapping a card in, then next, opens the shop with the hand as chosen", () => {
+  it("swapping a card in, then the shop opens with the hand as chosen", () => {
     const held = next(anaFull({ settings: withShop }));
     const waiting = pendingOf(held, "ana")[0];
     expect(waiting).toBeDefined();
     const chosen = choose(held, waiting?.id ?? -1, 0);
-    const shop = next(chosen);
-    expect(shop.phase.kind).toBe("shop");
-    expect(handOf(shop, "ana")[0]?.card).toBe(waiting?.card);
+    expect(chosen.phase.kind).toBe("shop");
+    expect(handOf(chosen, "ana")[0]?.card).toBe(waiting?.card);
     // counted down once, at the first press
-    expect(handOf(shop, "ana")[2]).toEqual(card("toll", 1));
+    expect(handOf(chosen, "ana")[2]).toEqual(card("toll", 1));
     expect(lastPlaceCard).toHaveBeenCalledTimes(1);
   });
 
-  it("giving the new card up, then next, starts the round with the hand unchanged", () => {
+  it("giving the new card up, then the round starts with the hand unchanged", () => {
     const held = next(anaFull());
     const chosen = choose(held, held.pendingCards[0]?.id ?? -1, "new");
-    const after = next(chosen);
-    expect(after.phase.kind).toBe("turn");
-    expect(handOf(after, "ana")).toEqual([
+    expect(chosen.phase.kind).toBe("turn");
+    expect(handOf(chosen, "ana")).toEqual([
       card("block"),
       card("curse"),
       card("toll", 1),
@@ -337,9 +335,8 @@ describe("last place with a full hand", () => {
     );
     const held = next(anaFull());
     const chosen = choose(held, held.pendingCards[0]?.id ?? -1, 0);
-    const after = next(chosen);
-    expect(after.phase.kind).toBe("turn");
-    expect(handOf(after, "ana")[0]).toEqual(card("cut-in", 3));
+    expect(chosen.phase.kind).toBe("turn");
+    expect(handOf(chosen, "ana")[0]).toEqual(card("cut-in", 3));
   });
 
   it("a rare card expiring at the round end makes room, so nothing is held", () => {
@@ -604,7 +601,7 @@ describe("replay", () => {
         }),
         42,
       );
-      return next(choose(held, held.pendingCards[0]?.id ?? -1, 1), 43);
+      return choose(held, held.pendingCards[0]?.id ?? -1, 1);
     };
     expect(run()).toEqual(run());
   });
