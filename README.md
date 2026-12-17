@@ -15,14 +15,14 @@ Não há servidor. A partida fica salva no navegador, e as duas abas se atualiza
 
 ## Tecnologias
 
-| Para quê            | O quê                          |
-| ------------------- | ------------------------------ |
-| Interface           | React e TypeScript             |
-| Build               | Vite                           |
-| Estilo              | Tailwind e Tailwind Variants   |
-| Dados e sincronia   | Dexie (IndexedDB)              |
-| Testes das regras   | Vitest                         |
-| Componentes à parte | Storybook                      |
+| Para quê            | O quê                        |
+| ------------------- | ---------------------------- |
+| Interface           | React e TypeScript           |
+| Build               | Vite                         |
+| Estilo              | Tailwind e Tailwind Variants |
+| Dados e sincronia   | Dexie (IndexedDB)            |
+| Testes das regras   | Vitest                       |
+| Componentes à parte | Storybook                    |
 
 ## Como rodar
 
@@ -35,19 +35,25 @@ pnpm dev
 
 ## Comandos
 
-| Comando           | O que faz                                      |
-| ----------------- | ---------------------------------------------- |
-| `pnpm dev`        | Abre o jogo em modo de desenvolvimento         |
-| `pnpm storybook`  | Abre os componentes separados, na porta 6006   |
-| `pnpm test`       | Roda os testes do motor do jogo e fica de olho |
-| `pnpm test:run`   | Roda os testes uma vez                         |
-| `pnpm typecheck`  | Confere os tipos                               |
-| `pnpm lint`       | Procura problemas no código                    |
-| `pnpm format`     | Formata os arquivos                            |
-| `pnpm build`      | Gera a versão final em `dist`                  |
+| Comando          | O que faz                                      |
+| ---------------- | ---------------------------------------------- |
+| `pnpm dev`       | Abre o jogo em modo de desenvolvimento         |
+| `pnpm storybook` | Abre os componentes separados, na porta 6006   |
+| `pnpm test`      | Roda os testes do motor do jogo e fica de olho |
+| `pnpm test:run`  | Roda os testes uma vez                         |
+| `pnpm typecheck` | Confere os tipos                               |
+| `pnpm lint`      | Procura problemas no código                    |
+| `pnpm format`    | Formata os arquivos                            |
+| `pnpm build`     | Gera a versão final em `dist`                  |
+
+## Documentação
+
+- [`docs/scope`](docs/scope/README.md): as regras do jogo e o que entra na primeira versão (em inglês).
+- [`AGENTS.md`](AGENTS.md): como o projeto funciona e como os agentes de IA trabalham nele.
 
 ## Decisões
 
 - **Regras separadas das telas.** O motor do jogo vai ficar em `src/engine`, em funções puras que recebem o estado e devolvem o próximo. O ESLint não deixa essa pasta importar React nem Dexie.
 - **Testes só no motor, por enquanto.** Os componentes são conferidos à mão no Storybook, sem testes de React.
-- **Idioma.** Os textos do jogo são em português do Brasil.
+- **Dois TypeScripts.** O `tsc` é o TypeScript 7, que é mais rápido. O 6 continua instalado para ferramentas que ainda dependem dele, como o ESLint.
+- **Idioma.** Os textos do jogo são em português do Brasil. Código, documentação técnica e commits são em inglês.

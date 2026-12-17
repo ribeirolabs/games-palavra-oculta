@@ -1,0 +1,48 @@
+# Palavra Oculta
+
+A hangman party game with power cards, played around a TV and run by a host on a notebook. Local only: no server.
+
+## Where things are
+
+- `docs/scope/`: what the game does. Start at [the index](docs/scope/README.md) and open only the files the task touches. It wins over code, plans and your own ideas.
+- `docs/plans/`: one file per planned task.
+- `src/engine/`: the game rules.
+- `.agents/agents/`: the project's agents. `.claude/agents` is a link to it, so edit the files in `.agents/agents/`.
+
+## Commands
+
+| Command                                            | Use                         |
+| -------------------------------------------------- | --------------------------- |
+| `pnpm dev`                                         | Run the game                |
+| `pnpm storybook`                                   | See components on their own |
+| `pnpm test:run`                                    | Test the engine once        |
+| `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Check the code              |
+| `pnpm build`                                       | Production build            |
+
+Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`. Report what you ran and what failed.
+
+## Rules
+
+- **Engine is pure.** Functions in `src/engine` take the state and an action and return the next state. No React, Dexie, DOM, `Date.now()` or `Math.random()` inside: time and randomness come in as arguments, so any game can be replayed in a test.
+- **Engine has tests.** Every rule gets one, named after the rule. There are no React component tests for now.
+- **Components get everything through props.** Only the top screen components read from Dexie. This is what lets Storybook show any state.
+- **Every shared component has stories** for each of its states, including the hard ones: full hand, cursed, blocked, out of the round, eight players, long phrases.
+- **Styling** uses Tailwind, with variants in Tailwind Variants. Colors, fonts and shadows go in the theme, not in repeated arbitrary values.
+- **The TV never leaks.** It must not show the hidden word or which defense a face-down card is, and neither may the admin panel for the defense.
+- **Text** shown in the game is Brazilian Portuguese and lives in the translation files. Code, comments, docs and commits are in English.
+- **No new dependency** without asking the owner.
+- **Scope gaps go to the owner.** If the scope doesn't answer something, or it is in `open-questions.md`, ask. Don't choose silently.
+
+## Commits
+
+In English, [Conventional Commits](https://www.conventionalcommits.org): `feat: add the streak counter`. Small, one purpose each.
+
+## How a task runs
+
+1. `task-planner` writes a plan in `docs/plans/`.
+2. `plan-reviewer` and `product-manager` check it. The planner fixes what they find.
+3. The owner approves the plan.
+4. `implementer` builds it.
+5. `code-reviewer` checks the code and `product-manager` checks the behavior against the scope. The implementer fixes what they find.
+
+A small fix with an obvious solution can skip the plan, but not the code review.
