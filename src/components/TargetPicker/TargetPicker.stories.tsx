@@ -1,0 +1,280 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import type {
+  CardId,
+  HeldCard,
+  Player,
+  PlayerId,
+  PublicTimer,
+} from "../../engine/types";
+import { publicView } from "../../engine/view";
+import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { Stage } from "../Stage/Stage";
+import { TargetPicker, type TargetPickerProps } from "./TargetPicker";
+
+const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
+  card,
+  faceUp: true,
+  roundsLeft,
+});
+const down = (card: CardId): HeldCard => ({
+  card,
+  faceUp: false,
+  roundsLeft: null,
+});
+
+/** The `tv-attack` table: Nina attacks; Leo cursed, Davi next, Rui out. */
+const table: Player[] = [
+  makePlayer("nina", { name: "Nina", score: 11, hand: [up("block")] }),
+  makePlayer("bia", {
+    name: "Bia",
+    score: 14,
+    hand: [down("shield"), up("x-ray")],
+  }),
+  makePlayer("leo", { name: "Leo", score: 9, hand: [up("curse")] }),
+  makePlayer("davi", {
+    name: "Davi",
+    score: 6,
+    hand: [down("deflect"), up("cut-in", 2)],
+  }),
+  makePlayer("rui", { name: "Rui", score: 12, out: true, hand: [up("toll")] }),
+];
+
+interface Setup {
+  players?: Player[];
+  word?: string;
+  revealed?: number[];
+  /** No Curse or Block card writes `mark` yet, so the marks are set on the view. */
+  cursed?: PlayerId[];
+  blocked?: PlayerId[];
+}
+
+/** Props from the engine's own public view, so face-down cards are masked for real. */
+function setup({
+  players = table,
+  word = "abacaxi",
+  revealed = [0, 3],
+  cursed = ["leo"],
+  blocked = [],
+}: Setup = {}): TargetPickerProps {
+  const view = publicView(
+    makeState({
+      players,
+      round: makeRound({ word, revealed, prizePosition: 5 }),
+    }),
+  );
+  return {
+    card: "block",
+    chooser: "nina",
+    players: view.players.map((p) => ({
+      ...p,
+      cursed: p.cursed || cursed.includes(p.id),
+      blocked: p.blocked || blocked.includes(p.id),
+    })),
+    nextPlayer: "davi",
+    tiles: view.tiles,
+    prizePosition: view.prizePosition,
+    turnTimer: turn(38),
+    now: 0,
+  };
+}
+
+const turn = (left: number, paused = false): PublicTimer => ({
+  id: "turn",
+  kind: "turn",
+  owner: "nina",
+  durationMs: 60_000,
+  endsAt: paused ? null : left * 1000,
+  remainingMs: left * 1000,
+});
+
+const host = { onPick: fn(), onCancel: fn() };
+
+/** A placeholder block, so the overlay is seen over the stage. */
+function Block({ width, height }: { width: number; height: number }) {
+  return (
+    <div
+      style={{ width, height }}
+      className="shrink-0 border-2 border-dashed border-brass-420 bg-iron-740"
+    />
+  );
+}
+
+/** In `Stage`'s overlay slot, at the TV's 1920×1080. */
+function OnStage(props: TargetPickerProps) {
+  return (
+    <div style={{ width: 1920, height: 1080 }}>
+      <Stage
+        players={<Block width={1720} height={214} />}
+        word={<Block width={1720} height={390} />}
+        info={<Block width={1720} height={72} />}
+        footer={<Block width={1920} height={296} />}
+        overlay={<TargetPicker {...props} />}
+      />
+    </div>
+  );
+}
+
+const meta = {
+  title: "Components/TargetPicker",
+  component: TargetPicker,
+  parameters: { layout: "fullscreen" },
+  args: setup(),
+  render: (args) => <OnStage {...args} />,
+} satisfies Meta<typeof TargetPicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The top frame of `tv-attack`: no chips, no buttons, no face-down defense. */
+export const TvViewOnly: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+    await expect(canvasElement.innerHTML).not.toMatch(/shield|deflect/i);
+    await expect(canvasElement.textContent).not.toMatch(/Escudo|Desvio/);
+  },
+};
+
+/** `single-screen`: everyone pickable, Rui out but still clickable. */
+export const SingleScreen: Story = {
+  args: {
+    ...setup(),
+    ...host,
+    pickable: ["bia", "leo", "davi", "rui"],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Atacar Rui" }));
+    await expect(args.onPick).toHaveBeenCalledWith("rui");
+    await userEvent.click(canvas.getByRole("button", { name: /Cancelar/ }));
+    await expect(args.onCancel).toHaveBeenCalledOnce();
+  },
+};
+
+/** Block with Davi already blocked: he can't be picked, and the keys renumber. */
+export const Unavailable: Story = {
+  args: {
+    ...setup({ blocked: ["davi"] }),
+    ...host,
+    pickable: ["bia", "leo", "rui"],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.queryByRole("button", { name: "Atacar Davi" }),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Rui" }),
+    ).toHaveAttribute("aria-keyshortcuts", "3");
+  },
+};
+
+/** Owner decision 20: Toll can't target a player who is out. */
+export const TollOutPlayer: Story = {
+  args: {
+    ...setup(),
+    ...host,
+    card: "toll",
+    pickable: ["bia", "leo", "davi"],
+  },
+};
+
+/** Davi deflects Block: Nina, the attacker, can't get it back. */
+export const Redirect: Story = {
+  args: {
+    ...setup(),
+    ...host,
+    card: "deflect",
+    chooser: "davi",
+    redirect: true,
+    nextPlayer: "bia",
+    pickable: ["bia", "leo", "rui"],
+  },
+};
+
+const eight: Player[] = [
+  makePlayer("nina", { name: "Nina", score: 11 }),
+  makePlayer("p1", {
+    name: "Maria Eduarda Albuquerque",
+    score: 24,
+    hand: [down("shield"), up("x-ray"), up("cut-in", 1)],
+  }),
+  makePlayer("p2", { name: "Ana Beatriz Figueiredo", score: 18 }),
+  makePlayer("p3", { name: "Leo", score: 9, hand: [up("curse")] }),
+  makePlayer("p4", { name: "Davi", score: 6, hand: [down("deflect")] }),
+  makePlayer("p5", { name: "Rui", score: 12, out: true }),
+  makePlayer("p6", { name: "João Pedro", score: 3, hand: [up("toll")] }),
+  makePlayer("p7", { name: "Cecília", score: 0 }),
+];
+
+export const EightPlayers: Story = {
+  args: {
+    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...host,
+    nextPlayer: "p1",
+    pickable: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+  },
+};
+
+export const TwoPlayers: Story = {
+  args: {
+    ...setup({ players: table.slice(0, 2), cursed: [] }),
+    nextPlayer: "bia",
+  },
+};
+
+export const TimerPaused: Story = {
+  args: { ...setup(), ...host, pickable: ["bia"], turnTimer: turn(45, true) },
+};
+
+export const LongPhrase: Story = {
+  args: setup({ word: "cada macaco no seu galho", revealed: [0, 2, 5] }),
+};
+
+/** The 1000×636 center of the admin panel, under the moment's header. */
+const adminMeta = {
+  render: (args: TargetPickerProps) => (
+    <div className="inline-block texture-stone p-6">
+      <TargetPicker {...args} />
+    </div>
+  ),
+};
+
+/** `host-panel`, "Escolhendo o alvo de um ataque". */
+export const Admin: Story = {
+  ...adminMeta,
+  args: {
+    ...setup(),
+    ...host,
+    layout: "admin",
+    pickable: ["bia", "leo", "davi"],
+  },
+};
+
+/** `host-panel`, "Desvio: para quem vai o ataque". */
+export const AdminRedirect: Story = {
+  ...adminMeta,
+  args: {
+    ...setup(),
+    ...host,
+    layout: "admin",
+    card: "deflect",
+    chooser: "davi",
+    redirect: true,
+    nextPlayer: "bia",
+    pickable: ["bia", "leo", "rui"],
+  },
+};
+
+export const AdminEightPlayers: Story = {
+  ...adminMeta,
+  args: {
+    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...host,
+    layout: "admin",
+    nextPlayer: "p1",
+    pickable: ["p1", "p2", "p3", "p4", "p6", "p7"],
+  },
+};

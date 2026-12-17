@@ -96,7 +96,6 @@ function Marks({
 function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
-  const s = row({ dim, pickable: choice.kind === "pickable", next });
   const label = unavailable
     ? t("ui-target-picker.unavailable")
     : player.out
@@ -104,6 +103,11 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
       : next
         ? t("ui-target-picker.next")
         : null;
+  const s = row({
+    dim,
+    pickable: choice.kind === "pickable",
+    next: next && !dim,
+  });
 
   const content = (
     <>
@@ -118,17 +122,20 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
       </span>
       {label && <span className={s.label()}>{label}</span>}
       <span className={s.end()}>
-        <span className={s.well()}>
-          {player.hand.map((card, i) => (
-            <Card key={i} card={card} size="mini" disabled={dim} />
-          ))}
-          {Array.from(
-            { length: Math.max(0, config.handSize - player.hand.length) },
-            (_, i) => (
-              <span key={`empty-${i}`} className={s.slot()} />
-            ),
-          )}
-        </span>
+        {/* The reason fills the room; their cards don't matter to this choice. */}
+        {!unavailable && (
+          <span className={s.well()}>
+            {player.hand.map((card, i) => (
+              <Card key={i} card={card} size="mini" disabled={dim} />
+            ))}
+            {Array.from(
+              { length: Math.max(0, config.handSize - player.hand.length) },
+              (_, i) => (
+                <span key={`empty-${i}`} className={s.slot()} />
+              ),
+            )}
+          </span>
+        )}
         <span className={s.score()}>{player.score}</span>
       </span>
     </>
@@ -304,8 +311,10 @@ export function TargetPicker({
             )}
           </div>
         </div>
-        <div className={a.tiles()} style={{ zoom: tilesZoom }}>
-          {listItem(AdminTile)}
+        <div className={a.tiles()}>
+          <div className="flex gap-3" style={{ zoom: tilesZoom }}>
+            {listItem(AdminTile)}
+          </div>
         </div>
       </div>
     );
@@ -361,8 +370,14 @@ export function TargetPicker({
       </div>
       <div className={s.caption()}>{t(`i18n-cards.${card}.short`)}</div>
 
-      <div className={s.rows()} style={{ zoom, width: ROWS_WIDTH / zoom }}>
-        {listItem(PlayerRow)}
+      <div className={s.rows()}>
+        {/* Zoom inside the placed box, so the offsets don't shrink with it. */}
+        <div
+          className={s.rowsZoom()}
+          style={{ zoom, width: ROWS_WIDTH / zoom }}
+        >
+          {listItem(PlayerRow)}
+        </div>
       </div>
 
       <div className={s.band()} />

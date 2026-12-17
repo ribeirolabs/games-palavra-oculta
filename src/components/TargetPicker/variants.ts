@@ -70,7 +70,8 @@ export const stage = tv({
     // Wider than the design's 568 px, as in the countdown: the `short` texts are longer.
     caption:
       "absolute top-[680px] left-[206px] flex h-[104px] w-[656px] items-center justify-center text-center font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",
-    rows: "absolute top-[176px] left-[1070px] flex flex-col gap-4",
+    rows: "absolute top-[176px] left-[1070px] w-[780px]",
+    rowsZoom: "flex flex-col gap-4",
     band: "absolute inset-x-0 top-[784px] h-[296px] border-t-8 border-iron-605 bg-linear-to-b/srgb from-iron-805 to-iron-895",
     // `single-screen` draws the turn time here; the TV frame leaves it out.
     timer:
@@ -95,7 +96,7 @@ export const admin = tv({
     key: "rounded-[5px] border border-current px-1.75 text-base/[22px] font-normal opacity-80",
     card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
     owner: "text-[20px] leading-[25px] whitespace-nowrap text-brass-305",
-    tiles: "absolute top-[140px] left-[240px] flex gap-3",
+    tiles: "absolute top-[140px] left-[240px] w-[760px]",
   },
 });
 
