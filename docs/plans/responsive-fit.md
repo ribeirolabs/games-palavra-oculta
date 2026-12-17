@@ -112,6 +112,8 @@ On mount and on every `ResizeObserver` call on `area`; the effect depends on `wi
 
 Full-stage copies (x only; their height already follows the layer): `anim-podium.tsx:179-181`, `anim-round-end.tsx:478-479`, `anim-shop.tsx:145/498/507`, `anim-earn-card.tsx:398/402`, `anim-attack-redirect.tsx:270`. Each `absolute inset-0` wrapper becomes `absolute inset-y-0 -inset-x-(--bleed)`.
 
+Never bleed an element passed to `toLayer`: it divides by `base.width / 1920`, so a measured root must stay 1920 wide. Every `ref={root}` (`anim-podium.tsx:179-180`, `anim-round-end.tsx:478`) stays `absolute inset-0` directly in the layer; only a non-measured wrapper around the copy bleeds. In `anim-podium.tsx` the bled stone is a sibling of the root, not its parent, so it stays still under the shake.
+
 Fixed y for a part that moves on a taller stage:
 
 | Spot                         | Fixed y              | What it is                                          | Fix                                                                                        |
