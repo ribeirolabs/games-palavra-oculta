@@ -5,14 +5,27 @@ import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduceWith } from "../reduce";
 import { setPauseReason, startTimer } from "../timer";
-import type { Action, ActiveEffect, Attack, GameState, Player } from "../types";
+import type {
+  Action,
+  ActiveEffect,
+  Attack,
+  CardDefinition,
+  GameState,
+  Player,
+} from "../types";
 import { hostView } from "../view";
 import endGameHandlers from "./endGame";
 import handlers from "./playerLeaves";
 import shopSkipHandlers from "./shopSkip";
 import { newRound } from "./startRound";
 
-vi.mock("../cards", () => ({ allCards: () => [], getCard: () => undefined }));
+const { fakes } = vi.hoisted(() => ({
+  fakes: {} as Partial<Record<string, CardDefinition>>,
+}));
+vi.mock("../cards", () => ({
+  allCards: () => [],
+  getCard: (id: string) => fakes[id],
+}));
 
 const meta = { now: 1000, seed: 0 };
 const leave = (player: string): Action => ({
@@ -486,5 +499,109 @@ describe("playerLeaves during the shopping round", () => {
     const next = run(left, { type: "shopSkip", ...meta });
     expect(next.phase).toMatchObject({ order: ["ana", "carla"], index: 1 });
     expect(next.countdown?.owner).toBe("carla");
+  });
+});
+
+describe("playerLeaves leaving a choice with nothing to choose", () => {
+  it("the turn player leaving ends an attack someone else deflected", () => {
+    const state = attacked(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { hand: [toHeldCard("shield")] }),
+      ],
+      {
+        ...block,
+        from: "bruno",
+        target: "carla",
+        chain: [{ by: "bruno", defense: "deflect", to: "carla" }],
+      },
+    );
+    const next = run(state, leave("ana"));
+    expect(held(next)).toEqual(["shield"]);
+    expect(next.countdown).toBeNull();
+    expect(next.pauseReasons).not.toContain("reaction");
+    expect(next.turn?.player).toBe("bruno");
+  });
+
+  it("the turn player leaving cancels their target choice", () => {
+    const state = timed({
+      phase: { kind: "choosingTarget", play: { player: "ana", card: "block" } },
+    });
+    const next = run(state, leave("ana"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("bruno");
+    expect(held(next)).toEqual([]);
+  });
+
+  it("a target choice with no one left to target is cancelled", () => {
+    fakes.curse = {
+      canTarget: (_state: GameState, _from: string, target: string) =>
+        target === "bruno",
+    } as unknown as CardDefinition;
+    const state = timed({
+      phase: { kind: "choosingTarget", play: { player: "ana", card: "curse" } },
+    });
+    const next = run(state, leave("bruno"));
+    delete fakes.curse;
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(held(next)).toEqual([]);
+  });
+
+  it("a redirect with no one left to receive it is cancelled", () => {
+    const state = timed({
+      phase: { kind: "choosingRedirectTarget", attack: block },
+    });
+    const next = run(state, leave("carla"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(held(next)).toEqual([]);
+  });
+
+  it("a redirect goes on while someone can receive it", () => {
+    const phase = { kind: "choosingRedirectTarget", attack: block } as const;
+    const state = timed({ players: four(), phase });
+    const next = run(state, leave("carla"));
+    expect(next.phase).toEqual(phase);
+  });
+
+  const stealing = {
+    kind: "choosingSteal",
+    play: { player: "ana", card: "card-steal" },
+  } as const;
+
+  it("the steal ends if the leaver held the last card that can be stolen", () => {
+    const state = timed({
+      phase: stealing,
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", {
+          hand: [{ card: "curse", faceUp: true, roundsLeft: null }],
+        }),
+        makePlayer("carla", { hand: [toHeldCard("shield")] }),
+      ],
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(held(next)).toEqual(["shield"]);
+  });
+
+  it("the steal goes on while another card can be stolen", () => {
+    const state = timed({
+      phase: stealing,
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", {
+          hand: [{ card: "curse", faceUp: true, roundsLeft: null }],
+        }),
+        makePlayer("carla", {
+          hand: [{ card: "block", faceUp: true, roundsLeft: null }],
+        }),
+      ],
+    });
+    const next = run(state, leave("bruno"));
+    expect(next.phase).toEqual(stealing);
   });
 });

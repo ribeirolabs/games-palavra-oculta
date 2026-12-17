@@ -3,6 +3,7 @@ import { nextShopper } from "../getting/shop";
 import { closeRound, roundOver } from "../round";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
+import { hostView } from "../view";
 import type { ActionHandlers, GameState, HeldCard, PlayerId } from "../types";
 
 /** Phases a player can leave from; the rest are opened by later steps. */
@@ -89,6 +90,33 @@ function endWaiting(
 }
 
 /**
+ * cards.md, Card Steal: a face-up card of another player that the thief
+ * doesn't already hold.
+ */
+function canSteal(state: GameState, thief: PlayerId): boolean {
+  const own = state.players.find((p) => p.id === thief)?.hand ?? [];
+  return state.players.some(
+    (p) =>
+      p.id !== thief &&
+      p.hand.some((h) => h.faceUp && !own.some((o) => o.card === h.card)),
+  );
+}
+
+/**
+ * A choice the leave left with nothing to pick: no target, no redirect
+ * target or no card to steal. The play is cancelled and its card discarded,
+ * as for a leaving deflector (owner decision 31).
+ */
+function endDeadEnd(state: GameState, now: number): GameState {
+  const { phase } = state;
+  const stuck =
+    phase.kind === "choosingTarget" || phase.kind === "choosingRedirectTarget"
+      ? hostView(state).targets.length === 0
+      : phase.kind === "choosingSteal" && !canSteal(state, phase.play.player);
+  return stuck ? endStep(state, now) : state;
+}
+
+/**
  * Takes the player out with their hand, waiting cards, effects and banned
  * letters. The rotation's starter moves back one seat, so the next round
  * starts with the player who sat after them (rules.md, Streaks).
@@ -128,7 +156,10 @@ export default {
     if (!leavable.includes(phase.kind)) return state;
     const after = players[(i + 1) % players.length]?.id ?? player;
 
-    const removed = remove(endWaiting(state, player, now), player, now);
+    const removed = endDeadEnd(
+      remove(endWaiting(state, player, now), player, now),
+      now,
+    );
     if (phase.kind === "shop") {
       const at = phase.order.indexOf(player);
       const order = phase.order.filter((id) => id !== player);
