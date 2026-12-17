@@ -49,6 +49,8 @@ const aim = (state: GameState, target: string) =>
   );
 
 const through = { type: "letAttackThrough" } as Action;
+const steal = (from: string, card: HeldCard["card"]) =>
+  ({ type: "chooseSteal", from, card }) as Action;
 
 const hand = (state: GameState, id: string) =>
   state.players.find((p) => p.id === id)!.hand;
@@ -80,6 +82,82 @@ describe("card-steal", () => {
     expect(markers(next)).toMatchObject([{ from: "ana", on: "bruno" }]);
   });
 
+  it("Card Steal takes the chosen card", () => {
+    const next = act(aim(setup(), "bruno"), steal("bruno", "double"));
+    expect(hand(next, "ana").at(-1)).toEqual(up("double"));
+    expect(hand(next, "bruno")).toEqual([up("x-ray")]);
+    expect(markers(next)).toEqual([]);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(next.events.filter((e) => e.kind === "cardEarned")).toMatchObject([
+      { player: "ana", card: "double", source: "steal", fullHand: false },
+    ]);
+  });
+
+  it("Only the attacked player's cards can be taken", () => {
+    const open = aim(setup({ carla: [up("curse")] }), "bruno");
+    expect(act(open, steal("carla", "curse"))).toBe(open);
+  });
+
+  it("A face-down defense can't be taken", () => {
+    const state: GameState = {
+      ...setup({ bruno: [up("double"), toHeldCard("shield")] }),
+      phase: {
+        kind: "choosingSteal",
+        play: { player: "ana", card: "card-steal" },
+      },
+      effects: [
+        {
+          id: 1,
+          card: "card-steal",
+          from: "ana",
+          on: "bruno",
+          sinceRound: 1,
+          spent: false,
+        },
+      ],
+    };
+    expect(act(state, steal("bruno", "shield"))).toBe(state);
+  });
+
+  it("A card the thief already holds can't be taken", () => {
+    const open = aim(setup({ ana: [up("card-steal"), up("double")] }), "bruno");
+    expect(act(open, steal("bruno", "double"))).toBe(open);
+  });
+
+  it("A stolen rare card keeps its count", () => {
+    const state = setup({
+      bruno: [{ card: "toll", faceUp: true, roundsLeft: 1 }],
+    });
+    const next = act(aim(state, "bruno"), steal("bruno", "toll"));
+    expect(hand(next, "ana").find((h) => h.card === "toll")?.roundsLeft).toBe(
+      1,
+    );
+  });
+
+  it("A thief with a full hand takes a card with no full-hand choice", () => {
+    const state = setup({
+      ana: [up("card-steal"), toHeldCard("shield"), up("extra-life")],
+    });
+    const next = act(aim(state, "bruno"), steal("bruno", "double"));
+    expect(hand(next, "ana")).toHaveLength(3);
+    expect(next.pendingCards).toEqual([]);
+  });
+
+  it("A defense revealed by the steal can be taken", () => {
+    const state = setup({
+      bruno: [up("double"), up("x-ray"), toHeldCard("capture")],
+    });
+    const opened = aim(state, "bruno");
+    expect(opened.phase.kind).toBe("reaction");
+    const choosing = act(opened, through);
+    expect(choosing.phase.kind).toBe("choosingSteal");
+    const next = act(choosing, steal("bruno", "capture"));
+    expect(hand(next, "ana").find((h) => h.card === "capture")).toEqual(
+      up("capture"),
+    );
+  });
+
   it("Shield cancels Card Steal", () => {
     const state = setup({
       bruno: [up("double"), toHeldCard("shield")],
@@ -102,6 +180,8 @@ describe("card-steal", () => {
       play: { player: "bruno", card: "card-steal" },
     });
     expect(markers(next)).toMatchObject([{ from: "bruno", on: "ana" }]);
+    const stolen = act(next, steal("ana", "extra-life"));
+    expect(hand(stolen, "bruno").map((h) => h.card)).toContain("extra-life");
 
     const shielded = setup({ ana: [up("extra-life"), toHeldCard("shield")] });
     const opened = startAttack(shielded, reversed, meta);

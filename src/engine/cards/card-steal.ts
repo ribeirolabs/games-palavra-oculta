@@ -1,4 +1,10 @@
-import type { CardDefinition, GameState, HeldCard, PlayerId } from "../types";
+import type {
+  CardChoice,
+  CardDefinition,
+  GameState,
+  HeldCard,
+  PlayerId,
+} from "../types";
 
 /** The victim's face-up cards whose id the thief doesn't hold. */
 function takeable(
@@ -26,6 +32,49 @@ export function stealVictim(state: GameState): PlayerId | null {
 }
 
 /**
+ * Moves the picked card as it is (face up, rounds left kept) straight into
+ * the thief's hand: the Card Steal played left room, so no full-hand choice.
+ * Anything else is refused by returning `state`, which keeps the choice open.
+ */
+function take(
+  state: GameState,
+  thief: PlayerId,
+  choice: Extract<CardChoice, { kind: "steal" }>,
+): GameState {
+  const marker = state.effects.find(
+    (e) => e.card === "card-steal" && e.from === thief,
+  );
+  if (!marker || marker.on !== choice.from) return state;
+  const stolen = takeable(state, thief, choice.from).find(
+    (h) => h.card === choice.card,
+  );
+  if (!stolen) return state;
+  return {
+    ...state,
+    players: state.players.map((p) =>
+      p.id === choice.from
+        ? { ...p, hand: p.hand.filter((h) => h !== stolen) }
+        : p.id === thief
+          ? { ...p, hand: [...p.hand, stolen] }
+          : p,
+    ),
+    effects: state.effects.filter((e) => e !== marker),
+    events: [
+      ...state.events,
+      {
+        id: state.nextId,
+        kind: "cardEarned",
+        player: thief,
+        card: stolen.card,
+        source: "steal",
+        fullHand: false,
+      },
+    ],
+    nextId: state.nextId + 1,
+  };
+}
+
+/**
  * cards.md, Card Steal: take one face-up card from another player, as long as
  * you don't already have it. An attack, so it lands through the defense step
  * first; after a Reverse or Deflect the thief is whoever sent it last.
@@ -50,6 +99,7 @@ const cardSteal: CardDefinition = {
   },
 
   play(state, { player: thief }, _meta, choice) {
+    if (choice?.kind === "steal") return take(state, thief, choice);
     if (choice?.kind !== "target") return state;
     const victim = choice.target;
     const effects = state.effects.filter((e) => e.card !== "card-steal");
