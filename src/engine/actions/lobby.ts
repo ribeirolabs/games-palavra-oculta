@@ -1,5 +1,11 @@
 import { config } from "../config";
-import type { ActionHandlers, GameState, Settings } from "../types";
+import type {
+  ActionHandlers,
+  GameState,
+  Player,
+  PlayerId,
+  Settings,
+} from "../types";
 
 /** What a new game starts with (screens.md, rules.md, getting-cards.md). */
 export const defaultSettings: Settings = {
@@ -45,6 +51,65 @@ export function canStartGame(state: GameState): boolean {
   );
 }
 
-const handlers: ActionHandlers = {};
+const inLobby = (state: GameState) => state.phase.kind === "lobby";
+
+const indexOf = (state: GameState, player: PlayerId) =>
+  state.players.findIndex((p) => p.id === player);
+
+const handlers: ActionHandlers = {
+  addPlayer(state, { name }) {
+    if (!inLobby(state) || state.players.length >= config.maxPlayers) {
+      return state;
+    }
+    const player: Player = {
+      id: `p${state.nextId}`,
+      name,
+      score: 0,
+      hand: [],
+      status: "playing",
+      joinedRound: state.roundNumber,
+      streak: 0,
+      streakFrozen: false,
+      roundPoints: 0,
+      wrongGuesses: 0,
+      wrongLetters: 0,
+      out: false,
+    };
+    return {
+      ...state,
+      players: [...state.players, player],
+      nextId: state.nextId + 1,
+    };
+  },
+
+  removePlayer(state, { player }) {
+    if (!inLobby(state) || indexOf(state, player) === -1) return state;
+    return { ...state, players: state.players.filter((p) => p.id !== player) };
+  },
+
+  movePlayer(state, { player, toIndex }) {
+    const moving = state.players.find((p) => p.id === player);
+    if (
+      !inLobby(state) ||
+      !moving ||
+      !Number.isInteger(toIndex) ||
+      toIndex < 0 ||
+      toIndex >= state.players.length
+    ) {
+      return state;
+    }
+    const players = state.players.filter((p) => p !== moving);
+    return { ...state, players: players.toSpliced(toIndex, 0, moving) };
+  },
+
+  /** Kept as typed: the input dispatches on every key, spaces included. */
+  renamePlayer(state, { player, name }) {
+    if (!inLobby(state) || indexOf(state, player) === -1) return state;
+    return {
+      ...state,
+      players: state.players.map((p) => (p.id === player ? { ...p, name } : p)),
+    };
+  },
+};
 
 export default handlers;

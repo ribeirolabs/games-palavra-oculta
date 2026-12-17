@@ -32,6 +32,10 @@ function lobbyWith(...names: string[]): GameState {
   };
 }
 
+function names(state: GameState): string[] {
+  return state.players.map((p) => p.name);
+}
+
 function inPhase(state: GameState, kind: "turn" | "roundEnd"): GameState {
   const phase: GameState["phase"] =
     kind === "turn" ? { kind } : { kind, end: { kind: "nobody" } };
@@ -83,6 +87,115 @@ describe("lobby", () => {
   it("opening the lobby never wipes a game", () => {
     const state = inPhase(lobbyWith("Bia", "Leo", "Nina"), "turn");
     expect(act(state, { type: "openLobby" })).toBe(state);
+  });
+
+  it("a new player starts with no score and no cards", () => {
+    const state = act(newLobby(), { type: "addPlayer", name: "Bia" });
+    expect(state.players).toEqual([
+      {
+        id: "p1",
+        name: "Bia",
+        score: 0,
+        hand: [],
+        status: "playing",
+        joinedRound: 0,
+        streak: 0,
+        streakFrozen: false,
+        roundPoints: 0,
+        wrongGuesses: 0,
+        wrongLetters: 0,
+        out: false,
+      },
+    ]);
+    expect(state.nextId).toBe(2);
+  });
+
+  it("players keep the order they were added", () => {
+    const state = ["Bia", "Leo", "Nina"].reduce(
+      (s, name) => act(s, { type: "addPlayer", name }),
+      newLobby(),
+    );
+    expect(names(state)).toEqual(["Bia", "Leo", "Nina"]);
+    expect(new Set(state.players.map((p) => p.id)).size).toBe(3);
+  });
+
+  it("a lobby holds at most 8 players", () => {
+    const state = lobbyWith(..."ABCDEFGH");
+    expect(act(state, { type: "addPlayer", name: "Zé" })).toBe(state);
+  });
+
+  it("players are added only in the lobby", () => {
+    const state = inPhase(lobbyWith("Bia", "Leo"), "roundEnd");
+    expect(act(state, { type: "addPlayer", name: "Nina" })).toBe(state);
+  });
+
+  it("a removed player leaves the turn order", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    expect(names(act(state, { type: "removePlayer", player: "p2" }))).toEqual([
+      "Bia",
+      "Nina",
+    ]);
+  });
+
+  it("the lobby may drop to no players", () => {
+    const state = lobbyWith("Bia");
+    expect(act(state, { type: "removePlayer", player: "p1" }).players).toEqual(
+      [],
+    );
+  });
+
+  it("an unknown player can't be removed, moved or renamed", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    expect(act(state, { type: "removePlayer", player: "p9" })).toBe(state);
+    expect(act(state, { type: "movePlayer", player: "p9", toIndex: 0 })).toBe(
+      state,
+    );
+    expect(act(state, { type: "renamePlayer", player: "p9", name: "Zé" })).toBe(
+      state,
+    );
+  });
+
+  it("players are removed, moved and renamed only in the lobby", () => {
+    const state = inPhase(lobbyWith("Bia", "Leo", "Nina"), "turn");
+    expect(act(state, { type: "removePlayer", player: "p1" })).toBe(state);
+    expect(act(state, { type: "movePlayer", player: "p1", toIndex: 2 })).toBe(
+      state,
+    );
+    expect(act(state, { type: "renamePlayer", player: "p1", name: "Zé" })).toBe(
+      state,
+    );
+  });
+
+  it("a moved player lands at the chosen position", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    expect(
+      names(act(state, { type: "movePlayer", player: "p1", toIndex: 2 })),
+    ).toEqual(["Leo", "Nina", "Bia"]);
+    expect(
+      names(act(state, { type: "movePlayer", player: "p3", toIndex: 0 })),
+    ).toEqual(["Nina", "Bia", "Leo"]);
+  });
+
+  it("a player can't move outside the list", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    expect(act(state, { type: "movePlayer", player: "p1", toIndex: -1 })).toBe(
+      state,
+    );
+    expect(act(state, { type: "movePlayer", player: "p1", toIndex: 3 })).toBe(
+      state,
+    );
+  });
+
+  it("names are kept as typed", () => {
+    const state = lobbyWith("Bia", "Leo", "Nina");
+    const next = act(state, {
+      type: "renamePlayer",
+      player: "p2",
+      name: "Ana ",
+    });
+    expect(names(next)).toEqual(["Bia", "Ana ", "Nina"]);
+    expect(next.players[0]).toBe(state.players[0]);
+    expect(next.players[2]).toBe(state.players[2]);
   });
 
   it("a game needs 2 players", () => {
