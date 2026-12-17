@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
 // Loaded before the mocked modules, as in nextRound.test.ts.
+import "../turn"; // first: a card imports it, and inside the cards mock it would get the real allCards
 import { reduce } from "../reduce";
 import { allCards } from "../cards";
 import { config } from "../config";

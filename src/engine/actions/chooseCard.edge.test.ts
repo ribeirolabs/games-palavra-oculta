@@ -139,7 +139,7 @@ describe("chooseCard edge cases", () => {
     expect(pick(state, 2)).toBe(state);
   });
 
-  it("a letter or steal with no card rules yet is refused and stays open", () => {
+  it("a called letter, or a steal with no card rules yet, is refused and stays open", () => {
     const letter = makeState({
       phase: {
         kind: "choosingLetter",
@@ -148,7 +148,6 @@ describe("chooseCard edge cases", () => {
       round: makeRound({ called: ["A"] }),
     });
     expect(run(letter, { type: "chooseLetter", letter: "A" })).toBe(letter);
-    expect(run(letter, { type: "chooseLetter", letter: "K" })).toBe(letter);
 
     const steal = makeState({
       phase: {
