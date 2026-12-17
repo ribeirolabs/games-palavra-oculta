@@ -1,0 +1,186 @@
+import { config } from "../config";
+import { nextShopper } from "../getting/shop";
+import { closeRound, roundOver } from "../round";
+import { setPauseReason } from "../timer";
+import { startTurnFrom } from "../turn";
+import { hostView } from "../view";
+import type { ActionHandlers, GameState, HeldCard, PlayerId } from "../types";
+
+/** Phases a player can leave from; the rest are opened by later steps. */
+const leavable: readonly GameState["phase"]["kind"][] = [
+  "turn",
+  "choosingTarget",
+  "choosingPosition",
+  "choosingLetter",
+  "choosingSteal",
+  "reaction",
+  "choosingRedirectTarget",
+  "afterMiss",
+  "cutInGuess",
+  "roundEnd",
+  "shop",
+];
+
+/** Back to the turn: no hit and no card hook; revealed defenses stay up. */
+function endStep(state: GameState, now: number): GameState {
+  const closed: GameState = {
+    ...state,
+    phase: { kind: "turn" },
+    countdown: null,
+  };
+  return setPauseReason(
+    setPauseReason(closed, "reaction", false, now),
+    "afterMiss",
+    false,
+    now,
+  );
+}
+
+/**
+ * Ends whatever waits on the leaver. An attack on them goes back to the
+ * player who played it (always the turn player); one they sent or deflected
+ * is discarded (owner decision 31).
+ */
+function endWaiting(
+  state: GameState,
+  player: PlayerId,
+  now: number,
+): GameState {
+  const { phase } = state;
+  const turnPlayer = state.turn?.player;
+  if (phase.kind === "reaction" || phase.kind === "choosingRedirectTarget") {
+    const { attack } = phase;
+    if (player === turnPlayer || player === attack.from) {
+      return endStep(state, now);
+    }
+    if (player === attack.target) {
+      const back: HeldCard = {
+        card: attack.card,
+        faceUp: true,
+        roundsLeft: attack.roundsLeft ?? null,
+      };
+      return endStep(
+        {
+          ...state,
+          players: state.players.map((p) =>
+            p.id === turnPlayer ? { ...p, hand: [...p.hand, back] } : p,
+          ),
+        },
+        now,
+      );
+    }
+    if (attack.chain.some((link) => link.by === player)) {
+      return endStep(state, now);
+    }
+    return state;
+  }
+  const owner =
+    phase.kind === "choosingTarget" ||
+    phase.kind === "choosingPosition" ||
+    phase.kind === "choosingLetter" ||
+    phase.kind === "choosingSteal"
+      ? phase.play.player
+      : phase.kind === "afterMiss" || phase.kind === "cutInGuess"
+        ? phase.player
+        : null;
+  // The turn player leaving ends any step too: their turn passes next.
+  return owner !== null && (player === owner || player === turnPlayer)
+    ? endStep(state, now)
+    : state;
+}
+
+/**
+ * cards.md, Card Steal: a face-up card of another player that the thief
+ * doesn't already hold.
+ */
+function canSteal(state: GameState, thief: PlayerId): boolean {
+  const own = state.players.find((p) => p.id === thief)?.hand ?? [];
+  return state.players.some(
+    (p) =>
+      p.id !== thief &&
+      p.hand.some((h) => h.faceUp && !own.some((o) => o.card === h.card)),
+  );
+}
+
+/**
+ * A choice the leave left with nothing to pick: no target, no redirect
+ * target or no card to steal. The play is cancelled and its card discarded,
+ * as for a leaving deflector (owner decision 31).
+ */
+function endDeadEnd(state: GameState, now: number): GameState {
+  const { phase } = state;
+  const stuck =
+    phase.kind === "choosingTarget" || phase.kind === "choosingRedirectTarget"
+      ? hostView(state).targets.length === 0
+      : phase.kind === "choosingSteal" && !canSteal(state, phase.play.player);
+  return stuck ? endStep(state, now) : state;
+}
+
+/**
+ * Takes the player out with their hand, waiting cards, effects and banned
+ * letters. The rotation's starter moves back one seat, so the next round
+ * starts with the player who sat after them (rules.md, Streaks).
+ */
+function remove(state: GameState, player: PlayerId, now: number): GameState {
+  const { players, round } = state;
+  const i = players.findIndex((p) => p.id === player);
+  const before = players[(i - 1 + players.length) % players.length]?.id;
+  const next: GameState = {
+    ...state,
+    players: players.filter((p) => p.id !== player),
+    pendingCards: state.pendingCards.filter((p) => p.player !== player),
+    effects: state.effects.filter((e) => e.from !== player && e.on !== player),
+    round: round && {
+      ...round,
+      banned: round.banned.filter((b) => b.by !== player),
+      startingPlayer:
+        round.startingPlayer === player && before !== undefined
+          ? before
+          : round.startingPlayer,
+    },
+    // Details may point at the leaver's cards; the host is in the menu anyway.
+    cardDetails: null,
+  };
+  return setPauseReason(next, "cardDetails", false, now);
+}
+
+/**
+ * screens.md, Corrections during a game, Player leaves: removed from the
+ * turn order, the scoreboard and the podium. Not with only two players left.
+ */
+export default {
+  playerLeaves(state, { player, now, seed }) {
+    const { players, phase } = state;
+    const i = players.findIndex((p) => p.id === player);
+    if (i === -1 || players.length <= config.minPlayers) return state;
+    if (!leavable.includes(phase.kind)) return state;
+    const after = players[(i + 1) % players.length]?.id ?? player;
+
+    const removed = endDeadEnd(
+      remove(endWaiting(state, player, now), player, now),
+      now,
+    );
+    if (phase.kind === "shop") {
+      const at = phase.order.indexOf(player);
+      const order = phase.order.filter((id) => id !== player);
+      if (at === phase.index) {
+        // screens.md: on their shop turn, they skip and pay nothing. No
+        // `shopSkipped`: the screens could no longer find the player.
+        return nextShopper(
+          { ...removed, phase: { ...phase, order, index: at - 1 } },
+          { now, seed },
+        );
+      }
+      const index =
+        at !== -1 && at < phase.index ? phase.index - 1 : phase.index;
+      return { ...removed, phase: { ...phase, order, index } };
+    }
+    if (phase.kind === "roundEnd") return removed;
+    const end = roundOver(removed);
+    if (end) return closeRound(removed, end);
+    if (state.turn?.player === player) {
+      return startTurnFrom(removed, after, now);
+    }
+    return removed;
+  },
+} satisfies ActionHandlers;
