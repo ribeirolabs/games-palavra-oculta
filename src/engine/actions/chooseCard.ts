@@ -21,7 +21,13 @@ function choose(
   meta: ActionMeta,
 ): GameState {
   const { phase } = state;
-  if (phase.kind !== kind || state.cardDetails !== null) return state;
+  // cards.md: the game waits for a full-hand choice.
+  if (
+    phase.kind !== kind ||
+    state.cardDetails !== null ||
+    state.pendingCards.length > 0
+  )
+    return state;
   const definition = getCard(phase.play.card);
   if (!definition) return state;
 
