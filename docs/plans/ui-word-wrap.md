@@ -73,7 +73,7 @@ Settled by product-manager from the scope:
 - **No taller slot.** `Stage/variants.ts` doesn't change (owner answer 1).
 - **No break at a hyphen**, and never more than two rows.
 - **Host look unchanged.** It already wraps with `flex-wrap`.
-- **No animation changes.** `anim-letter`, `anim-round-end`, `anim-earn-card` and `anim-attack-defend` aren't touched. Tiles keep their DOM order, and only an extra row `div` is added between the board group and the word groups. Where the round-end "+2" goes on a wrapped word is waiting on design (2).
+- **No animation changes.** `anim-letter`, `anim-round-end`, `anim-earn-card` and `anim-attack-defend` aren't touched. Tiles keep their DOM order, and only an extra row `div` is added between the board group and the word groups. Where the round-end "+2" goes on a wrapped word is the design answer (2).
 - **No raised round-end tiles.** Those come in `ui-round-end-raised`, the next task in `C/WordBoard/`.
 - **No change for the prize star.** Since `engine-star-word`, `prizePosition` can be `null`, and WordBoard already handles that. The star can now end up on the second row, and the stories show it there.
 
@@ -141,9 +141,9 @@ AGENTS hard states: long phrases are covered above. Full hand, cursed, blocked, 
 
 1. **How big the wrapped tiles get: (A).** Accept 184 px in the 390 px slot. This plan builds it, and no follow-up grows the slot.
 
-### Waiting on design
+### Design answer (2026-12-18)
 
-2. **The round-end "+2" on a wrapped word.** Under a raised top-row tile, the chip sits 346–408 board px below its row's top, so with the 40 px gap it covers the top 32 px of the tile below (60 px when that tile is raised too). The owner sent this to the design chat: `main/inbox/design/ui-word-wrap.md`. This task keeps the 40 px gap and doesn't touch `anim-round-end`. Once design answers, main adds the chip change to the roadmap (`ui-round-end-raised` or a new task). If the answer changes the gap, this plan's numbers change with it.
+2. **The round-end "+2" on a wrapped word.** The design chat answered in `main/inbox/dev/ui-word-wrap.md`: on a wrapped word the "+2" becomes a small dark badge inside each raised tile, under the letter. One-row words keep the chip under the tile. The new frame is `docs/design/screens/tv-round-end-two-rows.html`: rows 40 board px apart at zoom 0.548, the same as this plan. This task keeps the 40 px gap and doesn't touch `anim-round-end`. Main adds the badge change to the roadmap (`ui-round-end-raised` or a new task).
 
 ### Risks (for design-reviewer)
 
