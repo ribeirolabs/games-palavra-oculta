@@ -26,11 +26,9 @@ Two kinds of step change:
 
 The owner answered on 2026-12-17.
 
-- **Q1, the label's detail: "(a) and (c)".**
-  - This task ships labels that name the kind of action (a). They also name the card wherever the view already holds it.
-  - The design's full detail (c) is a follow-up engine task, after `engine-display-details` and `shop-skip-broke`. It would put the whole `lastAction` in `HostView` and have `reduce` record who acted, giving "letra N de Leo" and "compra de Leo".
-  - Both screens call only `canUndo` and `undoDetail`, so (c) changes `undoDetail` and nothing else.
-  - _This reading needs confirming with the owner._
+- **Q1, the label's detail: kind only (owner, 2026-12-18: "simplify for now").**
+  - Labels name the kind of action ("Desfazer · letra"). They also name the card wherever the view already holds it, and "Fura-fila" during a Cut In guess.
+  - No engine task for the letter or the player is planned. Both screens call only `canUndo` and `undoDetail`, so adding detail later changes `undoDetail` and nothing else.
 - **Q2, a visible Desfazer in other single-screen moments: waiting on design.**
   - The question went to Claude Design (`main/inbox/design/wire-undo.md`). The coordinator's pick: add Desfazer to the round end and the podium, and keep the short choosing and incoming-card moments keyboard only.
   - This plan gives `Ctrl Z` everywhere through the single screen's keyboard moment.
@@ -54,7 +52,7 @@ Under the translations and stories rules: `src/i18n/pt-BR/wire-undo.ts`, `src/sc
 
 ## Not included
 
-- **The design's player names in labels** ("de Leo", "compra de Leo") and the card's name after a choice that left the phase. Both come with the follow-up engine task (Q1).
+- **The design's player names in labels** ("de Leo", "compra de Leo") and the card's name after a choice that left the phase. Not planned (Q1).
 - **A visible Desfazer in other single-screen moments.** It waits on design and the owning rows (Q2). `Ctrl Z` works there already.
 - **Cancelar on the single-screen target picker.** It is `wire-card-target`'s.
 - **No redo, no undo in the lobby, and no engine change.**
@@ -76,7 +74,7 @@ Under the translations and stories rules: `src/i18n/pt-BR/wire-undo.ts`, `src/sc
   - So a follow-up choice merges with the step that opened it, and undo restores that step's entry.
     - Pressing Desfazer during or after the choice that follows a card play goes back to before the card in one press.
     - A host decision in between (`letAttackThrough`, Reverse, Deflect) stays a step of its own.
-    - _Assumption for the owner to confirm:_ a Card Steal on a defended target takes two presses to go back before the card.
+    - A Card Steal on a defended target takes two presses to go back before the card (owner confirmed, 2026-12-18).
 - In `restore`, set `settings: { ...saved.settings, screenMode: current.settings.screenMode }`.
 
 Card flows this covers, from `needs` in `src/engine/cards/*.ts` and `deflect.ts`:
@@ -257,7 +255,6 @@ None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. Th
 - Add `src/storage/history.ts`, `src/storage/useGame.ts`, `src/storage/useGame.stories.tsx` and `src/screens/single/moments/undo.tsx` to this row.
 - Main already put `src/screens/undo.ts` on this row, and the `wire-admin-shortcuts` row already leaves `Ctrl`/`Cmd Z` here.
 - Once design answers Q2, add a Desfazer entry to the rows it picks. Each of those rows then depends on `wire-undo`.
-- Add the follow-up engine task for (c) after `engine-display-details` and `shop-skip-broke`. It should also record the played card for `chooseTarget`, which carries only the target.
 - Record Q3, Q4 and Q5 in `owner-decisions.md`.
 
 **Still open:**
@@ -265,7 +262,7 @@ None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. Th
 - The reading of Q1 ("(a) now, (c) later") needs confirming with the owner.
 - Q2 is waiting on design.
 - Assumed: a Card Steal on a defended target takes two presses to undo (step 1).
-- Assumed: `Ctrl+Z` and `Meta+Z` both undo, and the chip reads "Ctrl Z". The label nouns in step 2 are proposals for the owner to proofread.
+- `Ctrl+Z` and `Meta+Z` both undo, and the chip reads "Ctrl Z" (owner confirmed, 2026-12-18). The label nouns in step 2 are proposals for the owner to proofread.
 
 **Risks:**
 
