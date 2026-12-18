@@ -19,8 +19,9 @@ const button = tv({
 /** Desfazer under the players column, in every phase; `Ctrl Z` and `Cmd Z` press it. */
 const Undo: Moment = ({ view, dispatch }) => {
   const enabled = canUndo(view);
-  const undo = () => {
-    dispatch({ type: "undo" });
+  const undo = () => dispatch({ type: "undo" });
+  const click = () => {
+    undo();
     // A focused Desfazer would take the next Space or Enter as another undo.
     if (document.activeElement instanceof HTMLButtonElement)
       document.activeElement.blur();
@@ -37,7 +38,7 @@ const Undo: Moment = ({ view, dispatch }) => {
         type="button"
         disabled={!enabled}
         aria-keyshortcuts={undoAria}
-        onClick={undo}
+        onClick={click}
         className={button({ disabled: !enabled })}
       >
         <svg
