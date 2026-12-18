@@ -33,6 +33,7 @@ While the game is paused, the offer stays on screen, greyed. On the single scree
   - `host-panel`, "Começo da vez, com Fura-fila…": one holder;
   - `host-panel-cut-in-two-holders` and `host-panel-cut-in-many-holders`: "Quem chutou com Fura-fila?", with name buttons;
   - `host-panel-cut-in-paused`: grey, "Volta quando o jogo continuar", the button disabled;
+  - `host-panel-cut-in-paused-two-holders`: paused with two or more holders. "Quem chutou com Fura-fila?", "Volta quando o jogo continuar", one disabled name button each (the `off` style at 45 % opacity, dashed border); three or more wrap as in `many-holders`, only the colors change;
   - `host-panel-cut-in-judging`: Acertou and Errou, with "Desfazer · Fura-fila" and the row notes;
   - `tv-cut-in-guessing`: the TV during the guess.
 - Owner decisions 36, 44, 64, 70 and 71, all already applied by the engine.
@@ -167,7 +168,7 @@ It is drawn above the turn center's `AdminCenter`, which would otherwise take th
 **Look.**
 
 - Running: a 2 px `steel-555` border, `steel-765` → `steel-850`, `rounded-[10px]`.
-- Paused (a `heldByHost` reason): a 2 px `iron-750` border, flat `#1a1d1c` as a theme token (Q7), and every button `disabled`.
+- Paused (a `heldByHost` reason): a 2 px `iron-750` border, flat `#1a1d1c` as a theme token (Q7), and every button `disabled` (the `off` style at 45 % opacity with a dashed border, as in `host-panel-cut-in-paused` and `-paused-two-holders`).
 
 **Text and buttons**, by design:
 
@@ -193,7 +194,7 @@ It is drawn above the turn center's `AdminCenter`, which would otherwise take th
   - then Acertou and Errou with `adminTurn().guessButton({ tone })` and the `Shift + Enter` / `Shift + ⌫` hints, disabled under a `heldByHost` reason.
 - **Actions.** `judgeGuess { correct, by: phase.player }`. Keys: `useShortcuts({ "Shift+Enter", "Shift+Backspace" }, { capture: true })`, none while locked. `useAdminShortcuts` binds only in phase `turn`.
 
-Check: `pnpm typecheck && pnpm lint`. These `Screens/Admin/CutIn` play functions pass: `Offer`, `TwoHolders`, `ManyHolders`, `Paused`, `AtLetterLimit` and `Guess`.
+Check: `pnpm typecheck && pnpm lint`. These `Screens/Admin/CutIn` play functions pass: `Offer`, `TwoHolders`, `ManyHolders`, `Paused`, `PausedTwoHolders`, `AtLetterLimit` and `Guess`.
 
 ### 4. TV: who is guessing
 
@@ -262,6 +263,7 @@ Guess states come from `reduce(state, { type: "playCard", player: "davi", card: 
 - `TwoHolders`: "Quem chutou com Fura-fila?", with buttons Davi and Bia in that order.
 - `ManyHolders`: Davi, Maria Clara and Guilherme on two rows, the banner 130 px high with its bottom at y 882.
 - `Paused`: grey, "Volta quando o jogo continuar", the button disabled.
+- `PausedTwoHolders`: as in `host-panel-cut-in-paused-two-holders`, "Quem chutou com Fura-fila?" with both name buttons disabled.
 - `AtLetterLimit`:
   - setup: Nina is at the wrong-letter limit from an earlier turn, with `lettersCalled: 0`;
   - check: the banner doesn't cover the turn center's "não pode mais chamar letras" line. If it does, the banner moves up and the plan is updated.
@@ -287,10 +289,7 @@ Answered 2026-12-17/18:
 - Q8: this row owns two lines in `src/screens/admin/rowNote.ts` for `phase.kind === "cutInGuess"`: "Em pausa" for the turn player and "Chuta agora" for the guesser.
 - Q9: wire-undo's `undoDetail(view)` returns `t("i18n-cards.cut-in.name")` when `view.phase.kind === "cutInGuess"` (one line in `src/screens/undo.ts`, wire-undo's file). The wire-undo session has been told. This plan's guess line calls `undoDetail`.
 - Q10: keys go 4 to 9 in turn order after the turn player. A seventh holder (eight players only) gets no key and is click-only.
-
-## Open questions
-
-1. **The paused banner with several holders** isn't drawn. Asked in the design inbox (`main/inbox/design/wire-cut-in.md`). Until the answer, the plan combines the two designs: "Quem chutou com Fura-fila?", "Volta quando o jogo continuar", and the grey disabled name buttons.
+- Q11 (design, 2026-12-18): the paused banner with several holders is `host-panel-cut-in-paused-two-holders`: the several-holders layout with the paused styling, every name button disabled.
 
 ## Risks
 
