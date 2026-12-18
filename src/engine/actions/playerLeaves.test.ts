@@ -465,8 +465,7 @@ describe("playerLeaves during attacks, choosing steps and windows", () => {
   });
 });
 
-/** The shop opened at 0 after round 1, at `index`. */
-/** Everyone can afford the cheapest option, so nobody is skipped as broke. */
+/** The shop opened at 0 after round 1, at `index`. Everyone can afford the cheapest option, so nobody is skipped as broke. */
 function shopAt(index: number): GameState {
   const players = ["ana", "bruno", "carla"].map((id) =>
     makePlayer(id, { score: 10 }),
