@@ -212,6 +212,26 @@ describe("playerLeaves during a turn or at round end", () => {
     );
   });
 
+  it("when the last player in leaves, the end screen keeps every hidden letter but not the hyphen", () => {
+    // g0 u1 a2 r3 d4 a5 -6 c7 h8 u9 v10 a11
+    const state = timed({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno", { out: true }),
+        makePlayer("carla", { out: true }),
+      ],
+      round: makeRound({ word: "guarda-chuva", revealed: [1, 9, 2, 5, 11] }),
+    });
+    const next = run(state, leave("ana"));
+    const revealed = [0, 3, 4, 7, 8, 10];
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed,
+    });
+    expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", revealed });
+  });
+
   it("leaving at round end keeps the round end", () => {
     const phase = { kind: "roundEnd", end: { kind: "nobody" } } as const;
     const state = makeState({

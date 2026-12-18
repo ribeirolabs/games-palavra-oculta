@@ -174,4 +174,23 @@ describe("capture", () => {
     expect(card.canPlay(open(), "carla")).toBe(false);
     expect(card.canPlay(open(), "bruno")).toBe(true);
   });
+
+  it("a Capture from the last slot of a full hand names that slot", () => {
+    const next = reduce(
+      open({
+        hand: [
+          toHeldCard("double"),
+          toHeldCard("x-ray"),
+          toHeldCard("capture"),
+        ],
+      }),
+      capture,
+    );
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "attackDefended",
+      defense: "capture",
+      index: 2,
+    });
+    expect(hand(next).map((h) => h.card)).toEqual(["double", "x-ray", "block"]);
+  });
 });

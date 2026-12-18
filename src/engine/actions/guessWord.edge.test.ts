@@ -564,3 +564,65 @@ describe("scores and streaks after a guess", () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe("the end screen's turned positions on phrases", () => {
+  // p0 é1 -2 d3 e4 -5 m6 o7 l8 e9 q10 u11 e12
+  it("a guess on a hyphenated word turns over its hidden letters, never the hyphens", () => {
+    const next = reduce(
+      game({}, {}, "pé-de-moleque", [1, 4, 9, 12]),
+      typed("pe-de-moleque"),
+    );
+    const revealed = [0, 3, 6, 7, 8, 10, 11];
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "guessed", by: "ana" },
+      revealed,
+    });
+    expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", revealed });
+    expect(player(next, "ana")?.score).toBe(14);
+  });
+
+  // p0 ã1 o2 _3 d4 e5 _6 q7 u8 e9 i10 j11 o12
+  it("a Cut In guess on a phrase with spaces turns over every letter but never the spaces", () => {
+    const next = reduce(
+      game(
+        {},
+        { phase: { kind: "cutInGuess", player: "bruno" } },
+        "pão de queijo",
+      ),
+      typed("pao de queijo"),
+    );
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "guessed", by: "bruno" },
+      revealed: [0, 1, 2, 4, 5, 7, 8, 9, 10, 11, 12],
+    });
+  });
+
+  it("a word stored with decomposed accents keeps the positions the tiles use", () => {
+    // "pé" typed as p, e, combining acute: still two tiles, p0 é1.
+    const next = reduce(game({}, {}, "pe\u0301-de", [3]), typed("pe-de"));
+    expect(next.phase).toMatchObject({ revealed: [0, 1, 4] });
+  });
+
+  it("when the last player in misses a guess, nobody wins and every hidden letter of the phrase turns over", () => {
+    const next = reduce(
+      game(
+        {
+          ana: { wrongGuesses: 1 },
+          bruno: { out: true },
+          carla: { out: true },
+        },
+        {},
+        "pé-de-moleque",
+        [1, 4, 9, 12],
+      ),
+      typed("pe-de-muleque"),
+    );
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed: [0, 3, 6, 7, 8, 10, 11],
+    });
+  });
+});
