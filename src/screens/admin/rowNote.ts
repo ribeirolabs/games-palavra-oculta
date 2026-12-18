@@ -7,5 +7,9 @@ export function rowNote(view: HostView, id: PlayerId): string | undefined {
   const { phase } = view;
   if (phase.kind === "shop" && phase.order[phase.index] === id)
     return t("screen-admin.buyingNow");
+  if (phase.kind === "cutInGuess" && phase.player === id)
+    return t("wire-cut-in.rowGuessing");
+  if (phase.kind === "cutInGuess" && view.turn?.player === id)
+    return t("wire-cut-in.rowPaused");
   return undefined;
 }
