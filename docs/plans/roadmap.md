@@ -628,6 +628,7 @@ Neither blocks a task.
 Found during wave 6. Not tasks yet.
 
 - **Jogar on an open card (single screen).** Belongs to wire-card-play: `cardPlay.tsx` draws its own card view, or wire-card-play also changes `S/single/moments/cardDetails.tsx`.
+- **"Nobody can buy" wait lost after a full-hand last-place card.** From shop-skip-broke: when the last-place card goes to a full hand (a discard choice) and nobody can pay, the first turn's clock starts without the `NOBODY_CAN_BUY_MS` wait (owner decision 100). The fix is in `E/resume.ts` or `E/timer.ts`, which shop-skip-broke doesn't own.
 - **Fallback stories fail to load.** The 17 `screens-single-fallbacks` stories fail with "Cannot access '__vite_glob_0_1' before initialization", from before ui-control-line-fit. Probably a circular import through the eager glob in `SingleScreen.tsx`.
 - **"Usar" on the Second Chance line.** Design's control-line reference shows it, but `S/single/moments/afterMiss.tsx` doesn't pass the action. ("Jogar" on the card-open line is the bullet above.)
 - **Gray framed "Não usar" and "Fechar".** The control-line reference draws them as gray framed buttons; no `C/HostControls` tone has that look, so they stay quiet text.
