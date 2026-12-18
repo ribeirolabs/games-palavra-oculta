@@ -5,6 +5,14 @@ import type { CardId } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
+  CLASH,
+  COUNTDOWN_LEFT_MS,
+  COUNTDOWN_MS,
+  DEFLECT_FADE_AT,
+  FADE,
+  REVERSE_FADE_AT,
+} from "./anim-attack-redirect.timing";
+import {
   ease,
   home,
   place,
@@ -68,9 +76,9 @@ export default function AttackRedirectAnimation({
           id: "anim",
           kind: "reaction" as const,
           owner: attack.target,
-          durationMs: 5000,
-          endsAt: 2600,
-          remainingMs: 2600,
+          durationMs: COUNTDOWN_MS,
+          endsAt: COUNTDOWN_LEFT_MS,
+          remainingMs: COUNTDOWN_LEFT_MS,
         },
         turnTimer: view.turnTimer,
         now: 0,
@@ -171,7 +179,7 @@ export default function AttackRedirectAnimation({
     if (deflect) move(defense, mirrored(1010, 150, 2.15, 16), 0.4, 0.2, out);
     move(attack, mirrored(170, 176, 2.05, -11), 0.3, 0.3, out);
     move(attack, mirrored(deflect ? 672 : 664, 176, 2, 3), 0.62, 0.16, inn);
-    const h = 0.78;
+    const h = CLASH;
 
     let end: number;
     if (!deflect) {
@@ -225,7 +233,7 @@ export default function AttackRedirectAnimation({
       split(1040, -260, h + 0.15, io);
       if (!chain) play(backdrop, [{ scale: "-1 1" }], h + 0.5, 0);
       split(-260, 1040, h + 0.5, out);
-      end = h + 0.95;
+      end = REVERSE_FADE_AT;
     } else {
       // The glance
       move(defense, mirrored(1040, 150, 2.15, 24), h, 0.08, out);
@@ -247,16 +255,17 @@ export default function AttackRedirectAnimation({
       nameOut(copy.sender, h + 0.15);
       nameOut(copy.attack.target, h + 0.15);
       move(defense, [348, 176, 2, -4], h + 0.55, 0.45, io);
-      end = h + 1;
+      end = DEFLECT_FADE_AT;
     }
 
     // Into the next moment. A hit that follows takes the attack card from here.
     const keep = !deflect && copy.hitFollows ? attack : null;
     for (const part of el.children)
-      if (part !== region) play(part, [{ opacity: 0 }], end, 0.3);
+      if (part !== region) play(part, [{ opacity: 0 }], end, FADE);
     for (const part of region.children)
-      if (!keep || !part.contains(keep)) play(part, [{ opacity: 0 }], end, 0.3);
-    after(end + 0.3, onDone);
+      if (!keep || !part.contains(keep))
+        play(part, [{ opacity: 0 }], end, FADE);
+    after(end + FADE, onDone);
 
     return stop;
   }, [copy, onDone]);

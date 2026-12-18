@@ -1,0 +1,17 @@
+// Timings of anim-attack-redirect, in seconds unless named in ms.
+
+/** The countdown the copy draws: its length, and what it shows left. */
+export const COUNTDOWN_MS = 5000;
+export const COUNTDOWN_LEFT_MS = 2600;
+
+/** When the attack meets the defense. */
+export const CLASH = 0.78;
+
+/** When the scene fades into the next moment, per defense, and for how long. */
+export const REVERSE_FADE_AT = CLASH + 0.95;
+export const DEFLECT_FADE_AT = CLASH + 1;
+export const FADE = 0.3;
+
+/** The scene's length, per defense. */
+export const REVERSE_LENGTH = REVERSE_FADE_AT + FADE;
+export const DEFLECT_LENGTH = DEFLECT_FADE_AT + FADE;

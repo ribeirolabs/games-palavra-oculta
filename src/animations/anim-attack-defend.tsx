@@ -13,6 +13,21 @@ import type {
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
+  CAPTURE_EXIT,
+  CAPTURE_LENGTH,
+  COUNTDOWN_LEFT_MS,
+  COUNTDOWN_MS,
+  DIRECT_LENGTH,
+  HIT_CLASH,
+  HIT_EXIT,
+  HIT_LENGTH,
+  LUNGE,
+  LUNGE_AT,
+  REDUCED_LENGTH,
+  SHIELD_EXIT,
+  SHIELD_LENGTH,
+} from "./anim-attack-defend.timing";
+import {
   ease,
   extraHeight,
   home,
@@ -75,7 +90,8 @@ function sceneOf(event: PublicGameEvent, view: PublicView): Scene | null {
           return { ...p, hand };
         })
       : view.players;
-  const left = outcome === "hit" ? 0 : 2600; // the reference's 2.6 s, read as 3
+  // The reference's 2.6 s, read as 3
+  const left = outcome === "hit" ? 0 : COUNTDOWN_LEFT_MS;
   const turn = view.turnTimer;
   return {
     outcome,
@@ -86,7 +102,7 @@ function sceneOf(event: PublicGameEvent, view: PublicView): Scene | null {
       id: "anim",
       kind: "reaction",
       owner: attack.target,
-      durationMs: 5000,
+      durationMs: COUNTDOWN_MS,
       endsAt: left,
       remainingMs: left,
     },
@@ -258,7 +274,7 @@ export default function AttackDefendAnimation({
       move(card, 0, 0.6, onName(card, 0.24));
       move(card, 0.6, 0.12, { opacity: 0 });
       pop(mark, 0.6, 1.9, 0.28);
-      after(0.9, onDone);
+      after(DIRECT_LENGTH, onDone);
       return stop;
     }
 
@@ -389,7 +405,7 @@ export default function AttackDefendAnimation({
     const lunge = (when: number, x: number) => {
       move(atk, when, 0.3, at(atk, 170, 176, 2.05, -11), out);
       move(atk, when + 0.32, 0.16, at(atk, x, 176, 2, 3), inn);
-      return when + 0.48;
+      return when + LUNGE;
     };
     const guard = () => {
       ringOut(0);
@@ -408,7 +424,7 @@ export default function AttackDefendAnimation({
     let end: number;
     if (outcome === "shield") {
       guard();
-      const h = lunge(0.3, 664);
+      const h = lunge(LUNGE_AT, 664);
       move(used, h, 0.07, at(used, 1046, 150, 2.15, 3), out);
       move(used, h + 0.07, 0.35, at(used, 1010, 150, 2.15, 0), io);
       set(wave.current, h, { scale: "1", opacity: 0.9 });
@@ -423,15 +439,15 @@ export default function AttackDefendAnimation({
       duel(h + 0.3, 0.55, -260, -260, io);
       move(used, h + 0.4, 0.5, at(used, 190, 136, 2, -3), io);
       textIn(h + 0.7);
-      const e = h + 2.7;
+      const e = SHIELD_EXIT;
       if (!reduced) {
         exit(e);
         lift(e);
       }
-      end = e + 0.6;
+      end = SHIELD_LENGTH;
     } else if (outcome === "capture") {
       guard();
-      const h = lunge(0.3, 700);
+      const h = lunge(LUNGE_AT, 700);
       move(used, h - 0.08, 0.14, at(used, 900, 150, 2.15, -5), out);
       quake(h, 5);
       move(atk, h, 0.12, at(atk, 690, 176, 2, 8), out);
@@ -444,7 +460,7 @@ export default function AttackDefendAnimation({
       move(used, h + 0.8, 0.5, at(used, 190, 136, 2, -3), io);
       move(atk, h + 0.8, 0.5, at(atk, 345, 420, 1.2, 8), io);
       textIn(h + 1.05);
-      const e = h + 3;
+      const e = CAPTURE_EXIT;
       if (!reduced) {
         exit(e);
         lift(e);
@@ -452,14 +468,14 @@ export default function AttackDefendAnimation({
         move(atk, e + 0.74, 0.08, { opacity: 0 });
         pop(kept, e + 0.72, 1.35, 0.25);
       }
-      end = e + 0.9;
+      end = CAPTURE_LENGTH;
     } else {
       ringOut(0);
       leave(captions, 0);
       headlinesOut(0);
       move(atk, 0, 0.32, at(atk, 150, 176, 2.1, -12), out);
       move(atk, 0.34, 0.2, at(atk, 1000, 176, 2.1, 4), inn);
-      const h = 0.54;
+      const h = HIT_CLASH;
       duel(h - 0.09, 0.26, 1720, 1720, out);
       duel(h + 0.25, 0.4, 1600, 1600, io);
       // The defenses are knocked aside
@@ -471,7 +487,7 @@ export default function AttackDefendAnimation({
       move(atk, h + 0.12, 0.5, at(atk, 190, 136, 2, -4), io);
       set(text.current, h + 0.42, { scale: "1.22", opacity: 0 });
       move(text.current, h + 0.42, 0.3, { scale: "1", opacity: 1 }, out);
-      const e = h + 2.3;
+      const e = HIT_EXIT;
       if (!reduced) {
         exit(e);
         // Into the target's panel: the defenses stay in the hand
@@ -483,10 +499,10 @@ export default function AttackDefendAnimation({
         move(atk, e + 0.6, 0.12, { opacity: 0 });
         pop(mark, e + 0.6, 1.9, 0.28);
       }
-      end = e + 0.9;
+      end = HIT_LENGTH;
     }
 
-    after(reduced ? 2 : end, onDone);
+    after(reduced ? REDUCED_LENGTH : end, onDone);
     return stop;
   }, [scene, onDone]);
 
