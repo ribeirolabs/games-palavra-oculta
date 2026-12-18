@@ -19,7 +19,12 @@ const button = tv({
 /** Desfazer under the players column, in every phase; `Ctrl Z` and `Cmd Z` press it. */
 const Undo: Moment = ({ view, dispatch }) => {
   const enabled = canUndo(view);
-  const undo = () => dispatch({ type: "undo" });
+  const undo = () => {
+    dispatch({ type: "undo" });
+    // A focused Desfazer would take the next Space or Enter as another undo.
+    if (document.activeElement instanceof HTMLButtonElement)
+      document.activeElement.blur();
+  };
   useShortcuts(
     enabled ? Object.fromEntries(undoKeys.map((k) => [k, undo])) : {},
     { capture: true },

@@ -142,7 +142,12 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
       </svg>
     ),
     disabled: !canUndo(view),
-    onClick: () => dispatch({ type: "undo" }),
+    onClick: () => {
+      dispatch({ type: "undo" });
+      // A focused Desfazer would take the next Space or Enter as another undo.
+      if (document.activeElement instanceof HTMLButtonElement)
+        document.activeElement.blur();
+    },
   };
   const running: HostAction[] = [
     ...cards,

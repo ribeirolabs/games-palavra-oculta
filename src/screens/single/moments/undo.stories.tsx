@@ -152,6 +152,18 @@ export const Guessing: Story = {
   },
 };
 
+/** The click leaves no focus behind, so Space pauses instead of undoing again. */
+export const SpaceAfterAClick: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Desfazer letra" }),
+    );
+    await userEvent.keyboard(" ");
+    await expect(undos(args.dispatch)).toBe(1);
+  },
+};
+
 export const NothingToUndo: Story = {
   args: { state: game({ lastAction: { type: "createGame" } }), dispatch: fn() },
   play: async ({ canvasElement, args }) => {

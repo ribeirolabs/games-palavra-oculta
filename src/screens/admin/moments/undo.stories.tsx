@@ -187,6 +187,19 @@ export const Clicks: Story = {
   },
 };
 
+/** The click leaves no focus behind, so Space and Enter don't undo again. */
+export const SpaceAfterAClick: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Desfazer · letra" }),
+    );
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{Enter}");
+    await expect(undos(args.dispatch)).toBe(1);
+  },
+};
+
 export const DisabledClicks: Story = {
   args: { state: game(last({ type: "createGame" })), dispatch: fn() },
   play: async ({ canvasElement, args }) => {
