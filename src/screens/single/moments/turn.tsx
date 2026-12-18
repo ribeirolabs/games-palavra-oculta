@@ -234,12 +234,9 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   } else if (limited) {
     controls = (
       <HostControls
-        lead={guessAction("outline")}
-        status={{
-          text: t("ui-host-controls.noLetters", { name }),
-          detail: t("ui-host-controls.noLettersHint"),
-        }}
-        actions={running}
+        // The stage lights the player's panel, so the line names no one.
+        status={{ text: t("ui-host-controls.noLetters") }}
+        actions={[guessAction("outline"), ...running]}
         onMenu={onMenu}
       />
     );
