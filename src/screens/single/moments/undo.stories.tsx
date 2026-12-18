@@ -152,6 +152,19 @@ export const Guessing: Story = {
   },
 };
 
+/** Off the input, the keys still belong to the guess. */
+export const GuessInputBlurred: Story = {
+  args: { dispatch: fn() },
+  play: async ({ args }) => {
+    await userEvent.keyboard("{Enter}");
+    (document.activeElement as HTMLElement | null)?.blur();
+    await expect(document.activeElement).toBe(document.body);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(undos(args.dispatch)).toBe(0);
+  },
+};
+
 /** The click leaves no focus behind, so Space pauses instead of undoing again. */
 export const SpaceAfterAClick: Story = {
   args: { dispatch: fn() },

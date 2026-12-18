@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { HostAction } from "../../../components/HostControls/HostControls";
 import { HostControls } from "../../../components/HostControls/HostControls";
@@ -32,6 +32,13 @@ export default Turn;
 function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   const now = useNow();
   const [guess, setGuess] = useState<string | null>(null);
+  // While a guess is open, Ctrl Z is never the game's, even off the input.
+  const guessing = guess !== null;
+  useEffect(() => {
+    if (!guessing) return;
+    setPanel("guess");
+    return () => setPanel(null);
+  }, [guessing, setPanel]);
 
   const player = view.players.find((p) => p.id === view.turn?.player);
   const name = player?.name ?? "";
