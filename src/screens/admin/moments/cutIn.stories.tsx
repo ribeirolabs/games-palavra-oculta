@@ -159,13 +159,11 @@ export const ManyHolders: Story = {
     const names = ["Davi", "Maria Clara", "Guilherme"].map((name) =>
       canvas.getByRole("button", { name }),
     );
-    const box = names[0]!.closest(".absolute")!.getBoundingClientRect();
-    const board = canvasElement
-      .querySelector("main > div")!
-      .getBoundingClientRect();
-    const zoom = board.width / 1440;
-    await expect(Math.round(box.height / zoom)).toBe(130);
-    await expect(Math.round((box.bottom - board.top) / zoom)).toBe(882);
+    // Computed sizes, so the board's zoom and shape don't matter: on the
+    // 1440×900 board a 130 px banner 18 px from the bottom ends at y 882.
+    const style = getComputedStyle(names[0]!.closest(".absolute")!);
+    await expect(style.height).toBe("130px");
+    await expect(style.bottom).toBe("18px");
   },
 };
 
