@@ -311,7 +311,17 @@ export type Phase =
       missed?: Letter;
     }
   | { kind: "cutInGuess"; player: PlayerId }
-  | { kind: "roundEnd"; end: RoundEnd }
+  | {
+      kind: "roundEnd";
+      end: RoundEnd;
+      /**
+       * The positions the round's end turned over, as in the `roundEnded`
+       * event. Set after a guess and on "nobody", missing after a completed
+       * word. Not the round's `revealed`, which lists the positions already
+       * shown.
+       */
+      revealed?: number[];
+    }
   | {
       kind: "shop";
       order: PlayerId[];
@@ -355,9 +365,21 @@ export type GameEvent = { id: number } & (
     }
   | { kind: "attackHit"; attack: Attack }
   /** Shield or Capture. */
-  | { kind: "attackDefended"; attack: Attack; defense: DefenseCardId }
+  | {
+      kind: "attackDefended";
+      attack: Attack;
+      defense: DefenseCardId;
+      /** The defense's slot in the target's hand before it was played, as the countdown drew it. */
+      index?: number;
+    }
   /** Reverse or Deflect. */
-  | { kind: "attackRedirected"; attack: Attack; defense: DefenseCardId }
+  | {
+      kind: "attackRedirected";
+      attack: Attack;
+      defense: DefenseCardId;
+      /** The defense's slot in the target's hand before it was played, as the countdown drew it. */
+      index?: number;
+    }
   | {
       kind: "roundEnded";
       end: RoundEnd;

@@ -253,6 +253,7 @@ describe("all-or-nothing edge cases", () => {
       expect(next.phase).toEqual({
         kind: "roundEnd",
         end: { kind: "nobody" },
+        revealed: expect.any(Array),
       });
     });
 

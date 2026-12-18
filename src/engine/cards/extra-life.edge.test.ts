@@ -153,7 +153,11 @@ describe("extra-life edge cases", () => {
 
     const ended = miss(missed);
     expect(get(ended, "ana").out).toBe(true);
-    expect(ended.phase).toEqual({ kind: "roundEnd", end: { kind: "nobody" } });
+    expect(ended.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed: expect.any(Array),
+    });
     expect(maxWrongGuessesOf(ended, "ana")).toBe(2);
   });
 

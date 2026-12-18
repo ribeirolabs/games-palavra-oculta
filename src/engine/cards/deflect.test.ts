@@ -10,6 +10,7 @@ import type {
   Attack,
   CardDefinition,
   CardId,
+  DefenseCardId,
   GameState,
   HeldCard,
   PlayerId,
@@ -129,6 +130,7 @@ describe("deflect", () => {
         kind: "attackRedirected",
         attack: blockAttack,
         defense: "deflect",
+        index: 0,
       },
     ]);
     expect(next.pauseReasons).toContain("reaction");
@@ -232,5 +234,44 @@ describe("deflect", () => {
     });
     expect(card.canPlay(state, "carla")).toBe(false);
     expect(card.canPlay(state, "bruno")).toBe(true);
+  });
+
+  it("each defense in a Deflect, Reverse, Shield chain names its own hand's slot at the time it was played", () => {
+    const defend = (card: DefenseCardId, now: number): Action => ({
+      type: "playDefense",
+      card,
+      now,
+      seed: 7,
+    });
+    // Bruno deflects to carla, carla reverses to the deflector, and bruno
+    // shields with the card left in front of his played Deflect.
+    let s = open({
+      hands: {
+        bruno: [toHeldCard("shield"), toHeldCard("deflect")],
+        carla: [
+          toHeldCard("double"),
+          toHeldCard("x-ray"),
+          toHeldCard("reverse"),
+        ],
+      },
+    });
+    // Events are kept per action, so collect them after each step.
+    const defenses: unknown[] = [];
+    for (const action of [
+      deflect,
+      choose("carla"),
+      defend("reverse", 3000),
+      defend("shield", 4000),
+    ]) {
+      s = reduce(s, action);
+      for (const e of s.events)
+        if (e.kind === "attackDefended" || e.kind === "attackRedirected")
+          defenses.push([e.kind, e.defense, e.attack.target, e.index]);
+    }
+    expect(defenses).toEqual([
+      ["attackRedirected", "deflect", "bruno", 1],
+      ["attackRedirected", "reverse", "carla", 2],
+      ["attackDefended", "shield", "bruno", 0],
+    ]);
   });
 });

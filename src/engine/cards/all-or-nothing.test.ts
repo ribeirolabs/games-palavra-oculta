@@ -81,6 +81,7 @@ describe("all-or-nothing", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana" },
+      revealed: expect.any(Array),
     });
   });
 

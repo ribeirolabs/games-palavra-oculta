@@ -91,6 +91,7 @@ describe("a correct word guess", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana" },
+      revealed: expect.any(Array),
     });
   });
 
@@ -109,7 +110,11 @@ describe("a correct word guess", () => {
   it("a correct guess ends the round with its guesser", () => {
     const next = reduce(turn(), judge(true));
     const end = { kind: "guessed", by: "ana" };
-    expect(next.phase).toEqual({ kind: "roundEnd", end });
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end,
+      revealed: [1, 3, 4, 5, 7, 9],
+    });
     expect(next.events).toEqual([
       expect.objectContaining({ kind: "roundEnded", end }),
     ]);
@@ -287,6 +292,7 @@ describe("a wrong word guess", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "nobody" },
+      revealed: [1, 3, 4, 5, 7, 9],
     });
     expect(player(next, "ana")).toMatchObject({ score: 4, roundPoints: 4 });
     expect(offerAfterMiss).not.toHaveBeenCalled();
@@ -336,6 +342,7 @@ describe("a Cut In guess", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno" },
+      revealed: [1, 3, 4, 5, 7, 9],
     });
   });
 
