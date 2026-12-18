@@ -11,6 +11,7 @@ import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { canUndo, undoAria, undoDetail } from "../../undo";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
 
@@ -124,6 +125,25 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
           },
         ]
       : [];
+  // Its keys are the undo moment's.
+  const what = undoDetail(view);
+  const undoAction: HostAction = {
+    label: what ? t("wire-undo.undoWhat", { what }) : t("wire-undo.undo"),
+    keys: [t("ui-host-controls.keyUndo")],
+    shortcut: undoAria,
+    icon: (
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+        <path
+          d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+        />
+      </svg>
+    ),
+    disabled: !canUndo(view),
+    onClick: () => dispatch({ type: "undo" }),
+  };
   const running: HostAction[] = [
     ...cards,
     {
@@ -133,6 +153,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
       onClick: togglePause,
     },
     passAction(),
+    undoAction,
   ];
 
   let controls;
@@ -193,7 +214,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
           text: t("ui-host-controls.timeUp", { name }),
           tone: "danger",
         }}
-        actions={[guessAction("accent"), passAction("danger")]}
+        actions={[guessAction("accent"), passAction("danger"), undoAction]}
         onMenu={onMenu}
       />
     );
