@@ -2,236 +2,274 @@
 
 ## Goal
 
-The host sees a "Desfazer" button that says what it would undo: at the bottom of the admin's players column in split mode, and last in the turn's control line on the single screen. Each press of the button, or of `Ctrl Z`, takes the game back one more action in every open tab. `Ctrl Z` works in every phase on both screens. The button is disabled when there is nothing to undo.
+The host sees a "Desfazer" button that says what it would undo. In split mode it sits at the bottom of the admin's players column; on the single screen it is last in the turn's control line. Each press, or `Ctrl Z` in any phase of either screen, takes the game back one more step in every open tab. The button is disabled when there is nothing to undo.
+
+Two kinds of step change:
+
+- A card play and the choices that follow it count as one step.
+- Switching the screen mode is no longer a step.
 
 ## Scope
 
-- [screens.md](../scope/screens.md): Admin keyboard ("Undo names the action it would undo"), and Corrections during a game, Undo.
+- [screens.md](../scope/screens.md): Admin keyboard ("Undo names the action it would undo"); Corrections during a game, Undo; Mode switch (the warning before split).
 - [technical.md](../scope/technical.md), Game engine: the history starts empty with each new game.
-- Owner decision 18: how undo works, confirmed.
-- [storage-undo](storage-undo.md), State:
-  - `view.lastActionType` names what undo would undo, and there is nothing to undo when it is `null`, `createGame` or `playAgain`.
-  - Pause, menu, peek, card details and timeouts already leave `lastAction` alone and add no history entry, so this task doesn't need to skip them.
-- Design `host-panel`: a 330×56 outline button at the bottom of the players column, with the back-arrow icon, a bold "Desfazer", a lighter " · letra O" and a `Ctrl Z` chip.
-- Design `single-screen`: "Desfazer letra N" with `Ctrl Z`, last in the line before the menu button. It shows in the running, time-up and menu frames, and not while a guess is typed.
+- Owner decision 18 (how undo works), and the owner's answers below (Decided).
+- [storage-undo](storage-undo.md): `HistoryEntry`, `noHistory`, `newGame` and `restore` in `src/storage/history.ts`, and the contract that `view.lastActionType` names what undo would undo.
+- Design `host-panel`: a 330×56 outline button at the bottom of the players column, with:
+  - the back-arrow icon
+  - a bold "Desfazer"
+  - a lighter " · letra O"
+  - a `Ctrl Z` chip
+- Design `single-screen`: "Desfazer letra N" with `Ctrl Z`, last in the line before the menu button. It appears in the running, time-up and menu frames, and not while a guess is typed.
+
+## Decided
+
+The owner answered on 2026-12-17.
+
+- **Q1, the label's detail: "(a) and (c)".**
+  - This task ships labels that name the kind of action (a). They also name the card wherever the view already holds it.
+  - The design's full detail (c) is a follow-up engine task, after `engine-display-details` and `shop-skip-broke`. It would put the whole `lastAction` in `HostView` and have `reduce` record who acted, giving "letra N de Leo" and "compra de Leo".
+  - Both screens call only `canUndo` and `undoDetail`, so (c) changes `undoDetail` and nothing else.
+  - _This reading needs confirming with the owner._
+- **Q2, a visible Desfazer in other single-screen moments: waiting on design.**
+  - The question went to Claude Design (`main/inbox/design/wire-undo.md`). The coordinator's pick: add Desfazer to the round end and the podium, and keep the short choosing and incoming-card moments keyboard only.
+  - This plan gives `Ctrl Z` everywhere through the single screen's keyboard moment.
+  - Visible buttons elsewhere wait for the design's answer and for the rows that own those moments.
+- **Q3, card play and follow-up choice: one step.** Undo after the choice goes back to before the card was played. The single screen's Cancelar during the target choice dispatches undo, which `wire-card-target` owns (`TargetPicker`'s `onCancel`). Step 1 has the storage change.
+- **Q4, screen-mode switch: not an undo step.** The switch adds no history entry, and a restore keeps the current `settings.screenMode`. Undo never brings split mode back without its warning. Step 1 has the storage change.
+- **Q5, owner decision 42 withdrawn: no undo in the lobby.** Nothing to build: the lobby screen has no undo button or key, and `createGame` clears the history. Main records the withdrawal in `owner-decisions.md`.
 
 ## Files owned
 
-From the roadmap:
+From the roadmap: `src/screens/single/moments/turn.tsx` (the Desfazer entry only), `src/screens/admin/moments/undo.tsx` and `src/screens/undo.ts`.
 
-- `src/screens/undo.ts`
-- `src/screens/single/moments/turn.tsx` (the Desfazer entry only)
-- `src/screens/admin/moments/undo.tsx`
+Under the translations and stories rules: `src/i18n/pt-BR/wire-undo.ts`, `src/screens/admin/moments/undo.stories.tsx` and `src/screens/single/moments/undo.stories.tsx`.
 
-`src/screens/undo.ts` is already on the row: it holds the label lookup, `canUndo`, `undoKeys` and `undoAria`, shared by both screens. These helpers can't live in a `.tsx` moment, because `react-refresh/only-export-components` refuses a function export next to a component.
+**Not owned, needed.** The roadmap must add these to this row. No other wave 6 row owns `src/storage/`.
 
-Under the translations and stories rules:
-
-- `src/i18n/pt-BR/wire-undo.ts`
-- `src/screens/admin/moments/undo.stories.tsx`
-- `src/screens/single/moments/undo.stories.tsx`
-
-**Not owned, needed:** `src/screens/single/moments/undo.tsx`, the single screen's keyboard undo. It is a new file, and no other task touches it. The roadmap needs to add it to this row.
+- `src/storage/history.ts`
+- `src/storage/useGame.ts`
+- `src/storage/useGame.stories.tsx`
+- `src/screens/single/moments/undo.tsx`
 
 ## Not included
 
-- **The design's names and letters.** The design names the letter ("letra O"), the card ("Bloqueio") and the player ("letra N de Leo", "compra de Leo"). The view only has `lastActionType`. Until Q1 is answered, the label names the kind of action, and the card's name where only one card can make that step.
-- **A visible Desfazer in other single-screen moments.** Those lines belong to other tasks (Q2). `Ctrl Z` still works there through the keyboard moment.
-- **No redo, no undo in the lobby, no engine or storage change.** `useGame` already handles `{ type: "undo" }`.
+- **The design's player names in labels** ("de Leo", "compra de Leo") and the card's name after a choice that left the phase. Both come with the follow-up engine task (Q1).
+- **A visible Desfazer in other single-screen moments.** It waits on design and the owning rows (Q2). `Ctrl Z` works there already.
+- **Cancelar on the single-screen target picker.** It is `wire-card-target`'s.
+- **No redo, no undo in the lobby, and no engine change.**
 - **No `Ctrl Z` in `useAdminShortcuts`.** The `wire-admin-shortcuts` row already leaves `Ctrl`/`Cmd Z` to this task.
 
 ## Steps
 
-### 1. The label and the shared helpers
+### 1. Storage: one step per card play, and no step for a mode switch
 
-`src/i18n/pt-BR/wire-undo.ts` holds the wording, proposed here for the owner to proofread:
+`src/storage/history.ts`:
 
-- `undo: "Desfazer"`
-- `undoWhat: "Desfazer {what}"`
-- One noun for each in-game action that has no single card name:
+- Add `"setScreenMode"` to `noHistory`. `useGame` already keeps the previous `lastAction` for those types, so the label doesn't change after a switch.
+- Add `followUp: ReadonlySet<ActionInput["type"]>`, holding `chooseTarget`, `choosePosition`, `chooseLetter`, `chooseSteal` and `chooseRedirectTarget`.
+  - These are the choices that finish a card play. Each is accepted only in its `choosing*` phase.
+    - `playCard` opens the target, position and letter choices.
+    - A Deflect (`playDefense`) opens the redirect-target choice.
+    - `landAttack` opens the steal choice, once a Card Steal lands: right after `chooseTarget`, or after a host decision in the countdown.
+  - They add no history entry. Unlike `noHistory`, their `lastAction` is still written, because `anim-letter` reads `lastActionType === "choosePosition"` for X-Ray.
+  - So a follow-up choice merges with the step that opened it, and undo restores that step's entry.
+    - Pressing Desfazer during or after the choice that follows a card play goes back to before the card in one press.
+    - A host decision in between (`letAttackThrough`, Reverse, Deflect) stays a step of its own.
+    - _Assumption for the owner to confirm:_ a Card Steal on a defended target takes two presses to go back before the card.
+- In `restore`, set `settings: { ...saved.settings, screenMode: current.settings.screenMode }`.
 
-  | Action                    | Noun                 |
-  | ------------------------- | -------------------- |
-  | `callLetter`              | "letra"              |
-  | `guessWord`, `judgeGuess` | "chute"              |
-  | `passTurn`                | "passar a vez"       |
-  | `playCard`                | "carta jogada"       |
-  | `chooseTarget`            | "alvo do ataque"     |
-  | `playDefense`             | "defesa"             |
-  | `letAttackThrough`        | "deixar passar"      |
-  | `declineAfterMiss`        | "recusa da carta"    |
-  | `resolveIncomingCard`     | "descarte"           |
-  | `shopChoose`              | "escolha na loja"    |
-  | `shopBuy`                 | "compra"             |
-  | `shopSkip`                | "pulo na loja"       |
-  | `startRound`, `nextRound` | "rodada nova"        |
-  | `endGame`                 | "fim de jogo"        |
-  | `playerLeaves`            | "saída de jogador"   |
-  | `playerJoins`             | "entrada de jogador" |
-  | `setScreenMode`           | "troca de tela"      |
+Card flows this covers, from `needs` in `src/engine/cards/*.ts` and `deflect.ts`:
+
+| Card                           | Actions                                                              | Steps |
+| ------------------------------ | -------------------------------------------------------------------- | ----- |
+| Block, Curse, Toll             | `playCard` → `chooseTarget`                                          | one   |
+| Card Steal, no defense         | `playCard` → `chooseTarget` → `chooseSteal`                          | one   |
+| Card Steal, defended           | `playCard` → `chooseTarget`, then `letAttackThrough` → `chooseSteal` | two   |
+| X-Ray                          | `playCard` → `choosePosition`                                        | one   |
+| Banned Letter (after a miss)   | `playCard` → `chooseLetter`                                          | one   |
+| Deflect, three or more players | `playDefense` → `chooseRedirectTarget`                               | one   |
+
+Cards with no follow-up are each their own step, as before:
+
+- `playCard` alone: Double, Extra Life, All or Nothing, Pressure, Remove 1 and 3 Letters, Second Chance, Cut In. Cut In's guess is its own later step, like any guess.
+- `playDefense` alone: Shield, Capture, Reverse.
+
+`src/storage/useGame.ts`: in `dispatch`, the history `add` also skips `followUp.has(action.type)`. Nothing else changes.
+
+`src/storage/useGame.stories.tsx`, in the `Undo` story:
+
+- **Load card sample:** writes a fixture turn to `db.game` and clears `db.history`. In the fixture:
+  - Ana holds Block face up, Double and X-Ray.
+  - Bruno holds no defense.
+  - Carla holds a face-down Shield.
+- **New buttons:**
+  - "Play Block" (`playCard`), then "Target Bruno" or "Target Carla" (`chooseTarget`)
+  - "Play Double"
+  - "Play X-Ray", then "Position 0" (`choosePosition`)
+- `lastAction` stays on the page, so the X-Ray check can read it.
+- Update the developer notes that used "Switch mode" as an undoable action.
+
+Check by hand, in two tabs:
+
+1. Load card sample, then Play Block. History +1.
+2. Target Bruno. History unchanged.
+3. Undo. Ana holds Block again, and the phase is `turn`.
+4. Play Block, then Undo during the choice. Same result.
+5. Play Block, then Target Carla. The countdown opens. Undo during the countdown, and in one press Ana holds Block again and the phase is `turn`.
+6. Play Double, then Undo. Double comes back, history −1.
+7. Play Double, then Switch mode. History is unchanged and `lastAction` is still `playCard`. Undo: Double comes back and the mode stays switched.
+8. Play X-Ray, then Position 0. `lastAction` reads `choosePosition` and history is +1 in total. Undo: X-Ray comes back.
+9. Run `pnpm typecheck && pnpm lint`.
+
+### 2. The label helpers
+
+`src/i18n/pt-BR/wire-undo.ts` holds the wording, proposed for the owner to proofread:
+
+- `undo: "Desfazer"` and `undoWhat: "Desfazer {what}"`
+- `callLetter` "letra"; `guessWord` and `judgeGuess` "chute"; `passTurn` "passar a vez"
+- `playCard` "carta jogada"; `chooseTarget` "ataque"
+- `playDefense` "defesa"; `letAttackThrough` "deixar passar"; `declineAfterMiss` "recusa da carta"
+- `resolveIncomingCard` "descarte"; `shopChoose` "escolha na loja"; `shopBuy` "compra"; `shopSkip` "pulo na loja"
+- `startRound` and `nextRound` "rodada nova"; `endGame` "fim de jogo"
+- `playerLeaves` "saída de jogador"; `playerJoins` "entrada de jogador"
 
 `src/screens/undo.ts`:
 
-- **`const what: Record<ActionInput["type"], MessageKey | null>`** covers every action type, like `refusedWhileHeld` in `E/reduce.ts`, so a new action has to pick a label.
-  - Steps that only one card makes use that card's name from `i18n-cards`:
-
-    | Action                 | Key                  | Shows            |
-    | ---------------------- | -------------------- | ---------------- |
-    | `choosePosition`       | `x-ray.name`         | "Raio-X"         |
-    | `chooseLetter`         | `banned-letter.name` | "Letra proibida" |
-    | `chooseSteal`          | `card-steal.name`    | "Roubo de carta" |
-    | `chooseRedirectTarget` | `deflect.name`       | "Desvio"         |
-
-  - These map to `null`: the lobby actions, `createGame`, `playAgain`, `backToLobby`, `setPause`, `timerExpired`, `openCardDetails`, `closeCardDetails` and `undo`.
+- **`const what: Record<ActionInput["type"], MessageKey | null>`** covers every action type, like `refusedWhileHeld` in `E/reduce.ts`.
+  - Steps only one card makes use that card's `i18n-cards` name:
+    - `choosePosition` → `x-ray.name`
+    - `chooseLetter` → `banned-letter.name`
+    - `chooseSteal` → `card-steal.name`
+    - `chooseRedirectTarget` → `deflect.name`
+  - These are `null`: the lobby actions, `createGame`, `playAgain`, `backToLobby`, `setPause`, `timerExpired`, `openCardDetails`, `closeCardDetails`, `setScreenMode` and `undo`.
 - **`canUndo(view: PublicView): boolean`** is true unless `lastActionType` is `null`, `createGame` or `playAgain`.
-- **`undoDetail(view: PublicView): string | null`** returns `t(what[type])`, or `null`.
-  - Exception, asked by wire-cut-in and approved by the owner: when `view.phase.kind === "cutInGuess"` it returns `t("i18n-cards.cut-in.name")` ("Fura-fila"), matching the Cut In designs ("Desfazer Fura-fila", "Desfazer · Fura-fila"). During that phase the last step is always the Cut In `playCard`. A story shows the label in `cutInGuess`.
+- **`undoDetail(view: PublicView): string | null`** is the only place (c) will change.
+  - When `view.phase.kind === "cutInGuess"`, it returns `t("i18n-cards.cut-in.name")`: "Desfazer Fura-fila" on the single screen and "Desfazer · Fura-fila" in the admin. The owner approved this, at `wire-cut-in`'s request.
+  - For `playCard` or `chooseTarget`, it names the card when the view holds it: `phase.play.card` in a `choosing*` phase, or `phase.attack.card` in `reaction`. So "Desfazer Bloqueio" shows while the target is being chosen and during the countdown.
+  - Otherwise it uses `t(what[type])`, or `null`.
 - **`undoKeys = ["Ctrl+Z", "Meta+Z"] as const`** and **`undoAria = "Control+Z Meta+Z"`**, used by both screens.
-  - `Meta+Z` is a Mac's Cmd Z, needed because `useShortcuts` matches combos exactly.
-  - The chip keeps `t("ui-host-controls.keyUndo")` ("Ctrl Z"), as in the design.
+  - `Meta+Z` is a Mac's Cmd Z.
+  - The chip keeps `t("ui-host-controls.keyUndo")` ("Ctrl Z").
+- Check: `pnpm typecheck && pnpm lint`.
 
-Check: `pnpm typecheck && pnpm lint`.
-
-### 2. The admin moment
+### 3. The admin moment
 
 `src/screens/admin/moments/undo.tsx`, default export `Undo: Moment`:
 
-- **Where:** in every admin phase, in the 64 px slot `AdminScreen` leaves under the players column: `absolute bottom-5 left-5 w-[332px] h-16`, with the 56 px button at the bottom. The design keeps it visible with card details and the menu open.
-- **What:** a `<button>` with the undo icon (the inline SVG from `HostControls.stories.tsx`) and a bold `t("wire-undo.undo")`. When `undoDetail` returns text, ` · {detail}` follows in normal weight. Then the key chip.
-- **Looks**, from `host-panel.html`, in existing theme tokens:
-  - 2 px border `iron-685`, transparent fill, 10 px radius
-  - text `cream-300`, detail `brass-305`
-  - 18 px, 10 px gap
+- **Where.** In every admin phase, in the 64 px slot under the players column: `absolute bottom-5 left-5 w-[332px] h-16`, with the 56 px button at the bottom. It stays visible with card details and the menu open, as in the design.
+- **Content.** The undo icon (the inline SVG from `HostControls.stories.tsx`), a bold `t("wire-undo.undo")`, then ` · {detail}` in normal weight when `undoDetail` returns text, then the key chip.
+- **Looks**, in theme tokens:
+  - a 2 px border in `iron-685`, transparent fill, 10 px radius
+  - text in `cream-300`, the detail in `brass-305`
+  - 18 px text, a 10 px gap
   - the chip reuses `HostControls`' `key()` look
-- **Behavior:**
+- **Behavior.**
   - `disabled={!canUndo(view)}` and `aria-keyshortcuts={undoAria}`.
   - A click dispatches `{ type: "undo" }`.
-  - `useShortcuts(canUndo(view) ? Object.fromEntries(undoKeys.map((k) => [k, undo])) : {}, { capture: true })`.
-  - The hook ignores keys typed in inputs, so `Ctrl Z` in the menu's name field undoes the text, not the game.
+  - `useShortcuts(canUndo(view) ? Object.fromEntries(undoKeys.map((k) => [k, undo])) : {}, { capture: true })`. Keys typed in inputs are ignored by the hook.
+- **Stories:** see Stories, `Screens/Admin/Undo`.
+- **Check:** `pnpm typecheck && pnpm lint`. Then in `pnpm dev`, in split mode with the TV tab open:
+  1. A wrong letter reads "Desfazer · letra".
+  2. Pressing Desfazer brings back the letter, the turn and the timer in both tabs.
+  3. A second press goes one more back.
+  4. After a Block on a target, one press brings Block back to the hand.
+  5. Back at `createGame`, the button is disabled.
 
-Check: `pnpm typecheck && pnpm lint`. Then in `pnpm dev`, with a split game and the TV tab open:
-
-1. Call a wrong letter. The admin reads "Desfazer · letra".
-2. Press it. The letter, the turn and the timer come back in both tabs.
-3. Press again. The game goes one more action back.
-4. Keep pressing back to `createGame`. The button is now disabled.
-
-### 3. The single screen: keyboard moment and button
+### 4. The single screen: keyboard moment and button
 
 `src/screens/single/moments/undo.tsx` (see Files owned), default export `Undo: Moment`:
 
-- Renders `null` in every phase.
-- Calls `useShortcuts` with each of `undoKeys` dispatching `{ type: "undo" }` when `canUndo(view)`, `{}` otherwise, and `{ capture: true }` like the admin moment.
-- So `Ctrl Z` works in the after-miss pause, at round end, with a waiting card or another covering moment, in Cut In, in every choosing step, in the countdown, in the shop and on the podium.
-- While a guess is typed, the guess input has the focus and `useShortcuts` ignores keys there.
+- It renders `null`.
+- It calls `useShortcuts` with each of `undoKeys` → dispatch `{ type: "undo" }` when `canUndo(view)`, otherwise `{}`, with `{ capture: true }`.
+- `Ctrl Z` then works in every phase: after a miss, at the round end, under a covering moment, in Cut In, in every choosing step, during the countdown, in the shop and on the podium.
+- While a guess is typed, the input has the focus, and `useShortcuts` ignores keys there.
+- In Cut In, the guess input holds the focus. `Ctrl Z` works there through `wire-cut-in`'s `onKeyDownCapture` wrapper, not through this moment.
 
 `src/screens/single/moments/turn.tsx`, the Desfazer entry only:
 
-- `undoAction: HostAction`:
-  - label `undoDetail(view) ? t("wire-undo.undoWhat", { what }) : t("wire-undo.undo")`
+- **`undoAction: HostAction`:**
+  - label: `undoDetail(view) ? t("wire-undo.undoWhat", { what }) : t("wire-undo.undo")`
   - `keys: [t("ui-host-controls.keyUndo")]`
-  - `shortcut: undoAria`, so `aria-keyshortcuts` matches the admin
+  - `shortcut: undoAria`
   - the same icon
   - `disabled: !canUndo(view)`
   - `onClick` dispatches `{ type: "undo" }`
-- Placement:
-  - last in `running` (the plain, paused and letter-limit lines)
-  - last in the time-up line, after `passAction("danger")`
+- **Where it goes:**
+  - last in `running`, which covers the plain, paused and letter-limit lines
+  - last in the time-up line
   - not in the guess line
-- No shortcut in `turn.tsx`: the undo moment owns it.
-- Undo isn't refused while paused (`refusedWhileHeld.undo` is `false`), so the button stays enabled under the host's pause.
+- **No shortcut here.** The keyboard moment owns it.
+- **Check:** in `pnpm dev`, a wrong letter reads "Desfazer letra". A click, `Ctrl Z` or `Cmd Z` brings it back. At the round end, `Ctrl Z` goes back into the round. While a guess is typed, there is no Desfazer, and `Ctrl Z` doesn't touch the game.
 
-Check: `pnpm typecheck && pnpm lint`. Then in `pnpm dev`, in a single-screen game:
-
-1. Call a wrong letter. The line reads "Desfazer letra".
-2. A click, `Ctrl Z` or `Cmd Z` brings it back. A second press goes one more back.
-3. At round end, `Ctrl Z` goes back into the round.
-4. While a guess is typed, there is no Desfazer, and `Ctrl Z` does nothing to the game.
-
-### 4. Stories, then the four commands
-
-Write the stories below, then run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`.
+Then run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`.
 
 ## State
 
-No engine change. App side: `canUndo`, `undoDetail`, `undoKeys` and `undoAria` in `src/screens/undo.ts`.
+No engine change.
+
+App side:
+
+- `followUp` and the updated `noHistory` and `restore` in `src/storage/history.ts`.
+- `canUndo`, `undoDetail`, `undoKeys` and `undoAria` in `src/screens/undo.ts`.
 
 ## Tests
 
-None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. Undo's rules are covered by storage-undo's story. The stories' `play` functions are the check here.
+None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. The storage story and the screens' `play` functions are the checks.
 
 ## Stories
 
-`Screens/Admin/Undo` (`S/admin/moments/undo.stories.tsx`) renders `AdminScreen` with fixtures from `src/fixtures` and a `fn()` dispatch:
+**`Storage/Game record` → `Undo`** (step 1):
 
-- **After a letter:** `callLetter` reads "Desfazer · letra".
-- **After a Deflect target:** `chooseRedirectTarget` reads "Desfazer · Desvio".
-- **After a buy:** the shop phase with `shopBuy` reads "Desfazer · compra".
-- **Paused:** `pauseReasons: ["manual"]`; the button is still enabled.
-- **Podium:** `endGame` in the podium phase.
+- a card play and its target undone in one press
+- undo during the target choice
+- undo during the countdown, back to before Block in one press
+- X-Ray's position choice, with `lastAction` reading `choosePosition`
+- a card with no follow-up undone on its own
+- a mode switch that adds no step, and survives an undo
+
+**`Screens/Admin/Undo`** (`S/admin/moments/undo.stories.tsx`) renders `AdminScreen` with fixtures:
+
+- **After a letter:** "Desfazer · letra".
+- **Choosing a target:** "Desfazer · Bloqueio" (`playCard`, `choosingTarget`).
+- **After a Deflect target:** "Desfazer · Desvio".
+- **Cut In guess:** `cutInGuess` phase, "Desfazer · Fura-fila".
+- **After a buy:** "Desfazer · compra".
+- **Paused:** the button is still enabled.
+- **Podium:** after `endGame`.
 - **Nothing to undo:** `createGame`; the button is disabled.
-- **Eight players:** the list scrolls above the button, which stays put.
-- **Clicks:** a click dispatches `{ type: "undo" }` once, and so do `Ctrl+Z` and `Meta+Z`, once each.
-- **Disabled clicks:** with nothing to undo, neither a click nor `Ctrl+Z` dispatches anything.
+- **Eight players:** the list scrolls above the button.
+- **Clicks:** a click, `Ctrl+Z` and `Meta+Z` each dispatch `{ type: "undo" }` once.
+- **Disabled clicks:** neither a click nor `Ctrl+Z` dispatches.
 
-`Screens/Single/Undo` (`S/single/moments/undo.stories.tsx`) renders `SingleScreen`:
+**`Screens/Single/Undo`** (`S/single/moments/undo.stories.tsx`) renders `SingleScreen`:
 
-- **Turn**, **Paused**, **Time up** and **Letter limit:** "Desfazer letra" last in the line.
-- **Long label:** "Desfazer entrada de jogador", with the letter-limit status, three card chips and the name "Maria Eduarda Albuquerque". The line doesn't overflow.
-- **Guessing:** a `play` presses Enter; no Desfazer shows.
+- **Turn, Paused, Time up, Letter limit:** "Desfazer letra" is last in the line.
+- **Long label:** "Desfazer entrada de jogador" with the letter-limit status, three card chips and "Maria Eduarda Albuquerque". Nothing overflows.
+- **Guessing:** no Desfazer.
 - **Nothing to undo:** the button is disabled.
-- **Shortcut in the turn:** `Ctrl+Z` dispatches `{ type: "undo" }`, but not while a guess is typed.
-- **Shortcut elsewhere:** at round end and in the after-miss pause, `Ctrl+Z` dispatches `{ type: "undo" }`. With nothing to undo, it doesn't.
+- **Shortcut:** `Ctrl+Z` dispatches in the turn, at the round end and after a miss. It doesn't dispatch while a guess is typed, or with nothing to undo.
 
 ## Risks and questions
 
-### Roadmap
+**Roadmap changes for main:**
 
-Only `main/` edits the roadmap.
+- Add `src/storage/history.ts`, `src/storage/useGame.ts`, `src/storage/useGame.stories.tsx` and `src/screens/single/moments/undo.tsx` to this row.
+- Main already put `src/screens/undo.ts` on this row, and the `wire-admin-shortcuts` row already leaves `Ctrl`/`Cmd Z` here.
+- Once design answers Q2, add a Desfazer entry to the rows it picks. Each of those rows then depends on `wire-undo`.
+- Add the follow-up engine task for (c) after `engine-display-details` and `shop-skip-broke`. It should also record the played card for `chooseTarget`, which carries only the target.
+- Record Q3, Q4 and Q5 in `owner-decisions.md`.
 
-- Done in `main/`: `src/screens/undo.ts` is on this row, and `wire-admin-shortcuts` leaves `Ctrl`/`Cmd Z` to this task.
-- Still needed: add `src/screens/single/moments/undo.tsx` to this row.
-- After Q2: a Desfazer entry in each row the owner picks, each depending on `wire-undo` because it imports `S/undo.ts`.
+**Still open:**
 
-### Owner questions
+- The reading of Q1 ("(a) now, (c) later") needs confirming with the owner.
+- Q2 is waiting on design.
+- Assumed: a Card Steal on a defended target takes two presses to undo (step 1).
+- Assumed: `Ctrl+Z` and `Meta+Z` both undo, and the chip reads "Ctrl Z". The label nouns in step 2 are proposals for the owner to proofread.
 
-**Q1. The label's detail (changes the plan).** The design names the letter, the card and the player: "letra O", "Bloqueio", "letra N de Leo", "compra de Leo". product-manager recommends the design's detail. The options:
+**Risks:**
 
-- **(a) Kind only:** this plan.
-- **(b) The whole `lastAction` in the view:** `HostView` carries it, with one line in `E/view.ts` plus the type. This gives the letter and the card. The label still never shows a typed guess.
-- **(c) (b) plus the player:** this adds "de Leo" and "compra de Leo". `reduce` would have to record the actor, because `callLetter` and `shopBuy` don't carry the player.
-
-(b) and (c) need a small engine task before this one. It would run after `engine-display-details` and `shop-skip-broke`, which own `E/types.ts`.
-
-**Q2. Which single-screen moments get a visible Desfazer button?** `Ctrl Z` already works in all of them through the keyboard moment.
-
-- The design draws one in:
-  - target (`wire-card-target`)
-  - card open (`wire-card-details`)
-  - Cut In (`wire-cut-in`)
-  - menu (`wire-game-menu`)
-  - shop (`wire-shop`)
-- The design doesn't draw one in:
-  - after-miss (`wire-after-miss`)
-  - incoming card (`wire-incoming-card`)
-  - choosing a position, letter or steal (`wire-card-position`, `wire-card-letter`, `wire-card-steal`)
-  - the countdown and reaction (`wire-reaction`, wave 7)
-  - round end (owned by `ui-round-end-raised`)
-  - podium (`wire-podium`)
-
-**Q3. Card play and target choice: one step or two?** In the design, while a target is chosen the label still names the previous letter, and Cancelar backs out of the card. product-manager recommends that, one step. This plan makes it two: `playCard` is its own step, and the label reads "carta jogada". One step needs a storage change: `playCard` adds no history entry until its target is chosen, and Cancelar dispatches undo.
-
-**Q4. Undoing a mode switch.** `setScreenMode` is an undo step. Undoing a switch to single mode brings split mode back with no warning, and the notebook shows the word. That skips the warning [screens.md](../scope/screens.md) (Mode switch) requires. The options:
-
-- **(a, recommended)** A mode switch isn't an undo step, and restore keeps the current `screenMode`. This is a storage change in `history.ts`, not in this plan.
-- **(b)** Warn before an undo lands in split mode.
-- **(c)** Accept it as it is.
-
-**Q5. Decision 42.** It says undo in the lobby goes back to the podium. Recommend withdrawing it: the lobby has no undo button or key, and the next `createGame` clears the leftover history.
-
-**Assumption to confirm:** both `Ctrl+Z` and `Meta+Z` are bound, with the design's "Ctrl Z" chip.
-
-### Other risks
-
-- **Wording:** the label nouns in step 1 are proposed. Please proofread them.
-- **Existing stories change:** `Screens/Admin` and `Screens/Single` now show a disabled Desfazer, because the fixtures have `lastAction: null`. design-reviewer should expect it.
+- **`storage-undo`'s plan** described "Switch mode" as an undoable action. Its story notes change in step 1, and the merged plan file stays as history.
+- **The label after the first undo of a defended Card Steal.** The state then sits in the countdown, so the label still names the card ("Desfazer · Roubo de carta"), though the next press undoes the whole play. That is fine under Q1 (a).
+- **A new choice action** that finishes a card play must be added to `followUp`, or it becomes a step of its own.
+- **Existing stories now show a disabled Desfazer.** `Screens/Admin` and `Screens/Single` have fixtures with `lastAction: null`, so design-reviewer should expect it.
