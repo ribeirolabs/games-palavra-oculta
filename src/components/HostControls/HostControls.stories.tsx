@@ -325,6 +325,27 @@ export const CardOpen1024 = at(1024, lines.cardOpen);
 export const CutInTyping1024 = at(1024, lines.cutInTyping);
 export const RoundEnd1024 = at(1024, lines.roundEnd);
 
+// The turn line with a status, beside the longest undo label.
+const undoJoin = (): HostAction => ({
+  ...undo(),
+  label: t("wire-undo.undoWhat", { what: t("wire-undo.playerJoins") }),
+});
+const turnWithStatus = (status: NonNullable<Story["args"]>["status"]) => ({
+  lead: guessWord(),
+  status,
+  actions: [cards([1, 2, 3]), pause(), passTurn(), undoJoin()],
+});
+const paused = turnWithStatus({
+  text: t("ui-host-controls.paused"),
+  tone: "quiet",
+});
+const noLettersLong = turnWithStatus(noLetters(LONG_NAME).status);
+
+export const Paused1200 = at(1200, paused);
+export const Paused1024 = at(1024, paused);
+export const NoLetters1200 = at(1200, noLettersLong);
+export const NoLetters1024 = at(1024, noLettersLong);
+
 export const LongNameTimeUp1024: Story = {
   ...at(1024, timeUp(LONG_NAME)),
   play: async (context) => {
