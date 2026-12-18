@@ -37,7 +37,7 @@ Then tell the owner in your report: "Waiting on design: inbox/design/<task-id>.m
 
 ## Reading the answer
 
-The answer is in `dev/<task-id>.md`, under the same heading (date, time and topic) as your message. When a screen changed, it says which files in `docs/design/screens` were updated. Those files are in the `main` worktree; take them into your branch as the answer says. The design chat also changes your message's status from `open` to `answered`.
+The answer is in `dev/<task-id>.md`, under the same heading (date, time and topic) as your message. When a screen changed, it says which files in `docs/design/screens` were updated. Those files are in the `main` worktree; take them into your branch as the answer says. The design chat also changes your message's status from `open` to `answered`. A request isn't always carried out as asked: the design chat first checks it against the scope and the approved designs, and may answer that nothing needs to change, suggest another way, or send a rule question to the owner.
 
 ## Closing
 
