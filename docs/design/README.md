@@ -11,20 +11,28 @@ Each screen is in `screens/` twice:
 
 Take the values from the HTML, not its structure: it was written by a design tool, with inline styles, and is not production code. Names, scores and words are samples.
 
-| Screen            | What it shows                                             |
-| ----------------- | --------------------------------------------------------- |
-| `startup`         | Title screen, on the TV and on the notebook               |
-| `lobby`           | Players and game settings                                 |
-| `tv-round`        | The TV during a round                                     |
-| `tv-card-details` | A card opened for everyone to read                        |
-| `tv-attack`       | Choosing a target, the defense countdown and its outcomes |
-| `tv-round-end`    | End of a round and the podium, with their variations      |
-| `tv-shop`         | Card shop, with a full hand and a face-down defense       |
-| `host-panel`      | The host's panel, used together with the TV               |
-| `single-screen`   | The whole game on one notebook                            |
-| `cards-detail`    | Every card with its text                                  |
-| `cards-table`     | Every card as it looks in a hand                          |
-| `brand`           | App icon, favicon and link preview image                  |
+| Screen                             | What it shows                                             |
+| ---------------------------------- | --------------------------------------------------------- |
+| `startup`                          | Title screen, on the TV and on the notebook               |
+| `lobby`                            | Players and game settings                                 |
+| `tv-round`                         | The TV during a round                                     |
+| `tv-card-details`                  | A card opened for everyone to read                        |
+| `tv-attack`                        | Choosing a target, the defense countdown and its outcomes |
+| `tv-round-end`                     | End of a round and the podium, with their variations      |
+| `tv-shop`                          | Card shop, with a full hand and a face-down defense       |
+| `host-panel`                       | The host's panel, used together with the TV               |
+| `single-screen`                    | The whole game on one notebook                            |
+| `tv-cut-in-guessing`               | Cut In: the TV while a player guesses out of turn         |
+| `host-panel-cut-in-judging`        | Cut In: the host judging that guess                       |
+| `host-panel-cut-in-two-holders`    | Cut In: two players can cut in                            |
+| `host-panel-cut-in-many-holders`   | Cut In: the banner when the names need two lines          |
+| `host-panel-cut-in-paused`         | Cut In: the banner while the game is paused               |
+| `single-screen-cut-in-two-holders` | Cut In on one notebook: two players can cut in            |
+| `single-screen-cut-in-typing`      | Cut In on one notebook: typing the guess                  |
+| `single-screen-cut-in-paused`      | Cut In on one notebook: the game paused                   |
+| `cards-detail`                     | Every card with its text                                  |
+| `cards-table`                      | Every card as it looks in a hand                          |
+| `brand`                            | App icon, favicon and link preview image                  |
 
 The TV screens are drawn at 1920x1080; in the game the boards stretch to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 
