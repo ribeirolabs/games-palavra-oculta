@@ -40,6 +40,7 @@
   --color-iron-845: #252928; /* also #232a28 */
   --color-iron-855: #222726; /* also #212625, #232827 */
   --color-iron-870: #1f2322; /* also #1f2423, #202524 */
+  --color-iron-880: #1a1d1c;
   --color-iron-885: #1b1f1e; /* also #1b201f */
   --color-iron-895: #191c1b; /* also #181b1a, #1b1c1b */
   --color-iron-905: #161a1a;
@@ -144,9 +145,12 @@
   --color-rust-910: #1f1310;
   --color-rust-915: #1c1110;
 
+  --color-steel-200: #b9d4e6;
   --color-steel-375: #7fa6c0;
+  --color-steel-485: #4a7393;
   --color-steel-555: #56758e;
   --color-steel-690: #35506a;
+  --color-steel-725: #25405a;
   --color-steel-765: #2a3d4d;
   --color-steel-850: #1a2733;
 
