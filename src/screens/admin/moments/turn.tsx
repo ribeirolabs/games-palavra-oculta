@@ -6,9 +6,6 @@ import { useNow } from "../../../hooks/useTicker";
 import type { Moment } from "../../moment";
 import { AdminCenter } from "../AdminScreen";
 
-/** Until `wire-card-details`. */
-const noop = () => {};
-
 /** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
 const Turn: Moment = ({ view, dispatch }) => {
   const now = useNow();
@@ -58,7 +55,12 @@ const Turn: Moment = ({ view, dispatch }) => {
         onPlay={(card) =>
           dispatch({ type: "playCard", player: player.id, card })
         }
-        onOpenCard={noop}
+        onOpenCard={(index) =>
+          dispatch({
+            type: "openCardDetails",
+            details: { kind: "hand", owner: player.id, index },
+          })
+        }
       />
     </AdminCenter>
   );

@@ -1,0 +1,191 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import { reduce } from "../../../engine/reduce";
+import { startTimer } from "../../../engine/timer";
+import type {
+  CardDetails,
+  GameState,
+  HeldCard,
+  Player,
+} from "../../../engine/types";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../../fixtures";
+import { AdminScreen } from "../AdminScreen";
+
+const up = (card: HeldCard["card"], roundsLeft: number | null = null) =>
+  ({ card, faceUp: true, roundsLeft }) satisfies HeldCard;
+const down = (card: HeldCard["card"]) =>
+  ({ card, faceUp: false, roundsLeft: null }) satisfies HeldCard;
+
+const NAMES = ["Nina", "Leo", "Bia", "Davi", "Rui"];
+const EIGHT = [...NAMES, "Ana", "Caio", "Maria Eduarda Albuquerque"];
+
+const players = (names: string[]): Player[] =>
+  names.map((name) => {
+    const id = name.toLowerCase().replace(/\s.*/, "");
+    const hands: Record<string, HeldCard[]> = {
+      nina: [up("block"), up("x-ray"), down("capture")],
+      leo: [up("block")],
+      davi: [up("cut-in", 2)],
+    };
+    return makePlayer(id, { name, score: 4, hand: hands[id] ?? [] });
+  });
+
+/** Davi to play in split mode, 45 s left. */
+function game({
+  names = NAMES,
+  turnOf = "davi",
+  state,
+}: {
+  names?: string[];
+  turnOf?: string;
+  state?: Partial<GameState>;
+} = {}): GameState {
+  const base = makeState({
+    settings: { ...sampleSettings, screenMode: "split" },
+    players: players(names),
+    round: makeRound({
+      revealed: [0, 1, 2, 4, 5, 9, 12],
+      called: ["P", "A", "O", "D", "E", "S"],
+    }),
+    turn: { player: turnOf, lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    ...state,
+  });
+  if (base.phase.kind !== "turn" && base.phase.kind !== "reaction") return base;
+  return startTimer(
+    base,
+    "turnTimer",
+    { kind: "turn", owner: turnOf, durationMs: 60_000 },
+    Date.now() - 15_000,
+  );
+}
+
+const open = (state: GameState, details: CardDetails) =>
+  reduce(state, {
+    type: "openCardDetails",
+    details,
+    now: Date.now(),
+    seed: 0,
+  });
+
+const sent = (type: string, rest: object = {}) =>
+  expect.objectContaining({ type, ...rest });
+
+const meta = {
+  title: "Screens/Admin/CardDetails",
+  component: AdminScreen,
+  parameters: { layout: "fullscreen" },
+  args: {
+    state: open(game(), { kind: "hand", owner: "davi", index: 0 }),
+    dispatch: fn(),
+  },
+} satisfies Meta<typeof AdminScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Davi's Cut In with the turn clock paused at 45 s; the button and Esc close it. */
+export const HandCard: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Fura-fila na TV")).toBeVisible();
+    await expect(
+      canvas.getByText("Carta de Davi. O tempo da vez está parado"),
+    ).toBeVisible();
+    // No turn controls under the details.
+    await expect(canvas.queryByRole("button", { name: /Pausar/ })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: /Fechar na TV/ }));
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).toHaveBeenCalledTimes(2);
+    for (const call of (args.dispatch as ReturnType<typeof fn>).mock.calls)
+      await expect(call[0]).toEqual(sent("closeCardDetails"));
+  },
+};
+
+/** Nina's face-down Capture: "Defesa na TV", never which one. */
+export const FaceDown: Story = {
+  args: { state: open(game(), { kind: "hand", owner: "nina", index: 2 }) },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText("Defesa na TV"),
+    ).toBeInTheDocument();
+    await expect(canvasElement.innerHTML).not.toMatch(/capture/i);
+  },
+};
+
+/** Leo's Block on Nina, as `AdminCountdown`'s `onOpenAttack` will open it. */
+export const AttackCard: Story = {
+  args: {
+    state: open(
+      game({
+        turnOf: "nina",
+        state: {
+          phase: {
+            kind: "reaction",
+            attack: { card: "block", from: "leo", target: "nina", chain: [] },
+          },
+        },
+      }),
+      { kind: "attack" },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/^Carta de Leo/),
+    ).toBeInTheDocument();
+  },
+};
+
+/** At the round's end: no turn clock, so no ring and no "parado". */
+export const AtRoundEnd: Story = {
+  args: {
+    state: open(
+      game({
+        state: {
+          phase: {
+            kind: "roundEnd",
+            end: { kind: "guessed", by: "nina" },
+          },
+          turn: null,
+        },
+      }),
+      { kind: "hand", owner: "nina", index: 0 },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Carta de Nina")).toBeInTheDocument();
+    await expect(canvas.queryByRole("timer")).toBeNull();
+  },
+};
+
+/** The eight-row list beside the details. */
+export const EightPlayers: Story = {
+  args: {
+    state: open(game({ names: EIGHT }), {
+      kind: "hand",
+      owner: "davi",
+      index: 0,
+    }),
+  },
+};
+
+/** Nothing open: the second card in the turn controls opens it. */
+export const OpenFromTurn: Story = {
+  args: { state: game({ turnOf: "nina" }) },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Raio-X" }),
+    );
+    await expect(args.dispatch).toHaveBeenCalledWith(
+      sent("openCardDetails", {
+        details: { kind: "hand", owner: "nina", index: 1 },
+      }),
+    );
+  },
+};
