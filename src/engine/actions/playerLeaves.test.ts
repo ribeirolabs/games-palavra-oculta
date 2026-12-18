@@ -466,8 +466,12 @@ describe("playerLeaves during attacks, choosing steps and windows", () => {
 });
 
 /** The shop opened at 0 after round 1, at `index`. */
+/** Everyone can afford the cheapest option, so nobody is skipped as broke. */
 function shopAt(index: number): GameState {
-  const opened = openShop(makeState({ roundNumber: 1, turn: null }), {
+  const players = ["ana", "bruno", "carla"].map((id) =>
+    makePlayer(id, { score: 10 }),
+  );
+  const opened = openShop(makeState({ roundNumber: 1, turn: null, players }), {
     now: 0,
     seed: 0,
   });

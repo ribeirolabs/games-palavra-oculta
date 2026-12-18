@@ -56,9 +56,12 @@ function turn(): GameState {
   );
 }
 
-/** The shop opens at 0: ana, then bruno, then carla, 15 s each. */
+/** The shop opens at 0: ana, then bruno, then carla, 15 s each, all able to pay. */
 function shop(): GameState {
-  return openShop(makeState({ roundNumber: 1 }), { now: 0, seed: 1 });
+  const players = ["ana", "bruno", "carla"].map((id) =>
+    makePlayer(id, { score: 10 }),
+  );
+  return openShop(makeState({ roundNumber: 1, players }), { now: 0, seed: 1 });
 }
 
 describe("pause gate edge cases", () => {

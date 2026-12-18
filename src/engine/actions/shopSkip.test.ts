@@ -14,8 +14,16 @@ const fullHand: HeldCard[] = [
   { card: "shield", faceUp: false, roundsLeft: null },
 ];
 
+// Everyone can afford the cheapest option, so nobody is skipped as broke.
+const paying = ["ana", "bruno", "carla"].map((id) =>
+  makePlayer(id, { score: 10 }),
+);
+
 function shop(overrides: Partial<GameState> = {}): GameState {
-  return openShop(makeState({ roundNumber: 1, ...overrides }), meta);
+  return openShop(
+    makeState({ roundNumber: 1, players: paying, ...overrides }),
+    meta,
+  );
 }
 
 const expire = (timerId: string, now: number): Action => ({
@@ -40,8 +48,8 @@ describe("shopSkip", () => {
   it("skipping after choosing an option costs nothing", () => {
     const players = [
       makePlayer("ana", { score: 10, hand: fullHand }),
-      makePlayer("bruno"),
-      makePlayer("carla"),
+      makePlayer("bruno", { score: 10 }),
+      makePlayer("carla", { score: 10 }),
     ];
     const opened = shop({ players });
     const state: GameState = {
@@ -91,7 +99,7 @@ describe("shopSkip edge cases", () => {
   const skips = (s: GameState) =>
     s.events.filter((e) => e.kind === "shopSkipped");
   const players = (n: number) =>
-    Array.from({ length: n }, (_, i) => makePlayer(`p${i}`, { score: i }));
+    Array.from({ length: n }, (_, i) => makePlayer(`p${i}`, { score: 10 + i }));
 
   it("a shop with 2 players ends after the second skip", () => {
     const first = reduce(shop({ players: players(2) }), skip);
@@ -121,9 +129,13 @@ describe("shopSkip edge cases", () => {
   });
 
   it("a player who joined at the round's end shops last", () => {
-    const joined = makePlayer("dani", { joinedRound: 1 });
+    const joined = makePlayer("dani", { joinedRound: 1, score: 10 });
     const state = shop({
-      players: [makePlayer("ana"), makePlayer("bruno"), joined],
+      players: [
+        makePlayer("ana", { score: 10 }),
+        makePlayer("bruno", { score: 10 }),
+        joined,
+      ],
     });
     expect(state.phase).toMatchObject({ order: ["ana", "bruno", "dani"] });
   });

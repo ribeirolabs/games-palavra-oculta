@@ -357,10 +357,15 @@ describe("playerLeaves around the turn and the round", () => {
 });
 
 describe("playerLeaves in the shop", () => {
+  // Everyone can afford the cheapest option, so nobody is skipped as broke.
+  const players = ["ana", "bruno", "carla"].map((id) =>
+    makePlayer(id, { score: 10 }),
+  );
+
   /** The shop after round 1, opened at 0, at `index`. */
   function shopAt(index: number, overrides: Partial<GameState> = {}) {
     const opened = openShop(
-      makeState({ roundNumber: 1, turn: null, ...overrides }),
+      makeState({ roundNumber: 1, turn: null, players, ...overrides }),
       { now: 0, seed: 0 },
     );
     if (opened.phase.kind !== "shop") throw new Error("no shop");
@@ -392,6 +397,7 @@ describe("playerLeaves in the shop", () => {
     const state = makeState({
       phase: { kind: "roundEnd", end: { kind: "nobody" } },
       turn: null,
+      players,
     });
     const left = reduce(state, leave("bruno"));
     const shop = openShop(left, meta);

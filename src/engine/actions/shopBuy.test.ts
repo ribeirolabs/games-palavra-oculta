@@ -54,7 +54,10 @@ const fullHand: HeldCard[] = [
   { card: "block", faceUp: true, roundsLeft: null },
 ];
 
-/** The shop with ana first; ana has `score: 10` unless `ana` says otherwise. */
+/**
+ * The shop with ana first; ana has `score: 10` unless `ana` says otherwise.
+ * Bruno and carla have 10 too, so nobody is skipped as broke.
+ */
 function shop(
   ana: Partial<Player> = {},
   overrides: Partial<GameState> = {},
@@ -64,8 +67,8 @@ function shop(
       roundNumber: 1,
       players: [
         makePlayer("ana", { score: 10, ...ana }),
-        makePlayer("bruno"),
-        makePlayer("carla"),
+        makePlayer("bruno", { score: 10 }),
+        makePlayer("carla", { score: 10 }),
       ],
       ...overrides,
     }),

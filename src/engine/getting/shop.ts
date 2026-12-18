@@ -1,11 +1,29 @@
 import { config } from "../config";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
-import type { ActionMeta, GameState } from "../types";
+import type { ActionMeta, GameState, PlayerId } from "../types";
 import type { GiveCards } from "./index";
 
 // Scope (getting-cards.md, Card shop): before each round from the second on,
-// each player in turn order buys one card or skips, with 15 seconds each.
+// each player in turn order buys one card or skips, with 15 seconds each. A
+// player who can't afford the cheapest option is skipped; when nobody can,
+// the shopping round is skipped.
+
+/** How long the TV's scene for one broke skip lasts. anim-shop-skip plays it for exactly this long. */
+export const BROKE_SCENE_MS = 1500;
+/** How long the TV's "nobody can buy" notice lasts. anim-shop-skip plays it for exactly this long. */
+export const NOBODY_CAN_BUY_MS = 2500;
+
+/** The lowest shop price, as the host set it in the lobby. */
+function cheapest(state: GameState): number {
+  return Math.min(...Object.values(state.settings.shopPrices));
+}
+
+/** A player missing from `players` isn't broke: nothing changes for them. */
+function broke(state: GameState, id: PlayerId): boolean {
+  const player = state.players.find((p) => p.id === id);
+  return player !== undefined && player.score < cheapest(state);
+}
 
 function startShopTimer(state: GameState, now: number): GameState {
   if (state.phase.kind !== "shop") return state;
@@ -44,17 +62,46 @@ export const openShop: GiveCards = (state, meta) => {
 export function nextShopper(state: GameState, meta: ActionMeta): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
-  if (phase.index + 1 < phase.order.length) {
+  return seatFrom(state, phase.index + 1, meta);
+}
+
+/**
+ * From `index` on: a `broke` skip for each player who can't pay, then the
+ * first one who can gets the turn, or the round starts. The next clock waits
+ * for the broke scenes.
+ */
+function seatFrom(
+  state: GameState,
+  index: number,
+  meta: ActionMeta,
+): GameState {
+  const { phase } = state;
+  if (phase.kind !== "shop") return state;
+  const events = [...state.events];
+  let nextId = state.nextId;
+  let i = index;
+  for (; i < phase.order.length; i++) {
+    const id = phase.order[i];
+    if (id === undefined || !broke(state, id)) break;
+    events.push({
+      id: nextId++,
+      kind: "shopSkipped",
+      player: id,
+      reason: "broke",
+    });
+  }
+  const skipped: GameState = { ...state, events, nextId };
+  const now = meta.now + (i - index) * BROKE_SCENE_MS;
+  if (i < phase.order.length) {
     return startShopTimer(
-      { ...state, phase: { ...phase, index: phase.index + 1, option: null } },
-      meta.now,
+      { ...skipped, phase: { ...phase, index: i, option: null } },
+      now,
     );
   }
-  const cleared: GameState = { ...state, countdown: null };
+  const cleared: GameState = { ...skipped, countdown: null };
   // Called here, never at load time: reduce → actions → getting → reduce.
-  const { now, seed } = meta;
-  const next = reduce(cleared, { type: "startRound", now, seed });
-  // `reduce` starts from empty events; keep this action's skip or purchase.
+  const next = reduce(cleared, { type: "startRound", now, seed: meta.seed });
+  // `reduce` starts from empty events; keep this action's skips or purchase.
   if (next === cleared) return cleared;
   return { ...next, events: [...cleared.events, ...next.events] };
 }
