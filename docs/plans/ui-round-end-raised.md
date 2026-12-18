@@ -96,6 +96,7 @@ In `pnpm dev`, play a round to a guess: the single screen's round end shows the 
 Files: `src/animations/anim-round-end.tsx` and `anim-round-end.stories.tsx`.
 
 - **The chip comes from the shared variant.** The chip appended to `part` takes its class from `raised()` in `C/WordBoard/variants.ts`: `badge()` when `wraps(scene.tiles)`, otherwise `chip()`. Its text is `+${LETTER_POINTS}`. On one row the chip keeps today's pop. The badge pops in place (answer B): scale 0.6 → 1, `back`, 0.24 s, 0.38 s after the tile starts turning, no vertical travel.
+- **Timings are exported constants (owner decision 101, amendment).** The badge pop and every timing this task adds or changes in `anim-round-end.tsx` are exported constants; a part that grows with the word (one step per turned letter) exports its step constants and a function of them that gives the length.
 - **Fix the travel scale for two rows.** `s = Math.min(1720 / boardBox.w, 1 / 0.74)` assumes the round end draws at 0.74. A wrapped guessed word now draws there at 0.548, the stage's own size. The formula would give 1.2 for "quem não tem cão caça com gato" and 1.35 for "custar os olhos da cara", instead of 1.
   - Replace it with `s = (TILE_HEIGHT * stageZoom(scene.tiles)) / toLayer(tileImgs[0], el).h`: the stage tile height over the copy's tile height.
   - For one row this gives the same value as today. It also keeps working whatever zoom (A) gives "nobody" and "completed".
