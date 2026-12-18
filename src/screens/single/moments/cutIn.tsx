@@ -122,6 +122,7 @@ function Guess({
   // The undo moment skips keys typed in an input, so the guess input's Ctrl Z
   // is caught here. Off the input, the undo moment takes it.
   const undoInInput = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
     const combo =
       (e.ctrlKey ? "Ctrl+" : "") +
       (e.metaKey ? "Meta+" : "") +
