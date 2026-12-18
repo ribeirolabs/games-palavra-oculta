@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn } from "storybook/test";
 
 import { t } from "../../i18n";
-import { HostControls, type HostAction } from "./HostControls";
+import {
+  HostControls,
+  type HostAction,
+  type HostControlsProps,
+} from "./HostControls";
 
 const NAME = "Nina";
 const LONG_NAME = "Maria Eduarda Albuquerque";
@@ -338,6 +343,42 @@ const paused = turnWithStatus({
 
 export const Paused1200 = at(1200, paused);
 export const Paused1024 = at(1024, paused);
+
+/** "Pausar" here drops the status, as resuming does. */
+function Resumable(args: HostControlsProps) {
+  const [paused, setPaused] = useState(true);
+  return (
+    <HostControls
+      {...args}
+      status={paused ? args.status : undefined}
+      actions={args.actions.map((a) =>
+        a.label === t("ui-host-controls.pause")
+          ? { ...a, onClick: () => setPaused(false) }
+          : a,
+      )}
+    />
+  );
+}
+
+/** The undo gave way to the paused status; with the status gone it shows whole again. */
+export const ResumeRestoresUndo: Story = {
+  ...at(1024, paused),
+  render: (args) => <Resumable {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    await document.fonts.ready;
+    await expect(
+      await canvas.findByRole("button", { name: t("wire-undo.undo") }),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: new RegExp(`^${t("ui-host-controls.pause")}`),
+      }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: undoJoin().label }),
+    ).toBeInTheDocument();
+  },
+};
 
 /** The status shows whole, and the undo shows only "Desfazer" or its full label. */
 const givesWay =

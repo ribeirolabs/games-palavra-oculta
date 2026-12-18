@@ -85,46 +85,52 @@ export function HostControls({
     .filter((a) => a.shortLabel)
     .map((a) => a.label)
     .join("|");
-  const [shortFor, setShortFor] = useState<string | null>(null);
-  const short = fullKey !== "" && shortFor === fullKey;
-  const fullWidth = useRef(0);
   const statusKey = status ? `${status.text}|${status.detail ?? ""}` : "";
+  // Keyed on the labels and the status, so any change starts again from the full labels.
+  const key = fullKey && statusKey ? `${fullKey}#${statusKey}` : "";
+  const [shortFor, setShortFor] = useState<string | null>(null);
+  const short = key !== "" && shortFor === key;
+  const fullWidth = useRef(0);
 
   useLayoutEffect(() => {
     const line = lineRef.current;
-    if (!line || !fullKey || !statusKey) return;
+    if (!line || !key) return;
+    const statuses = [...line.querySelectorAll("[data-status]")];
     const fit = () => {
+      // Widths measured in the fallback font would be wrong; fonts.ready runs this again.
+      if (document.fonts.status !== "loaded") return;
       const [left, right] = [line.firstElementChild!, line.lastElementChild!];
-      const width = [
-        ...right.querySelectorAll<HTMLElement>("[data-short]"),
-      ].reduce((sum, el) => sum + el.offsetWidth, 0);
-      const cut = [...left.querySelectorAll("[data-status]")].some(
-        (el) => el.scrollWidth > el.clientWidth,
+      const width = [...right.querySelectorAll("[data-short]")].reduce(
+        (sum, el) => sum + el.getBoundingClientRect().width,
+        0,
       );
+      const cut = statuses.some((el) => el.scrollWidth > el.clientWidth);
       if (!short) {
         if (cut) {
           fullWidth.current = width;
-          setShortFor(fullKey);
+          setShortFor(key);
         }
         return;
       }
       // Label widths don't change with the line, so the full width measured before still holds.
+      // The 2 px keep rounding from flipping it back and forth at the edge.
       const spare =
         right.getBoundingClientRect().left -
         left.getBoundingClientRect().right -
         parseFloat(getComputedStyle(line).columnGap);
-      if (!cut && spare >= fullWidth.current - width) setShortFor(null);
+      if (!cut && spare >= fullWidth.current - width + 2) setShortFor(null);
     };
     fit();
     let live = true;
     void document.fonts.ready.then(() => live && fit());
     const observer = new ResizeObserver(fit);
     observer.observe(line);
+    statuses.forEach((el) => observer.observe(el));
     return () => {
       live = false;
       observer.disconnect();
     };
-  }, [fullKey, short, statusKey, lead?.label]);
+  }, [key, short, lead?.label]);
 
   // The line tightens by its own width, so a story can set it.
   return (
