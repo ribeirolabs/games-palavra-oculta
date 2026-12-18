@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { t } from "../../i18n";
 import * as styles from "./variants";
 
 export interface HostAction {
   label: string;
+  /** Shown instead of `label` only when the full label would cut the status: "Desfazer". */
+  shortLabel?: string;
   /** Shortcut labels, one chip each: ["Enter"], ["1", "2", "3"]. */
   keys?: string[];
   /** The real combos for `aria-keyshortcuts`, as `useShortcuts` names them: "Shift+ArrowRight". */
@@ -33,25 +35,39 @@ export interface HostControlsProps {
   onMenu: () => void;
 }
 
-function ActionButton({ action }: { action: HostAction }) {
+function ActionButton({
+  action,
+  short = false,
+}: {
+  action: HostAction;
+  short?: boolean;
+}) {
+  const s = styles.action({
+    tone: action.tone,
+    disabled: action.disabled ?? false,
+  });
   return (
     <button
       type="button"
       disabled={action.disabled}
       aria-keyshortcuts={action.shortcut}
       onClick={action.onClick}
-      className={styles.action({
-        tone: action.tone,
-        disabled: action.disabled ?? false,
-      })}
+      data-short={action.shortLabel ? "" : undefined}
+      className={s.base()}
     >
-      {action.icon}
-      <span>{action.label}</span>
-      {action.keys?.map((key) => (
-        <span key={key} aria-hidden="true" className={styles.key()}>
-          {key}
+      <span className={s.row()}>
+        {action.icon}
+        <span>{(short && action.shortLabel) || action.label}</span>
+      </span>
+      {action.keys && (
+        <span aria-hidden="true" className={s.keys()}>
+          {action.keys.map((key) => (
+            <span key={key} className={s.key()}>
+              {key}
+            </span>
+          ))}
         </span>
-      ))}
+      )}
     </button>
   );
 }
@@ -63,40 +79,99 @@ export function HostControls({
   actions,
   onMenu,
 }: HostControlsProps) {
+  const lineRef = useRef<HTMLDivElement>(null);
+  // Short labels give way before the status: on when the status would be cut, off once the full labels fit again.
+  const fullKey = actions
+    .filter((a) => a.shortLabel)
+    .map((a) => a.label)
+    .join("|");
+  const statusKey = status ? `${status.text}|${status.detail ?? ""}` : "";
+  // Keyed on the labels and the status, so any change starts again from the full labels.
+  const key = fullKey && statusKey ? `${fullKey}#${statusKey}` : "";
+  const [shortFor, setShortFor] = useState<string | null>(null);
+  const short = key !== "" && shortFor === key;
+  const fullWidth = useRef(0);
+
+  useLayoutEffect(() => {
+    const line = lineRef.current;
+    if (!line || !key) return;
+    const statuses = [...line.querySelectorAll("[data-status]")];
+    const fit = () => {
+      // Widths measured in the fallback font would be wrong; fonts.ready runs this again.
+      if (document.fonts.status !== "loaded") return;
+      const [left, right] = [line.firstElementChild!, line.lastElementChild!];
+      const width = [...right.querySelectorAll("[data-short]")].reduce(
+        (sum, el) => sum + el.getBoundingClientRect().width,
+        0,
+      );
+      const cut = statuses.some((el) => el.scrollWidth > el.clientWidth);
+      if (!short) {
+        if (cut) {
+          fullWidth.current = width;
+          setShortFor(key);
+        }
+        return;
+      }
+      // Label widths don't change with the line, so the full width measured before still holds.
+      // The 2 px keep rounding from flipping it back and forth at the edge.
+      const spare =
+        right.getBoundingClientRect().left -
+        left.getBoundingClientRect().right -
+        parseFloat(getComputedStyle(line).columnGap);
+      if (!cut && spare >= fullWidth.current - width + 2) setShortFor(null);
+    };
+    fit();
+    let live = true;
+    void document.fonts.ready.then(() => live && fit());
+    const observer = new ResizeObserver(fit);
+    observer.observe(line);
+    statuses.forEach((el) => observer.observe(el));
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [key, short, lead?.label]);
+
+  // The line tightens by its own width, so a story can set it.
   return (
-    <div className={styles.line({ tone })}>
-      <div className="flex min-w-0 items-center gap-4.5">
-        {lead && <ActionButton action={lead} />}
-        {status && (
-          <>
-            <div className={styles.status({ tone: status.tone })}>
-              {status.text}
-            </div>
-            {status.detail && (
-              <div className={styles.detail({ tone: status.detailTone })}>
-                {status.detail}
+    <div className="@container">
+      <div ref={lineRef} className={styles.line({ tone })}>
+        <div className="flex min-w-0 items-center gap-4.5">
+          {lead && <ActionButton action={lead} />}
+          {status && (
+            <>
+              <div data-status className={styles.status({ tone: status.tone })}>
+                {status.text}
               </div>
-            )}
-          </>
-        )}
-      </div>
-      <div className="ml-auto flex shrink-0 items-center gap-6.5">
-        {actions.map((action) => (
-          <ActionButton key={action.label} action={action} />
-        ))}
-        <button
-          type="button"
-          aria-label={t("ui-host-controls.menu")}
-          onClick={onMenu}
-          className={styles.menu()}
-        >
-          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24">
-            <path
-              d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"
-              fill="currentColor"
-            />
-          </svg>
-        </button>
+              {status.detail && (
+                <div
+                  data-status
+                  className={styles.detail({ tone: status.detailTone })}
+                >
+                  {status.detail}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-6.5 @max-[1200px]:gap-4.5">
+          {actions.map((action) => (
+            <ActionButton key={action.label} action={action} short={short} />
+          ))}
+          <button
+            type="button"
+            aria-label={t("ui-host-controls.menu")}
+            onClick={onMenu}
+            className={styles.menu()}
+          >
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24">
+              <path
+                d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   );
