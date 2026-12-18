@@ -81,6 +81,26 @@ const cardSample = () =>
     ],
   });
 
+/**
+ * Ana to play, holding Card Steal and Block; Carla holds a face-down Shield and
+ * a face-up Toll, Dani a face-down Deflect.
+ */
+const stealSample = () =>
+  makeState({
+    players: [
+      makePlayer("ana", {
+        name: "Ana",
+        hand: [held("card-steal"), held("block")],
+      }),
+      makePlayer("bruno", { name: "Bruno" }),
+      makePlayer("carla", {
+        name: "Carla",
+        hand: [held("shield", false), held("toll")],
+      }),
+      makePlayer("dani", { name: "Dani", hand: [held("deflect", false)] }),
+    ],
+  });
+
 // Developer labels, not game text. Open it in two tabs to check undo there too.
 // A card play and the choice that follows it are one step; a mode switch is none.
 function UndoHistory() {
@@ -105,6 +125,31 @@ function UndoHistory() {
         db.transaction("rw", [db.game, db.history], () =>
           Promise.all([db.game.put(cardSample(), gameKey), db.history.clear()]),
         ),
+    ],
+    [
+      "Load steal sample",
+      () =>
+        db.transaction("rw", [db.game, db.history], () =>
+          Promise.all([
+            db.game.put(stealSample(), gameKey),
+            db.history.clear(),
+          ]),
+        ),
+    ],
+    [
+      "Play Card Steal",
+      () => dispatch({ type: "playCard", player: "ana", card: "card-steal" }),
+    ],
+    ["Let through", () => dispatch({ type: "letAttackThrough" })],
+    [
+      "Steal Toll",
+      () => dispatch({ type: "chooseSteal", from: "carla", card: "toll" }),
+    ],
+    ["Target Dani", () => dispatch({ type: "chooseTarget", target: "dani" })],
+    ["Deflect", () => dispatch({ type: "playDefense", card: "deflect" })],
+    [
+      "Redirect to Bruno",
+      () => dispatch({ type: "chooseRedirectTarget", target: "bruno" }),
     ],
     [
       "Play Block",
