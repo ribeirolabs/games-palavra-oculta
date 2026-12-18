@@ -1,224 +1,306 @@
 # Plan: wire-cut-in
 
-## Open questions for the owner
-
-1. **Add `src/components/CutInTab/` to this row's Files owned?** Recommended: yes. The single screen and the TV draw the same tab row. Without the folder, the TV moment would import a named export from `S/single/moments/cutIn.tsx`, which pulls the single screen's moment into the TV bundle through an import cycle, and the shared row would have no stories of its own.
-2. **Approve the looks the design doesn't draw:**
-   - the TV tab under the guesser during the Cut In guess;
-   - the admin judging panel (Acertou and Errou, with Shift+Enter and Shift+⌫);
-   - the admin banner when several players can cut in;
-   - keys 4, 5, … on the single-screen tabs when several players can cut in.
-3. **Single screen, Cancelar (Esc) during the Cut In guess.** The plan's default dispatches `undo` to take the Cut In back. Is that OK, and is "Cancelar" the right label? The other option is to extend wire-undo so its Desfazer also shows in this line.
-4. **Cut In while the turn player types her own word guess.** The scope allows it, because a word guess isn't a letter. On the single screen, though, Davi could steal Nina's spoken answer. The options:
-   - (a) allow it, as planned;
-   - (b) close the window once she starts a word guess. This needs a cards.md change and an edit to `turn.tsx`, outside this task's files;
-   - (c) keep the tab visible but disabled.
-
-   product-manager recommends (b).
-
-5. **Under the host's pause, hide the single-screen tab or grey it?** The plan hides it. product-manager recommends grey, which matches the admin's button.
-6. **The TV during the offer window.** (a) It shows nothing, as planned and recommended for now. (b) A later task gives it a non-interactive tab. That needs `PublicView.cutIn`, which is an engine change and its own follow-up.
-
 ## Goal
 
-From the start of a turn until its first letter, the host sees who can play Cut In. On the single screen that is a blue "Fura-fila" tab with key 4 under the player's panel. In the admin it is "Davi pode usar Fura-fila" with a "Davi chutou" button. Pressing it plays the card. On the single screen the player then types the guess on the board, or Cancelar takes the Cut In back. In split mode the host marks the guess Acertou or Errou, and the TV shows who cut in.
+From the start of a turn until its first letter, the host sees who can play Cut In:
+
+- **Single screen:** a blue "Fura-fila" tab with key 4 under the player's panel.
+- **Admin:** "Davi pode usar Fura-fila" with a "Davi chutou" button.
+
+Pressing it plays the card and the turn timer stops:
+
+- **Single screen:** the player types the guess on the board, and "Desfazer Fura-fila" takes the card back.
+- **Split mode:** the host marks the guess Acertou or Errou, and the TV shows "Está chutando" under the guesser.
+
+While the game is paused, the offer stays on screen, greyed. On the single screen it closes while the turn player types her own word guess.
 
 ## Scope
 
-- [cards.md, Card list](../scope/cards.md#card-list), Cut In: "Guess the word during another player's turn, before they call their first letter. A miss counts as your own wrong guess, and their turn continues."
-- [cards.md, Hand rules](../scope/cards.md#hand-rules): "Cut In has its own timing", and Cut In alone is labeled "Reação".
-- [rules.md, Turns](../scope/rules.md#turns): "Guessing outside the turn requires the Cut In card". While the host's pause, the menu or the peek is on, guesses and cards are refused.
-- [screens.md](../scope/screens.md):
-  - the single-screen control line and the admin center show only the actions that are valid now;
-  - Undo takes the game back to just before the last action.
-- Design `single-screen`, "Começo da vez, com Fura-fila": the tab under Davi's panel, with key 4 (x 1180, y 192, 320×64, `aria-label` "Davi fura a fila").
-- Design `host-panel`, "Começo da vez, com Fura-fila e o menu Partida aberto": the banner under the alphabet (center x 0, y 546, 578×72), with "Davi pode usar Fura-fila", "Só até a primeira letra de Nina" and "Davi chutou".
-- Owner decisions, all already applied by the engine:
-  - 36: no after-miss pause after a missed Cut In;
-  - 44: the turn timer stops during the Cut In guess;
-  - 64: Cut In is still open after a wrong guess saved by Second Chance;
-  - 70: the turn player leaves during a Cut In guess;
-  - 71: Cut In can still be played after the turn timer reaches zero.
+- [cards.md, Card list](../scope/cards.md#card-list), Cut In row. It covers:
+  - the window: from the turn's start until its first letter;
+  - no countdown: the host picks the player;
+  - the turn timer stops during the guess and resumes after a miss;
+  - "Once the card is played there is no cancel step; the host's Undo can still take it back";
+  - one guess at a time;
+  - "On the single screen, the offer also closes while the turn player types her own word guess."
+- [cards.md, Hand rules](../scope/cards.md#hand-rules): Cut In is labeled "Reação".
+- [rules.md, Turns](../scope/rules.md#turns): while the host's pause, the menu or the peek is on, guesses and cards are refused.
+- Design, every Cut In state:
+  - `single-screen`, "Começo da vez, com Fura-fila": one tab, key 4;
+  - `single-screen-cut-in-two-holders`: keys 4 and 5, in seat order after the turn player;
+  - `single-screen-cut-in-paused`: a grey disabled tab that keeps its keycap;
+  - `single-screen-cut-in-typing`: "Está chutando" under the guesser, "Davi está chutando", "Faltam 4 letras", Conferir, Apagar, "Desfazer Fura-fila" (Ctrl Z);
+  - `host-panel`, "Começo da vez, com Fura-fila…": one holder;
+  - `host-panel-cut-in-two-holders` and `host-panel-cut-in-many-holders`: "Quem chutou com Fura-fila?", with name buttons;
+  - `host-panel-cut-in-paused`: grey, "Volta quando o jogo continuar", the button disabled;
+  - `host-panel-cut-in-judging`: Acertou and Errou, with "Desfazer · Fura-fila" and the row notes;
+  - `tv-cut-in-guessing`: the TV during the guess.
+- Owner decisions 36, 44, 64, 70 and 71, all already applied by the engine.
 
 ## Files owned
 
-From the roadmap, `{3}/cutIn.tsx`:
+From the roadmap:
 
-- `src/screens/single/moments/cutIn.tsx` (new)
-- `src/screens/admin/moments/cutIn.tsx` (new)
-- `src/screens/tv/moments/cutIn.tsx` (new)
-
-The roadmap's conventions also give this task:
-
-- `cutIn.stories.tsx` next to each of the three files ("Tests and stories").
+- `src/screens/single/moments/cutIn.tsx`, `src/screens/admin/moments/cutIn.tsx`, `src/screens/tv/moments/cutIn.tsx` (new), with a `cutIn.stories.tsx` next to each.
+- `src/components/CutInTab/` (new): `CutInTab.tsx`, `variants.ts`, `order.ts`, `CutInTab.stories.tsx`.
+- `src/screens/single/moments/turn.tsx`, but only the part that hides the Cut In tabs while the turn player types a word guess. **wire-undo merges first**, because it edits the same file (the Desfazer entry). Rebase on it before step 2.
 - `src/i18n/pt-BR/wire-cut-in.ts` ("Translations").
 
-**Needs a folder it doesn't own:** `src/components/CutInTab/` (`CutInTab.tsx`, `variants.ts`, `CutInTab.stories.tsx`). No other task touches it. Step 1 assumes the roadmap adds it to this row (question 1).
+**Needed but not owned** (see Open questions):
+
+- `src/theme/colors.css`, for four colors the new designs use;
+- `src/screens/admin/rowNote.ts`, for the judging row notes;
+- `src/screens/undo.ts` (wire-undo), so that "Desfazer · Fura-fila" names the card.
 
 ## Not included
 
-- **No engine change.** `HostView.cutIn` (card-cut-in) already lists who can play Cut In now. `playCard`, `guessWord` and `judgeGuess` already handle the `cutInGuess` phase.
-- **No offer on the TV.** `PublicView` has no `cutIn` list, and the TV can't work it out without running rules (question 6). Players see their own face-up Fura-fila on their panels.
-- **No row note in the admin** ("Chuta agora" on the guesser's row): `S/admin/rowNote.ts` belongs to screen-admin.
-- **No key for the admin's "X chutou"**, as in the design. The admin's Desfazer is wire-undo's.
-- **Card details from the banner or the tab.** The cards in the panels already open details (wire-card-details).
+- **No engine change.** `HostView.cutIn` (card-cut-in) lists who can play Cut In now. `playCard`, `guessWord` and `judgeGuess` already handle `cutInGuess`.
+- **No offer on the TV** (owner decision Q6): it draws only the guess.
+- **No cancel step and no Esc during the guess.** The card comes back only through Undo.
+- **No key for the admin's buttons**, as the designs draw them.
+- **The admin's Desfazer button and the single screen's Ctrl Z moment** are wire-undo's (`S/admin/moments/undo.tsx`, `S/single/moments/undo.tsx`).
 
 ## Steps
 
 ### 1. The tab row: `CutInTab`
 
-`src/components/CutInTab/CutInTab.tsx` exports `CutInTabs`:
+**`src/components/CutInTab/order.ts`** exports `afterTurn(players: PublicPlayer[], current: PlayerId | null, ids: PlayerId[]): PlayerId[]`. It returns `ids` in seat order, starting with the seat after `current`. In the designs this gives Davi then Bia, and Davi, Maria Clara, Guilherme. Both screens use it.
+
+**`src/components/CutInTab/CutInTab.tsx`** exports `CutInTabs`:
 
 ```ts
 interface CutInTabsProps {
-  /** `view.players`, in turn order: one slot per panel. */
+  /** `view.players`, in seat order: one slot per panel. */
   players: PublicPlayer[];
   /** `view.turn?.player`: its slot is the wide current panel. */
   current: PlayerId | null;
-  /** Who gets a tab, each with its key label or none. */
+  /** Who gets a tab, with its key label ("4", "5", …) when it has one. */
   tabs: { player: PlayerId; key?: string }[];
-  /** Buttons when given (single screen); plain labels otherwise (TV). */
+  /** offer: blue buttons; paused: grey disabled buttons; guessing: "Está chutando". */
+  look: "offer" | "paused" | "guessing";
   onCutIn?: (player: PlayerId) => void;
 }
 ```
 
-- **The row.** It draws the stage's players row again, with no panels: `absolute top-1 left-1/2 -translate-x-1/2` (under the players slot's 4 px border). Inside is a `PlayerRow` (`C/PlayerPanel/PlayerPanel.tsx`, so the zoom for six to eight players matches) with one empty slot per player: `w-110` for `current`, `w-80` for the others, as in `C/PlayerPanel/variants.ts`. A comment points there.
-- **The tab.** A slot in `tabs` gets the tab at `mt-47` (the 188 px panel height):
-  - 320×64, `rounded-b-[14px]`, a gradient from `steel-690` to `steel-850` and a 3 px inset ring in `steel-375`;
-  - `CardArt card="cut-in"` at 42 px in `text-reaction-icon`, the label `t("i18n-cards.cut-in.name")` at 32 px bold, and the keycap when `key` is set, as in the design;
-  - with `onCutIn`, a `<button>` (`pointer-events-auto`, `aria-keyshortcuts={key}`) named `t("wire-cut-in.cutsIn", { name })` = "{name} fura a fila". Without it, a `<div>` with the same label and no keycap.
-- `variants.ts` holds the tab's slots. Every color comes from the theme's `steel-*` and `reaction-*` tokens.
-- `src/i18n/pt-BR/wire-cut-in.ts`: `cutsIn: "{name} fura a fila"`. Steps 2 and 3 add more keys.
-- Stories: see Stories.
-- Check: `pnpm typecheck && pnpm lint`. The `Components/CutInTab` stories pass, and `OneTab`'s tab sits at x 1180, y 192 on a 1920×1080 canvas, as `single-screen` draws it.
+**The row.** It draws the stage's players row again, without panels:
 
-### 2. Single screen: the tab, then the typed guess
+- Placed at `absolute top-1 left-1/2 -translate-x-1/2`, under the players slot's 4 px border.
+- Inside is a `PlayerRow` (`C/PlayerPanel/PlayerPanel.tsx`), so the zoom for six to eight players is the same.
+- One empty slot per player: `w-110` for `current`, `w-80` for the others, as in `C/PlayerPanel/variants.ts`. A comment points there.
 
-`src/screens/single/moments/cutIn.tsx` default-exports a `Moment`. A small local `TabLayer` component draws the tabs for both branches. It is laid out like the Animations layer in `SingleScreen`: `pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-10 flex items-center justify-center overflow-hidden`. Inside it is a 1920×1080 canvas fitted with `useFit(box, canvas, 1920, 1080, "both")`, as `Stage` does, so a tab sits exactly under its panel. Only the tab buttons take clicks.
+**The tab.** A slot in `tabs` gets a tab at `mt-47`, the 188 px panel height:
 
-**Offer** (`phase.kind === "turn"`, `view.cutIn.length > 0`, not `isCovered(view)` (`S/single/covered.ts`), and no `heldByHost` reason (`E/reduce.ts`)):
+- Shape: 320×64, `rounded-b-[14px]`.
+- Content: `CardArt card="cut-in"` at 42 px, a bold 32 px label, then the keycap (24 px, 1 px `currentColor` border, 80% opacity) when `key` is set.
 
-- `TabLayer` with `CutInTabs`, where `tabs` is `view.cutIn` in turn order starting after the turn player. Keys are `"4"`, `"5"`, … up to `"9"`, one per holder in that order. The design draws only key 4; the rest are proposed (question 2).
-- `onCutIn(player)` and the matching key send `playCard { player, card: "cut-in" }`. Keys: `useShortcuts({ "4": …, "5": … })`. The turn moment binds letters, Space, Enter and Shift+→, and wire-card-play binds 1 to 3, so 4 to 9 are free.
-- When the turn player calls a letter, `view.cutIn` empties and the tabs go away. Under a host pause they are hidden, because the engine would refuse the card (question 5).
+The three looks:
 
-**Guess** (`phase.kind === "cutInGuess"`), keyed by `phase.player` so typed letters never carry over:
+| `look`     | Element                                                                                           | Fill                      | Inset ring (3 px) | Text        | Label                                            | Name                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------- | ------------------------- | ----------------- | ----------- | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `offer`    | `<button>`, `pointer-events-auto`, `aria-keyshortcuts={key}`, `onClick={() => onCutIn?.(player)}` | `steel-690` → `steel-850` | `steel-375`       | `cream-100` | `t("i18n-cards.cut-in.name")`                    | `t("wire-cut-in.cutsIn", { name })` = "{name} fura a fila"                           |
+| `paused`   | `<button disabled>`                                                                               | flat `#1a1d1c`            | `iron-750`        | `iron-440`  | the same, with the keycap                        | `t("wire-cut-in.unavailable", { name })` = "{name}: Fura-fila indisponível na pausa" |
+| `guessing` | `<div role="status">`, no keycap                                                                  | `#4a7393` → `#25405a`     | `#b9d4e6`         | white       | `t("wire-cut-in.guessingTab")` = "Está chutando" | `t("wire-cut-in.isGuessing", { name })` = "{name} está chutando"                     |
 
-- **The stage.** `SingleStage` (`S/single/SingleScreen.tsx`) with `view`, `onCardClick`, `inert={isCovered(view)}` and `dimFooter`. There is no `onLetter` and no `overlay`, so card clicks and the input's refocus still reach the stage. `word` is `WordGuessInput` with `tiles`, `prizePosition`, the local `guess`, `onSubmit` and `onCancel` = cancel below.
-- **The guesser's tab.** `TabLayer` with `tabs={[{ player: phase.player }]}` and no `onCutIn`, so the guesser keeps the blue tab while they type.
-- **The control line.** `HostControls tone="gold"` with the status `t("ui-host-controls.guessing", { name })` and the letters-left detail, worded as in `turn.tsx`. The actions are:
+`variants.ts` holds the slots. Every color is a theme token; the four hex values are question 1.
+
+Stories: see Stories.
+
+Check: `pnpm typecheck && pnpm lint`. The `Components/CutInTab` stories pass, and `OneTab` puts Davi's tab at x 1180, y 192 on the 1920×1080 canvas.
+
+### 2. Single screen: the offer, then the typed guess
+
+**`src/screens/single/moments/cutIn.tsx`** has two parts.
+
+**A named export, `CutInOffer({ view, dispatch }: { view: HostView; dispatch: Dispatch })`.** It renders `null` unless the phase is `turn`, `view.cutIn` is not empty and `!isCovered(view)`. Otherwise it draws `TabLayer` with `CutInTabs`:
+
+- `tabs`: `afterTurn(view.players, view.turn.player, view.cutIn)`, keyed `"4"`, `"5"`, … `"9"` in that order. A seventh holder gets no key (question 4).
+- `look`: `"paused"` while a `heldByHost` reason is on (`E/reduce.ts`), otherwise `"offer"`.
+- `onCutIn(player)` and the matching key send `playCard { player, card: "cut-in" }`.
+- Keys: `useShortcuts` binds them only for `"offer"`. 1 to 3 are the hand cards (wire-card-play), and the turn moment doesn't bind digits.
+
+**`TabLayer`, local to the file.** It is a click-through layer laid out like the Animations layer in `SingleScreen`: `pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-10 flex items-center justify-center overflow-hidden`. Inside it is a 1920×1080 canvas fitted with `useFit(box, canvas, 1920, 1080, "both")`, as `Stage` does. Only the tab buttons take clicks.
+
+**`src/screens/single/moments/turn.tsx`** gets the Cut In part only, after wire-undo's Desfazer entry:
+
+- `TurnMoment` returns `<>{stage}{guess === null && <CutInOffer view={view} dispatch={dispatch} />}</>`, where `stage` is today's `<SingleStage … />`.
+- So the offer closes while the turn player types her word guess and comes back if she cancels.
+- That is one import and the fragment, nothing else.
+
+**The default `Moment`** draws only `phase.kind === "cutInGuess"`. It is keyed by `phase.player`, so typed letters never carry over:
+
+- **The stage.** `SingleStage` (`S/single/SingleScreen.tsx`) with:
+  - `view`, `onCardClick`, `inert={isCovered(view)}` and `dimFooter`;
+  - no `onLetter` and no `overlay`, so card clicks and the input's refocus still reach the stage;
+  - `word`: `WordGuessInput` inside a wrapper `div`. `onCancel` is a no-op, because there is no cancel step.
+- **The guesser's tab.** `TabLayer` with `CutInTabs look="guessing" tabs={[{ player: phase.player }]}`.
+- **The control line** follows `single-screen-cut-in-typing`. It is `HostControls tone="gold"` with:
+  - status `t("wire-cut-in.isGuessing", { name })` = "Davi está chutando";
+  - the letters-left detail, worded as in `turn.tsx`;
   - Conferir (Enter), disabled until the guess is full;
   - Apagar (⌫);
-  - Cancelar (Esc), only while `view.lastActionType === "playCard"`;
-  - plus `onMenu`.
-- **Cancelar.** It dispatches `{ type: "undo" }`, which takes the game back to just before the Cut In: the card is back in the hand and the turn timer has its time. In `cutInGuess` the last history entry is always that `playCard`. Pauses and card details are in `noHistory` (`src/storage/history.ts`), and `useGame` keeps `lastAction` through them. Label: `t("ui-host-controls.cancel")`. See question 3.
-- **Submit.** It sends `guessWord { guess: fillGuess(view.tiles, guess), by: phase.player }`. After a miss the game goes back to `turn`, and the turn moment draws it again.
-- **Keys.** The same as `turn.tsx`'s guess branch (A to Z, Backspace, Enter), plus Escape → Cancelar when it shows. None while covered.
-- A `// ponytail:` comment above the guess branch: it repeats `turn.tsx`'s guess code (about 40 lines) because `turn.tsx` isn't owned here. Extract a shared guess-line helper once one task owns both files.
-- Check: `pnpm typecheck && pnpm lint`, and these `Screens/Single/CutIn` stories pass: `Offer`, `Paused`, `Guess` and `GuessCancel`. No dev control deals Cut In, so the play functions are the behavior check. In `pnpm dev`, a fresh single-screen game still shows no tab, since nobody holds Cut In.
+  - Desfazer, then `onMenu`.
+- **Desfazer.** It reuses wire-undo's `src/screens/undo.ts`:
+  - label `t("wire-undo.undoWhat", { what: undoDetail(view) })`, which must read "Desfazer Fura-fila" (question 3);
+  - `keys: [t("ui-host-controls.keyUndo")]` and `shortcut: undoAria`;
+  - `disabled: !canUndo(view)`;
+  - its `onClick` dispatches `{ type: "undo" }`.
+- **Ctrl Z.** The guess input has the focus, and `useShortcuts` ignores keys typed in inputs, so wire-undo's single undo moment can't see Ctrl Z here. The wrapper `div` therefore gets an `onKeyDownCapture` that turns Ctrl+Z and Meta+Z into `{ type: "undo" }` with `preventDefault`, checking `undoKeys`.
+- **Submit.** It sends `guessWord { guess: fillGuess(view.tiles, guess), by: phase.player }`. After a miss the game goes back to `turn`.
+- **Keys.** A to Z, Backspace and Enter, as in `turn.tsx`'s guess branch. No Escape. None while covered.
+- A `// ponytail:` comment above the guess branch: it repeats about 40 lines of `turn.tsx`'s guess code. Extract a shared guess line once one task owns both.
+
+Check: `pnpm typecheck && pnpm lint`. These `Screens/Single/CutIn` play functions pass: `Offer`, `Paused`, `TurnPlayerTyping`, `Guess` and `GuessUndo`. No dev control deals Cut In, so the play functions are the behavior check.
 
 ### 3. Admin: the banner, then Acertou or Errou
 
-`src/screens/admin/moments/cutIn.tsx`, a `Moment`. It renders nothing while `view.cardDetails !== null` or `view.pendingCards.length > 0`, as `admin/moments/turn.tsx` does.
+**`src/screens/admin/moments/cutIn.tsx`**, a `Moment`. It renders nothing while `view.cardDetails !== null` or `view.pendingCards.length > 0`, as `admin/moments/turn.tsx` does.
 
-**Offer** (`phase.kind === "turn"`, `view.cutIn.length > 0`):
+**Offer** (`phase.kind === "turn"` and `view.cutIn` not empty). `holders = afterTurn(…)`.
 
-- **Place.** A banner in the 1440×900 canvas, where `host-panel` draws it: `absolute left-[408px] bottom-[18px] z-10 min-h-18 w-[578px]`, so its bottom edge is at y 882 as in the design. If its buttons wrap, the extra row grows it upward. It is drawn above the turn center's `AdminCenter`, which would otherwise take the clicks.
-- **Look.** A 2 px `steel-555` border, a gradient from `steel-765` to `steel-850`, and `rounded-[10px]`.
-- **Text.** On the left, `CardArt card="cut-in"` in `text-reaction-icon`, then the title and the subtitle `t("wire-cut-in.untilFirstLetter", { name: turnPlayer })` = "Só até a primeira letra de {name}". Holders are listed in turn order starting after the turn player:
-  - one holder: `t("wire-cut-in.canCutIn", { name })` = "{name} pode usar Fura-fila";
-  - several: `t("wire-cut-in.severalCanCutIn", { names })` = "{names} podem usar Fura-fila", with `names` from `new Intl.ListFormat("pt-BR")`.
-- **Buttons.** On the right, a `flex flex-wrap justify-end gap-2` group with one button per holder in the same order: `t("wire-cut-in.guessed", { name })` = "{name} chutou". They use the `adminTurn().button()` slot (`C/AdminTurn/variants.ts`), are `disabled` under a `heldByHost` reason, have no key, and send `playCard { player, card: "cut-in" }`.
+**Place.** `absolute left-[408px] bottom-[18px] z-10 min-h-18 w-[578px]`, so the bottom edge is at y 882 in every design:
 
-**Guess** (`phase.kind === "cutInGuess"`; the turn moment draws nothing then):
+- 72 px high for one or two holders;
+- 130 px for three (`many-holders`), with the buttons wrapping onto a second row (`flex flex-wrap`).
 
-- **The panel.** `<AdminCenter>` holds a panel built from existing slots:
-  - the head uses `choice()` (`C/AdminChoice/variants.ts`): title `t("wire-cut-in.cutsIn", { name })`, subtitle `t("wire-cut-in.missHint", { name: turnPlayer })` = "Se errar, a vez de {name} continua", and `TurnPaused` (`C/AdminChoice/AdminChoice.tsx`) as the aside when `view.turnTimer` is set;
-  - under the head, "Vale {n}" (`ui-admin-turn-controls.worth`);
-  - then Acertou and Errou drawn like `AdminTurn`'s (`adminTurn().guessButton({ tone })`, with the `Shift + Enter` and `Shift + ⌫` hints), disabled under a `heldByHost` reason.
-- **Actions.** They send `judgeGuess { correct, by: phase.player }`. Keys: `useShortcuts({ "Shift+Enter", "Shift+Backspace" }, { capture: true })`, none while locked. `useAdminShortcuts` (wire-admin-shortcuts) binds keys only in phase `turn`, so they don't clash.
-- Check: `pnpm typecheck && pnpm lint`, and these `Screens/Admin/CutIn` stories pass: `Offer`, `AtLetterLimit`, `Locked` and `Guess`.
+It is drawn above the turn center's `AdminCenter`, which would otherwise take the clicks.
 
-### 4. TV: who cut in
+**Look.**
 
-`src/screens/tv/moments/cutIn.tsx`, a `Moment<PublicView>`. With `phase.kind === "cutInGuess"` it returns `<CutInTabs players={view.players} current={view.turn?.player ?? null} tabs={[{ player: phase.player }]} />` inside the stage overlay, with no `onCutIn`. In every other phase it renders nothing.
+- Running: a 2 px `steel-555` border, `steel-765` → `steel-850`, `rounded-[10px]`.
+- Paused (a `heldByHost` reason): a 2 px `iron-750` border, flat `#1a1d1c` (question 1), and every button `disabled`.
 
-- The turn player's timer already shows paused.
-- Nothing leaks: Cut In is never face down, and the TV never sees the typed guess.
-- Check: all four commands (`pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`) pass, and the `Screens/TV/CutIn` `Guess` story's play function passes.
+**Text and buttons**, by design:
+
+| Holders | Title                                                                | Subtitle (running)                                                                              | Buttons                                                                |
+| ------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| One     | `t("wire-cut-in.canCutIn", { name })` = "{name} pode usar Fura-fila" | `t("wire-cut-in.untilFirstLetter", { name: turnPlayer })` = "Só até a primeira letra de {name}" | one, `t("wire-cut-in.guessed", { name })` = "{name} chutou"            |
+| Several | `t("wire-cut-in.whoCutIn")` = "Quem chutou com Fura-fila?"           | the same                                                                                        | one per holder in `holders` order, each showing the player's name only |
+
+- While paused, the subtitle is `t("wire-cut-in.backWhenResumed")` = "Volta quando o jogo continuar".
+- Every button uses the `adminTurn().button()` look (46 px high in the design). None has a key.
+- Each sends `playCard { player, card: "cut-in" }`.
+
+**Guess** (`phase.kind === "cutInGuess"`), following `host-panel-cut-in-judging` in `<AdminCenter>`, with the `choice()` slots (`C/AdminChoice/variants.ts`):
+
+- **Head:**
+  - `CountdownRing size="xs"` on `view.turnTimer`, which is stopped, so the ring is grey with the time left;
+  - title `t("wire-cut-in.cutsIn", { name })` = "Davi fura a fila";
+  - subtitle `t("wire-cut-in.missHint", { name: turnPlayer })` = "Se errar, a vez de Nina continua";
+  - an aside of two lines: `t("wire-cut-in.turnPaused", { name: turnPlayer })` = "Vez de Nina em pausa" and `t("wire-cut-in.backAfterGuess")` = "Volta depois do chute".
+- **Body:**
+  - a lead `Card` for `cut-in` with the caption `t("ui-target-picker.cardOf", { name })` = "Carta de Davi". It is drawn with the `choice()` `lead` and `leadCaption` slots and the arrow, because `AdminChoice`'s `Lead` isn't exported;
+  - then `t("wire-cut-in.guessedWord", { name })` = "Davi chutou a palavra" and "Vale {n}" (`ui-admin-turn-controls.worth`);
+  - then Acertou and Errou with `adminTurn().guessButton({ tone })` and the `Shift + Enter` / `Shift + ⌫` hints, disabled under a `heldByHost` reason.
+- **Actions.** `judgeGuess { correct, by: phase.player }`. Keys: `useShortcuts({ "Shift+Enter", "Shift+Backspace" }, { capture: true })`, none while locked. `useAdminShortcuts` binds only in phase `turn`.
+
+Check: `pnpm typecheck && pnpm lint`. These `Screens/Admin/CutIn` play functions pass: `Offer`, `TwoHolders`, `ManyHolders`, `Paused`, `AtLetterLimit` and `Guess`.
+
+### 4. TV: who is guessing
+
+**`src/screens/tv/moments/cutIn.tsx`**, a `Moment<PublicView>`. With `phase.kind === "cutInGuess"` it returns `<CutInTabs look="guessing" players={view.players} current={view.turn?.player ?? null} tabs={[{ player: phase.player }]} />` in the stage overlay, as `tv-cut-in-guessing` draws it. Otherwise it renders nothing.
+
+- Nina's timer already shows paused.
+- Nothing leaks: Cut In is never face down, and the TV never sees a typed guess.
+
+Check: all four commands (`pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`) pass, and the `Screens/TV/CutIn` `Guess` play function passes.
 
 ## State
 
-None. The moments read `HostView.cutIn`, the `cutInGuess { player }` phase, `turnTimer`, `pauseReasons` and `lastActionType`. They dispatch:
-
-- `playCard`;
-- `guessWord` and `judgeGuess`, both with `by`;
-- `undo`.
+None. The moments read `HostView.cutIn`, the `cutInGuess { player }` phase, `turnTimer` and `pauseReasons`. They dispatch `playCard`, `guessWord` and `judgeGuess` (both with `by`), and `undo`.
 
 ## Tests
 
-No new engine tests. What this wires is already covered:
+No new engine tests. Already covered:
 
 - `src/engine/cards/cut-in.test.ts` and `cut-in.edge.test.ts`:
   - the card opens `cutInGuess` and stops the timer;
   - it is refused after a letter, on your own turn, while out and outside `turn`;
-  - two players can't cut in at once;
-  - `hostView(state).cutIn` lists the right players and never the turn player.
+  - one guess at a time;
+  - `hostView(state).cutIn` is correct and never lists the turn player.
 - `src/engine/actions/guessWord.edge.test.ts`:
-  - a right Cut In guess wins the round for the guesser;
-  - a miss counts for them and resumes the turn;
-  - only the Cut In player can guess (`by`);
+  - a right guess wins the round for the guesser;
+  - a miss counts for the guesser and resumes the turn;
+  - only the Cut In player can guess;
   - guesses are refused under the host's reasons.
 - `src/engine/actions/playerLeaves.test.ts`: the turn player leaving during the guess (decision 70).
-- storage-undo's tests: undo restores the state before the last history action, and noHistory actions keep `lastAction`.
+- storage-undo's tests: undo restores the state before `playCard`.
+
+`afterTurn` is two lines of index arithmetic, so its check is the stories' key order (4 = Davi, 5 = Bia).
 
 ## Stories
 
-Each screen story renders the whole screen (`SingleScreen`, `AdminScreen`, `TvScreen`) with `dispatch: fn()`. States come from `src/fixtures`: Nina's turn with `lettersCalled: 0`, Davi next, holding a face-up `cut-in`. The guess states come from `reduce(state, { type: "playCard", player: "davi", card: "cut-in", now, seed })`, so they are the engine's own and carry `lastAction` = that `playCard`.
+Screen stories render the whole screen (`SingleScreen`, `AdminScreen` or `TvScreen`) with `dispatch: fn()`. The base state comes from `src/fixtures`:
+
+- Bia, Leo, Nina, Davi, Rui;
+- Nina's turn with `lettersCalled: 0`;
+- Davi holds a face-up `cut-in`.
+
+Guess states come from `reduce(state, { type: "playCard", player: "davi", card: "cut-in", now, seed })`.
 
 **`Components/CutInTab`:**
 
-- `OneTab`: five players, a tab with key 4 under Davi, as in the design. Its play function clicks "Davi fura a fila" and checks `onCutIn("davi")`.
-- `TwoTabs`: keys 4 and 5.
+- `OneTab`: key 4 under Davi. Its play clicks "Davi fura a fila" and checks `onCutIn("davi")`.
+- `TwoTabs`: Davi 4, Bia 5, as in `single-screen-cut-in-two-holders`.
+- `Paused`: grey and disabled, keycap kept.
+- `Guessing`: "Está chutando" under Davi.
 - `EightPlayers`: the zoomed row.
-- `Label`: no `onCutIn` and no keycap, as on the TV.
 
 **`Screens/Single/CutIn`:**
 
-- `Offer`: the tab under Davi. Its play function clicks it, then presses 4, and checks `playCard { player: "davi", card: "cut-in" }` each time.
-- `AfterFirstLetter`: `lettersCalled: 1`, and there is no tab.
-- `Paused`: the manual reason is on, there is no tab, and key 4 sends nothing.
-- `Guess`: "Davi chuta", the guess input and the tab under Davi. Its play function:
-  - clicks a hand card in a panel and checks `openCardDetails`, which proves no layer blocks it;
-  - types the missing letters, presses Enter, and checks `guessWord` with `by: "davi"` and the filled word.
-- `GuessCancel`: Esc and a click on Cancelar each send `{ type: "undo" }`.
-- `GuessNoCancel`: `lastAction` is something other than `playCard`, and Cancelar is absent.
+- `Offer`: its play clicks the tab, then presses 4, and checks `playCard { player: "davi", card: "cut-in" }` each time.
+- `AfterFirstLetter`: `lettersCalled: 1`, so no tab.
+- `Paused`: the manual reason is on, so the tab is grey and disabled, and 4 sends nothing.
+- `TurnPlayerTyping`: its play presses Enter to start Nina's guess and checks that the tab is gone, then presses Esc and checks that it is back.
+- `Guess`: "Davi está chutando", "Está chutando" under Davi, and "Desfazer Fura-fila". Its play:
+  - clicks a hand card and checks `openCardDetails`, so no layer blocks it;
+  - types the missing letters, presses Enter, and checks `guessWord` with `by: "davi"`.
+- `GuessUndo`: a click on Desfazer and Ctrl Z typed in the input each send `{ type: "undo" }`, and Esc sends nothing.
 
 **`Screens/Admin/CutIn`:**
 
-- `Offer`: the banner under the alphabet. Its play function clicks "Davi chutou" and checks `playCard`.
-- `TwoHolders`: "Davi e Bia podem usar Fura-fila", two buttons in turn order.
-- `AtLetterLimit`: Nina is at the wrong-letter limit from an earlier turn with `lettersCalled: 0`, so `AdminTurn` shows its "não pode mais chamar letras" line. Check that it isn't covered by the banner. If it is, the banner moves up, and the plan is updated.
-- `Locked`: the menu reason is on, and the buttons are disabled.
-- `Guess`: the panel with "45 vez em pausa". Its play function presses Shift+Enter, then clicks Errou, and checks `judgeGuess` `{ correct: true, by: "davi" }` and `{ correct: false, by: "davi" }`.
-- `UnderDetails`: details are open, and nothing renders.
+- `Offer`: its play clicks "Davi chutou" and checks `playCard`.
+- `TwoHolders`: "Quem chutou com Fura-fila?", with buttons Davi and Bia in that order.
+- `ManyHolders`: Davi, Maria Clara and Guilherme on two rows, the banner 130 px high with its bottom at y 882.
+- `Paused`: grey, "Volta quando o jogo continuar", the button disabled.
+- `AtLetterLimit`:
+  - setup: Nina is at the wrong-letter limit from an earlier turn, with `lettersCalled: 0`;
+  - check: the banner doesn't cover the turn center's "não pode mais chamar letras" line. If it does, the banner moves up and the plan is updated.
+- `Guess`: matches `host-panel-cut-in-judging`. Its play presses Shift+Enter, then clicks Errou, and checks `judgeGuess` `{ correct: true, by: "davi" }` and `{ correct: false, by: "davi" }`.
+- `UnderDetails`: details are open, so nothing renders.
 
 **`Screens/TV/CutIn`:**
 
-- `Guess`: the tab under Davi's panel and the grey timer on Nina's. Its play function checks that the DOM has no "Escudo" from Davi's face-down Shield.
-- `Offer`: nothing extra on the TV.
+- `Guess`: matches `tv-cut-in-guessing`. Its play checks the DOM has no "Escudo" from Davi's face-down Shield.
+- `Offer`: nothing extra.
+
+## Owner decisions
+
+Answered 2026-12-17/18:
+
+- Q1: `src/components/CutInTab/` is on this row.
+- Q2: the looks are approved, and the `*cut-in*` design screens cover every state. design-reviewer checks against them.
+- Q3: no cancel step and no Esc. "Desfazer Fura-fila" (Ctrl Z) on the single screen and "Desfazer · Fura-fila" in the host panel take the card back (cards.md, Cut In row).
+- Q4: on the single screen, the offer closes while the turn player types her word guess. This task owns that part of `turn.tsx`, after wire-undo.
+- Q5: while paused, the tab and the "chutou" button are greyed and disabled, not hidden.
+- Q6: the TV shows nothing during the offer, and only the guess (`tv-cut-in-guessing`).
+
+## Open questions
+
+1. **Four colors aren't in the theme.** They are:
+   - the guessing tab: `#4a7393` → `#25405a`, ring `#b9d4e6`;
+   - the paused tab and banner fill: `#1a1d1c`.
+
+   AGENTS.md wants colors in the theme, and `src/theme/colors.css` isn't owned here. Should this row add those four tokens there (for example `steel-485`, `steel-725`, `steel-200` and `iron-880`)? The fallback is arbitrary values in `CutInTab/variants.ts`, which the rule forbids.
+
+2. **The judging row notes.** `host-panel-cut-in-judging` labels Nina "Em pausa" and Davi "Chuta agora", and `src/screens/admin/rowNote.ts` (screen-admin) draws those notes. Should this row own two lines there, for `phase.kind === "cutInGuess"`? Without them the rows keep "Joga agora" and "Próximo".
+3. **"Fura-fila" in the undo label.** wire-undo's plan names `playCard` "carta jogada", so both screens would read "Desfazer carta jogada", not the designs' "Desfazer Fura-fila" and "Desfazer · Fura-fila". The admin's button is wire-undo's. Recommended: wire-undo's `undoDetail(view)` returns `t("i18n-cards.cut-in.name")` when `view.phase.kind === "cutInGuess"`. That is one line in `src/screens/undo.ts`, and the last history step is always that `playCard` there. This plan's single line then just calls `undoDetail`. It needs a note to wire-undo before it merges.
+4. **Keys after 5.** The designs draw 4 and 5. The plan continues with 6 to 9. With eight players, up to seven can hold Cut In, so the seventh holder's tab has no key and is click-only. Is that fine?
+5. **The paused banner with several holders** isn't drawn. The plan combines the two designs: "Quem chutou com Fura-fila?", "Volta quando o jogo continuar", and the grey disabled name buttons.
 
 ## Risks
 
-- **The tab row copies the panel sizes** (`w-110`, `w-80`, `h-47`) from `C/PlayerPanel/variants.ts`. If the panels change size, the tab drifts. `Components/CutInTab/EightPlayers` and the single `Offer` story catch it.
-- **The typed-guess code repeats `turn.tsx`'s guess branch.** Accepted, with a `ponytail:` note (step 2). Sharing it means editing `turn.tsx`, which screen-single owns and wire-undo touches in this wave.
-- **No manual route in `pnpm dev`.** No dev control deals Cut In, so the stories' play functions are the behavior check. Each step names them.
-- **Parallel tasks.** Nothing here touches `App.tsx`, `SingleScreen.tsx`, `AdminScreen.tsx`, `covered.ts`, `history.ts` or another task's moment. wire-card-target asks for a line in `S/admin/moments/turn.tsx`, and wire-card-position for one in `AdminScreen.tsx`. This plan needs neither. The admin banner sits in the turn center's bottom-left, clear of Desfazer's slot in the players column (wire-undo). Cancelar dispatches `undo` through `useGame`, which storage-undo already handles, so it doesn't wait for wire-undo.
-
-## Review notes
-
-- **design-reviewer:** check the single-screen tab (with key 4) and the admin offer banner against `single-screen` and `host-panel`. Skip these, which have no design, unless the owner approves a look (question 2):
-  - the TV guess tab;
-  - the admin judging panel;
-  - the several-holders banner;
-  - keys 5 and up.
+- **The tab row copies the panel sizes** (`w-110`, `w-80`, `h-47`) from `C/PlayerPanel/variants.ts`. `EightPlayers` and the single `Offer` story catch a drift.
+- **Repeated guess code.** It repeats `turn.tsx`'s guess branch. Accepted, with a `ponytail:` note (step 2).
+- **Merge order.** wire-undo first: `turn.tsx` and `src/screens/undo.ts`. Then rebase and do step 2.
+- **Ctrl Z inside the guess input** is handled by this moment's wrapper. `turn.tsx`'s own typed guess still can't undo from the keyboard, as wire-undo's plan says ("While a guess is typed … `Ctrl Z` does nothing").
+- **Parallel tasks.** Nothing here touches `App.tsx`, `SingleScreen.tsx`, `AdminScreen.tsx` or `covered.ts`, or another task's moment. wire-card-target wants a line in `S/admin/moments/turn.tsx` and wire-card-position one in `AdminScreen.tsx`; this plan needs neither. The admin banner sits in the turn center's bottom-left, clear of wire-undo's Desfazer under the players column.
