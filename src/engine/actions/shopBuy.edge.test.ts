@@ -80,7 +80,8 @@ describe("shop purchase: points", () => {
   });
 
   it("with 0 points no option can be chosen", () => {
-    const state = shop({ ana: { score: 0 } });
+    // Ana is skipped as broke at the opening; put her turn back to test the choice.
+    const state = at(shop({ ana: { score: 0 } }), 0);
     for (const option of ["defense", "common", "uncommon", "rare"] as const) {
       expect(reduce(state, choose(option))).toBe(state);
     }

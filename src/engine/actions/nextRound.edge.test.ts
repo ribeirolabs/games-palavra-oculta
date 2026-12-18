@@ -388,23 +388,24 @@ describe("last place with a full hand", () => {
 });
 
 describe("the shop between rounds", () => {
-  it("nobody able to afford anything: the shop still runs and skipping starts the round", () => {
+  it("nobody able to afford anything: no shop, the next round starts", () => {
     const state = atRoundEnd({
       settings: withShop,
       players: ["ana", "bruno", "carla"].map((id) =>
         makePlayer(id, { score: 0 }),
       ),
     });
-    const shop = next(state);
-    expect(shop.phase.kind).toBe("shop");
-    const after = skipShop(shop);
+    const after = next(state);
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(2);
     expect(after.players.map((p) => p.score)).toEqual([0, 0, 0]);
   });
 
   it("shop order is the turn order, newcomer last", () => {
-    const joined = reduce(atRoundEnd({ settings: withShop }), {
+    const players = ["ana", "bruno", "carla"].map((id) =>
+      makePlayer(id, { score: 10 }),
+    );
+    const joined = reduce(atRoundEnd({ settings: withShop, players }), {
       type: "playerJoins",
       name: "dani",
       ...meta,
@@ -537,8 +538,11 @@ describe("the host's pause between rounds", () => {
   });
 
   it("next during the menu opens the shop with its timer stopped", () => {
+    const players = ["ana", "bruno", "carla"].map((id) =>
+      makePlayer(id, { score: 10 }),
+    );
     const shop = next(
-      atRoundEnd({ settings: withShop, pauseReasons: ["menu"] }),
+      atRoundEnd({ settings: withShop, pauseReasons: ["menu"], players }),
     );
     expect(shop.phase.kind).toBe("shop");
     expect(shop.countdown?.endsAt).toBeNull();

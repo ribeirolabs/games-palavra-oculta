@@ -2,7 +2,7 @@ import { countDownRareCards } from "../expiry";
 // Directly, not through `beforeRound`: a full-hand choice can stop the
 // sequence between the last-place card and the shop.
 import { lastPlaceCard } from "../getting/last-place";
-import { openShop } from "../getting/shop";
+import { NOBODY_CAN_BUY_MS, openShop } from "../getting/shop";
 import type { ActionHandlers, ActionMeta, GameState, HeldBack } from "../types";
 import { gameIsOver, toPodium } from "../winners";
 import { startRound } from "./startRound";
@@ -27,11 +27,12 @@ export function continueNextRound(
         heldBack: given.heldBack?.filter((h) => h.kind !== heldRound.kind),
       }
     : given;
-  if (state.settings.shop) {
-    const shop = openShop(state, meta);
-    if (shop.phase.kind === "shop") return shop;
-  }
-  const started = startRound(state, meta);
+  const opened = state.settings.shop ? openShop(state, meta) : state;
+  if (opened.phase.kind === "shop") return opened;
+  // openShop returns `state` itself unless it added the "nobody can buy" notice:
+  // the first turn's clock waits for it.
+  const wait = opened === state ? 0 : NOBODY_CAN_BUY_MS;
+  const started = startRound(opened, { ...meta, now: meta.now + wait });
   // Nobody can play: unchanged, marker kept, so nothing runs twice later.
   return started.phase.kind === "roundEnd" ? given : started;
 }

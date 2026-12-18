@@ -43,12 +43,13 @@ function shopAt(
 
 describe("openShop", () => {
   it("no shop before round 2", () => {
+    // Everyone at 0: still no shop and no "nobody can buy" notice.
     const state = makeState({ roundNumber: 0 });
     expect(openShop(state, meta)).toBe(state);
   });
 
   it("the shop opens in turn order", () => {
-    const next = openShop(makeState({ roundNumber: 1 }), meta);
+    const next = openShop(makeState({ roundNumber: 1, players: rich }), meta);
     expect(next.phase).toEqual({
       kind: "shop",
       order: ["ana", "bruno", "carla"],
@@ -58,7 +59,7 @@ describe("openShop", () => {
   });
 
   it("each player has 15 seconds", () => {
-    const next = openShop(makeState({ roundNumber: 1 }), meta);
+    const next = openShop(makeState({ roundNumber: 1, players: rich }), meta);
     expect(next.countdown).toMatchObject({
       kind: "shop",
       owner: "ana",
@@ -77,12 +78,101 @@ describe("openShop", () => {
       endsAt: 50000,
       remainingMs: 60000,
     };
-    const next = openShop(makeState({ roundNumber: 1, turnTimer }), meta);
+    const next = openShop(
+      makeState({ roundNumber: 1, players: rich, turnTimer }),
+      meta,
+    );
     expect(next.turnTimer).toBe(turnTimer);
   });
 
+  it("a player who can't afford the cheapest option is skipped at their place", () => {
+    const players = scored({ ana: 0, bruno: 5, carla: 5 });
+    const next = openShop(makeState({ roundNumber: 1, players }), meta);
+    expect(next.events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "shopSkipped",
+        player: "ana",
+        reason: "broke",
+      },
+    ]);
+    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
+    expect(next.countdown?.owner).toBe("bruno");
+  });
+
+  it("a broke player gets no timer", () => {
+    const players = scored({ ana: 0, bruno: 5, carla: 5 });
+    const next = openShop(makeState({ roundNumber: 1, players }), meta);
+    expect(next.countdown).toMatchObject({
+      owner: "bruno",
+      durationMs: 15000,
+      endsAt: 1000 + BROKE_SCENE_MS + 15000,
+    });
+  });
+
+  it("a player with exactly the cheapest price gets a turn", () => {
+    const players = scored({ ana: 2, bruno: 0, carla: 0 });
+    const next = openShop(makeState({ roundNumber: 1, players }), meta);
+    expect(next.phase).toMatchObject({ kind: "shop", index: 0 });
+    expect(next.countdown?.owner).toBe("ana");
+    expect(next.events).toEqual([]);
+  });
+
+  it("prices changed in the lobby set the cheapest", () => {
+    const settings = {
+      ...makeState().settings,
+      shopPrices: { defense: 3, common: 5, uncommon: 6, rare: 9 },
+    };
+    const players = scored({ ana: 2, bruno: 3, carla: 0 });
+    const next = openShop(
+      makeState({ roundNumber: 1, players, settings }),
+      meta,
+    );
+    expect(next.events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "shopSkipped",
+        player: "ana",
+        reason: "broke",
+      },
+    ]);
+    expect(next.countdown?.owner).toBe("bruno");
+  });
+
+  it("a shop price of 0 lets a player with no points shop", () => {
+    const settings = {
+      ...makeState().settings,
+      shopPrices: { defense: 0, common: 2, uncommon: 4, rare: 7 },
+    };
+    const next = openShop(makeState({ roundNumber: 1, settings }), meta);
+    expect(next.countdown?.owner).toBe("ana");
+    expect(next.events).toEqual([]);
+  });
+
+  it("with nobody able to pay the shopping round is skipped", () => {
+    vi.mocked(reduce).mockClear();
+    const phase = { kind: "roundEnd", end: { kind: "nobody" } } as const;
+    const state = makeState({ roundNumber: 1, phase });
+    const next = openShop(state, meta);
+    expect(next.phase).toBe(state.phase);
+    expect(next.countdown).toBeNull();
+    expect(next.events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "shopSkipped",
+        player: null,
+        reason: "nobodyCanBuy",
+      },
+    ]);
+    expect(reduce).not.toHaveBeenCalled();
+  });
+
   it("a shop opened during a host pause waits", () => {
-    const state = makeState({ roundNumber: 1, pauseReasons: ["menu"] });
+    const state = makeState({
+      roundNumber: 1,
+      players: rich,
+      pauseReasons: ["menu"],
+    });
     expect(openShop(state, meta).countdown?.endsAt).toBeNull();
   });
 });

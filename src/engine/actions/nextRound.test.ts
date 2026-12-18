@@ -248,7 +248,8 @@ describe("between rounds", () => {
   });
 
   it("a card bought in the shop keeps all 3 rounds", () => {
-    const shop = next(atRoundEnd({ settings: withShop }));
+    const players = scored({ ana: 10, bruno: 10, carla: 10 });
+    const shop = next(atRoundEnd({ settings: withShop, players }));
     expect(shop.phase.kind).toBe("shop");
     let after = giveCard(shop, "ana", "toll", "shop");
     for (let i = 0; i < 3; i++) {
@@ -267,6 +268,17 @@ describe("between rounds", () => {
       ],
     });
     expect(next(state)).toBe(state);
+  });
+
+  it("when nobody can buy and nobody can play, the next round is refused", () => {
+    nobodyCanPlay();
+    const state = atRoundEnd({
+      settings: withShop,
+      players: scored({ ana: 0, bruno: 1, carla: 1 }),
+    });
+    const after = next(state);
+    expect(after).toBe(state);
+    expect(after.events.some((e) => e.kind === "shopSkipped")).toBe(false);
   });
 
   it("a card already waiting holds the next round", () => {
@@ -305,9 +317,10 @@ function afterTheChoice(settings = sampleSettings) {
   return atRoundEnd({
     settings,
     heldBack: [heldRound],
+    // Both can pay, so a shop that opens isn't skipped as "nobody can buy".
     players: [
-      makePlayer("ana", { hand: [rare("toll", 2)] }),
-      makePlayer("bruno"),
+      makePlayer("ana", { score: 10, hand: [rare("toll", 2)] }),
+      makePlayer("bruno", { score: 10 }),
     ],
   });
 }

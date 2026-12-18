@@ -41,20 +41,32 @@ function startShopTimer(state: GameState, now: number): GameState {
   );
 }
 
-/** `roundNumber` is the round just played; `startRound` raises it. */
+/**
+ * `roundNumber` is the round just played; `startRound` raises it. When nobody
+ * can pay, only the "nobody can buy" notice is added: no `shop` phase, no timer.
+ */
 export const openShop: GiveCards = (state, meta) => {
   if (state.roundNumber + 1 < config.shopFromRound) return state;
-  return startShopTimer(
-    {
+  if (state.players.every((p) => broke(state, p.id))) {
+    return {
       ...state,
-      phase: {
-        kind: "shop",
-        order: state.players.map((p) => p.id),
-        index: 0,
-        option: null,
-      },
-    },
-    meta.now,
+      events: [
+        ...state.events,
+        {
+          id: state.nextId,
+          kind: "shopSkipped",
+          player: null,
+          reason: "nobodyCanBuy",
+        },
+      ],
+      nextId: state.nextId + 1,
+    };
+  }
+  const order = state.players.map((p) => p.id);
+  return seatFrom(
+    { ...state, phase: { kind: "shop", order, index: 0, option: null } },
+    0,
+    meta,
   );
 };
 

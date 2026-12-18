@@ -314,8 +314,8 @@ describe("playerLeaves around the turn and the round", () => {
 
   it("two players left can't lose one in any phase", () => {
     const players = [
-      makePlayer("ana"),
-      makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+      makePlayer("ana", { score: 10 }),
+      makePlayer("bruno", { score: 10, hand: [toHeldCard("shield")] }),
     ];
     const reaction = attacked(players, blockOnBruno);
     const shop = openShop(makeState({ players, turn: null }), meta);
