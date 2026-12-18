@@ -205,7 +205,10 @@ This task is checked by the stories' `play` functions.
 
 ### Owner answers (2026-12-18)
 
-(a) **Where the admin X goes, and the stage X's look:** asked the design chat. Waiting on design: `inbox/design/wire-card-details.md`, two messages (the admin's "Fechar na TV" place, and the single screen's X). Steps 1 and 3 follow its answer; the defaults above are what this plan proposed to it. Take any updated files from `main/docs/design/screens` into the branch as the answer says.
+(a) **Where the admin X goes, and the stage X's look:** answered by the design chat (inbox `dev/wire-card-details.md`, design commit 13c09ac, now in this branch). This answer overrides the button sizes in steps 1 and 3.
+
+- **Admin:** the gold "Fechar na TV" (X icon, label, Esc keycap) sits at the right end of the details header, beside the title, fit to its content, **64 px tall with 22 px text**. See `host-panel.html`, "Carta aberta na TV". The sidebar's Desfazer is drawn disabled while details are open.
+- **Single screen:** an X button at the stage's top-right corner, above the backdrop. It is 88×88 stage px, 40 px from the top and right edges, with a 14 px radius in the **stone** style (2 px `#68736f` border, `linear-gradient(#3f4947, #272d2c)`, `0 4px 0 #0c0d0d` shadow) and a 44 px X in `#f0eadb`. Map these to theme tokens. "Fechar Esc" stays in the control line. See `single-screen.html`, "Carta aberta, antes de jogar".
 
 (b) **Header title:** "{card} na TV".
 
