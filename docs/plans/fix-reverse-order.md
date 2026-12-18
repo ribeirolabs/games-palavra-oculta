@@ -18,7 +18,7 @@ From the roadmap: `src/animations/anim-attack-redirect.tsx`, `src/animations/ani
 ## Not included
 
 - **No engine change.** `index?: number` is already on `attackDefended` and `attackRedirected` (`src/engine/types.ts`), and `playDefense` sets it to the `findIndex` slot it removes.
-- **No change to `AttackCountdown`, `motion.ts` or the timing of any scene.** Only the copy's hand order changes.
+- **No change to `AttackCountdown`, `motion.ts` or the timing of any scene.** Only the copy's hand order changes, so this fix adds or changes no timing (owner decision 101). Both scenes' existing lengths are inline today (for example `durationMs: 5000` and the 2600 ms `endsAt`); turning them into exported constants is left out unless the owner asks for it here.
 - **No two-player Deflect fall-back.** That is `anim-deflect-fallback`, which edits `anim-attack-redirect.tsx` next, so this diff stays small there.
 
 ## How
