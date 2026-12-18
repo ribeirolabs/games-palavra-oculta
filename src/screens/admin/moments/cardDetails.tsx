@@ -3,20 +3,15 @@ import {
   CardDetails,
   CardDetailsClose,
 } from "../../../components/CardDetails/CardDetails";
+import { cardName } from "../../../components/CardDetails/cardName";
 import { CountdownRing } from "../../../components/CountdownRing/CountdownRing";
 import { config } from "../../../engine/config";
-import type { PublicCard, PublicCardDetails } from "../../../engine/types";
+import type { PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { AdminCenter } from "../AdminScreen";
-
-/** A face-down card is only ever "Defesa", so no text tells which one it is. */
-const cardName = (card: PublicCard) =>
-  card.faceDown
-    ? t("i18n-cards.type.defense")
-    : t(`i18n-cards.${card.card}.name`);
 
 const s = adminTurn();
 

@@ -1,16 +1,11 @@
 import { CardDetails } from "../../../components/CardDetails/CardDetails";
+import { cardName } from "../../../components/CardDetails/cardName";
 import { HostControls } from "../../../components/HostControls/HostControls";
-import type { PublicCard, PublicCardDetails } from "../../../engine/types";
+import type { PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { SingleStage } from "../SingleScreen";
-
-/** A face-down card is only ever "Defesa", so no text tells which one it is. */
-const cardName = (card: PublicCard) =>
-  card.faceDown
-    ? t("i18n-cards.type.defense")
-    : t(`i18n-cards.${card.card}.name`);
 
 /** The card over the real stage: the X, "Fechar" or Esc closes it. */
 function Details({
