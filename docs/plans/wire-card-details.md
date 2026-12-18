@@ -7,7 +7,7 @@ In split mode, the host clicks a card in the admin's turn controls and the TV sh
 ## Scope
 
 - [screens.md, Card details](../scope/screens.md#card-details): "In split mode, the host clicks the card in the admin panel and the modal also opens on the TV". "The host closes it from the admin panel, with an X at the top right of the screen or the Esc key. The single screen has the same X; the read-only TV doesn't." Every countdown pauses. The band at the bottom, the dark backdrop.
-- [screens.md, Corrections](../scope/screens.md#corrections-during-a-game): card details are not an action, so undo skips them. The engine already does this: `useGame` keeps them out of history.
+- [screens.md, Corrections](../scope/screens.md#corrections-during-a-game): card details are not an action, so undo skips them. The engine already does this: `useGame` keeps them out of history. The owner added (2026-12-18) that undo is disabled while they are open (Ask 6).
 - [cards.md, Hidden defenses](../scope/cards.md): a face-down card only says it is a defense, on the TV and in the admin.
 - Design:
   - `tv-card-details`: the band on the TV and the single screen.
@@ -53,7 +53,7 @@ This task draws the details for all three kinds of `CardDetails` (hand, pending,
 - **No admin player rows.** `AdminScreen` gives its `PlayerPanel` rows no `onCardClick`. This task doesn't own `AdminScreen.tsx`, so it leaves the rows alone (Ask 1). The roadmap's Moments row says the admin passes `onCardClick` to the moments, but it doesn't yet. `turn.tsx` therefore dispatches directly.
 - **No opening from the target picker, the countdown, the admin's after-miss prompt or `AdminShop`.** See the table above.
 - **No Jogar** in the single screen's control line, though "Carta aberta, antes de jogar" draws it. It belongs to wire-card-play (Ask 5).
-- **No Desfazer** in the single screen's control line until the owner answers question (c).
+- **No Desfazer** in the single screen's control line. The owner decided undo is disabled while card details are open (question (c)). Refusing it, Ctrl Z included, is in `useGame`, which wire-undo owns (Ask 6).
 - **No animation.** The design has none for opening or closing.
 - **The TV has no clicks.** It stays read-only.
 
@@ -108,15 +108,15 @@ Check: `pnpm typecheck && pnpm lint`. In `pnpm dev` single mode, a card in the f
 - **Container.** Inside `AdminCenter` (from `../AdminScreen`), a `relative z-10 min-h-full bg-stone` block. A center moment that fails to hide then can't show through. It is laid out like `adminTurn().root()` from `host-panel`'s "Carta aberta na TV".
 - **Header** (`adminTurn().head()`):
   - When `view.turnTimer` isn't `null`, `<CountdownRing timer={view.turnTimer} now={useNow()} size="xs" warnSeconds={config.timerWarningSeconds} />`. It is paused, so it draws grey.
-  - Title: `wire-card-details.onTv` with `{card}`, using the `cardName` rule from step 2. The wording is question (b).
+  - Title: `wire-card-details.onTv` ("{card} na TV") with `{card}`, using the `cardName` rule from step 2.
   - Subtitle: `wire-card-details.ownerPaused` = "Carta de {name}. O tempo da vez está parado" when there is a turn timer. Otherwise `ui-card-details.owner` = "Carta de {name}".
-  - At the right end (`ml-auto`): `CardDetailsClose layout="admin"`, which sends `closeCardDetails`. That is the top right of the details. The scope says "of the screen": question (a).
+  - At the right end (`ml-auto`): `CardDetailsClose layout="admin"`, which sends `closeCardDetails`. Its place and look wait on the design chat (question (a)); this is the default if the answer agrees.
 - **Body:** `<CardDetails layout="admin" card owner />`.
 - **Esc:** `covered` = `menu` in `view.pauseReasons`, ready for wire-game-menu. `useShortcuts(covered ? {} : { Escape: close }, { capture: true })`.
 
 **`src/screens/admin/moments/turn.tsx`, the `onOpenCard` line only.** Change it to `onOpenCard={(index) => dispatch({ type: "openCardDetails", details: { kind: "hand", owner: player.id, index } })}`, and remove `noop` and its comment. The turn already returns `null` while `view.cardDetails !== null`, so the details take the center.
 
-**Translations** in `wire-card-details.ts`: `onTv` (question (b): "{card} aberta na TV" as designed, or the recommended "{card} na TV") and `ownerPaused`.
+**Translations** in `wire-card-details.ts`: `onTv` = "{card} na TV" (owner, question (b)) and `ownerPaused`.
 
 **Stories:**
 
@@ -203,22 +203,13 @@ This task is checked by the stories' `play` functions.
 - **Two stages on the single screen.** The turn moment's inert `SingleStage` stays under the details layer, which draws a second one. The cost is small, and the code is simpler than hiding the turn.
 - **Admin height.** The header adds 96 px above the admin block. `AdminCenter` scrolls (`overflow-y-auto`) if `LongestText` needs it at 1440×900.
 
-### Open questions for the owner
+### Owner answers (2026-12-18)
 
-(a) **Where does the admin X go?** The scope says "an X at the top right of the screen". In the admin, that spot holds the TV status, Abrir TV and Menu.
+(a) **Where the admin X goes, and the stage X's look:** asked the design chat. Waiting on design: `inbox/design/wire-card-details.md`, two messages (the admin's "Fechar na TV" place, and the single screen's X). Steps 1 and 3 follow its answer; the defaults above are what this plan proposed to it. Take any updated files from `main/docs/design/screens` into the branch as the answer says.
 
-- **Recommended:** the gold "Fechar na TV" at the right end of the details header, the top right of what the details occupy. Record it as the owner's reading of "screen".
-- **Alternative:** beside Menu in the top bar. That needs `C/AdminHeader/` and `S/admin/AdminScreen.tsx`, which this task doesn't own.
+(b) **Header title:** "{card} na TV".
 
-(b) **"{card} aberta na TV" with masculine card names.** The design reads "Fura-fila aberta na TV". With "Bloqueio", "Escudo" or "Pedágio" it reads "Bloqueio aberta na TV".
-
-- **Recommended:** "{card} na TV" ("Bloqueio na TV").
-- **Alternatives:** keep the design's wording, or "Carta aberta na TV: {card}".
-
-(c) **Should Desfazer show in the single screen's details control line?** The design draws it there, and wire-undo (Q2) leaves the choice to this task's owner. Ctrl Z already works.
-
-- **Recommended:** no. Undo skips card details, so Desfazer would take back the action before the card was opened while the card stays open. That is confusing in a moment that only reads.
-- **Alternative:** yes, added through wire-undo's shared helper (`src/screens/undo.ts`).
+(c) **Desfazer while card details are open:** undo is disabled while card details are open. No Desfazer in the details' control line, and Ctrl Z does nothing while they are open (Ask 6).
 
 ### Roadmap asks for main
 
@@ -227,3 +218,4 @@ This task is checked by the stories' `play` functions.
 3. **The attack card in the target pick:** `C/TargetPicker/` needs an optional click on its attack card, and `{3}/target.tsx` needs to pass `{ kind: "attack" }`. Recommended: wire-card-target owns it (one prop and one line) and depends on wire-card-details. The alternative is a small wave-7 task.
 4. **wire-reaction (wave 7):** add wire-card-details to its Depends on. It passes `AdminCountdown`'s `onOpenAttack` and the TV/single countdown's equivalent.
 5. **Jogar on an open card in single mode** belongs to wire-card-play. Recommended: `cardPlay.tsx` draws its own card view with Jogar. The alternative is for wire-card-play to also own a small change to `S/single/moments/cardDetails.tsx`.
+6. **wire-undo: undo is refused while `cardDetails !== null`** (owner, 2026-12-18), Ctrl Z and every Desfazer button. The check goes in `useGame` before `undo(Date.now())`, or in `history.undo`, both owned by wire-undo, with a test named after the rule. It also removes the Esc risk's `undo` case, but the Esc rule stays.
