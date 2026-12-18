@@ -32,7 +32,9 @@ function mark(state: GameState, player: PlayerId): GameState {
 }
 
 function marked(state: GameState): PlayerId[] {
-  return state.events.map((e) => (e.kind === "shopSkipped" ? e.player : ""));
+  return state.events.map((e) =>
+    e.kind === "shopSkipped" ? (e.player ?? "") : "",
+  );
 }
 
 /** A hook that records the players it saw and never skips. */

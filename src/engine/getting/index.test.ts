@@ -31,7 +31,9 @@ const shopOff = makeState();
 const shopOn = makeState({ settings: { ...sampleSettings, shop: true } });
 
 function ran(state: GameState): string[] {
-  return state.events.map((e) => (e.kind === "shopSkipped" ? e.player : ""));
+  return state.events.map((e) =>
+    e.kind === "shopSkipped" ? (e.player ?? "") : "",
+  );
 }
 
 beforeEach(() => vi.clearAllMocks());

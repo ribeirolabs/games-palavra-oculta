@@ -400,7 +400,14 @@ export type GameEvent = { id: number } & (
       /** The hand slot `discarded` came from, or `null`. */
       discardedIndex: number | null;
     }
-  | { kind: "shopSkipped"; player: PlayerId }
+  /**
+   * A shop turn that ended without a purchase. `reason: "broke"`: the engine
+   * skipped the player because their score is below the cheapest price, and
+   * they got no timer. No reason: they chose Skip or their time ran out.
+   */
+  | { kind: "shopSkipped"; player: PlayerId; reason?: "broke" }
+  /** Nobody could afford the cheapest option, so the shopping round never opened. */
+  | { kind: "shopSkipped"; player: null; reason: "nobodyCanBuy" }
 );
 
 // --- Game state ---
