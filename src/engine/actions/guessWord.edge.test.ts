@@ -80,6 +80,7 @@ describe("typed guesses against the word", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana" },
+      revealed: expect.any(Array),
     });
     expect(player(next, "ana")?.score).toBe(8);
   });
@@ -159,6 +160,7 @@ describe("a guess with one tile hidden", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana" },
+      revealed: expect.any(Array),
     });
   });
 
@@ -280,7 +282,11 @@ describe("a wrong guess by the last player in", () => {
       }),
       judge(false),
     );
-    expect(next.phase).toEqual({ kind: "roundEnd", end: { kind: "nobody" } });
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed: expect.any(Array),
+    });
     expect(next.players.map((p) => p.score)).toEqual([9, 7, 2]);
     expect(next.players.map((p) => p.streak)).toEqual([0, 0, 0]);
     expect(next.turn).toBeNull();
@@ -450,6 +456,7 @@ describe("the Cut In guess", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno" },
+      revealed: expect.any(Array),
     });
     expect(player(next, "bruno")).toMatchObject({
       score: 12,
@@ -486,6 +493,7 @@ describe("the Cut In guess", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana" },
+      revealed: expect.any(Array),
     });
     expect(player(next, "ana")?.score).toBe(12);
     expect(player(next, "bruno")?.score).toBe(0);
@@ -526,6 +534,7 @@ describe("scores and streaks after a guess", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno" },
+      revealed: expect.any(Array),
     });
     expect(next.players.map((p) => [p.score, p.streak])).toEqual([
       [0, 0],

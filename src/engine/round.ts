@@ -36,13 +36,18 @@ export function closeRound(
   if (state.round === null || state.phase.kind === "roundEnd") return state;
   const hooked = allCards().reduce((s, card) => card.roundEnd?.(s) ?? s, state);
   const carrier = end.kind === "guessed" ? end.by : null;
+  const revealed =
+    hidden ?? hiddenPositions(state.round.word, state.round.revealed);
   return {
     ...hooked,
     players: hooked.players.map((p) =>
       // rules.md: a carried streak stays frozen until its owner's first turn.
       p.id === carrier || p.streakFrozen ? p : { ...p, streak: 0 },
     ),
-    phase: { kind: "roundEnd", end },
+    phase:
+      end.kind === "completed"
+        ? { kind: "roundEnd", end }
+        : { kind: "roundEnd", end, revealed },
     turn: null,
     turnTimer: null,
     countdown: null,
@@ -53,8 +58,7 @@ export function closeRound(
         id: hooked.nextId,
         kind: "roundEnded",
         end,
-        revealed:
-          hidden ?? hiddenPositions(state.round.word, state.round.revealed),
+        revealed,
       },
     ],
     nextId: hooked.nextId + 1,

@@ -76,7 +76,7 @@ describe("closeRound", () => {
 
   it.each(ends)("the round ends with its end: $kind", (end) => {
     const next = closeRound(makeState({ nextId: 5 }), end);
-    expect(next.phase).toEqual({ kind: "roundEnd", end });
+    expect(next.phase).toMatchObject({ kind: "roundEnd", end });
     expect(next.events).toEqual([
       { id: 5, kind: "roundEnded", end, revealed: allLetters },
     ]);
@@ -120,6 +120,51 @@ describe("closeRound", () => {
       kind: "roundEnded",
       revealed: [4, 5, 7, 8, 9, 10, 11, 12],
     });
+  });
+
+  it("a guessed round's end screen keeps the positions the guess turned over", () => {
+    const next = closeRound(withRevealed([9, 0, 5, 2, 12]), guessed);
+    const revealed = [1, 4, 7, 8, 10, 11];
+    expect(next.phase).toEqual({ kind: "roundEnd", end: guessed, revealed });
+    expect(next.events.at(-1)).toMatchObject({ revealed });
+  });
+
+  it("a guess's own list of turned positions is what the end screen keeps", () => {
+    const next = closeRound(makeState(), guessed, [4, 5]);
+    expect(next.phase).toMatchObject({ revealed: [4, 5] });
+    expect(next.events.at(-1)).toMatchObject({ revealed: [4, 5] });
+  });
+
+  it("when nobody guesses, the end screen keeps every letter the end turned over", () => {
+    const state = makeState({
+      players: ["ana", "bruno", "carla"].map((id) =>
+        makePlayer(id, { out: true }),
+      ),
+      round: makeRound({ word: "guarda-chuva", revealed: [1, 8] }),
+    });
+    const next = closeRound(state, { kind: "nobody" });
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed: [0, 2, 3, 4, 5, 7, 9, 10, 11],
+    });
+  });
+
+  it("a completed word's end screen has nothing to keep raised", () => {
+    const next = closeRound(withRevealed(allLetters), { kind: "completed" });
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "completed" },
+    });
+    expect("revealed" in next.phase).toBe(false);
+  });
+
+  it("the public view passes the end screen's revealed positions through unchanged", () => {
+    const next = closeRound(withRevealed([0, 1, 2]), guessed);
+    expect(next.phase).toMatchObject({
+      revealed: [4, 5, 7, 8, 9, 10, 11, 12],
+    });
+    expect(publicView(next).phase).toEqual(next.phase);
   });
 
   it.each(ends)("points are kept when the end is $kind", (end) => {
@@ -324,7 +369,11 @@ describe("round end edge cases", () => {
       },
     });
     const next = closeRound(state, { kind: "nobody" });
-    expect(next.phase).toEqual({ kind: "roundEnd", end: { kind: "nobody" } });
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed: expect.any(Array),
+    });
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toEqual(["manual"]);
   });

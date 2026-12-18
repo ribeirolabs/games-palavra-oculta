@@ -311,7 +311,17 @@ export type Phase =
       missed?: Letter;
     }
   | { kind: "cutInGuess"; player: PlayerId }
-  | { kind: "roundEnd"; end: RoundEnd }
+  | {
+      kind: "roundEnd";
+      end: RoundEnd;
+      /**
+       * The positions the round's end turned over, as in the `roundEnded`
+       * event. Set after a guess and on "nobody", missing after a completed
+       * word. Not the round's `revealed`, which lists the positions already
+       * shown.
+       */
+      revealed?: number[];
+    }
   | {
       kind: "shop";
       order: PlayerId[];

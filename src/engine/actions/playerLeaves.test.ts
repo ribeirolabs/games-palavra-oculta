@@ -202,7 +202,11 @@ describe("playerLeaves during a turn or at round end", () => {
       ],
     });
     const next = run(state, leave("ana"));
-    expect(next.phase).toEqual({ kind: "roundEnd", end: { kind: "nobody" } });
+    expect(next.phase).toEqual({
+      kind: "roundEnd",
+      end: { kind: "nobody" },
+      revealed: expect.any(Array),
+    });
     expect(next.events).toContainEqual(
       expect.objectContaining({ kind: "roundEnded" }),
     );
