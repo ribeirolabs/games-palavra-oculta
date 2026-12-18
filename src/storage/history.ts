@@ -9,6 +9,21 @@ export const noHistory: ReadonlySet<ActionInput["type"]> = new Set([
   "closeCardDetails",
   // Undoing only a timeout would restore a 0 s timer that expires again.
   "timerExpired",
+  // The mode is the host's setup, not a game step; restore keeps it.
+  "setScreenMode",
+]);
+
+/**
+ * The choices that finish a card play: they add no entry, so undo goes back to
+ * before the card in one press. Unlike `noHistory`, `lastAction` still names
+ * them (X-Ray's animation reads `choosePosition`).
+ */
+export const followUp: ReadonlySet<ActionInput["type"]> = new Set([
+  "chooseTarget",
+  "choosePosition",
+  "chooseLetter",
+  "chooseSteal",
+  "chooseRedirectTarget",
 ]);
 
 /** Start a new game: they empty the history and add no entry. */
@@ -22,7 +37,7 @@ const hostReasons: readonly PauseReason[] = ["manual", "menu", "peek"];
 
 /**
  * The saved state, with no events, its countdowns at the time they had left
- * and the host's current pauses. Card details close.
+ * and the host's current pauses and screen mode. Card details close.
  */
 export function restore(
   entry: HistoryEntry,
@@ -34,6 +49,7 @@ export function restore(
     timer && { ...timer, endsAt: null, remainingMs: timeLeft(timer, entry.at) };
   const held: GameState = {
     ...saved,
+    settings: { ...saved.settings, screenMode: current.settings.screenMode },
     events: [],
     cardDetails: null,
     turnTimer: hold(saved.turnTimer),

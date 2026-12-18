@@ -3,7 +3,7 @@ import { newLobby } from "../engine/actions/lobby";
 import { reduce } from "../engine/reduce";
 import type { ActionInput, GameState } from "../engine/types";
 import { db, gameKey } from "./db";
-import { newGame, noHistory, undo } from "./history";
+import { followUp, newGame, noHistory, undo } from "./history";
 
 /** The Dexie version returns a promise, which still fits. */
 export type Dispatch = (action: ActionInput) => void;
@@ -25,7 +25,12 @@ async function dispatch(input: ActionInput): Promise<void> {
     // Only openLobby creates the record; a refused action with none writes nothing.
     if (next === base && (current || action.type !== "openLobby")) return;
     if (newGame.has(action.type)) await db.history.clear();
-    else if (current && !noHistory.has(action.type))
+    else if (
+      current &&
+      !noHistory.has(action.type) &&
+      // Merges with the card play that opened it.
+      !followUp.has(action.type)
+    )
       await db.history.add({ state: current, at: action.now });
     // Not an action for undo, so `lastAction` still names what undo would undo.
     await db.game.put(

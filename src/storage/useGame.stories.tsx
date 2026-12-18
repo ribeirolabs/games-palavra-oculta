@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLiveQuery } from "dexie-react-hooks";
 import { timeLeft } from "../engine/timer";
-import { makeState } from "../fixtures";
+import type { CardId, HeldCard } from "../engine/types";
+import { makePlayer, makeState } from "../fixtures";
 import { useNow } from "../hooks/useTicker";
 import { db, gameKey } from "./db";
 import { useGame } from "./useGame";
@@ -61,7 +62,27 @@ function GameRecord() {
 
 export const Record: StoryObj = { render: () => <GameRecord /> };
 
+const held = (card: CardId, faceUp = true): HeldCard => ({
+  card,
+  faceUp,
+  roundsLeft: null,
+});
+
+/** Ana to play, holding Block, Double and X-Ray; Bruno has no defense, Carla a face-down Shield. */
+const cardSample = () =>
+  makeState({
+    players: [
+      makePlayer("ana", {
+        name: "Ana",
+        hand: [held("block"), held("double"), held("x-ray")],
+      }),
+      makePlayer("bruno", { name: "Bruno" }),
+      makePlayer("carla", { name: "Carla", hand: [held("shield", false)] }),
+    ],
+  });
+
 // Developer labels, not game text. Open it in two tabs to check undo there too.
+// A card play and the choice that follows it are one step; a mode switch is none.
 function UndoHistory() {
   const { state, dispatch } = useGame();
   const now = useNow();
@@ -78,6 +99,28 @@ function UndoHistory() {
         dispatch({ type: "createGame" });
       },
     ],
+    [
+      "Load card sample",
+      () =>
+        db.transaction("rw", [db.game, db.history], () =>
+          Promise.all([db.game.put(cardSample(), gameKey), db.history.clear()]),
+        ),
+    ],
+    [
+      "Play Block",
+      () => dispatch({ type: "playCard", player: "ana", card: "block" }),
+    ],
+    ["Target Bruno", () => dispatch({ type: "chooseTarget", target: "bruno" })],
+    ["Target Carla", () => dispatch({ type: "chooseTarget", target: "carla" })],
+    [
+      "Play Double",
+      () => dispatch({ type: "playCard", player: "ana", card: "double" }),
+    ],
+    [
+      "Play X-Ray",
+      () => dispatch({ type: "playCard", player: "ana", card: "x-ray" }),
+    ],
+    ["Position 0", () => dispatch({ type: "choosePosition", position: 0 })],
     [
       "Switch mode",
       () =>
@@ -106,7 +149,7 @@ function UndoHistory() {
   ];
   return (
     <div className="flex flex-col gap-4 bg-stone p-4 text-iron-200">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {buttons.map(([label, onClick]) => (
           <button
             key={label}
@@ -128,6 +171,15 @@ function UndoHistory() {
           <dd>{state.phase.kind}</dd>
           <dt>players</dt>
           <dd>{state.players.map((p) => p.name).join(", ") || "none"}</dd>
+          <dt>hands</dt>
+          <dd>
+            {state.players
+              .map(
+                (p) =>
+                  `${p.name}: ${p.hand.map((h) => h.card).join(" ") || "-"}`,
+              )
+              .join("; ")}
+          </dd>
           <dt>screenMode</dt>
           <dd>{mode}</dd>
           <dt>lastAction</dt>
