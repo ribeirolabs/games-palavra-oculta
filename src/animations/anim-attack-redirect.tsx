@@ -53,17 +53,17 @@ export default function AttackRedirectAnimation({
       props: {
         attack,
         // The countdown revealed the defense; other face-down cards stay masked.
-        players: view.players.map((p) =>
-          p.id === attack.target
-            ? {
-                ...p,
-                hand: [
-                  ...p.hand,
-                  { faceDown: false as const, card: defense, roundsLeft: null },
-                ],
-              }
-            : p,
-        ),
+        players: view.players.map((p) => {
+          if (p.id !== attack.target) return p;
+          // Back in the slot it was played from; missing: append
+          const hand = [...p.hand];
+          hand.splice(event.index ?? hand.length, 0, {
+            faceDown: false,
+            card: defense,
+            roundsLeft: null,
+          });
+          return { ...p, hand };
+        }),
         countdown: {
           id: "anim",
           kind: "reaction" as const,
@@ -97,7 +97,9 @@ export default function AttackRedirectAnimation({
         `[role="group"][aria-label="${t(`i18n-cards.${id}.name`)}"]`,
       ),
     ];
-    // The tilt wrappers; the defense is the one put back last in the hand
+    // The tilt wrappers. The copy draws the attack side first, so in a chain
+    // the used card of the same name in the attack's tilt comes before the
+    // defense, which a player holds only one of.
     const attack = cards(copy.attack.card)[0]?.parentElement;
     const defense = cards(copy.defense).at(-1)?.parentElement;
     const nameOf = (id: string) =>

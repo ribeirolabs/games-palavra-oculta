@@ -6,11 +6,13 @@ import { AttackCountdown } from "../components/AttackCountdown/AttackCountdown";
 import { Stage } from "../components/Stage/Stage";
 import { TargetPicker } from "../components/TargetPicker/TargetPicker";
 import { startAttack } from "../engine/reaction";
+import { defenses } from "../engine/deck";
 import { reduce } from "../engine/reduce";
 import type {
   ActionInput,
   Attack,
   CardId,
+  DefenseCardId,
   GameState,
   HeldCard,
   PublicView,
@@ -147,6 +149,26 @@ function Replay({ width = 1920, height = 1080, ...setup }: Setup & Size) {
   );
 }
 
+/**
+ * The defenses the copy draws end with `ids`, in order. The copy is the last
+ * region, inside the hidden animation layer; the tail skips the used card on
+ * the attack side of a chain.
+ */
+async function expectCopyOrder(canvas: HTMLElement, ids: DefenseCardId[]) {
+  const region = await waitFor(() => {
+    const last = [...canvas.querySelectorAll('[role="region"]')].at(-1);
+    expect(last?.closest('[aria-hidden="true"]')).not.toBeNull();
+    return last!;
+  });
+  const names = defenses.map((id) => t(`i18n-cards.${id}.name`));
+  const shown = [...region.querySelectorAll('[role="group"]')]
+    .map((g) => g.getAttribute("aria-label") ?? "")
+    .filter((label) => names.includes(label));
+  await expect(shown.slice(-ids.length)).toEqual(
+    ids.map((id) => t(`i18n-cards.${id}.name`)),
+  );
+}
+
 const meta = {
   title: "Animations/AttackRedirect",
   component: Replay,
@@ -195,12 +217,43 @@ export const ReverseAfterDeflect: Story = {
   },
 };
 
-/** Davi holds Reverse and Shield: Shield stays and goes with the copy. */
+/** Davi holds Reverse, then Shield: the copy keeps that order. */
 export const TwoDefenses: Story = {
   args: {
     hands: { nina: [down("shield")], davi: [up("reverse"), up("shield")] },
     actions: [{ type: "playDefense", card: "reverse" }],
   },
+  play: ({ canvasElement }) =>
+    expectCopyOrder(canvasElement, ["reverse", "shield"]),
+};
+
+/** Davi holds Deflect, then Shield, and deflects: the copy keeps that order. */
+export const DeflectTwoDefenses: Story = {
+  args: {
+    hands: { davi: [up("deflect"), up("shield")] },
+    actions: [{ type: "playDefense", card: "deflect" }],
+  },
+  play: ({ canvasElement }) =>
+    expectCopyOrder(canvasElement, ["deflect", "shield"]),
+};
+
+/**
+ * Davi reverses, and Nina reverses it back: the copy is mirrored, and the
+ * moving Reverse is Nina's, not the used one in the attack's tilt.
+ */
+export const ReverseAnsweredWithReverse: Story = {
+  args: {
+    hands: {
+      nina: [down("reverse"), down("shield")],
+      davi: [up("reverse")],
+    },
+    actions: [
+      { type: "playDefense", card: "reverse" },
+      { type: "playDefense", card: "reverse" },
+    ],
+  },
+  play: ({ canvasElement }) =>
+    expectCopyOrder(canvasElement, ["reverse", "shield"]),
 };
 
 /** Bia's face-down defense never reaches the DOM. */
