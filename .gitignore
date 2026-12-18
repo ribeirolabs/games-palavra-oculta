@@ -34,3 +34,6 @@ tmp
 .claude/settings.local.json
 .claude/worktrees
 CLAUDE.local.md
+
+# Design inbox (shared by every worktree, never committed)
+inbox/
