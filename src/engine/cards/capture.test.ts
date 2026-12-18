@@ -94,6 +94,7 @@ describe("capture", () => {
         kind: "attackDefended",
         attack,
         defense: "capture",
+        index: 0,
       },
     ]);
     expect(next.phase).toEqual({ kind: "turn" });

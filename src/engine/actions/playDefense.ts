@@ -43,6 +43,7 @@ export default {
       kind: redirected ? "attackRedirected" : "attackDefended",
       attack,
       defense: card,
+      index,
     };
     const told: GameState = {
       ...next,

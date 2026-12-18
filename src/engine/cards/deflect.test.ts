@@ -129,6 +129,7 @@ describe("deflect", () => {
         kind: "attackRedirected",
         attack: blockAttack,
         defense: "deflect",
+        index: 0,
       },
     ]);
     expect(next.pauseReasons).toContain("reaction");

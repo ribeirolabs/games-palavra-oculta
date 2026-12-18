@@ -365,9 +365,21 @@ export type GameEvent = { id: number } & (
     }
   | { kind: "attackHit"; attack: Attack }
   /** Shield or Capture. */
-  | { kind: "attackDefended"; attack: Attack; defense: DefenseCardId }
+  | {
+      kind: "attackDefended";
+      attack: Attack;
+      defense: DefenseCardId;
+      /** The defense's slot in the target's hand before it was played, as the countdown drew it. */
+      index?: number;
+    }
   /** Reverse or Deflect. */
-  | { kind: "attackRedirected"; attack: Attack; defense: DefenseCardId }
+  | {
+      kind: "attackRedirected";
+      attack: Attack;
+      defense: DefenseCardId;
+      /** The defense's slot in the target's hand before it was played, as the countdown drew it. */
+      index?: number;
+    }
   | {
       kind: "roundEnded";
       end: RoundEnd;

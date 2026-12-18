@@ -65,6 +65,7 @@ const cancelled = (next: GameState, by: Attack = attack()) => {
       kind: "attackDefended",
       attack: by,
       defense: "shield",
+      index: expect.any(Number),
     },
   ]);
 };

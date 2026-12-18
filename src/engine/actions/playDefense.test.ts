@@ -123,6 +123,7 @@ describe("playDefense", () => {
         kind: "attackDefended",
         attack,
         defense: "shield",
+        index: 0,
       },
     ]);
     expect(next.phase).toEqual({ kind: "turn" });
@@ -175,6 +176,44 @@ describe("playDefense", () => {
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toContain("reaction");
     expect(next.turnTimer?.endsAt).toBeNull();
+  });
+
+  it("a Shield's event names the slot it was played from", () => {
+    const state = open(0, {
+      bruno: [toHeldCard("double"), toHeldCard("x-ray"), toHeldCard("shield")],
+    });
+    const next = run(state, defend("shield"));
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "attackDefended",
+      index: 2,
+    });
+    expect(hand(next, "bruno").map((h) => h.card)).toEqual(["double", "x-ray"]);
+  });
+
+  it("a Deflect's event names the slot it was played from", () => {
+    const next = run(open(0), defend("deflect"));
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "attackRedirected",
+      index: 1,
+    });
+  });
+
+  it("a Reverse and the attacker's answer each name their own hand's slot", () => {
+    const state = open(0, {
+      ana: [toHeldCard("double"), toHeldCard("capture")],
+      bruno: [toHeldCard("reverse")],
+    });
+    const reversed = run(state, defend("reverse", 3000));
+    expect(reversed.events.at(-1)).toMatchObject({
+      kind: "attackRedirected",
+      index: 0,
+    });
+    const captured = run(reversed, defend("capture", 4000));
+    expect(captured.events.at(-1)).toMatchObject({
+      kind: "attackDefended",
+      defense: "capture",
+      index: 1,
+    });
   });
 
   it("treats a defense that changes nothing as cancelled", () => {
