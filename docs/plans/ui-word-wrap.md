@@ -70,10 +70,10 @@ Settled by product-manager from the scope:
 
 ## Not included
 
-- **No taller slot.** `Stage/variants.ts` doesn't change (question 1).
+- **No taller slot.** `Stage/variants.ts` doesn't change (owner answer 1).
 - **No break at a hyphen**, and never more than two rows.
 - **Host look unchanged.** It already wraps with `flex-wrap`.
-- **No animation changes.** `anim-letter`, `anim-round-end`, `anim-earn-card` and `anim-attack-defend` aren't touched. Tiles keep their DOM order, and only an extra row `div` is added between the board group and the word groups. Where the round-end "+2" goes on a wrapped word is question 2.
+- **No animation changes.** `anim-letter`, `anim-round-end`, `anim-earn-card` and `anim-attack-defend` aren't touched. Tiles keep their DOM order, and only an extra row `div` is added between the board group and the word groups. Where the round-end "+2" goes on a wrapped word is waiting on design (2).
 - **No raised round-end tiles.** Those come in `ui-round-end-raised`, the next task in `C/WordBoard/`.
 - **No change for the prize star.** Since `engine-star-word`, `prizePosition` can be `null`, and WordBoard already handles that. The star can now end up on the second row, and the stories show it there.
 
@@ -137,23 +137,13 @@ AGENTS hard states: long phrases are covered above. Full hand, cursed, blocked, 
 
 ## Risks and questions
 
-### Open questions for the owner
+### Owner answers (2026-12-18)
 
-1. **How big the wrapped tiles get.** In the 390 px slot, the two longest phrases gain 16% (158 to 184 px), and the other 11 gain 1–7%. The scope says "instead of shrinking", but here two rows still shrink. Options:
-   - (A) Accept 184 px. This is what the plan builds.
-   - (B) Ship this, then add a design task that grows the word slot when a phrase wraps. About 480 px gives about 226 px tiles (+43%) for the longest phrases. That task would move the info line or slim the footer, touching `C/Stage/variants.ts`, the design and the animations that use 499 as the word's centre.
-   - (C) Reverse decision 74 and keep one shrunken row.
+1. **How big the wrapped tiles get: (A).** Accept 184 px in the 390 px slot. This plan builds it, and no follow-up grows the slot.
 
-   **Recommended: (B).** This plan is (A) and is the first half of (B). Only (B) gets close to "readable across the room".
+### Waiting on design
 
-2. **Blocker: the round-end "+2" on a wrapped word.** Under a raised top-row tile, the chip sits 346–408 board px below its row's top. `ui-round-end-raised` can't move it, because its roadmap row says `anim-round-end` doesn't change. Options:
-   - (A) Keep the 40 px gap and accept that a top-row chip covers the top 32 px of the tile below it (60 px when that tile is raised too, which hides its number).
-   - (B) Use a 104 px gap, so nothing overlaps.
-     - Tiles drop to 169 px and the cut-off rises to 3422, so only the two longest phrases wrap (158 to 169, +7%). The other 11 stay on one row.
-     - A 75 px gap (175 px tiles) only clears tiles that aren't raised.
-   - (C) Keep the 40 px gap, and main changes the roadmap: `ui-round-end-raised` or a new task gets `AN/anim-round-end.tsx` to move the chip on a wrapped word, for example under its tile only on the second row and above its tile on the first row.
-
-   **Recommended: (C).** (A) leaves chips over the numbers on the round-end screen, which decision 81 keeps on screen. (B) throws away most of the wrap.
+2. **The round-end "+2" on a wrapped word.** Under a raised top-row tile, the chip sits 346–408 board px below its row's top, so with the 40 px gap it covers the top 32 px of the tile below (60 px when that tile is raised too). The owner sent this to the design chat: `main/inbox/design/ui-word-wrap.md`. This task keeps the 40 px gap and doesn't touch `anim-round-end`. Once design answers, main adds the chip change to the roadmap (`ui-round-end-raised` or a new task). If the answer changes the gap, this plan's numbers change with it.
 
 ### Risks (for design-reviewer)
 
