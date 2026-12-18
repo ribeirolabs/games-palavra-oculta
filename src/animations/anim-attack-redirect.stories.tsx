@@ -252,8 +252,28 @@ export const ReverseAnsweredWithReverse: Story = {
       { type: "playDefense", card: "reverse" },
     ],
   },
-  play: ({ canvasElement }) =>
-    expectCopyOrder(canvasElement, ["reverse", "shield"]),
+  play: async ({ canvasElement }) => {
+    await expectCopyOrder(canvasElement, ["reverse", "shield"]);
+    const region = [...canvasElement.querySelectorAll('[role="region"]')].at(
+      -1,
+    )!;
+    // The used Reverse in the attack's tilt only fades; the moving one is
+    // the defense, outside that tilt.
+    const label = (id: CardId) =>
+      `[role="group"][aria-label="${t(`i18n-cards.${id}.name`)}"]`;
+    const tilt = region.querySelector(label("block"))?.parentElement;
+    const moved = [...region.querySelectorAll(label("reverse"))].filter((g) =>
+      g.parentElement
+        ?.getAnimations()
+        .some(
+          (a) =>
+            a.effect instanceof KeyframeEffect &&
+            a.effect.getKeyframes().some((k) => "translate" in k),
+        ),
+    );
+    await expect(moved).toHaveLength(1);
+    await expect(tilt?.contains(moved[0]!)).toBe(false);
+  },
 };
 
 /** Bia's face-down defense never reaches the DOM. */
