@@ -2,7 +2,7 @@ import { tv } from "tailwind-variants";
 
 /** The dark bar under the game; its top edge turns red at zero and gold while guessing. */
 export const line = tv({
-  base: "flex h-22.5 items-center gap-6.5 border-t-3 pr-5 pl-18.75 font-ui",
+  base: "flex h-22.5 items-center gap-6.5 border-t-3 pr-5 pl-18.75 font-ui @max-[1200px]:pl-10",
   variants: {
     tone: {
       plain: "border-iron-750 bg-iron-940",
@@ -13,19 +13,40 @@ export const line = tv({
   defaultVariants: { tone: "plain" },
 });
 
+// Quiet commands stack a small keycap under the label; framed buttons keep it beside.
+const stacked = {
+  base: "h-12 flex-col justify-center gap-0.75",
+  row: "gap-1.5 text-lg/5.5 [&>svg]:size-4.5",
+  keys: "gap-0.75",
+  key: "rounded-[4px] px-1.25 text-[13px]/[17px]",
+};
+const framed = {
+  base: "h-13.5 gap-2.5 rounded-[10px] border-2 px-3.5 text-[22px]/[1.1] font-bold",
+  row: "gap-2.5",
+  keys: "gap-2.5",
+  key: "rounded-[5px] px-1.75 text-base/[22px]",
+};
+
 export const action = tv({
-  base: "flex shrink-0 items-center whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+  slots: {
+    base: "flex shrink-0 items-center whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    row: "flex items-center",
+    keys: "flex",
+    /** A shortcut chip. */
+    key: "border border-current font-ui font-normal opacity-80",
+  },
   variants: {
     tone: {
-      plain: "h-12 gap-2 text-lg/6",
-      accent: "h-12 gap-2 text-lg/6",
-      outline:
-        "h-13.5 gap-2.5 rounded-[10px] border-2 px-3.5 text-[22px]/[1.1] font-bold",
-      gold: "h-13.5 gap-2.5 rounded-[10px] border-2 px-3.5 text-[22px]/[1.1] font-bold",
-      danger:
-        "h-13.5 gap-2.5 rounded-[10px] border-2 px-3.5 text-[22px]/[1.1] font-bold",
+      plain: stacked,
+      accent: stacked,
+      outline: framed,
+      gold: framed,
+      danger: framed,
     },
-    disabled: { true: "cursor-default", false: "cursor-pointer" },
+    disabled: {
+      true: { base: "cursor-default" },
+      false: { base: "cursor-pointer" },
+    },
   },
   // Colors per state, so no two classes fight over the same property.
   compoundVariants: [
@@ -59,7 +80,7 @@ export const action = tv({
   defaultVariants: { tone: "plain", disabled: false },
 });
 
-/** A shortcut chip beside an action's label. */
+/** A shortcut chip beside a label, as framed buttons show it; other screens reuse it. */
 export const key = tv({
   base: "rounded-[5px] border border-current px-1.75 font-ui text-base/[22px] font-normal opacity-80",
 });
