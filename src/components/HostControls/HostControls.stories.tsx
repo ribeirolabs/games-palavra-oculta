@@ -39,6 +39,7 @@ const passTurn = (tone?: HostAction["tone"]): HostAction => ({
 
 const undo = (): HostAction => ({
   label: t("wire-undo.undoWhat", { what: t("wire-undo.callLetter") }),
+  shortLabel: t("wire-undo.undo"),
   keys: [t("ui-host-controls.keyUndo")],
   shortcut: "Ctrl+Z",
   icon: (
@@ -90,13 +91,10 @@ const timeUp = (name: string) => ({
   ],
 });
 
-const noLetters = (name: string) => ({
-  lead: guessWord(),
-  status: {
-    text: t("ui-host-controls.noLetters", { name }),
-    detail: t("ui-host-controls.noLettersHint"),
-  },
-  actions: [cards([1, 2, 3]), pause(), passTurn()],
+// As turn.tsx draws it: no name, and "Chutar a palavra" joins the commands.
+const noLetters = (last: HostAction = undo()) => ({
+  status: { text: t("ui-host-controls.noLetters") },
+  actions: [guessWord(), cards([1, 2, 3]), pause(), passTurn(), last],
 });
 
 const meta = {
@@ -186,11 +184,9 @@ export const GuessReady: Story = {
   },
 };
 
-export const LetterLimited: Story = { args: noLetters(NAME) };
+export const LetterLimited: Story = { args: noLetters() };
 
 export const LongNameTimerAtZero: Story = { args: timeUp(LONG_NAME) };
-
-export const LongNameLetterLimited: Story = { args: noLetters(LONG_NAME) };
 
 /** Nothing overlaps and nothing spills: every command sits right of the lead and the status. */
 const fits: Story["play"] = async ({ canvasElement }) => {
@@ -210,7 +206,7 @@ const fits: Story["play"] = async ({ canvasElement }) => {
 
 /** The status text, cut with an ellipsis or not. */
 const truncated = (canvasElement: HTMLElement, text: string) => {
-  const status = [...canvasElement.querySelectorAll("div")].find(
+  const status = [...canvasElement.querySelectorAll("[data-status]")].find(
     (el) => el.textContent === text,
   )!;
   return status.scrollWidth > status.clientWidth;
@@ -339,12 +335,34 @@ const paused = turnWithStatus({
   text: t("ui-host-controls.paused"),
   tone: "quiet",
 });
-const noLettersLong = turnWithStatus(noLetters(LONG_NAME).status);
 
 export const Paused1200 = at(1200, paused);
 export const Paused1024 = at(1024, paused);
-export const NoLetters1200 = at(1200, noLettersLong);
-export const NoLetters1024 = at(1024, noLettersLong);
+
+/** The status shows whole, and the undo shows only "Desfazer" or its full label. */
+const givesWay =
+  (undoLabel: string): Story["play"] =>
+  async (context) => {
+    await fits(context);
+    const text = t("ui-host-controls.noLetters");
+    await expect(truncated(context.canvasElement, text)).toBe(false);
+    await expect(
+      context.canvas.getByRole("button", { name: undoLabel }),
+    ).toBeInTheDocument();
+  };
+
+const noLettersJoin = noLetters(undoJoin());
+const undoJoinLabel = undoJoin().label;
+
+/** Room enough: the undo keeps its full label. */
+export const NoLetters1200: Story = {
+  ...at(1200, noLettersJoin),
+  play: givesWay(undoJoinLabel),
+};
+export const NoLetters1024: Story = {
+  ...at(1024, noLettersJoin),
+  play: givesWay(t("wire-undo.undo")),
+};
 
 export const LongNameTimeUp1024: Story = {
   ...at(1024, timeUp(LONG_NAME)),
