@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { t } from "../../i18n";
 import * as styles from "./variants";
 
 export interface HostAction {
   label: string;
+  /** Shown instead of `label` only when the full label would cut the status: "Desfazer". */
+  shortLabel?: string;
   /** Shortcut labels, one chip each: ["Enter"], ["1", "2", "3"]. */
   keys?: string[];
   /** The real combos for `aria-keyshortcuts`, as `useShortcuts` names them: "Shift+ArrowRight". */
@@ -33,7 +35,13 @@ export interface HostControlsProps {
   onMenu: () => void;
 }
 
-function ActionButton({ action }: { action: HostAction }) {
+function ActionButton({
+  action,
+  short = false,
+}: {
+  action: HostAction;
+  short?: boolean;
+}) {
   const s = styles.action({
     tone: action.tone,
     disabled: action.disabled ?? false,
@@ -44,11 +52,12 @@ function ActionButton({ action }: { action: HostAction }) {
       disabled={action.disabled}
       aria-keyshortcuts={action.shortcut}
       onClick={action.onClick}
+      data-short={action.shortLabel ? "" : undefined}
       className={s.base()}
     >
       <span className={s.row()}>
         {action.icon}
-        <span>{action.label}</span>
+        <span>{(short && action.shortLabel) || action.label}</span>
       </span>
       {action.keys && (
         <span aria-hidden="true" className={s.keys()}>
@@ -70,19 +79,69 @@ export function HostControls({
   actions,
   onMenu,
 }: HostControlsProps) {
+  const lineRef = useRef<HTMLDivElement>(null);
+  // Short labels give way before the status: on when the status would be cut, off once the full labels fit again.
+  const fullKey = actions
+    .filter((a) => a.shortLabel)
+    .map((a) => a.label)
+    .join("|");
+  const [shortFor, setShortFor] = useState<string | null>(null);
+  const short = fullKey !== "" && shortFor === fullKey;
+  const fullWidth = useRef(0);
+  const statusKey = status ? `${status.text}|${status.detail ?? ""}` : "";
+
+  useLayoutEffect(() => {
+    const line = lineRef.current;
+    if (!line || !fullKey || !statusKey) return;
+    const fit = () => {
+      const [left, right] = [line.firstElementChild!, line.lastElementChild!];
+      const width = [
+        ...right.querySelectorAll<HTMLElement>("[data-short]"),
+      ].reduce((sum, el) => sum + el.offsetWidth, 0);
+      const cut = [...left.querySelectorAll("[data-status]")].some(
+        (el) => el.scrollWidth > el.clientWidth,
+      );
+      if (!short) {
+        if (cut) {
+          fullWidth.current = width;
+          setShortFor(fullKey);
+        }
+        return;
+      }
+      // Label widths don't change with the line, so the full width measured before still holds.
+      const spare =
+        right.getBoundingClientRect().left -
+        left.getBoundingClientRect().right -
+        parseFloat(getComputedStyle(line).columnGap);
+      if (!cut && spare >= fullWidth.current - width) setShortFor(null);
+    };
+    fit();
+    let live = true;
+    void document.fonts.ready.then(() => live && fit());
+    const observer = new ResizeObserver(fit);
+    observer.observe(line);
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [fullKey, short, statusKey, lead?.label]);
+
   // The line tightens by its own width, so a story can set it.
   return (
     <div className="@container">
-      <div className={styles.line({ tone })}>
+      <div ref={lineRef} className={styles.line({ tone })}>
         <div className="flex min-w-0 items-center gap-4.5">
           {lead && <ActionButton action={lead} />}
           {status && (
             <>
-              <div className={styles.status({ tone: status.tone })}>
+              <div data-status className={styles.status({ tone: status.tone })}>
                 {status.text}
               </div>
               {status.detail && (
-                <div className={styles.detail({ tone: status.detailTone })}>
+                <div
+                  data-status
+                  className={styles.detail({ tone: status.detailTone })}
+                >
                   {status.detail}
                 </div>
               )}
@@ -91,7 +150,7 @@ export function HostControls({
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-6.5 @max-[1200px]:gap-4.5">
           {actions.map((action) => (
-            <ActionButton key={action.label} action={action} />
+            <ActionButton key={action.label} action={action} short={short} />
           ))}
           <button
             type="button"

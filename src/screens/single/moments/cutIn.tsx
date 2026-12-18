@@ -182,6 +182,7 @@ function Guess({
         },
         {
           label: what ? t("wire-undo.undoWhat", { what }) : t("wire-undo.undo"),
+          shortLabel: what ? t("wire-undo.undo") : undefined,
           keys: [t("ui-host-controls.keyUndo")],
           shortcut: undoAria,
           icon: (
