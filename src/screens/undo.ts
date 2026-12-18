@@ -57,7 +57,8 @@ export function canUndo(view: PublicView): boolean {
 /** What Desfazer would undo, by kind: "letra", "Bloqueio". The one place labels gain detail. */
 export function undoDetail(view: PublicView): string | null {
   const { phase, lastActionType: type } = view;
-  if (phase.kind === "cutInGuess") return t("i18n-cards.cut-in.name");
+  if (phase.kind === "cutInGuess" && type === "playCard")
+    return t("i18n-cards.cut-in.name");
   if (type === "playCard" || type === "chooseTarget") {
     const card =
       "play" in phase
