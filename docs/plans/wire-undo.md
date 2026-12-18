@@ -54,7 +54,7 @@ Under the translations and stories rules: `src/i18n/pt-BR/wire-undo.ts`, `src/sc
 ## Not included
 
 - **The design's player names in labels** ("de Leo", "compra de Leo") and the card's name after a choice that left the phase. Not planned (Q1).
-- **A visible Desfazer in other single-screen moments.** It waits on design and the owning rows (Q2). `Ctrl Z` works there already.
+- **The visible Desfazer on the round end and podium.** The owning rows build it (Q2). `Ctrl Z` works there already.
 - **Cancelar on the single-screen target picker.** It is `wire-card-target`'s.
 - **No redo, no undo in the lobby, and no engine change.**
 - **No `Ctrl Z` in `useAdminShortcuts`.** The `wire-admin-shortcuts` row already leaves `Ctrl`/`Cmd Z` to this task.
