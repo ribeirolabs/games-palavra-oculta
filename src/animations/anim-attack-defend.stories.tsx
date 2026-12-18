@@ -7,6 +7,7 @@ import { RoundInfo } from "../components/RoundInfo/RoundInfo";
 import { Stage } from "../components/Stage/Stage";
 import { StageFooter } from "../components/StageFooter/StageFooter";
 import { WordBoard } from "../components/WordBoard/WordBoard";
+import { defenses } from "../engine/deck";
 import type {
   ActionInput,
   Attack,
@@ -18,6 +19,7 @@ import type {
 } from "../engine/types";
 import { publicView } from "../engine/view";
 import { makePlayer, makeRound, makeState } from "../fixtures";
+import { t } from "../i18n";
 import { AnimationLayer } from ".";
 import AttackDefendAnimation from "./anim-attack-defend";
 
@@ -119,6 +121,8 @@ interface Setup {
   attack?: Partial<Attack>;
   /** Absent for a hit. */
   defense?: DefenseCardId;
+  /** The slot the defense was played from; absent: after the hand. */
+  index?: number;
   lastAction: ActionInput["type"];
   /** Hands after the event. */
   hands?: Partial<Record<string, HeldCard[]>>;
@@ -133,6 +137,7 @@ interface Setup {
 function after({
   attack: partial,
   defense,
+  index,
   lastAction,
   hands = {},
   names = {},
@@ -171,7 +176,7 @@ function after({
     }),
   );
   const event: PublicGameEvent = defense
-    ? { id: 1, kind: "attackDefended", attack, defense }
+    ? { id: 1, kind: "attackDefended", attack, defense, index }
     : { id: 1, kind: "attackHit", attack };
   return {
     view: {
@@ -189,6 +194,25 @@ function after({
       ),
     },
   };
+}
+
+/**
+ * The defenses the copy draws end with `ids`, in order. The copy is the last
+ * region, inside the hidden animation layer.
+ */
+async function expectCopyOrder(canvas: HTMLElement, ids: DefenseCardId[]) {
+  const region = await waitFor(() => {
+    const last = [...canvas.querySelectorAll('[role="region"]')].at(-1);
+    expect(last?.closest('[aria-hidden="true"]')).not.toBeNull();
+    return last!;
+  });
+  const names = defenses.map((id) => t(`i18n-cards.${id}.name`));
+  const shown = [...region.querySelectorAll('[role="group"]')]
+    .map((g) => g.getAttribute("aria-label") ?? "")
+    .filter((label) => names.includes(label));
+  await expect(shown.slice(-ids.length)).toEqual(
+    ids.map((id) => t(`i18n-cards.${id}.name`)),
+  );
 }
 
 const meta = {
@@ -212,6 +236,31 @@ export const ShieldTwoDefenses: Story = {
     lastAction: "playDefense",
     hands: { davi: [up("deflect")] },
   }),
+};
+
+/** Davi played Shield from before Deflect: the copy keeps that order. */
+export const ShieldFirstOfTwo: Story = {
+  args: after({
+    defense: "shield",
+    index: 0,
+    lastAction: "playDefense",
+    hands: { davi: [up("deflect")] },
+  }),
+  play: ({ canvasElement }) =>
+    expectCopyOrder(canvasElement, ["shield", "deflect"]),
+};
+
+/** Davi played Capture from before Shield: the copy keeps that order. */
+export const CaptureTwoDefenses: Story = {
+  args: after({
+    attack: { card: "toll", roundsLeft: 2 },
+    defense: "capture",
+    index: 0,
+    lastAction: "playDefense",
+    hands: { davi: [up("shield"), up("toll", 2)] },
+  }),
+  play: ({ canvasElement }) =>
+    expectCopyOrder(canvasElement, ["capture", "shield"]),
 };
 
 /** Davi reversed it to Nina, who shields: the copy is mirrored. */

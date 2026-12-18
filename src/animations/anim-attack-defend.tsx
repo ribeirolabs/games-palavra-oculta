@@ -63,17 +63,17 @@ function sceneOf(event: PublicGameEvent, view: PublicView): Scene | null {
   // The used defense was revealed by the countdown, so it goes back face up.
   const players =
     event.kind === "attackDefended"
-      ? view.players.map((p) =>
-          p.id === attack.target
-            ? {
-                ...p,
-                hand: [
-                  ...p.hand,
-                  { faceDown: false, card: event.defense, roundsLeft: null },
-                ],
-              }
-            : p,
-        )
+      ? view.players.map((p) => {
+          if (p.id !== attack.target) return p;
+          // Back in the slot it was played from; missing: append
+          const hand = [...p.hand];
+          hand.splice(event.index ?? hand.length, 0, {
+            faceDown: false,
+            card: event.defense,
+            roundsLeft: null,
+          });
+          return { ...p, hand };
+        })
       : view.players;
   const left = outcome === "hit" ? 0 : 2600; // the reference's 2.6 s, read as 3
   const turn = view.turnTimer;
