@@ -13,12 +13,12 @@ When the target shows two face-up defenses, the Reverse, Deflect, Shield and Cap
 
 ## Files owned
 
-From the roadmap: `src/animations/anim-attack-redirect.tsx`, `src/animations/anim-attack-defend.tsx`, `src/animations/anim-attack-redirect.stories.tsx`, `src/animations/anim-attack-defend.stories.tsx`.
+From the roadmap: `src/animations/anim-attack-redirect.tsx`, `src/animations/anim-attack-defend.tsx`, `src/animations/anim-attack-redirect.stories.tsx`, `src/animations/anim-attack-defend.stories.tsx`. New (owner, 2026-12-18, decision 101): `src/animations/anim-attack-redirect.timing.ts` and `src/animations/anim-attack-defend.timing.ts`.
 
 ## Not included
 
 - **No engine change.** `index?: number` is already on `attackDefended` and `attackRedirected` (`src/engine/types.ts`), and `playDefense` sets it to the `findIndex` slot it removes.
-- **No change to `AttackCountdown`, `motion.ts` or the timing of any scene.** Only the copy's hand order changes, so this fix adds or changes no timing (owner decision 101). Both scenes' existing lengths are inline today (for example `durationMs: 5000` and the 2600 ms `endsAt`); turning them into exported constants is left out unless the owner asks for it here.
+- **No change to `AttackCountdown` or `motion.ts`, and no timing changes value.** Step 3 only moves the two scenes' existing timings into exported constants (owner, 2026-12-18).
 - **No two-player Deflect fall-back.** That is `anim-deflect-fallback`, which edits `anim-attack-redirect.tsx` next, so this diff stays small there.
 
 ## How
@@ -57,6 +57,9 @@ Why not wait for two regions: the defend stories' `TvStage` draws no region, and
    - Add `CaptureTwoDefenses` (`attack: { card: "toll", roundsLeft: 2 }`, `defense: "capture"`, `index: 0`, `davi: [up("shield"), up("toll", 2)]`), with a `play` that expects Captura, Escudo.
    - Leave `ShieldTwoDefenses` without `index`. It keeps the "missing: append" path, so Shield still plays from the second slot.
    - Check: the new stories begin in the countdown's order. `Shield`, `Capture`, the `Hit*` stories, `FaceDownElsewhere` and `EightPlayers` play as before.
+
+3. **Timing constants (owner decision 101).** Move each scene's fixed timings, with the same values, into exported constants in a sibling `AN/anim-attack-redirect.timing.ts` and `AN/anim-attack-defend.timing.ts` (functions may not be exported from the `.tsx`, per `react-refresh/only-export-components`). At least: the scene's total length, the countdown length the copy draws (`durationMs: 5000`), the 2600 ms countdown end, and the handover beat `h` with the step offsets it derives in seconds. A length that depends on the event (hit vs defended, chain, Deflect) is a constant per branch, or a function of the event in the `.timing.ts`. The `.tsx` imports them. Keep the many per-move positions and fractions local: they are poses, not lengths other code can wait on. Constants the engine waits on stay in the engine. Nothing imports these yet, so no caller changes.
+   - Check: the stories play exactly as before (same values).
 
 After each step, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`.
 
