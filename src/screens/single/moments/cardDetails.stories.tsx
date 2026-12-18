@@ -1,0 +1,228 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import { defenses } from "../../../engine/deck";
+import { reduce } from "../../../engine/reduce";
+import { setPauseReason, startTimer } from "../../../engine/timer";
+import type {
+  CardDetails,
+  GameState,
+  HeldCard,
+  Player,
+} from "../../../engine/types";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../../fixtures";
+import { t } from "../../../i18n";
+import { SingleScreen } from "../SingleScreen";
+
+const up = (card: HeldCard["card"], roundsLeft: number | null = null) =>
+  ({ card, faceUp: true, roundsLeft }) satisfies HeldCard;
+const down = (card: HeldCard["card"]) =>
+  ({ card, faceUp: false, roundsLeft: null }) satisfies HeldCard;
+
+const NAMES = ["Nina", "Leo", "Bia", "Davi", "Rui"];
+const EIGHT = [...NAMES, "Ana", "Caio", "Maria Eduarda Albuquerque"];
+
+const players = (names: string[], overrides: Record<string, Partial<Player>>) =>
+  names.map((name) => {
+    const id = name.toLowerCase().replace(/\s.*/, "");
+    return makePlayer(id, { name, ...overrides[id] });
+  });
+
+/** Nina to play, 45 s left, then `details` opened as the host would. */
+function open(
+  details: CardDetails,
+  {
+    names = NAMES,
+    hands = {},
+    state,
+  }: {
+    names?: string[];
+    hands?: Record<string, Partial<Player>>;
+    state?: Partial<GameState>;
+  } = {},
+): GameState {
+  const base = makeState({
+    settings: { ...sampleSettings, screenMode: "single" },
+    players: players(names, {
+      nina: { score: 8, hand: [up("toll", 2), down("capture")] },
+      leo: { score: 2, hand: [up("block")] },
+      ...hands,
+    }),
+    round: makeRound({
+      revealed: [0, 1, 2, 4, 5, 9, 12],
+      called: ["P", "A", "O", "D", "E", "S"],
+    }),
+    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    nextId: 100,
+    ...state,
+  });
+  const now = Date.now();
+  const timed = startTimer(
+    base,
+    "turnTimer",
+    { kind: "turn", owner: "nina", durationMs: 60_000 },
+    now - 15_000,
+  );
+  return reduce(timed, {
+    type: "openCardDetails",
+    details,
+    now,
+    seed: 0,
+  });
+}
+
+const sent = (type: string, rest: object = {}) =>
+  expect.objectContaining({ type, ...rest });
+
+const meta = {
+  title: "Screens/Single/CardDetails",
+  component: SingleScreen,
+  parameters: { layout: "fullscreen" },
+  args: {
+    state: open({ kind: "hand", owner: "nina", index: 0 }),
+    dispatch: fn(),
+  },
+} satisfies Meta<typeof SingleScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Nina's Toll with 2 rounds left: the X, "Fechar" and Esc each close it. */
+export const HandCard: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("O tempo está parado")).toBeVisible();
+    const [x, line] = canvas.getAllByRole("button", { name: /^Fechar/ });
+    await userEvent.click(x!);
+    await expect(args.dispatch).toHaveBeenLastCalledWith(
+      sent("closeCardDetails"),
+    );
+    await userEvent.click(line!);
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).toHaveBeenCalledTimes(3);
+    for (const call of (args.dispatch as ReturnType<typeof fn>).mock.calls)
+      await expect(call[0]).toEqual(sent("closeCardDetails"));
+  },
+};
+
+/** Nina's face-down Capture: only "Defesa", never which one. */
+export const FaceDown: Story = {
+  args: { state: open({ kind: "hand", owner: "nina", index: 1 }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement.innerHTML).not.toMatch(/capture|captura/i);
+    for (const id of defenses)
+      await expect(
+        canvas.getAllByText(t(`i18n-cards.${id}.name`)),
+      ).toHaveLength(1);
+  },
+};
+
+/** The full-hand choice waits under the details: Esc only closes them. */
+export const WaitingCard: Story = {
+  args: {
+    state: open(
+      { kind: "pending", id: 7 },
+      {
+        hands: {
+          nina: { hand: [up("block"), up("x-ray"), up("double")] },
+        },
+        state: {
+          pendingCards: [
+            {
+              id: 7,
+              player: "nina",
+              card: "remove-1-letter",
+              source: "streak",
+            },
+          ],
+          pauseReasons: ["incomingCard"],
+        },
+      },
+    ),
+  },
+  play: async ({ args }) => {
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).toHaveBeenCalledOnce();
+    await expect(args.dispatch).toHaveBeenCalledWith(sent("closeCardDetails"));
+  },
+};
+
+/** Leo's Block on Nina, opened from the countdown once wire-reaction lands. */
+export const AttackCard: Story = {
+  args: {
+    state: open(
+      { kind: "attack" },
+      {
+        state: {
+          phase: {
+            kind: "reaction",
+            attack: { card: "block", from: "leo", target: "nina", chain: [] },
+          },
+        },
+      },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText("Carta de Leo"),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The game menu above: the details go inert and Esc belongs to the menu. */
+export const UnderMenu: Story = {
+  args: {
+    state: setPauseReason(
+      open({ kind: "hand", owner: "nina", index: 0 }),
+      "menu",
+      true,
+      Date.now(),
+    ),
+  },
+  play: async ({ args }) => {
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).toHaveBeenCalledWith(
+      sent("setPause", { reason: "menu", paused: false }),
+    );
+    await expect(args.dispatch).not.toHaveBeenCalledWith(
+      sent("closeCardDetails"),
+    );
+  },
+};
+
+/** The peek above: Esc doesn't close the details under it. */
+export const UnderPeek: Story = {
+  args: {
+    state: setPauseReason(
+      open({ kind: "hand", owner: "nina", index: 0 }),
+      "peek",
+      true,
+      Date.now(),
+    ),
+  },
+  play: async ({ args }) => {
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalledWith(
+      sent("closeCardDetails"),
+    );
+  },
+};
+
+/** Eight players; the card belongs to the longest name. */
+export const EightPlayersLongName: Story = {
+  args: {
+    state: open(
+      { kind: "hand", owner: "maria", index: 0 },
+      {
+        names: EIGHT,
+        hands: { maria: { hand: [up("cut-in", 3)] } },
+      },
+    ),
+  },
+};

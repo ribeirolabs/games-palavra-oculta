@@ -1,41 +1,51 @@
 import { CardDetails } from "../../../components/CardDetails/CardDetails";
 import { HostControls } from "../../../components/HostControls/HostControls";
-import { Stage } from "../../../components/Stage/Stage";
-import type { PublicCardDetails } from "../../../engine/types";
+import type { PublicCard, PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { SingleStage } from "../SingleScreen";
 
-/** Plain fallback until `wire-card-details`: read and close, no Jogar. */
+/** A face-down card is only ever "Defesa", so no text tells which one it is. */
+const cardName = (card: PublicCard) =>
+  card.faceDown
+    ? t("i18n-cards.type.defense")
+    : t(`i18n-cards.${card.card}.name`);
+
+/** The card over the real stage: the X, "Fechar" or Esc closes it. */
 function Details({
   view,
   dispatch,
   details,
 }: MomentProps & { details: PublicCardDetails }) {
-  const covered = view.pauseReasons.includes("menu");
+  // Only the layers above this one: `isCovered` also counts this one.
+  const covered =
+    view.pauseReasons.includes("menu") || view.pauseReasons.includes("peek");
   const close = () => dispatch({ type: "closeCardDetails" });
   useShortcuts(covered ? {} : { Escape: close }, { capture: true });
   const owner = view.players.find((p) => p.id === details.owner);
 
   return (
     <div className="fixed inset-0 z-20" inert={covered}>
-      <Stage
-        players={null}
-        word={null}
-        info={null}
-        footer={null}
+      <SingleStage
+        view={view}
         overlay={
           <CardDetails
             card={details.card}
             owner={owner?.name ?? details.owner}
+            onClose={close}
           />
         }
         controls={
           <HostControls
-            status={{ text: t("ui-host-controls.paused"), tone: "quiet" }}
+            status={{
+              text: cardName(details.card),
+              detail: t("ui-host-controls.paused"),
+              tone: "quiet",
+            }}
             actions={[
               {
-                label: t("single-fallbacks.close"),
+                label: t("wire-card-details.close"),
                 keys: [t("ui-host-controls.keyEsc")],
                 shortcut: "Escape",
                 onClick: close,
