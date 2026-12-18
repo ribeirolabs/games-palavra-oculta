@@ -46,11 +46,11 @@ From the roadmap:
 - `src/screens/single/moments/turn.tsx`, but only the part that hides the Cut In tabs while the turn player types a word guess. **wire-undo merges first**, because it edits the same file (the Desfazer entry). Rebase on it before step 2.
 - `src/i18n/pt-BR/wire-cut-in.ts` ("Translations").
 
-**Needed but not owned** (see Open questions):
+**Also owned, per the owner (Q7, Q8), plus one wire-undo line (Q9):**
 
 - `src/theme/colors.css`, for four colors the new designs use;
 - `src/screens/admin/rowNote.ts`, for the judging row notes;
-- `src/screens/undo.ts` (wire-undo), so that "Desfazer · Fura-fila" names the card.
+- `src/screens/undo.ts` stays wire-undo's: it adds the Cut In name to `undoDetail` (Q9).
 
 ## Not included
 
@@ -101,7 +101,7 @@ The three looks:
 | `paused`   | `<button disabled>`                                                                               | flat `#1a1d1c`            | `iron-750`        | `iron-440`  | the same, with the keycap                        | `t("wire-cut-in.unavailable", { name })` = "{name}: Fura-fila indisponível na pausa" |
 | `guessing` | `<div role="status">`, no keycap                                                                  | `#4a7393` → `#25405a`     | `#b9d4e6`         | white       | `t("wire-cut-in.guessingTab")` = "Está chutando" | `t("wire-cut-in.isGuessing", { name })` = "{name} está chutando"                     |
 
-`variants.ts` holds the slots. Every color is a theme token; the four hex values are question 1.
+`variants.ts` holds the slots. Every color is a theme token; the four hex values become theme tokens (Q7).
 
 Stories: see Stories.
 
@@ -113,7 +113,7 @@ Check: `pnpm typecheck && pnpm lint`. The `Components/CutInTab` stories pass, an
 
 **A named export, `CutInOffer({ view, dispatch }: { view: HostView; dispatch: Dispatch })`.** It renders `null` unless the phase is `turn`, `view.cutIn` is not empty and `!isCovered(view)`. Otherwise it draws `TabLayer` with `CutInTabs`:
 
-- `tabs`: `afterTurn(view.players, view.turn.player, view.cutIn)`, keyed `"4"`, `"5"`, … `"9"` in that order. A seventh holder gets no key (question 4).
+- `tabs`: `afterTurn(view.players, view.turn.player, view.cutIn)`, keyed `"4"`, `"5"`, … `"9"` in that order. A seventh holder gets no key (Q10).
 - `look`: `"paused"` while a `heldByHost` reason is on (`E/reduce.ts`), otherwise `"offer"`.
 - `onCutIn(player)` and the matching key send `playCard { player, card: "cut-in" }`.
 - Keys: `useShortcuts` binds them only for `"offer"`. 1 to 3 are the hand cards (wire-card-play), and the turn moment doesn't bind digits.
@@ -140,7 +140,7 @@ Check: `pnpm typecheck && pnpm lint`. The `Components/CutInTab` stories pass, an
   - Apagar (⌫);
   - Desfazer, then `onMenu`.
 - **Desfazer.** It reuses wire-undo's `src/screens/undo.ts`:
-  - label `t("wire-undo.undoWhat", { what: undoDetail(view) })`, which must read "Desfazer Fura-fila" (question 3);
+  - label `t("wire-undo.undoWhat", { what: undoDetail(view) })`, which must read "Desfazer Fura-fila" (Q9);
   - `keys: [t("ui-host-controls.keyUndo")]` and `shortcut: undoAria`;
   - `disabled: !canUndo(view)`;
   - its `onClick` dispatches `{ type: "undo" }`.
@@ -167,7 +167,7 @@ It is drawn above the turn center's `AdminCenter`, which would otherwise take th
 **Look.**
 
 - Running: a 2 px `steel-555` border, `steel-765` → `steel-850`, `rounded-[10px]`.
-- Paused (a `heldByHost` reason): a 2 px `iron-750` border, flat `#1a1d1c` (question 1), and every button `disabled`.
+- Paused (a `heldByHost` reason): a 2 px `iron-750` border, flat `#1a1d1c` as a theme token (Q7), and every button `disabled`.
 
 **Text and buttons**, by design:
 
@@ -283,19 +283,14 @@ Answered 2026-12-17/18:
 - Q4: on the single screen, the offer closes while the turn player types her word guess. This task owns that part of `turn.tsx`, after wire-undo.
 - Q5: while paused, the tab and the "chutou" button are greyed and disabled, not hidden.
 - Q6: the TV shows nothing during the offer, and only the guess (`tv-cut-in-guessing`).
+- Q7: this row adds the four colors (`#4a7393`, `#25405a`, `#b9d4e6`, `#1a1d1c`) as tokens in `src/theme/colors.css`, for example `steel-485`, `steel-725`, `steel-200` and `iron-880`.
+- Q8: this row owns two lines in `src/screens/admin/rowNote.ts` for `phase.kind === "cutInGuess"`: "Em pausa" for the turn player and "Chuta agora" for the guesser.
+- Q9: wire-undo's `undoDetail(view)` returns `t("i18n-cards.cut-in.name")` when `view.phase.kind === "cutInGuess"` (one line in `src/screens/undo.ts`, wire-undo's file). The wire-undo session has been told. This plan's guess line calls `undoDetail`.
+- Q10: keys go 4 to 9 in turn order after the turn player. A seventh holder (eight players only) gets no key and is click-only.
 
 ## Open questions
 
-1. **Four colors aren't in the theme.** They are:
-   - the guessing tab: `#4a7393` → `#25405a`, ring `#b9d4e6`;
-   - the paused tab and banner fill: `#1a1d1c`.
-
-   AGENTS.md wants colors in the theme, and `src/theme/colors.css` isn't owned here. Should this row add those four tokens there (for example `steel-485`, `steel-725`, `steel-200` and `iron-880`)? The fallback is arbitrary values in `CutInTab/variants.ts`, which the rule forbids.
-
-2. **The judging row notes.** `host-panel-cut-in-judging` labels Nina "Em pausa" and Davi "Chuta agora", and `src/screens/admin/rowNote.ts` (screen-admin) draws those notes. Should this row own two lines there, for `phase.kind === "cutInGuess"`? Without them the rows keep "Joga agora" and "Próximo".
-3. **"Fura-fila" in the undo label.** wire-undo's plan names `playCard` "carta jogada", so both screens would read "Desfazer carta jogada", not the designs' "Desfazer Fura-fila" and "Desfazer · Fura-fila". The admin's button is wire-undo's. Recommended: wire-undo's `undoDetail(view)` returns `t("i18n-cards.cut-in.name")` when `view.phase.kind === "cutInGuess"`. That is one line in `src/screens/undo.ts`, and the last history step is always that `playCard` there. This plan's single line then just calls `undoDetail`. It needs a note to wire-undo before it merges.
-4. **Keys after 5.** The designs draw 4 and 5. The plan continues with 6 to 9. With eight players, up to seven can hold Cut In, so the seventh holder's tab has no key and is click-only. Is that fine?
-5. **The paused banner with several holders** isn't drawn. The plan combines the two designs: "Quem chutou com Fura-fila?", "Volta quando o jogo continuar", and the grey disabled name buttons.
+1. **The paused banner with several holders** isn't drawn. Asked in the design inbox (`main/inbox/design/wire-cut-in.md`). Until the answer, the plan combines the two designs: "Quem chutou com Fura-fila?", "Volta quando o jogo continuar", and the grey disabled name buttons.
 
 ## Risks
 
