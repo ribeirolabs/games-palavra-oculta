@@ -2,12 +2,12 @@
 
 ## Goal
 
-Nobody sees a change: every earn-card and shop animation plays exactly as before. In code, one `track` helper lives in `motion.ts`, and `anim-earn-card` finds the parts of `IncomingCard` and `StreakTray` by `data-part` name, so a markup change in those components no longer silently breaks the animation. The earn-card scene's lengths become exported constants that other code can wait on.
+Nobody sees a change: every earn-card and shop animation plays exactly as before. In code, one `track` helper lives in `motion.ts`, and `anim-earn-card` finds the parts of `IncomingCard` and `StreakTray` by `data-part` name, so a markup change in those components no longer silently breaks the animation.
 
 ## Scope
 
-- Roadmap row `anim-cleanup` (wave 6). Its Done when ends: "Its scene lengths come from exported constants (owner decision 101)."
-- [Owner decision 101](owner-decisions.md): a fixed-length animation exports its timings as constants. A scene that grows with the event exports its step constants and a function of them.
+- Roadmap row `anim-cleanup` (wave 6). Its Done when ends: "Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline."
+- [Owner decision 101](owner-decisions.md): timings are exported constants in a `.ts` file, never exported from a `.tsx`.
 - [anim-kit](anim-kit.md): the shared helpers in `AN/motion.ts`.
 - Design `animations`: the timings, which don't change.
 - Existing `data-part` convention: kebab-case names on the component (`C/Startup/Startup.tsx`), looked up with `querySelector('[data-part="…"]')` (`AN/anim-startup.tsx`, `AN/anim-letter.tsx`).
@@ -37,14 +37,13 @@ They are not the same function:
 - **`anim-shop`'s positional lookups in `Shop` / `ShopBought`.** `Shop` isn't owned, and the file must stay minimal.
 - **A shared `part(name)` helper.** `anim-letter` and `anim-startup` each keep their local one, because they aren't owned. `anim-earn-card` writes its selectors inline.
 - **No change to the stories.** Every existing story is the check.
-- **Only scene lengths become constants.** The row asks for scene lengths, so the keyframe times inside a scene and `track`'s 1 ms jump stay as they are. A jump never sets a scene's length: the `onDone` times are separate and later.
-- **`anim-shop`'s length.** It stays as it is until the open question below is answered.
+- **No scene-length constants.** This task changes no scene's length or keyframe times, so the timings in `anim-earn-card` and `anim-shop` stay inline (decision 101). The task that next changes `anim-shop`'s length writes its length function.
 
 ## Steps
 
 ### 1. One `track` in `motion.ts`, used by `anim-shop`
 
-- `motion.ts`: add `export type Step = [at: number, duration: number, value: Keyframe, easing?: string]` and `export function track(play: ReturnType<typeof timeline>["play"], el, from, steps)`. The body is copied verbatim from `anim-shop.tsx`, with the easing defaulting to `"linear"`. The doc comment joins both originals: it holds between steps, and you use one per element and property, since with `fill: "both"` a later track covers an earlier one.
+- `motion.ts`: add `export type Step = [at: number, duration: number, value: Keyframe, easing?: string]` and `export function track(play: ReturnType<typeof timeline>["play"], el, from, steps)`. The body is copied verbatim from `anim-shop.tsx`, with two changes: the easing defaults to `"linear"`, and the 1 ms jump becomes `export const JUMP = 0.001` (in seconds, next to `SHAKE`), used as `Math.max(d, JUMP)`. `JUMP` is the one timing this task adds for `anim-earn-card`, so decision 101 makes it an exported constant. The doc comment joins both originals: it holds between steps, and you use one per element and property, since with `fill: "both"` a later track covers an earlier one.
 - `anim-shop.tsx`: delete the local `type Step` and `function track`, and add `track` to the existing `./motion` import. Nothing else changes. Prettier will wrap that import onto several lines. It is still an import-only change.
 
 **Check:** all four commands. Every `Animations/Shop` story plays as on `main`.
@@ -93,25 +92,6 @@ They are not the same function:
 
 **Check:** all four commands. `IncomingCard` and `StreakTray` stories look the same, and the earn-card stories play as on `main`. Grep shows no `children[`, `slice(2` or `lastElementChild` left on `IncomingCard` or `StreakTray` parts in `anim-earn-card.tsx`.
 
-### 4. The earn-card scene's lengths as exported constants
-
-`anim-earn-card.tsx` exports these, in seconds, with the same values as today. Each is a number or a sum of numbers, which the lint rule `react-refresh/only-export-components` (set to error, with `allowConstantExport`) allows next to the component.
-
-| Constant                     | Value                                                 | Replaces                                                                             |
-| ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `EARN_CARD_STREAK`           | `4.45`                                                | `onDone` of a streak card that goes to the hand                                      |
-| `EARN_CARD`                  | `4.55`                                                | `onDone` of any other card that goes to the hand (prize, last place, steal, capture) |
-| `EARN_CARD_CHOOSE_AT_STREAK` | `2.85`                                                | `T` with a streak: the choose step takes over                                        |
-| `EARN_CARD_CHOOSE_AT`        | `2.65`                                                | `T` otherwise                                                                        |
-| `EARN_CARD_CHOOSE_ENTER`     | `1.2`                                                 | the choose step's entrance after `T`                                                 |
-| `EARN_CARD_FULL_HAND_STREAK` | `EARN_CARD_CHOOSE_AT_STREAK + EARN_CARD_CHOOSE_ENTER` | `T + 1.2` with a streak (4.05)                                                       |
-| `EARN_CARD_FULL_HAND`        | `EARN_CARD_CHOOSE_AT + EARN_CARD_CHOOSE_ENTER`        | `T + 1.2` otherwise (3.85)                                                           |
-| `EARN_CARD_STILL`            | `1.5`                                                 | the reduced-motion hold, when the hand isn't full                                    |
-
-A doc comment above them states the lengths that need no constant. With reduced motion and a full hand the scene ends at once, because the choose step is already on the screen. The `start` and `shop` sources play nothing.
-
-**Check:** all four commands, with no lint error. A grep finds no bare `4.45`, `4.55`, `2.85`, `2.65`, `1.2` or `1.5` left in an `onDone` time or in `T`. The earn-card stories end when they do on `main`.
-
 ## State
 
 None. No engine change.
@@ -122,7 +102,7 @@ None new. The existing `Animations/Earn card` (13) and `Animations/Shop` (11) st
 
 ## Risks and questions
 
-- **1 ms ramps.** Every instant jump in `anim-earn-card` now takes 1 ms, which nobody can see. These are all of them:
+- **1 ms ramps.** Every instant jump in `anim-earn-card` now takes `JUMP` (1 ms), which nobody can see. These are all of them:
   - the tray copy's opacity at 1.55 s;
   - the tray's card slot at 0.8 s;
   - the star's opacity at 0.77 s;
@@ -131,20 +111,4 @@ None new. The existing `Animations/Earn card` (13) and `Animations/Shop` (11) st
   - the well at 3.7 s.
 - **`tl.play` passed unbound.** `timeline()`'s methods close over their arrays and don't use `this`, so passing `tl.play` is safe. `anim-shop` already destructures it.
 - **`data-part` on real screens.** `StreakTray` also renders in `PlayerPanel`, and `IncomingCard` in the screens. Attributes add no markup and reveal nothing, so the TV leaks nothing.
-- **The streak timings depend on the DOM.** `anim-earn-card` uses the streak timings only when it finds the real tray. A streak card with no tray on the screen plays the other timings, so code that picks a constant by `source` alone would be off by 0.1 to 0.2 s there.
-- **Importing a constant pulls in the animation file.** `AN/index.tsx` loads `anim-*.tsx` through `import.meta.glob`. A later screen or timer that imports `EARN_CARD` loads `anim-earn-card.tsx` eagerly, and Vite may warn about it. Nothing imports these constants yet.
-
-## Open question for the owner
-
-**Does decision 101 cover `anim-shop`'s length in this task, and where does its function go?** "Its scene lengths" could include `anim-shop`, the other animation this task touches. Its length grows with the event: it ends at `q + 1.1`, built from the full hand, the price × 0.13 s count, whether a next buyer follows, and a defense. Under decision 101 that needs step constants plus a function of them. Two things make this unclear:
-
-- **Lint.** The function can't be exported from `anim-shop.tsx`: `only-export-components` is an error for a function exported next to the component.
-- **`anim-shop-skip`.** It edits `anim-shop.tsx` next, owns the hand-over "at the end of its scene", and carries the same Done-when sentence.
-
-The options are:
-
-- **(a)** Leave `anim-shop`'s length to `anim-shop-skip`. This keeps the `anim-shop.tsx` diff import-only. This plan assumes (a) until you answer.
-- **(b)** Do it here, with the step constants exported from `anim-shop.tsx` and `shopLength({ full, price, next, defense })` in a new non-component file such as `AN/anim-shop.timing.ts`. The roadmap would need to add that file to this row, and `anim-shop.tsx` gets about 10 changed lines (the `a`…`q` chain and the `after`).
-- **(c)** Like (b), but with the function in `motion.ts`, which this task owns. That mixes one scene's timings into the shared helpers.
-
-The same lint limit will reach every other wave-6 animation whose scene grows with the event, so the answer could set the rule for all of them.
+- **Open questions for the owner:** none.
