@@ -77,7 +77,7 @@ export const cardDetails = tv({
         hourglass: "size-5.5",
         pips: "gap-1.5",
         pip: "h-2.5 w-6.5 rounded-[3px]",
-        text: "flex min-h-110 min-w-0 flex-1 flex-col justify-between gap-6",
+        text: "flex min-h-110 min-w-0 flex-1 flex-col gap-6",
         info: "gap-6",
         sections: "flex-col gap-6",
         section: "pl-4.5",
