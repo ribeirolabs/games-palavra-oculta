@@ -14,6 +14,7 @@ import type { Moment, MomentProps } from "../../moment";
 import { canUndo, undoAria, undoDetail } from "../../undo";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
+import { CutInOffer } from "./cutIn";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
 
@@ -252,7 +253,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     );
   }
 
-  return (
+  const stage = (
     <SingleStage
       view={view}
       onCardClick={onCardClick}
@@ -275,5 +276,12 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
       onLetter={guess === null && canCall ? callLetter : undefined}
       controls={controls}
     />
+  );
+  // Q4: the offer closes while the turn player types her own word guess.
+  return (
+    <>
+      {stage}
+      {guess === null && <CutInOffer view={view} dispatch={dispatch} />}
+    </>
   );
 }
