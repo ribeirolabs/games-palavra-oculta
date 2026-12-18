@@ -188,6 +188,64 @@ export const Paused: Story = {
   },
 };
 
+/** The menu covers the stage: no tab, and 4 sends nothing. Cut In is still playable here, so only the cover hides it. */
+export const UnderMenu: Story = {
+  args: { state: game({ pauseReasons: ["menu"] }) },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", {
+        // The offer or its paused look: the menu is a pause reason too.
+        name: /fura a fila|indisponível na pausa/,
+        hidden: true,
+      }),
+    ).toBeNull();
+    await userEvent.keyboard("4");
+    await expect(calls(args.dispatch, "playCard")).toHaveLength(0);
+  },
+};
+
+/** An incoming card covers the stage: no tab, and 4 sends nothing. */
+export const UnderIncomingCard: Story = {
+  args: {
+    state: game({
+      pendingCards: [
+        { id: 7, player: "nina", card: "double", source: "streak" },
+      ],
+      pauseReasons: ["incomingCard"],
+    }),
+  },
+  play: UnderMenu.play,
+};
+
+const eight: Player[] = [
+  ...players,
+  makePlayer("ana", { name: "Ana", score: 3 }),
+  makePlayer("caio", { name: "Caio", score: 2 }),
+  makePlayer("lia", { name: "Lia", score: 5 }),
+].map((p) => (p.id === "nina" ? p : { ...p, hand: [up("cut-in")] }));
+
+/** Q10, eight players and seven holders: 4 to 9 in turn order after Nina; Leo, the seventh, has no key but still works by click. */
+export const SevenHolders: Story = {
+  args: { state: game({ players: eight }) },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const order = ["Davi", "Rui", "Ana", "Caio", "Lia", "Bia"];
+    for (const [i, name] of order.entries())
+      await expect(
+        canvas.getByRole("button", { name: `${name} fura a fila` }),
+      ).toHaveAttribute("aria-keyshortcuts", String(i + 4));
+    const leo = canvas.getByRole("button", { name: "Leo fura a fila" });
+    await expect(leo).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(leo.textContent).not.toMatch(/\d/);
+    await userEvent.click(leo);
+    await expect(args.dispatch).toHaveBeenLastCalledWith({
+      type: "playCard",
+      player: "leo",
+      card: "cut-in",
+    });
+  },
+};
+
 /** Q4: the offer closes while Nina types her own guess, and comes back if she cancels. */
 export const TurnPlayerTyping: Story = {
   play: async ({ canvasElement }) => {
