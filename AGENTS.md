@@ -46,7 +46,7 @@ The repo is a bare clone (`../.bare`) with one worktree per branch, side by side
 
 ## Design questions
 
-When a task needs a design that `docs/design` doesn't have, or a change to one, write to the design inbox instead of inventing the look. How: [`inbox/README.md`](inbox/README.md), always by the full path `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/`, since it is shared by all worktrees and not in git. Messages go in `inbox/design/<task-id>.md` and answers come in `inbox/dev/<task-id>.md` (for example `wire-cut-in.md`); check it at the start of a task. Each message is timestamped and starts `open`; follow-ups go at the end of the same file. The implementer deletes both files once the task is merged.
+When a task needs a design that `docs/design` doesn't have, or a change to one, write to the design inbox instead of inventing the look. How: [`inbox/README.md`](inbox/README.md), always by the full path `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/`, since its messages are shared by all worktrees and not in git. Messages go in `inbox/design/<task-id>.md` and answers come in `inbox/dev/<task-id>.md` (for example `wire-cut-in.md`); check it at the start of a task. Each message is timestamped and starts `open`; follow-ups go at the end of the same file. The implementer deletes both files once the task is merged.
 
 ## Commits
 

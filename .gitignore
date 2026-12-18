@@ -35,5 +35,6 @@ tmp
 .claude/worktrees
 CLAUDE.local.md
 
-# Design inbox (shared by every worktree, never committed)
-inbox/
+# Design inbox: only its README is committed; messages stay in main/ for every worktree
+inbox/*
+!inbox/README.md
