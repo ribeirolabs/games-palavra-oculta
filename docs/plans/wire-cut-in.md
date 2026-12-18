@@ -285,7 +285,7 @@ Answered 2026-12-17/18:
 - Q4: on the single screen, the offer closes while the turn player types her word guess. This task owns that part of `turn.tsx`, after wire-undo.
 - Q5: while paused, the tab and the "chutou" button are greyed and disabled, not hidden.
 - Q6: the TV shows nothing during the offer, and only the guess (`tv-cut-in-guessing`).
-- Q7: this row adds the four colors (`#4a7393`, `#25405a`, `#b9d4e6`, `#1a1d1c`) as tokens in `src/theme/colors.css`, for example `steel-485`, `steel-725`, `steel-200` and `iron-880`.
+- Q7: this row adds the four colors (`#4a7393`, `#25405a`, `#b9d4e6`, `#1a1d1c`) as tokens in `src/theme/colors.css`, for example `steel-485`, `steel-725`, `steel-200` and `iron-890`.
 - Q8: this row owns two lines in `src/screens/admin/rowNote.ts` for `phase.kind === "cutInGuess"`: "Em pausa" for the turn player and "Chuta agora" for the guesser.
 - Q9: wire-undo's `undoDetail(view)` returns `t("i18n-cards.cut-in.name")` when `view.phase.kind === "cutInGuess"` (one line in `src/screens/undo.ts`, wire-undo's file). The wire-undo session has been told. This plan's guess line calls `undoDetail`.
 - Q10: keys go 4 to 9 in turn order after the turn player. A seventh holder (eight players only) gets no key and is click-only.

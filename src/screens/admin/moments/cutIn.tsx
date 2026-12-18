@@ -38,7 +38,7 @@ const banner = tv({
           "cursor-pointer border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
       },
       true: {
-        root: "border-iron-750 bg-iron-880",
+        root: "border-iron-750 bg-iron-890",
         art: "text-iron-480",
         title: "text-iron-440",
         subtitle: "text-iron-440",

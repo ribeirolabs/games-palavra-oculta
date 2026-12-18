@@ -21,7 +21,7 @@ export const cutInTab = tv({
         art: "text-reaction-icon",
       },
       paused: {
-        tab: "cursor-default bg-iron-880 text-iron-440 inset-ring-iron-750",
+        tab: "cursor-default bg-iron-890 text-iron-440 inset-ring-iron-750",
         art: "text-iron-480",
       },
       guessing: {
