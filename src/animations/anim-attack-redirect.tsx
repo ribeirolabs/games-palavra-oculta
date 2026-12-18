@@ -9,8 +9,10 @@ import {
   COUNTDOWN_LEFT_MS,
   COUNTDOWN_MS,
   DEFLECT_FADE_AT,
+  DEFLECT_LENGTH,
   FADE,
   REVERSE_FADE_AT,
+  REVERSE_LENGTH,
 } from "./anim-attack-redirect.timing";
 import {
   ease,
@@ -265,7 +267,7 @@ export default function AttackRedirectAnimation({
     for (const part of region.children)
       if (!keep || !part.contains(keep))
         play(part, [{ opacity: 0 }], end, FADE);
-    after(end + FADE, onDone);
+    after(deflect ? DEFLECT_LENGTH : REVERSE_LENGTH, onDone);
 
     return stop;
   }, [copy, onDone]);

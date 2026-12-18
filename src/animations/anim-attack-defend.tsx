@@ -17,11 +17,11 @@ import {
   CAPTURE_LENGTH,
   COUNTDOWN_LEFT_MS,
   COUNTDOWN_MS,
+  DEFENDED_CLASH,
   DIRECT_LENGTH,
   HIT_CLASH,
   HIT_EXIT,
   HIT_LENGTH,
-  LUNGE,
   LUNGE_AT,
   REDUCED_LENGTH,
   SHIELD_EXIT,
@@ -402,10 +402,11 @@ export default function AttackDefendAnimation({
       });
       move(text.current, when, 0.4, { translate: "0px 0px", opacity: 1 }, out);
     };
-    const lunge = (when: number, x: number) => {
-      move(atk, when, 0.3, at(atk, 170, 176, 2.05, -11), out);
-      move(atk, when + 0.32, 0.16, at(atk, x, 176, 2, 3), inn);
-      return when + LUNGE;
+    // Up to the clash
+    const lunge = (x: number) => {
+      move(atk, LUNGE_AT, 0.3, at(atk, 170, 176, 2.05, -11), out);
+      move(atk, LUNGE_AT + 0.32, 0.16, at(atk, x, 176, 2, 3), inn);
+      return DEFENDED_CLASH;
     };
     const guard = () => {
       ringOut(0);
@@ -424,7 +425,7 @@ export default function AttackDefendAnimation({
     let end: number;
     if (outcome === "shield") {
       guard();
-      const h = lunge(LUNGE_AT, 664);
+      const h = lunge(664);
       move(used, h, 0.07, at(used, 1046, 150, 2.15, 3), out);
       move(used, h + 0.07, 0.35, at(used, 1010, 150, 2.15, 0), io);
       set(wave.current, h, { scale: "1", opacity: 0.9 });
@@ -447,7 +448,7 @@ export default function AttackDefendAnimation({
       end = SHIELD_LENGTH;
     } else if (outcome === "capture") {
       guard();
-      const h = lunge(LUNGE_AT, 700);
+      const h = lunge(700);
       move(used, h - 0.08, 0.14, at(used, 900, 150, 2.15, -5), out);
       quake(h, 5);
       move(atk, h, 0.12, at(atk, 690, 176, 2, 8), out);
