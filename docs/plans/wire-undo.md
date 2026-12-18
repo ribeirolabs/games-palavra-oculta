@@ -29,10 +29,11 @@ The owner answered on 2026-12-17.
 - **Q1, the label's detail: kind only (owner, 2026-12-18: "simplify for now").**
   - Labels name the kind of action ("Desfazer · letra"). They also name the card wherever the view already holds it, and "Fura-fila" during a Cut In guess.
   - No engine task for the letter or the player is planned. Both screens call only `canUndo` and `undoDetail`, so adding detail later changes `undoDetail` and nothing else.
-- **Q2, a visible Desfazer in other single-screen moments: waiting on design.**
-  - The question went to Claude Design (`main/inbox/design/wire-undo.md`). The coordinator's pick: add Desfazer to the round end and the podium, and keep the short choosing and incoming-card moments keyboard only.
-  - This plan gives `Ctrl Z` everywhere through the single screen's keyboard moment.
-  - Visible buttons elsewhere wait for the design's answer and for the rows that own those moments.
+- **Q2, a visible Desfazer in other single-screen moments: design answered (option a).**
+  - Round end and podium get a visible Desfazer. Incoming card, choosing a position / letter / steal, and the reaction stay keyboard only.
+  - Look: the turn line's quiet command (undo icon, text, `Ctrl Z` keycap, no frame), in the right-hand group after the main gold button and before ≡. Round end: "Próxima rodada" · Desfazer · ≡. Podium: "Voltar ao lobby" · "Jogar de novo" · Desfazer · ≡. Labels never wrap.
+  - Those buttons belong to the rows that own those moments (`ui-round-end-raised`, `wire-podium`), each depending on `wire-undo`. This plan gives `Ctrl Z` everywhere through the single screen's keyboard moment.
+- **Decision 93, no undo while card details are open.** While `view.cardDetails !== null`, `canUndo` is false: every Desfazer is disabled and `Ctrl Z` / `Cmd Z` do nothing. The design's host-panel frame "Carta aberta na TV" shows the sidebar "Desfazer · letra O" disabled.
 - **Q3, card play and follow-up choice: one step.** Undo after the choice goes back to before the card was played. The single screen's Cancelar during the target choice dispatches undo, which `wire-card-target` owns (`TargetPicker`'s `onCancel`). Step 1 has the storage change.
 - **Q4, screen-mode switch: not an undo step.** The switch adds no history entry, and a restore keeps the current `settings.screenMode`. Undo never brings split mode back without its warning. Step 1 has the storage change.
 - **Q5, owner decision 42 withdrawn: no undo in the lobby.** Nothing to build: the lobby screen has no undo button or key, and `createGame` clears the history. Main records the withdrawal in `owner-decisions.md`.
@@ -141,8 +142,8 @@ Check by hand, in two tabs:
     - `chooseSteal` → `card-steal.name`
     - `chooseRedirectTarget` → `deflect.name`
   - These are `null`: the lobby actions, `createGame`, `playAgain`, `backToLobby`, `setPause`, `timerExpired`, `openCardDetails`, `closeCardDetails`, `setScreenMode` and `undo`.
-- **`canUndo(view: PublicView): boolean`** is true unless `lastActionType` is `null`, `createGame` or `playAgain`.
-- **`undoDetail(view: PublicView): string | null`** is the only place (c) will change.
+- **`canUndo(view: PublicView): boolean`** is true unless `lastActionType` is `null`, `createGame` or `playAgain`, or card details are open (`view.cardDetails !== null`, decision 93). Every button and both keyboard moments read it, so this one check covers them all.
+- **`undoDetail(view: PublicView): string | null`** is the only place that changes if labels later gain detail.
   - When `view.phase.kind === "cutInGuess"`, it returns `t("i18n-cards.cut-in.name")`: "Desfazer Fura-fila" on the single screen and "Desfazer · Fura-fila" in the admin. The owner approved this, at `wire-cut-in`'s request.
   - For `playCard` or `chooseTarget`, it names the card when the view holds it: `phase.play.card` in a `choosing*` phase, or `phase.attack.card` in `reaction`. So "Desfazer Bloqueio" shows while the target is being chosen and during the countdown.
   - Otherwise it uses `t(what[type])`, or `null`.
@@ -213,7 +214,7 @@ App side:
 
 ## Tests
 
-None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. The storage story and the screens' `play` functions are the checks.
+None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. The storage story and the screens' `play` functions are the checks. Decision 93's check is a `play` function named after the rule, **"undo is refused while card details are open"**, in both the admin and the single-screen stories.
 
 ## Stories
 
@@ -239,6 +240,7 @@ None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. Th
 - **Eight players:** the list scrolls above the button.
 - **Clicks:** a click, `Ctrl+Z` and `Meta+Z` each dispatch `{ type: "undo" }` once.
 - **Disabled clicks:** neither a click nor `Ctrl+Z` dispatches.
+- **Undo is refused while card details are open:** a card is open on the TV; "Desfazer · letra" is disabled, and neither a click, `Ctrl+Z` nor `Meta+Z` dispatches.
 
 **`Screens/Single/Undo`** (`S/single/moments/undo.stories.tsx`) renders `SingleScreen`:
 
@@ -246,6 +248,7 @@ None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. Th
 - **Long label:** "Desfazer entrada de jogador" with the letter-limit status, three card chips and "Maria Eduarda Albuquerque". Nothing overflows.
 - **Guessing:** no Desfazer.
 - **Nothing to undo:** the button is disabled.
+- **Undo is refused while card details are open:** the card-open moment; Desfazer is disabled and `Ctrl+Z` doesn't dispatch.
 - **Shortcut:** `Ctrl+Z` dispatches in the turn, at the round end and after a miss. It doesn't dispatch while a guess is typed, or with nothing to undo.
 
 ## Risks and questions
@@ -254,14 +257,11 @@ None in Vitest: no engine code changes, and Vitest only runs `src/engine/**`. Th
 
 - Add `src/storage/history.ts`, `src/storage/useGame.ts`, `src/storage/useGame.stories.tsx` and `src/screens/single/moments/undo.tsx` to this row.
 - Main already put `src/screens/undo.ts` on this row, and the `wire-admin-shortcuts` row already leaves `Ctrl`/`Cmd Z` here.
-- Once design answers Q2, add a Desfazer entry to the rows it picks. Each of those rows then depends on `wire-undo`.
-- Record Q3, Q4 and Q5 in `owner-decisions.md`.
+- Design answered Q2: add a Desfazer entry to `ui-round-end-raised` (round end) and `wire-podium` (podium). Each then depends on `wire-undo`.
+- Q3, Q4, Q5, the Card Steal presses, Ctrl/Cmd Z and kind-only labels are recorded (decisions 89–92, 42 withdrawn, 93 added).
 
 **Still open:**
 
-- The reading of Q1 ("(a) now, (c) later") needs confirming with the owner.
-- Q2 is waiting on design.
-- Assumed: a Card Steal on a defended target takes two presses to undo (step 1).
 - `Ctrl+Z` and `Meta+Z` both undo, and the chip reads "Ctrl Z" (owner confirmed, 2026-12-18). The label nouns in step 2 are proposals for the owner to proofread.
 
 **Risks:**
