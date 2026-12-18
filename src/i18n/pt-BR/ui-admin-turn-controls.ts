@@ -2,7 +2,6 @@ const messages = {
   turnOf: "Vez de {name}",
   whatDid: "O que {name} fez?",
   timeUp: "Acabou o tempo",
-  noLetters: "{name} não pode mais pedir letras",
   pause: "Pausar",
   resume: "Continuar",
   pass: "Passar a vez",

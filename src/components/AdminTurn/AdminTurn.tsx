@@ -194,11 +194,6 @@ export function AdminTurn({
             size="admin"
             onLetter={canCallLetters && !locked ? onLetter : undefined}
           />
-          {!canCallLetters && (
-            <div className={s.subtitle()}>
-              {t("ui-admin-turn-controls.noLetters", name)}
-            </div>
-          )}
         </div>
 
         <div className="flex w-94.5 shrink-0 flex-col">
