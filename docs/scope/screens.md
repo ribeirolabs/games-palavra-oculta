@@ -35,7 +35,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 Cards on screen show only their name and art, so the interface stays light. Clicking any card opens a modal with its description, type and limits.
 
 - In split mode, the host clicks the card in the admin panel and the modal also opens on the TV, because the TV view is read-only.
-- The host closes it from the admin panel, with an X at the top right of the screen or the Esc key. The single screen has the same X; the read-only TV doesn't.
+- The host closes it from the admin panel, with a "Fechar na TV" button in the card details header or the Esc key. The single screen has an X at the top right of the stage; the read-only TV has neither.
 - The turn timer and every other countdown pause while the modal is open.
 - The modal is a band at the bottom of the screen: the large card on the left, and its owner, rules and expiry on the right.
 - A dark backdrop covers everything else, including the word and all the players, so only the card information stands out.
