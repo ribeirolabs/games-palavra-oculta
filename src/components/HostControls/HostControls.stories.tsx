@@ -37,9 +37,8 @@ const passTurn = (tone?: HostAction["tone"]): HostAction => ({
   onClick: fn(),
 });
 
-// Sample only: wire-undo builds the real label from lastAction.
 const undo = (): HostAction => ({
-  label: "Desfazer letra N",
+  label: t("wire-undo.undoWhat", { what: t("wire-undo.callLetter") }),
   keys: [t("ui-host-controls.keyUndo")],
   shortcut: "Ctrl+Z",
   icon: (
@@ -193,9 +192,150 @@ export const LongNameTimerAtZero: Story = { args: timeUp(LONG_NAME) };
 
 export const LongNameLetterLimited: Story = { args: noLetters(LONG_NAME) };
 
-export const Narrow: Story = {
-  ...Turn,
-  parameters: { width: 1280 },
+/** Nothing overlaps and nothing spills: every command sits right of the lead and the status. */
+const fits: Story["play"] = async ({ canvasElement }) => {
+  await document.fonts.ready;
+  const line = canvasElement.querySelector(".\\@container")!.firstElementChild!;
+  const [left, right] = [line.firstElementChild!, line.lastElementChild!];
+  const leftEdge = Math.max(
+    ...[...left.children].map((el) => el.getBoundingClientRect().right),
+  );
+  for (const button of right.children) {
+    await expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      leftEdge,
+    );
+  }
+  await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+};
+
+/** The status text, cut with an ellipsis or not. */
+const truncated = (canvasElement: HTMLElement, text: string) => {
+  const status = [...canvasElement.querySelectorAll("div")].find(
+    (el) => el.textContent === text,
+  )!;
+  return status.scrollWidth > status.clientWidth;
+};
+
+// The six widest lines of single-screen-control-line.html.
+const lines = {
+  turn: {
+    lead: guessWord(),
+    actions: [cards([1, 2, 3]), pause(), passTurn(), undo()],
+  },
+  timeUp: timeUp(NAME),
+  secondChance: {
+    lead: undo(),
+    actions: [
+      {
+        label: t("ui-after-miss-prompt.use", {
+          card: t("i18n-cards.second-chance.name"),
+        }),
+        keys: ["1"],
+        shortcut: "1",
+        tone: "gold" as const,
+        onClick: fn(),
+      },
+      {
+        label: t("ui-after-miss-prompt.decline"),
+        keys: [t("ui-host-controls.keyEsc")],
+        shortcut: "Escape",
+        onClick: fn(),
+      },
+    ],
+  },
+  cardOpen: {
+    status: {
+      text: t("i18n-cards.x-ray.name"),
+      detail: t("ui-host-controls.paused"),
+    },
+    actions: [
+      {
+        // No "Jogar" key of its own yet: cardDetails.tsx shows only Fechar.
+        label: t("ui-admin-turn-controls.play"),
+        keys: [t("ui-host-controls.keyEnter")],
+        shortcut: "Enter",
+        tone: "gold" as const,
+        onClick: fn(),
+      },
+      {
+        label: t("wire-card-details.close"),
+        keys: [t("ui-host-controls.keyEsc")],
+        shortcut: "Escape",
+        onClick: fn(),
+      },
+    ],
+  },
+  cutInTyping: {
+    tone: "gold" as const,
+    status: {
+      text: t("wire-cut-in.isGuessing", { name: "Davi" }),
+      detail: t("ui-host-controls.lettersLeft", { n: 4 }),
+    },
+    actions: [
+      ...guessActions(false).slice(0, 2),
+      {
+        ...undo(),
+        label: t("wire-undo.undoWhat", { what: t("i18n-cards.cut-in.name") }),
+      },
+    ],
+  },
+  roundEnd: {
+    actions: [
+      {
+        label: t("screen-single.nextRound"),
+        keys: [t("ui-host-controls.keyEnter")],
+        shortcut: "Enter",
+        tone: "gold" as const,
+        onClick: fn(),
+      },
+      {
+        ...undo(),
+        label: t("wire-undo.undoWhat", { what: t("wire-undo.playerJoins") }),
+      },
+    ],
+  },
+};
+
+const at = (width: number, args: Story["args"]): Story => ({
+  args,
+  parameters: { width },
+  play: fits,
+});
+
+export const Turn1200 = at(1200, lines.turn);
+export const TimeUp1200: Story = {
+  ...at(1200, lines.timeUp),
+  play: async (context) => {
+    await fits(context);
+    await expect(
+      truncated(context.canvasElement, lines.timeUp.status.text),
+    ).toBe(false);
+  },
+};
+export const SecondChance1200 = at(1200, lines.secondChance);
+export const CardOpen1200 = at(1200, lines.cardOpen);
+export const CutInTyping1200 = at(1200, lines.cutInTyping);
+export const RoundEnd1200 = at(1200, lines.roundEnd);
+
+export const Turn1024 = at(1024, lines.turn);
+// The reference cuts "Nina" here with "Desfazer letra N"; "Desfazer letra" leaves room.
+export const TimeUp1024 = at(1024, lines.timeUp);
+export const SecondChance1024 = at(1024, lines.secondChance);
+export const CardOpen1024 = at(1024, lines.cardOpen);
+export const CutInTyping1024 = at(1024, lines.cutInTyping);
+export const RoundEnd1024 = at(1024, lines.roundEnd);
+
+export const LongNameTimeUp1024: Story = {
+  ...at(1024, timeUp(LONG_NAME)),
+  play: async (context) => {
+    await fits(context);
+    await expect(
+      truncated(
+        context.canvasElement,
+        t("ui-host-controls.timeUp", { name: LONG_NAME }),
+      ),
+    ).toBe(true);
+  },
 };
 
 export const Clicks: Story = {
