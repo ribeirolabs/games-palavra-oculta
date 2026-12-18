@@ -17,15 +17,17 @@ import { AdminCenter } from "../AdminScreen";
 // so each state sets its colours once.
 const banner = tv({
   slots: {
-    // Its bottom edge is at y 882 in every design, above the turn center.
-    root: "absolute bottom-[18px] left-[408px] z-10 flex w-[578px] flex-col justify-center rounded-[10px] border-2 px-3.5 font-ui",
-    head: "flex items-center gap-3.5",
+    // Its bottom edge is at y 882 in every design, under the turn center's left edge
+    // (AdminCenter). More names wrap and it grows upward. The 11 px padding gives the
+    // designs' 72 and 130 px heights.
+    root: "absolute bottom-[18px] left-[calc(50%-312px)] z-10 flex w-[578px] flex-col justify-center rounded-[10px] border-2 px-3.5 py-[11px] font-ui",
+    head: "flex min-w-0 items-center gap-3.5",
     art: "size-11 flex-none",
-    title: "text-xl/[25px] font-bold whitespace-nowrap",
-    subtitle: "text-[17px]/[21px] whitespace-nowrap",
-    buttons: "flex items-center",
+    title: "truncate text-xl/[25px] font-bold",
+    subtitle: "truncate text-[17px]/[21px]",
+    buttons: "flex min-w-0 flex-wrap items-center",
     button:
-      "flex h-11.5 items-center justify-center rounded-[10px] border-2 px-3.5 text-lg leading-[1.1] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      "flex h-11.5 max-w-full min-w-0 items-center justify-center rounded-[10px] border-2 px-3.5 text-lg leading-[1.1] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
   },
   variants: {
     paused: {
@@ -46,10 +48,15 @@ const banner = tv({
           "cursor-default border-dashed border-iron-800 bg-iron-910 text-iron-440 opacity-45",
       },
     },
-    // Three or more names go on a second row (host-panel-cut-in-many-holders).
+    // Three or more names go on their own rows (host-panel-cut-in-many-holders):
+    // equal widths, at least 112 px, so a fourth name wraps.
     many: {
-      false: { root: "h-18", buttons: "ml-auto gap-2" },
-      true: { root: "h-32.5", buttons: "gap-2.5 *:flex-1" },
+      // Beside the title, the names take at most 40 % and wrap or truncate there.
+      false: {
+        root: "min-h-18",
+        buttons: "ml-auto max-w-[40%] shrink-0 justify-end gap-2",
+      },
+      true: { root: "min-h-32.5", buttons: "gap-2.5 *:min-w-28 *:flex-1" },
     },
   },
 });
@@ -160,7 +167,7 @@ function Offer({
   const head = (
     <div className={s.head()}>
       <CardArt card="cut-in" className={s.art()} />
-      <div className="flex flex-col">
+      <div className="flex min-w-0 flex-col">
         <div className={s.title()}>
           {one
             ? t("wire-cut-in.canCutIn", { name: nameOf(view, holders[0]) })
@@ -190,7 +197,9 @@ function Offer({
             }
             className={s.button()}
           >
-            {one ? t("wire-cut-in.guessed", { name }) : name}
+            <span className="truncate">
+              {one ? t("wire-cut-in.guessed", { name }) : name}
+            </span>
           </button>
         );
       })}

@@ -151,19 +151,81 @@ const many: Player[] = [
   makePlayer("gui", { name: "Guilherme", score: 8 }),
 ];
 
+/** The banner stays 18 px from the bottom, every name button inside its box, nothing spilling out. */
+async function fitsBanner(canvasElement: HTMLElement, names: string[]) {
+  const canvas = within(canvasElement);
+  const buttons = names.map((name) => canvas.getByRole("button", { name }));
+  const root = buttons[0]!.closest<HTMLElement>(".absolute")!;
+  await expect(getComputedStyle(root).bottom).toBe("18px");
+  await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  const box = root.getBoundingClientRect();
+  for (const button of buttons) {
+    const r = button.getBoundingClientRect();
+    await expect(r.left).toBeGreaterThanOrEqual(box.left);
+    await expect(r.right).toBeLessThanOrEqual(box.right);
+    await expect(r.top).toBeGreaterThanOrEqual(box.top);
+    await expect(r.bottom).toBeLessThanOrEqual(box.bottom);
+  }
+  return root;
+}
+
 /** host-panel-cut-in-many-holders: three names on a second row, 130 px high, its bottom at y 882. */
 export const ManyHolders: Story = {
   args: { state: game({ players: withCutIn(many, ["maria", "gui"]) }) },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const names = ["Davi", "Maria Clara", "Guilherme"].map((name) =>
-      canvas.getByRole("button", { name }),
-    );
-    // Computed sizes, so the board's zoom and shape don't matter: on the
-    // 1440×900 board a 130 px banner 18 px from the bottom ends at y 882.
-    const style = getComputedStyle(names[0]!.closest(".absolute")!);
-    await expect(style.height).toBe("130px");
-    await expect(style.bottom).toBe("18px");
+    const root = await fitsBanner(canvasElement, [
+      "Davi",
+      "Maria Clara",
+      "Guilherme",
+    ]);
+    // Computed, so the board's zoom doesn't matter: on the 1440×900 board a
+    // 130 px banner 18 px from the bottom ends at y 882.
+    await expect(getComputedStyle(root).height).toBe("130px");
+  },
+};
+
+const eight: Player[] = [
+  ...many,
+  makePlayer("caio", { name: "Caio", score: 2 }),
+  makePlayer("lia", { name: "Lia", score: 5 }),
+];
+
+/** Eight players, seven holders: the names wrap onto more rows and the banner grows upward. */
+export const SevenHolders: Story = {
+  args: {
+    state: game({
+      players: withCutIn(eight, ["bia", "leo", "maria", "gui", "caio", "lia"]),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await fitsBanner(canvasElement, [
+      "Davi",
+      "Maria Clara",
+      "Guilherme",
+      "Caio",
+      "Lia",
+      "Bia",
+      "Leo",
+    ]);
+  },
+};
+
+const longNames = players.map((p) =>
+  p.id === "davi"
+    ? { ...p, name: "Maria Eduarda Albuquerque" }
+    : p.id === "bia"
+      ? { ...p, name: "João Pedro Vasconcelos" }
+      : p,
+);
+
+/** Two long names: they wrap, and a name too long for a row is cut short. */
+export const LongNames: Story = {
+  args: { state: game({ players: withCutIn(longNames, ["bia"]) }) },
+  play: async ({ canvasElement }) => {
+    await fitsBanner(canvasElement, [
+      "Maria Eduarda Albuquerque",
+      "João Pedro Vasconcelos",
+    ]);
   },
 };
 
