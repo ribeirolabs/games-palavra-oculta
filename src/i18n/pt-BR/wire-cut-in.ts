@@ -6,6 +6,7 @@ const messages = {
   canCutIn: "{name} pode usar Fura-fila",
   whoCutIn: "Quem chutou com Fura-fila?",
   untilFirstLetter: "Só até a primeira letra de {name}",
+  untilGuessOrPass: "Até {name} chutar ou passar",
   backWhenResumed: "Volta quando o jogo continuar",
   guessed: "{name} chutou",
   missHint: "Se errar, a vez de {name} continua",

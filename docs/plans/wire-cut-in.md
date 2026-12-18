@@ -266,7 +266,7 @@ Guess states come from `reduce(state, { type: "playCard", player: "davi", card: 
 - `PausedTwoHolders`: as in `host-panel-cut-in-paused-two-holders`, "Quem chutou com Fura-fila?" with both name buttons disabled.
 - `AtLetterLimit`:
   - setup: Nina is at the wrong-letter limit from an earlier turn, with `lettersCalled: 0`;
-  - check: the banner doesn't cover the turn center's "não pode mais chamar letras" line. If it does, the banner moves up and the plan is updated.
+  - check: the alphabet has no letter buttons and "Davi chutou" is enabled. The admin turn no longer shows a "não pode mais pedir letras" line (owner, 2026-12-18): the disabled alphabet and the HUD already say it, so the banner covers nothing.
 - `Guess`: matches `host-panel-cut-in-judging`. Its play presses Shift+Enter, then clicks Errou, and checks `judgeGuess` `{ correct: true, by: "davi" }` and `{ correct: false, by: "davi" }`.
 - `UnderDetails`: details are open, so nothing renders.
 
@@ -290,6 +290,7 @@ Answered 2026-12-17/18:
 - Q9: wire-undo's `undoDetail(view)` returns `t("i18n-cards.cut-in.name")` when `view.phase.kind === "cutInGuess"` (one line in `src/screens/undo.ts`, wire-undo's file). The wire-undo session has been told. This plan's guess line calls `undoDetail`.
 - Q10: keys go 4 to 9 in turn order after the turn player. A seventh holder (eight players only) gets no key and is click-only.
 - Q11 (design, 2026-12-18): the paused banner with several holders is `host-panel-cut-in-paused-two-holders`: the several-holders layout with the paused styling, every name button disabled.
+- Q12 (2026-12-18): at the wrong-letter limit, the admin turn drops its "{name} não pode mais pedir letras" line (`src/components/AdminTurn/AdminTurn.tsx` and the `noLetters` key in `ui-admin-turn-controls.ts`, now on this row). The banner keeps its place; its subtitle there reads "Até {name} chutar ou passar" (`wire-cut-in.untilGuessOrPass`) instead of "Só até a primeira letra de {name}". Follow-up outside this row (`src/engine`): an engine test that Cut In stays playable all turn when the turn player is at the wrong-letter limit. The single screen's `ui-host-controls.noLetters` stays.
 
 ## Risks
 

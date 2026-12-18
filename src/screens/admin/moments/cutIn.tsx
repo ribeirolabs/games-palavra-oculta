@@ -161,6 +161,12 @@ function Offer({
 }) {
   const turnPlayer = view.turn?.player ?? null;
   const holders = afterTurn(view.players, turnPlayer, view.cutIn);
+  // At the wrong-letter limit no first letter will come (as turn.tsx checks).
+  const { maxWrongLetters } = view.settings;
+  const atLimit =
+    maxWrongLetters !== null &&
+    (view.players.find((p) => p.id === turnPlayer)?.wrongLetters ?? 0) >=
+      maxWrongLetters;
   const one = holders.length === 1;
   const s = banner({ paused: locked, many: holders.length > 2 });
 
@@ -176,9 +182,12 @@ function Offer({
         <div className={s.subtitle()}>
           {locked
             ? t("wire-cut-in.backWhenResumed")
-            : t("wire-cut-in.untilFirstLetter", {
-                name: nameOf(view, turnPlayer ?? undefined),
-              })}
+            : t(
+                atLimit
+                  ? "wire-cut-in.untilGuessOrPass"
+                  : "wire-cut-in.untilFirstLetter",
+                { name: nameOf(view, turnPlayer ?? undefined) },
+              )}
         </div>
       </div>
     </div>

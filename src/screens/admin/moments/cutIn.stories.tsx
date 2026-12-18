@@ -258,9 +258,9 @@ export const PausedTwoHolders: Story = {
 };
 
 /**
- * Nina hit the wrong-letter limit earlier: the banner must leave her line readable.
- * Fails for now: the line sits at y 804 to 829, under the banner (810 to 882), and
- * moving the banner up would cover the alphabet (it ends at y 792). Waiting on the owner.
+ * Nina hit the wrong-letter limit earlier, so her whole turn has no letter yet and
+ * Cut In stays open. The disabled alphabet and her HUD say she can't call letters,
+ * and the subtitle reads "Até Nina chutar ou passar".
  */
 export const AtLetterLimit: Story = {
   args: {
@@ -272,14 +272,12 @@ export const AtLetterLimit: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const line = canvas
-      .getByText("Nina não pode mais pedir letras")
-      .getBoundingClientRect();
-    const banner = canvas
-      .getByRole("button", { name: "Davi chutou" })
-      .closest(".absolute")!
-      .getBoundingClientRect();
-    await expect(line.bottom).toBeLessThanOrEqual(banner.top);
+    const letters = canvas.getByRole("group", { name: "Letras" });
+    await expect(within(letters).queryAllByRole("button")).toHaveLength(0);
+    await expect(
+      canvas.getByRole("button", { name: "Davi chutou" }),
+    ).toBeEnabled();
+    await expect(canvas.getByText("Até Nina chutar ou passar")).toBeVisible();
   },
 };
 
