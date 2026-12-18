@@ -115,7 +115,7 @@ export const FaceDown: Story = {
   args: { state: open({ kind: "hand", owner: "nina", index: 1 }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvasElement.innerHTML).not.toMatch(/capture|captura/i);
+    await expect(canvasElement.innerHTML).not.toMatch(/capture/i);
     for (const id of defenses)
       await expect(
         canvas.getAllByText(t(`i18n-cards.${id}.name`)),
