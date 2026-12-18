@@ -68,13 +68,13 @@ const held = (card: CardId, faceUp = true): HeldCard => ({
   roundsLeft: null,
 });
 
-/** Ana to play, holding Block, Double and X-Ray; Bruno has no defense, Carla a face-down Shield. */
+/** Ana to play, holding Block, Extra Life and X-Ray; Bruno has no defense, Carla a face-down Shield. */
 const cardSample = () =>
   makeState({
     players: [
       makePlayer("ana", {
         name: "Ana",
-        hand: [held("block"), held("double"), held("x-ray")],
+        hand: [held("block"), held("extra-life"), held("x-ray")],
       }),
       makePlayer("bruno", { name: "Bruno" }),
       makePlayer("carla", { name: "Carla", hand: [held("shield", false)] }),
@@ -113,8 +113,8 @@ function UndoHistory() {
     ["Target Bruno", () => dispatch({ type: "chooseTarget", target: "bruno" })],
     ["Target Carla", () => dispatch({ type: "chooseTarget", target: "carla" })],
     [
-      "Play Double",
-      () => dispatch({ type: "playCard", player: "ana", card: "double" }),
+      "Play Extra Life",
+      () => dispatch({ type: "playCard", player: "ana", card: "extra-life" }),
     ],
     [
       "Play X-Ray",
