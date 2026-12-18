@@ -17,8 +17,49 @@ export interface CardDetailsProps {
    * so the block shows a rare card's expiry and the rules.
    */
   layout?: "stage" | "admin";
-  /** Admin only: the "Fechar na TV" button. */
+  /**
+   * Stage only: draws the X at the stage's top right (the single screen). The
+   * TV passes none. The admin draws `CardDetailsClose` in its moment header.
+   */
   onClose?: () => void;
+}
+
+/** stage: the stone X alone. admin: the gold "Fechar na TV" with its Esc chip. */
+export function CardDetailsClose({
+  layout,
+  onClose,
+}: {
+  layout: "stage" | "admin";
+  onClose: () => void;
+}) {
+  const s = cardDetails({ layout });
+  const stage = layout === "stage";
+  return (
+    <button
+      type="button"
+      aria-keyshortcuts="Escape"
+      aria-label={stage ? t("wire-card-details.close") : undefined}
+      onClick={onClose}
+      className={s.close()}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className={s.closeIcon()}>
+        <path
+          d="M5 5l14 14M19 5L5 19"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={4}
+        />
+      </svg>
+      {!stage && (
+        <>
+          <span>{t("ui-card-details.close")}</span>
+          <span aria-hidden="true" className={key()}>
+            {t("ui-host-controls.keyEsc")}
+          </span>
+        </>
+      )}
+    </button>
+  );
 }
 
 const sections = ["when", "effect", "ifMiss", "points", "limits"] as const;
@@ -145,31 +186,6 @@ export function CardDetails({
         <Card card={big} size="detail" className={s.card()} />
         <div className={s.text()}>
           <Info card={card} owner={owner} layout={layout} />
-          {onClose && (
-            <button
-              type="button"
-              aria-keyshortcuts="Escape"
-              onClick={onClose}
-              className={s.close()}
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className={s.closeIcon()}
-              >
-                <path
-                  d="M5 5l14 14M19 5L5 19"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={4}
-                />
-              </svg>
-              <span>{t("ui-card-details.close")}</span>
-              <span aria-hidden="true" className={key()}>
-                {t("ui-host-controls.keyEsc")}
-              </span>
-            </button>
-          )}
         </div>
       </section>
     );
@@ -190,6 +206,7 @@ export function CardDetails({
       <div className={s.cardSlot()}>
         <Card card={big} size="detail" className={s.card()} />
       </div>
+      {onClose && <CardDetailsClose layout="stage" onClose={onClose} />}
     </div>
   );
 }

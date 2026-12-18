@@ -1,11 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { mask } from "../../engine/word";
 import type { CardId, PublicCard } from "../../engine/types";
 import { Stage } from "../Stage/Stage";
 import { WordBoard } from "../WordBoard/WordBoard";
-import { CardDetails, type CardDetailsProps } from "./CardDetails";
+import {
+  CardDetails,
+  CardDetailsClose,
+  type CardDetailsProps,
+} from "./CardDetails";
 
 const up = (card: CardId, roundsLeft: number | null = null): PublicCard => ({
   faceDown: false,
@@ -84,6 +88,34 @@ export const LongOwnerName: Story = {
   args: { card: up("cut-in", 3), owner: "Maria Eduarda Albuquerque" },
 };
 
+/** The single screen: the X at the stage's top right. The TV passes no `onClose`. */
+export const StageWithClose: Story = {
+  args: { card: up("cut-in", 2), owner: "Davi", onClose: fn() },
+  play: async ({ args, canvasElement }) => {
+    const close = within(canvasElement).getByRole("button", { name: "Fechar" });
+    const box = close.getBoundingClientRect();
+    const stage = canvasElement.querySelector("[role=dialog]")!;
+    const edge = stage.getBoundingClientRect();
+    await expect(box.top - edge.top).toBeLessThanOrEqual(80);
+    await expect(edge.right - box.right).toBeLessThanOrEqual(80);
+    await userEvent.click(close);
+    await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+};
+
+/** Both looks of the close button: the stage X and the admin's gold "Fechar na TV". */
+export const CloseButtons: Story = {
+  args: { card: up("block"), owner: "Nina" },
+  render: () => (
+    <div className="flex items-center gap-10 texture-stone p-10">
+      <div className="relative size-42">
+        <CardDetailsClose layout="stage" onClose={fn()} />
+      </div>
+      <CardDetailsClose layout="admin" onClose={fn()} />
+    </div>
+  ),
+};
+
 /** The admin's center column is 1000 px wide. */
 const inAdmin: Story["render"] = (args) => (
   <div className="w-250 texture-stone p-6">
@@ -92,7 +124,7 @@ const inAdmin: Story["render"] = (args) => (
 );
 
 export const AdminAttack: Story = {
-  args: { card: up("block"), owner: "Nina", layout: "admin", onClose: fn() },
+  args: { card: up("block"), owner: "Nina", layout: "admin" },
   render: inAdmin,
 };
 
@@ -101,13 +133,12 @@ export const AdminRare: Story = {
     card: up("cut-in", 2),
     owner: "Davi",
     layout: "admin",
-    onClose: fn(),
   },
   render: inAdmin,
 };
 
 export const AdminLongestText: Story = {
-  args: { card: up("x-ray"), owner: "Nina", layout: "admin", onClose: fn() },
+  args: { card: up("x-ray"), owner: "Nina", layout: "admin" },
   render: inAdmin,
 };
 
@@ -116,7 +147,6 @@ export const AdminFaceDown: Story = {
     card: { faceDown: true },
     owner: "Davi",
     layout: "admin",
-    onClose: fn(),
   },
   render: inAdmin,
 };
