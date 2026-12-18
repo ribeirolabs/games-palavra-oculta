@@ -85,6 +85,7 @@ Under the translations and stories rules:
   - These map to `null`: the lobby actions, `createGame`, `playAgain`, `backToLobby`, `setPause`, `timerExpired`, `openCardDetails`, `closeCardDetails` and `undo`.
 - **`canUndo(view: PublicView): boolean`** is true unless `lastActionType` is `null`, `createGame` or `playAgain`.
 - **`undoDetail(view: PublicView): string | null`** returns `t(what[type])`, or `null`.
+  - Exception, asked by wire-cut-in and approved by the owner: when `view.phase.kind === "cutInGuess"` it returns `t("i18n-cards.cut-in.name")` ("Fura-fila"), matching the Cut In designs ("Desfazer Fura-fila", "Desfazer · Fura-fila"). During that phase the last step is always the Cut In `playCard`. A story shows the label in `cutInGuess`.
 - **`undoKeys = ["Ctrl+Z", "Meta+Z"] as const`** and **`undoAria = "Control+Z Meta+Z"`**, used by both screens.
   - `Meta+Z` is a Mac's Cmd Z, needed because `useShortcuts` matches combos exactly.
   - The chip keeps `t("ui-host-controls.keyUndo")` ("Ctrl Z"), as in the design.
