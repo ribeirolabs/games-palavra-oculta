@@ -18,7 +18,9 @@ import {
   reducedMotion,
   timeline,
   toLayer,
+  track,
   type Box,
+  type Step,
 } from "./motion";
 
 const { out, io, back } = ease;
@@ -32,30 +34,20 @@ const S0 = 2.3;
 const CX = 960;
 const CY = 240 + 126 * S0;
 
-type Step = [at: number, frame: Keyframe, easing?: string];
-type Timeline = ReturnType<typeof timeline>;
+type Frame = [at: number, frame: Keyframe, easing?: string];
 
-/**
- * One animation through timed frames, each easing running to the next frame.
- * One per element and property: with fill "both", a later animation on the
- * same property would cover an earlier one at every time.
- */
-function track(tl: Timeline, el: Element | null | undefined, steps: Step[]) {
-  // From 0, holding the first frame, so an instant step has a span too
-  const end = steps.at(-1)![0];
-  tl.play(
-    el,
-    [[0, steps[0]![1]] as Step, ...steps].map(
-      ([time, frame, easing = "linear"]) => ({
-        ...frame,
-        offset: time / end,
-        easing,
-      }),
-    ),
-    0,
-    end,
-  );
-}
+/** A frame list as `track`'s `from` and steps: each frame's easing leaves it. */
+const steps = (frames: Frame[]): [Keyframe, Step[]] => [
+  frames[0]![1],
+  frames
+    .slice(1)
+    .map(([at, frame], i) => [
+      frames[i]![0],
+      at - frames[i]![0],
+      frame,
+      frames[i]![2] ?? "linear",
+    ]),
+];
 
 const rarityOf = (id: CardId) =>
   (Object.keys(config.rarity) as Rarity[]).find((level) =>
@@ -142,9 +134,9 @@ export default function EarnCardAnimation({
     const big = P(CX - 93 * S0, 240, S0);
 
     // Where the card comes from
-    let start: Step[];
+    let start: Frame[];
     // The flying card's opacity, as one track
-    let shown: Step[];
+    let shown: Frame[];
     let flipAt = 1.3;
     let streak = false;
     const realTray =
@@ -160,25 +152,37 @@ export default function EarnCardAnimation({
       tray.current.style.left = `${at.x}px`;
       tray.current.style.top = `${at.y}px`;
       copy.style.zoom = String(at.w / copy.offsetWidth);
-      track(tl, tray.current, [
-        [0, { opacity: 1 }],
-        [1.55, { opacity: 1 }],
-        [1.55, { opacity: 0 }],
-      ]);
-      [...(copy.firstElementChild?.children ?? [])].forEach((diamond, i) =>
-        track(tl, diamond, [
-          [0.4 + 0.1 * i, { scale: 1 }, out],
-          [0.52 + 0.1 * i, { scale: 1.35 }, io],
-          [0.68 + 0.1 * i, { scale: 1 }],
+      track(
+        tl.play,
+        tray.current,
+        ...steps([
+          [0, { opacity: 1 }],
+          [1.55, { opacity: 1 }],
+          [1.55, { opacity: 0 }],
         ]),
+      );
+      [...(copy.firstElementChild?.children ?? [])].forEach((diamond, i) =>
+        track(
+          tl.play,
+          diamond,
+          ...steps([
+            [0.4 + 0.1 * i, { scale: 1 }, out],
+            [0.52 + 0.1 * i, { scale: 1.35 }, io],
+            [0.68 + 0.1 * i, { scale: 1 }],
+          ]),
+        ),
       );
       // Without its card slot, the card leaves from the tray's center
       const slot = copy.lastElementChild;
       const s = toLayer(slot ?? copy, el);
-      track(tl, slot, [
-        [0.8, { opacity: 1 }],
-        [0.8, { opacity: 0 }],
-      ]);
+      track(
+        tl.play,
+        slot,
+        ...steps([
+          [0.8, { opacity: 1 }],
+          [0.8, { opacity: 0 }],
+        ]),
+      );
       start = [
         [0.8, P(s.x + s.w / 2 - 93 * 0.2, s.y + s.h / 2 - 126 * 0.2, 0.2), io],
         [1.4, P(746, 240, S0)],
@@ -208,39 +212,51 @@ export default function EarnCardAnimation({
       if (prizeTile) {
         // The star where anim-letter left it, over the prize tile
         const at = toLayer(prizeTile, el);
-        track(tl, star.current, [
-          [
-            0,
-            {
-              translate: `${at.x + 84 - 75}px ${at.y - 33 - 75}px`,
-              scale: "1.12",
-              rotate: "72deg",
-            },
-            io,
-          ],
-          [
-            0.55,
-            {
-              translate: `${CX - 75}px ${CY - 75}px`,
-              scale: String((1.12 * S0) / 1.5),
-              rotate: "360deg",
-            },
-          ],
-        ]);
-        track(tl, star.current, [
-          [0, { opacity: 1 }],
-          [0.77, { opacity: 1 }],
-          [0.77, { opacity: 0 }],
-        ]);
+        track(
+          tl.play,
+          star.current,
+          ...steps([
+            [
+              0,
+              {
+                translate: `${at.x + 84 - 75}px ${at.y - 33 - 75}px`,
+                scale: "1.12",
+                rotate: "72deg",
+              },
+              io,
+            ],
+            [
+              0.55,
+              {
+                translate: `${CX - 75}px ${CY - 75}px`,
+                scale: String((1.12 * S0) / 1.5),
+                rotate: "360deg",
+              },
+            ],
+          ]),
+        );
+        track(
+          tl.play,
+          star.current,
+          ...steps([
+            [0, { opacity: 1 }],
+            [0.77, { opacity: 1 }],
+            [0.77, { opacity: 0 }],
+          ]),
+        );
       }
     }
 
     // It turns over; a face-down defense never does
     if (!scene.card.faceDown)
-      track(tl, flying.firstElementChild, [
-        [flipAt, { transform: "perspective(1600px) rotateY(180deg)" }, io],
-        [flipAt + 0.55, { transform: "perspective(1600px) rotateY(360deg)" }],
-      ]);
+      track(
+        tl.play,
+        flying.firstElementChild,
+        ...steps([
+          [flipAt, { transform: "perspective(1600px) rotateY(180deg)" }, io],
+          [flipAt + 0.55, { transform: "perspective(1600px) rotateY(360deg)" }],
+        ]),
+      );
 
     // The reveal frame: veil, then caption; its own card is the flying one
     const veilAt = streak ? 0.8 : 0;
@@ -252,75 +268,123 @@ export default function EarnCardAnimation({
 
     if (scene.fullHand) {
       const T = streak ? 2.85 : 2.65;
-      track(tl, flying, [[0, big], ...start, [T, big]]);
-      track(tl, veil, [
-        [veilAt, { opacity: 0 }],
-        [veilAt + 0.4, { opacity: 1 }],
-      ]);
-      track(tl, caption, [
-        [captionAt, { opacity: 0 }],
-        [captionAt + 0.3, { opacity: 1 }],
-      ]);
+      track(tl.play, flying, ...steps([[0, big], ...start, [T, big]]));
+      track(
+        tl.play,
+        veil,
+        ...steps([
+          [veilAt, { opacity: 0 }],
+          [veilAt + 0.4, { opacity: 1 }],
+        ]),
+      );
+      track(
+        tl.play,
+        caption,
+        ...steps([
+          [captionAt, { opacity: 0 }],
+          [captionAt + 0.3, { opacity: 1 }],
+        ]),
+      );
       // The choose frame takes over, with its own card where the flying one is
-      track(tl, flying, [...shown, [T, { opacity: 1 }], [T, { opacity: 0 }]]);
+      track(
+        tl.play,
+        flying,
+        ...steps([...shown, [T, { opacity: 1 }], [T, { opacity: 0 }]]),
+      );
       for (const [part, from, to] of [
         [frame.current, 1, 0],
         [choose.current, 0, 1],
       ] as const)
-        track(tl, part, [
-          [T, { opacity: from }],
-          [T, { opacity: to }],
-        ]);
+        track(
+          tl.play,
+          part,
+          ...steps([
+            [T, { opacity: from }],
+            [T, { opacity: to }],
+          ]),
+        );
       const section = choose.current?.firstElementChild;
       const kids = [...(section?.children ?? [])];
       // The veil darkens from the reveal's 0.82 to the choose step's 0.93
-      track(tl, kids[0], [
-        [T, { opacity: 0.82 / 0.93 }],
-        [T + 0.3, { opacity: 1 }],
-      ]);
+      track(
+        tl.play,
+        kids[0],
+        ...steps([
+          [T, { opacity: 0.82 / 0.93 }],
+          [T + 0.3, { opacity: 1 }],
+        ]),
+      );
       kids.slice(2, -1).forEach((held, i) => {
         const t0 = T + 0.08 * i;
-        track(tl, held, [
-          [T, { opacity: 0 }],
-          [T + 0.2, { opacity: 1 }],
-        ]);
-        track(tl, held, [
-          [t0 + 0.1, { translate: "0 12px" }, out],
-          [t0 + 0.26, { translate: "0 -8px" }, io],
-          [t0 + 0.46, { translate: "0 0" }],
-        ]);
-        track(tl, held.lastElementChild, [
-          [t0 + 0.35, { scale: "0.2", opacity: 0 }, back],
-          [t0 + 0.61, { scale: "1", opacity: 1 }],
-        ]);
+        track(
+          tl.play,
+          held,
+          ...steps([
+            [T, { opacity: 0 }],
+            [T + 0.2, { opacity: 1 }],
+          ]),
+        );
+        track(
+          tl.play,
+          held,
+          ...steps([
+            [t0 + 0.1, { translate: "0 12px" }, out],
+            [t0 + 0.26, { translate: "0 -8px" }, io],
+            [t0 + 0.46, { translate: "0 0" }],
+          ]),
+        );
+        track(
+          tl.play,
+          held.lastElementChild,
+          ...steps([
+            [t0 + 0.35, { scale: "0.2", opacity: 0 }, back],
+            [t0 + 0.61, { scale: "1", opacity: 1 }],
+          ]),
+        );
       });
-      track(tl, kids[1]?.lastElementChild, [
-        [T + 0.6, { scale: String(0.2 / 1.2), opacity: 0 }, back],
-        [T + 0.86, { scale: "1", opacity: 1 }],
-      ]);
-      track(tl, kids.at(-1), [
-        [T + 0.25, { translate: "0 24px", opacity: 0 }, out],
-        [T + 0.65, { translate: "0 0", opacity: 1 }],
-      ]);
+      track(
+        tl.play,
+        kids[1]?.lastElementChild,
+        ...steps([
+          [T + 0.6, { scale: String(0.2 / 1.2), opacity: 0 }, back],
+          [T + 0.86, { scale: "1", opacity: 1 }],
+        ]),
+      );
+      track(
+        tl.play,
+        kids.at(-1),
+        ...steps([
+          [T + 0.25, { translate: "0 24px", opacity: 0 }, out],
+          [T + 0.65, { translate: "0 0", opacity: 1 }],
+        ]),
+      );
       tl.after(T + 1.2, onDone);
       return tl.stop;
     }
 
     // To the hand
-    track(tl, veil, [
-      [veilAt, { opacity: 0 }],
-      [veilAt + 0.4, { opacity: 1 }],
-      [3.15, { opacity: 1 }],
-      [3.55, { opacity: 0 }],
-    ]);
-    track(tl, caption, [
-      [captionAt, { opacity: 0 }],
-      [captionAt + 0.3, { opacity: 1 }],
-      [3.15, { opacity: 1 }],
-      [3.55, { opacity: 0 }],
-    ]);
-    const path: Step[] = [[0, big], ...start, [3.15, big, io]];
-    let fade: Step[] = [[3.7, { opacity: 1 }]];
+    track(
+      tl.play,
+      veil,
+      ...steps([
+        [veilAt, { opacity: 0 }],
+        [veilAt + 0.4, { opacity: 1 }],
+        [3.15, { opacity: 1 }],
+        [3.55, { opacity: 0 }],
+      ]),
+    );
+    track(
+      tl.play,
+      caption,
+      ...steps([
+        [captionAt, { opacity: 0 }],
+        [captionAt + 0.3, { opacity: 1 }],
+        [3.15, { opacity: 1 }],
+        [3.55, { opacity: 0 }],
+      ]),
+    );
+    const path: Frame[] = [[0, big], ...start, [3.15, big, io]];
+    let fade: Frame[] = [[3.7, { opacity: 1 }]];
     const slot = scene.inTurn
       ? byLabel(parts, el, "group", t("ui-stage-footer.hand"))?.children[
           scene.index
@@ -340,11 +404,15 @@ export default function EarnCardAnimation({
         const at: Box = toLayer(slot, el);
         well.current.style.left = `${at.x}px`;
         well.current.style.top = `${at.y}px`;
-        track(tl, well.current, [
-          [0, { opacity: 1 }],
-          [3.7, { opacity: 1 }],
-          [3.7, { opacity: 0 }],
-        ]);
+        track(
+          tl.play,
+          well.current,
+          ...steps([
+            [0, { opacity: 1 }],
+            [3.7, { opacity: 1 }],
+            [3.7, { opacity: 0 }],
+          ]),
+        );
       }
     } else {
       const name = [...parts.querySelectorAll("*")].find(
@@ -370,8 +438,8 @@ export default function EarnCardAnimation({
           [3.7, { opacity: 0 }],
         ];
     }
-    track(tl, flying, path);
-    track(tl, flying, [...shown, ...fade]);
+    track(tl.play, flying, ...steps(path));
+    track(tl.play, flying, ...steps([...shown, ...fade]));
     tl.after(streak ? 4.45 : 4.55, onDone);
     return tl.stop;
   }, [scene, onDone]);
