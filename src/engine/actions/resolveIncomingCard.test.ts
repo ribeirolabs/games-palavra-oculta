@@ -272,6 +272,26 @@ describe("resolveIncomingCard edge cases", () => {
     resolve(state, 2, 1);
     expect(state).toEqual(before);
   });
+
+  it("keeps a second copy of a held defense in place of the discard", () => {
+    const state = game(
+      [player("p1", ["shield", "double", "x-ray"])],
+      [waiting(1, "shield")],
+    );
+    const next = resolve(state, 1, 1);
+    expect(next.players[0]?.hand).toEqual(
+      (["shield", "shield", "x-ray"] as const).map(toHeldCard),
+    );
+    expect(next.pendingCards).toEqual([]);
+  });
+
+  it("keeps a defense copy in an empty slot", () => {
+    const state = game([player("p1", ["reverse"])], [waiting(1, "reverse")]);
+    const next = resolve(state, 1, 1);
+    expect(handOf(next)).toEqual(["reverse", "reverse"]);
+    expect(next.pendingCards).toEqual([]);
+  });
+
   it("never puts a second copy of a held card into the hand", () => {
     const state = game(
       [player("p1", ["block", "curse", "x-ray"])],

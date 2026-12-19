@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { isDefense } from "../deck";
 import { toHeldCard } from "../hand";
 import type { ActionHandlers } from "../types";
 
@@ -21,8 +22,12 @@ export default {
     const roomLeft = owner.hand.length < config.handSize;
     if (discard > owner.hand.length) return state;
     if (discard === owner.hand.length && !roomLeft) return state;
-    // No two copies of a card: refuse unless the copy is the card swapped out.
-    if (owner.hand.some((h, i) => i !== discard && h.card === card.card))
+    // No two copies of a card that isn't a defense: refuse unless the copy is
+    // the card swapped out.
+    if (
+      !isDefense(card.card) &&
+      owner.hand.some((h, i) => i !== discard && h.card === card.card)
+    )
       return state;
 
     const hand = [...owner.hand];
