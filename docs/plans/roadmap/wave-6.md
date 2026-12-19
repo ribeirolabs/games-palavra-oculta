@@ -10,7 +10,7 @@ Nothing beyond each task's own "Depends on".
 
 ### guess-by-click
 
-- **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, one banned by someone else included; a click puts the focus back on the input, so Enter still checks the guess.
+- **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, a banned one included; a click puts the focus back on the input, so Enter still checks the guess.
 - **Covers:** screens.md (single-screen word guess), owner decision 124, design `single-screen` (word guess)
 - **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` part only), `S/single/SingleScreen.tsx` (a label prop to the footer only), `C/StageFooter/StageFooter.tsx`, `C/Alphabet/`, and their stories
 - **Depends on:** wire-cut-in, wire-card-letter (same files: it changes `C/Alphabet/`)
@@ -82,9 +82,9 @@ Nothing beyond each task's own "Depends on".
 
 ### banned-letter-cleanup
 
-- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119).
-- **Covers:** cards.md (Banned Letter), owner decisions 117 and 119
-- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when` and `card-steal.limits` only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. The card text and the admin's banned-letter line stop saying "Ninguém mais", which reads as "nobody else": nobody can call the letter, its banner included (owner decision 128). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119).
+- **Covers:** cards.md (Banned Letter), owner decisions 117, 119 and 128
+- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect` and `card-steal.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
 - **Depends on:** card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, and Card Steal's limits allow a revealed defense you already have.
 
@@ -119,6 +119,14 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
 - **Depends on:** none
 - **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
+
+### engine-ban-everyone
+
+- **Goal:** Nobody can call a banned letter, the player who banned it included (owner decision 128). Today `callable` lets the banner through. No screen changes: `view.letters` already marks it banned for everyone.
+- **Covers:** cards.md (Banned Letter), owner decision 128
+- **Files owned:** `A/callLetter.ts` (`callable` and its comment), and the tests that assert the old rule in `A/callLetter.test.ts`, `A/callLetter.edge.test.ts` and `K/banned-letter.test.ts`
+- **Depends on:** none
+- **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
 
 ## Done
 
