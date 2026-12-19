@@ -2,12 +2,13 @@
 
 ## Goal
 
-The turn player can play Banned Letter on her own turn, before her first letter or word guess. She picks the letter and her turn goes on. The pause after a miss now offers only Second Chance.
+The turn player can play Banned Letter on her own turn, like the other turn cards. She picks the letter and her turn goes on. The pause after a miss now offers only Second Chance.
 
 ## Scope
 
 - [cards.md, Hand rules](../scope/cards.md#hand-rules): turn cards, with Second Chance as the only after-miss card.
 - [cards.md, Card list](../scope/cards.md#card-list), Banned Letter: "Played on your turn, before any letter or word guess, like other cards (owner decision 117). Choose a letter nobody has called or banned yet (owner decision 118). No other player can call it until your next turn would start, or until the round ends."
+- Owner decision 120: every turn card is played only before the turn's first guess. The shared check comes in engine-turn-cards-first, not here.
 - Owner decisions 117 (replaces the Banned Letter part of 23), 118 and 19 (a removed letter "can't be called or banned"), in [owner-decisions.md](owner-decisions.md). Decision 23 still holds for Second Chance: it isn't offered after a miss that puts the player out.
 
 ## Files owned
@@ -20,15 +21,15 @@ The turn player can play Banned Letter on her own turn, before her first letter 
 
 ## Not included
 
-- The card's text and the after-miss UI that still shows Banned Letter. A separate roadmap task covers them (Q2).
+- The card's text and the after-miss UI that still shows Banned Letter. The roadmap task banned-letter-cleanup covers them.
 - The admin Jogar for Banned Letter, which belongs to wire-admin-card-play. On the single screen, Jogar picks it up on its own through `hostView(state).playable`.
-- Changing when the other turn cards can be played (Q1).
+- Refusing turn cards after a guess (decision 120). engine-turn-cards-first adds it to `inTime` in `playCard.ts` for every turn card, right after this task. Until then, Banned Letter can be played between correct letters, as the other turn cards can today.
 
 ## Steps
 
 1. **Make the card a turn card.** In `banned-letter.ts`:
    - Set `timing: "turn"`.
-   - In `canPlay`, also require `state.turn?.lettersCalled === 0 && state.turn.guesses === 0` (Q1).
+   - Leave `canPlay` as it is.
    - In `play`, return the state with the new ban instead of `passTheTurn(next, meta.now)`, and drop the `passTheTurn` import.
    - Update the doc comment.
    - In the same commit, update the expectations in the card's two test files that break, so the suite stays green. Step 2 then rewrites those tests properly.
@@ -50,7 +51,6 @@ The turn player can play Banned Letter on her own turn, before her first letter 
 ## State
 
 - `bannedLetter.timing`: `"afterMiss"` becomes `"turn"`. Because of this, `playCard` counts it in `turn.cardsPlayed` and `hostView().playable` lists it on the turn.
-- `bannedLetter.canPlay`: adds the "no letter or guess yet this turn" check.
 - `bannedLetter.play`: no longer passes the turn.
 - No new types or actions.
 
@@ -61,12 +61,9 @@ All tests are in `banned-letter.test.ts` unless marked (edge). Starting state: "
 **What changes**
 
 - **Banned Letter is a turn card:** the definition has `timing: "turn"`, `needs: "letter"`, `type: "attack"`.
-- **Banned Letter is played before any letter or word guess:** ana plays it → `choosingLetter`, hand empty, `cardsPlayed` 1, and `hostView().playable` listed it beforehand.
+- **Banned Letter is played on your turn:** ana plays it → `choosingLetter`, hand empty, `cardsPlayed` 1, and `hostView().playable` listed it beforehand.
 - **After the letter is chosen the turn goes on:** ana (streak 2) bans B → phase `turn`, `turn.player` ana, streak still 2, `banned` `[B:ana]`, and her `callLetter("E")` then scores.
 - **Playing Banned Letter leaves the turn timer running:** play at 10 s and ban B → `turnTimer` is the same as before the card was played (id, owner ana, `endsAt` 60000). The old `passTheTurn` restarted it.
-- **Banned Letter is refused after a letter:** after ana's correct E (`lettersCalled` 1) → `playCard` returns the same state and `playable` doesn't list it.
-- **Banned Letter is refused after a word guess:** with `guesses: 1` → refused.
-- **Banned Letter is refused after Second Chance saved a miss:** ana misses Z and plays Second Chance → `playCard(banned-letter)` is refused.
 - **Banned Letter is refused outside your own turn:** bruno, holding it on ana's turn → refused.
 
 **The pause after a miss**
@@ -86,7 +83,7 @@ All tests are in `banned-letter.test.ts` unless marked (edge). Starting state: "
 **Which letters can be banned**
 
 - **An already-banned letter can't be banned again (decision 118):** with `banned: [Q:carla]`, `chooseLetter("Q")` returns the same state and the choice stays open. This renames the existing "a letter someone else banned is refused".
-- **Already-called and removed letters are refused:** the existing tests. The setup sets `round.called: ["Z"]` (or `removed: ["K"]`) directly, since the card can no longer follow a letter on the same turn. Keep the removed-letter refusal (decision 19; Q3). (edge) "a letter already revealed in the word is refused" sets `called: ["E"]`, `revealed: [5, 9]` the same way.
+- **Already-called and removed letters are refused:** the existing tests. The setup sets `round.called: ["Z"]` (or `removed: ["K"]`) directly, so it keeps working once decision 120's check lands. Keep the removed-letter refusal (decision 19). (edge) "a letter already revealed in the word is refused" sets `called: ["E"]`, `revealed: [5, 9]` the same way.
 - **Can't be played when no letter is left to ban:** the existing `canPlay` false test.
 - **Defense cards can't stop it:** the existing test, minus the turn passing.
 
@@ -118,18 +115,8 @@ All tests are in `banned-letter.test.ts` unless marked (edge). Starting state: "
 
   The rules they tested are gone, or are covered above.
 
-## Risks and questions
+## Risks
 
-- **Q1 (owner, open): what does "before any letter or word guess" mean for the other turn cards?** The roadmap and this plan refuse Banned Letter once the turn has called any letter, even a correct one, or made a word guess. Decision 117 quotes the owner: "before a guess at the start of your turn … the same for all other cards except the second chance." The engine reads the same scope words differently today. `playCard.ts` `inTime("turn")` and the test "a card can be played between correct letters" let every other turn card be played between correct letters (engine-play-card's plan). Two choices:
-  - (a) All turn cards are start-of-turn only. Then this check belongs in `inTime` in `playCard.ts`, which this task doesn't own. That needs a new roadmap task, and this task's own check in `canPlay` would go.
-  - (b) Only Banned Letter is limited. Or it should match the others and be playable between correct letters: then drop the `canPlay` check.
+No open questions. Decision 120 answered when turn cards can be played, and decision 19 already says a removed letter can't be banned.
 
-  The steps don't change much either way. Only where the check lives, and one or two tests, change.
-
-- **Q2 (main session):** the main session is raising a separate roadmap task for the stale Banned Letter text and UI. These files stay out of this plan:
-  - `src/i18n/pt-BR/i18n-cards.ts`: `banned-letter.short` and `.when` say "No fim da sua vez, depois de um erro.", which is now wrong.
-  - `C/AfterMissPrompt/` and its stories.
-  - `S/single/moments/fallbacks.stories.tsx`.
-  - The stale comment in `src/engine/types.ts` (about line 72).
-- **Q3 (owner): may a letter removed by Remove 1 Letter or Remove 3 Letters be banned?** Owner decision 19 already says a removed letter "can't be called or banned", and `free()` in the card cites it. So this looks answered already. The plan keeps the refusal. Only an owner reversal of decision 19 would change it.
 - **Risk: the turn timer runs while the letter is picked**, as with X-Ray. Before, the card was played in a stopped pause. At zero, `passTurn` is refused while choosing, so the host picks a letter or cancels with undo (decision 110). That is the generic picker behavior, so this task adds nothing for it.
