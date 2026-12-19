@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import type { CardId, HeldCard, Player } from "../../engine/types";
+import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { StealPicker, type StealPickerProps } from "./StealPicker";
@@ -89,6 +89,55 @@ export const AlreadyHeld: Story = {
   args: { ...setup(ninaHoldsXRay), ...host, pickable: ["block"] },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("Nina já tem")).toBeVisible();
+  },
+};
+
+const turn = (paused: boolean): PublicTimer => ({
+  id: "turn",
+  kind: "turn",
+  owner: "nina",
+  durationMs: 60_000,
+  endsAt: paused ? null : 38_000,
+  remainingMs: 38_000,
+});
+
+/** The single screen's turn clock, in the word band. */
+export const TurnClock: Story = {
+  args: {
+    ...setup(),
+    ...host,
+    pickable: ["block", "x-ray"],
+    turnTimer: turn(false),
+    now: 0,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("38")).toBeVisible();
+    await expect(canvas.getByText("segundos")).toBeVisible();
+  },
+};
+
+export const TurnClockPaused: Story = {
+  args: { ...TurnClock.args, turnTimer: turn(true) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("38")).toBeVisible();
+    await expect(canvas.getByText("vez em pausa")).toBeVisible();
+  },
+};
+
+/** `pickable` without `onPick`: all dimmed, the reasons kept, no chips or buttons. */
+export const PausedPick: Story = {
+  args: {
+    ...setup(ninaHoldsXRay),
+    pickable: ["block"],
+    turnTimer: turn(true),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Nina já tem")).toBeVisible();
+    await expect(canvas.getByText("Virada")).toBeVisible();
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
   },
 };
 
