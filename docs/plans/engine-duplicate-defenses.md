@@ -28,7 +28,6 @@ From the roadmap: `src/engine/deck.ts`, `src/engine/hand.ts`, `src/engine/cards/
 - `src/engine/actions/createGame.replay.test.ts`. "no seed deals a copy…" (line 39) asserts unique hands over 200 seeds of 8 players.
 - `src/engine/actions/shopBuy.edge.test.ts`. "holding three defenses, the defense option gives the fourth face down" (line 116) expects Capture every time.
 - `src/engine/actions/playAgain.edge.test.ts`. "starting hands after play again are two cards with the shop off" (line 189) expects `hand[0]` and `hand[1]` to differ, and the new deal may give two copies of a defense.
-- `src/engine/getting/streak.test.ts`. "a long run earns two cards" (line 107) expects two distinct cards, and two streak cards may now be two Reverses.
 - A new file, `src/engine/duplicate-defenses.test.ts`. It holds the cases that need the real cards together (Reverse, Deflect, Capture, the view). `reverse.test.ts`, `deflect.test.ts`, `playDefense.test.ts` and `view.test.ts` aren't owned.
 
 ## Not included
@@ -63,7 +62,7 @@ From the roadmap: `src/engine/deck.ts`, `src/engine/hand.ts`, `src/engine/cards/
 - In `giveCard` line 50, change the check to `if (!owner || (!isDefense(card) && cardsOf(state, player).includes(card))) return state;`.
 - `cardsOf` keeps returning every card. `last-place.ts` line 40 reads it to know whether the player holds a defense, so filtering there would break that rule. Reword its comment to say a draw never duplicates a card that isn't a defense.
 
-Update the tests that the change breaks: `deck.test.ts`, `starting-hand.test.ts`, `createGame.replay.test.ts`, `shopBuy.edge.test.ts`, `playAgain.edge.test.ts` and `streak.test.ts` (see Tests, Changed).
+Update the tests that the change breaks: `deck.test.ts`, `starting-hand.test.ts`, `createGame.replay.test.ts`, `shopBuy.edge.test.ts` and `playAgain.edge.test.ts` (see Tests, Changed).
 
 Check: the full `pnpm test:run`. Any random deal or draw anywhere in the suite can now produce a defense copy, so a listed set of paths isn't enough. See Risks for the tests to look at.
 
@@ -106,12 +105,12 @@ Hands are written as in the existing tests. `down(x)` is `toHeldCard(x)` for a d
 - `deck.test.ts`: "a held face-down defense is never drawn again" becomes **"a held defense can be drawn again"**. `sweep(defenseOption, ["shield"])` equals all four defenses.
 - `deck.test.ts`: "held face-down defenses of the picked level send the defense option to the other level" becomes **"held defenses don't move the defense option off its level"**. With common odds only and `["shield", "deflect"]` held, it gives `{shield, deflect}`.
 - `deck.test.ts`: "holding every defense leaves the defense option with no card" becomes **"holding every defense, the defense option still gives one"**. It equals `new Set(defenses)`.
-- `deck.test.ts`: "the streak never gives a common card, even with every uncommon and rare held" becomes **"with every uncommon and rare held, the streak gives only an uncommon defense, never a common card"**. It gives `{reverse, capture}`.
+- `deck.test.ts`: "the streak never gives a common card, even with every uncommon and rare held" becomes **"with every uncommon and rare held, an uncommon or rare draw gives only an uncommon defense, never a common card"**. It gives `{reverse, capture}`.
 - `starting-hand.test.ts`: "no two copies in one hand" becomes **"no two copies of a card that isn't a defense in one hand"**.
 - `starting-hand.test.ts`: "eight players each get their cards" asserts 2 cards per hand, with no repeated card that isn't a defense.
 - `starting-hand.test.ts`: "two players may open with the same card, but never one player twice" is renamed **"two players may open with the same card"**.
 - `playAgain.edge.test.ts`: "starting hands after play again are two cards with the shop off" (line 189) asserts 2 cards per hand, with no repeated card that isn't a defense.
-- `streak.test.ts`: "a long run earns two cards" (line 107) asserts 2 cards, with no repeated card that isn't a defense.
+- `streak.test.ts`: unchanged. A streak never gives a defense, so its two cards still differ.
 - `createGame.replay.test.ts`: "no seed deals a copy…" becomes **"no seed deals a copy of a card that isn't a defense, more than three cards or any points (shop %s)"**.
 - `shopBuy.edge.test.ts`: "holding three defenses, the defense option gives the fourth face down" becomes **"holding three defenses, the defense option still follows rarity and may give a copy, face down"**. The hand is `[down(shield), down(deflect), down(reverse)]` and the buy discards slot 1. Over seeds 1–60 the bought card is always a defense, face down, and both `capture` and a copy of a held defense come up.
 - `card-steal.test.ts`: "The steal ends when the revealed cards are all held" becomes **"A revealed defense the thief holds can still be taken"**. Ana holds `[up(card-steal), up(shield)]` and Bruno `[down(shield)]`. After aim and let through, the phase is `choosingSteal`. Stealing Shield leaves Ana `[up(shield), up(shield)]` and Bruno `[]`.

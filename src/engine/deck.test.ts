@@ -239,7 +239,7 @@ describe("drawCard edge cases", () => {
     );
   });
 
-  it("with every uncommon and rare held, the streak gives only an uncommon defense, never a common card", () => {
+  it("with every uncommon and rare held, an uncommon or rare draw gives only an uncommon defense, never a common card", () => {
     expect(
       sweep(streak, [...config.rarity.uncommon, ...config.rarity.rare]),
     ).toEqual(new Set(["reverse", "capture"]));
