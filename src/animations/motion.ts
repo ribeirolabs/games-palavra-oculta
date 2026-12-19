@@ -42,6 +42,45 @@ export function timeline(fill: FillMode = "both") {
   };
 }
 
+/** A move from the current value to `value` over `duration`, from `at`. */
+export type Step = [
+  at: number,
+  duration: number,
+  value: Keyframe,
+  easing?: string,
+];
+
+/**
+ * One animation for one element's track, like the design's `to()` calls in a
+ * row: it holds between steps, so a later step can't fill back over an earlier
+ * one. One per element and property: with fill "both", a later track on the
+ * same property would cover an earlier one at every time.
+ */
+export function track(
+  play: ReturnType<typeof timeline>["play"],
+  el: Element | null | undefined,
+  from: Keyframe,
+  steps: Step[],
+) {
+  // A jump lasts JUMP: two keyframes at one offset would pick the wrong one at the ends.
+  const len = (d: number) => Math.max(d, JUMP);
+  const t0 = steps[0]![0];
+  const last = steps[steps.length - 1]!;
+  const span = last[0] + len(last[1]) - t0;
+  const frames: Keyframe[] = [];
+  let value = from;
+  let offset = 0;
+  // Rounding can put a step's end an ulp past the next step's start.
+  const next = (t: number) =>
+    (offset = Math.min(1, Math.max(offset, (t - t0) / span)));
+  for (const [at, duration, to, easing = "linear"] of steps) {
+    frames.push({ ...value, offset: next(at), easing });
+    value = to;
+    frames.push({ ...value, offset: next(at + len(duration)) });
+  }
+  play(el, frames, t0, span);
+}
+
 export const reducedMotion = () =>
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -113,6 +152,9 @@ export function place(
 
 /** Played over this many seconds, linear: one frame every 0.05 s. */
 export const SHAKE = 0.25;
+
+/** How long an instant step in a `track` lasts: 1 ms, too short to see. */
+export const JUMP = 0.001;
 
 /** The design's camera shake, `a` px wide. */
 export const shake = (a: number): Keyframe[] => [

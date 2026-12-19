@@ -6,7 +6,14 @@ import { shop as shopStyles } from "../components/Shop/variants";
 import type { PublicCard, PublicGameEvent, PublicTimer } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { ease, reducedMotion, timeline, toLayer, type Box } from "./motion";
+import {
+  ease,
+  reducedMotion,
+  timeline,
+  toLayer,
+  track,
+  type Box,
+} from "./motion";
 
 const { out, io, inn } = ease;
 const lin = "linear";
@@ -34,36 +41,6 @@ const frozenTimer: PublicTimer = {
 };
 
 type Bought = Extract<PublicGameEvent, { kind: "shopBought" }>;
-type Step = [at: number, duration: number, value: Keyframe, easing: string];
-
-/**
- * One animation for one element's track, like the design's `to()` calls in a
- * row: it holds between steps, so a later step can't fill back over an earlier one.
- */
-function track(
-  play: ReturnType<typeof timeline>["play"],
-  el: Element | null | undefined,
-  from: Keyframe,
-  steps: Step[],
-) {
-  // A jump lasts 1 ms: two keyframes at one offset would pick the wrong one at the ends.
-  const len = (d: number) => Math.max(d, 0.001);
-  const t0 = steps[0]![0];
-  const last = steps[steps.length - 1]!;
-  const span = last[0] + len(last[1]) - t0;
-  const frames: Keyframe[] = [];
-  let value = from;
-  let offset = 0;
-  // Rounding can put a step's end an ulp past the next step's start.
-  const next = (t: number) =>
-    (offset = Math.min(1, Math.max(offset, (t - t0) / span)));
-  for (const [at, duration, to, easing] of steps) {
-    frames.push({ ...value, offset: next(at), easing });
-    value = to;
-    frames.push({ ...value, offset: next(at + len(duration)) });
-  }
-  play(el, frames, t0, span);
-}
 
 /** A shop purchase, scenes "Compra uma carta", "Mão cheia" and "Compra uma defesa" of the design. */
 export default function ShopAnimation({ event, view, onDone }: AnimationProps) {
