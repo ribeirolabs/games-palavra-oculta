@@ -8,6 +8,22 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
+### fix-early-card
+
+- **Goal:** Keep an earned card out of the hand on screen until its own reveal plays. Today it shows in the footer during the letter animation, which gives away the streak (owner, playtesting on 2026-12-19). Full hands are wire-incoming-card's.
+- **Covers:** cards.md (hand rules), getting-cards.md
+- **Files owned:** `AN/index.tsx`, `AN/index.stories.tsx`
+- **Depends on:** app-animations, anim-earn-card
+- **Done when:** After a letter that completes a streak, the new card's slot looks empty until `anim-earn-card` drops the card in it, on the single screen and the TV. A story checks it.
+
+### engine-letter-time
+
+- **Goal:** Give 10 seconds back to the turn timer for each correct letter, never past the time the turn started with (owner decision 123).
+- **Covers:** rules.md (turns), owner decision 123
+- **Files owned:** `A/callLetter.ts`, `E/timer.ts`, `E/config.ts` and their tests
+- **Depends on:** engine-call-letter, engine-timer
+- **Done when:** Tests show a correct letter adding 10 seconds, stopping at the turn's starting time, Pressure staying at 5 seconds, a paused timer getting the time too, and a wrong letter adding nothing.
+
 ### wire-round-end-split
 
 - **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center.
