@@ -8,14 +8,6 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
-### star-letter-only
-
-- **Goal:** Only calling the star's letter earns its card; a correct word guess, on the turn or with Cut In, no longer does (owner decision 125).
-- **Covers:** getting-cards.md (Prize position), owner decision 125
-- **Files owned:** `E/getting/prize.ts` and the tests that cover a guess revealing the star
-- **Depends on:** none
-- **Done when:** A test shows a correct guess over the star earns no prize card while its streak card still comes, and calling the star's letter still earns it, also when it is the word's last letter.
-
 ### guess-by-click
 
 - **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, one banned by someone else included; a click puts the focus back on the input, so Enter still checks the guess.
@@ -23,22 +15,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` part only), `S/single/SingleScreen.tsx` (a label prop to the footer only), `C/StageFooter/StageFooter.tsx`, `C/Alphabet/`, and their stories
 - **Depends on:** wire-cut-in, wire-card-letter (same files: it changes `C/Alphabet/`)
 - **Done when:** Stories fill in and check a guess by clicks only, mix clicks and keys, click a banned letter, and do the same in a Cut In guess. Each button's label says it adds the letter to the guess, not that it calls it.
-
-### fix-early-card
-
-- **Goal:** Keep an earned card out of the hand on screen until its own reveal plays. Today it shows in the footer during the letter animation, which gives away the streak (owner, playtesting on 2026-12-19). Full hands are wire-incoming-card's.
-- **Covers:** cards.md (hand rules), getting-cards.md
-- **Files owned:** `AN/index.tsx`, `AN/index.stories.tsx`
-- **Depends on:** app-animations, anim-earn-card
-- **Done when:** After a letter that completes a streak, the new card's slot looks empty until `anim-earn-card` drops the card in it, on the single screen and the TV. A story checks it.
-
-### engine-letter-time
-
-- **Goal:** Give 10 seconds back to the turn timer for each correct letter, never past the time the turn started with (owner decision 123).
-- **Covers:** rules.md (turns), owner decision 123
-- **Files owned:** `A/callLetter.ts`, `E/timer.ts`, `E/config.ts` and their tests
-- **Depends on:** engine-call-letter, engine-timer
-- **Done when:** Tests show a correct letter adding 10 seconds, stopping at the turn's starting time, Pressure staying at 5 seconds, a paused timer getting the time too, and a wrong letter adding nothing.
 
 ### wire-round-end-split
 
@@ -145,6 +121,30 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
 ## Done
+
+### star-letter-only
+
+- **Goal:** Only calling the star's letter earns its card; a correct word guess, on the turn or with Cut In, no longer does (owner decision 125).
+- **Covers:** getting-cards.md (Prize position), owner decision 125
+- **Files owned:** `E/getting/prize.ts` and the tests that cover a guess revealing the star
+- **Depends on:** none
+- **Done when:** A test shows a correct guess over the star earns no prize card while its streak card still comes, and calling the star's letter still earns it, also when it is the word's last letter.
+
+### fix-early-card
+
+- **Goal:** Keep an earned card out of the hand on screen until its own reveal plays. Today it shows in the footer during the letter animation, which gives away the streak (owner, playtesting on 2026-12-19). Full hands are wire-incoming-card's.
+- **Covers:** cards.md (hand rules), getting-cards.md
+- **Files owned:** `AN/index.tsx`, `AN/index.stories.tsx`
+- **Depends on:** app-animations, anim-earn-card
+- **Done when:** After a letter that completes a streak, the new card's slot looks empty until `anim-earn-card` drops the card in it, on the single screen and the TV. A story checks it.
+
+### engine-letter-time
+
+- **Goal:** Give 10 seconds back to the turn timer for each correct letter, never past the time the turn started with (owner decision 123).
+- **Covers:** rules.md (turns), owner decision 123
+- **Files owned:** `A/callLetter.ts`, `E/timer.ts`, `E/config.ts` and their tests
+- **Depends on:** engine-call-letter, engine-timer
+- **Done when:** Tests show a correct letter adding 10 seconds, stopping at the turn's starting time, Pressure staying at 5 seconds, a paused timer getting the time too, and a wrong letter adding nothing.
 
 ### card-banned-letter-on-turn
 
