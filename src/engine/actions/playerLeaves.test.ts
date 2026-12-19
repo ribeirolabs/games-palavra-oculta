@@ -576,14 +576,48 @@ describe("playerLeaves leaving a choice with nothing to choose", () => {
     expect(held(next)).toEqual([]);
   });
 
-  it("a redirect with no one left to receive it is cancelled", () => {
+  it("a redirect with nobody else left falls back on the attacker", () => {
     const state = timed({
       phase: { kind: "choosingRedirectTarget", attack: block },
     });
     const next = run(state, leave("carla"));
     expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.events.at(-1)).toMatchObject({
+      kind: "attackHit",
+      attack: { chain: [{ by: "bruno", defense: "deflect", to: "ana" }] },
+    });
     expect(next.turn?.player).toBe("ana");
+  });
+
+  it("a redirect with nobody left, the attacker included, is cancelled", () => {
+    fakes.block = {
+      canTarget: (_s: GameState, _f: string, t: string) => t !== "ana",
+    } as unknown as CardDefinition;
+    const state = timed({
+      phase: { kind: "choosingRedirectTarget", attack: block },
+    });
+    const next = run(state, leave("carla"));
+    delete fakes.block;
+    expect(next.phase).toEqual({ kind: "turn" });
     expect(held(next)).toEqual([]);
+    expect(hasAttackHit(next)).toBe(false);
+  });
+
+  it("a redirect that falls back on an attacker holding a defense opens her countdown", () => {
+    const state = timed({
+      players: [
+        makePlayer("ana", { hand: [toHeldCard("shield")] }),
+        makePlayer("bruno"),
+        makePlayer("carla"),
+      ],
+      phase: { kind: "choosingRedirectTarget", attack: block },
+    });
+    const next = run(state, leave("carla"));
+    expect(next.phase).toMatchObject({
+      kind: "reaction",
+      attack: { from: "bruno", target: "ana" },
+    });
+    expect(next.countdown?.owner).toBe("ana");
   });
 
   it("a redirect goes on while someone can receive it", () => {

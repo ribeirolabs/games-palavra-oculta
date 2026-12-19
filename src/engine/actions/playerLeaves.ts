@@ -1,12 +1,20 @@
 import { stealVictim } from "../cards/card-steal";
+import { deflectFallback } from "../cards/deflect";
 import { config } from "../config";
 import { nextShopper } from "../getting/shop";
 import { toHeldCard } from "../hand";
+import { startAttack } from "../reaction";
 import { closeRound, roundOver } from "../round";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
 import { hostView } from "../view";
-import type { ActionHandlers, GameState, HeldCard, PlayerId } from "../types";
+import type {
+  ActionHandlers,
+  ActionMeta,
+  GameState,
+  HeldCard,
+  PlayerId,
+} from "../types";
 
 /** Phases a player can leave from; the rest are opened by later steps. */
 const leavable: readonly GameState["phase"]["kind"][] = [
@@ -114,16 +122,21 @@ function endWaiting(
 
 /**
  * A choice the leave left with nothing to pick: no target or no redirect
- * target. The play is cancelled and its card discarded, as for a leaving
- * deflector (owner decision 31).
+ * target. A Deflect with nobody else left falls back on the attacker when it
+ * can (owner decision 99). Otherwise the play is cancelled and its card
+ * discarded, as for a leaving deflector (owner decisions 31 and 37).
  */
-function endDeadEnd(state: GameState, now: number): GameState {
+function endDeadEnd(state: GameState, meta: ActionMeta): GameState {
   const { phase } = state;
+  if (phase.kind === "choosingRedirectTarget") {
+    const back = deflectFallback(state, phase.attack);
+    if (back) return startAttack(state, back, meta);
+  }
   const stuck =
     (phase.kind === "choosingTarget" ||
       phase.kind === "choosingRedirectTarget") &&
     hostView(state).targets.length === 0;
-  return stuck ? endStep(state, now) : state;
+  return stuck ? endStep(state, meta.now) : state;
 }
 
 /**
@@ -168,7 +181,7 @@ export default {
 
     const removed = endDeadEnd(
       remove(endWaiting(state, player, now), player, now),
-      now,
+      { now, seed },
     );
     if (phase.kind === "shop") {
       const at = phase.order.indexOf(player);

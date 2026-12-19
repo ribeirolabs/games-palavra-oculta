@@ -243,7 +243,7 @@ describe("playerLeaves mid-attack", () => {
   it("when the only player a deflect could go to leaves, the deflect step doesn't wait forever", () => {
     const state = deflecting([
       makePlayer("ana"),
-      makePlayer("bruno"),
+      makePlayer("bruno", { hand: [toHeldCard("shield")] }),
       makePlayer("carla"),
     ]);
     expect(hostView(state).targets).toEqual(["carla"]);
@@ -252,6 +252,10 @@ describe("playerLeaves mid-attack", () => {
       next.phase.kind === "choosingRedirectTarget" &&
       hostView(next).targets.length === 0;
     expect(stuck).toBe(false);
+    // The attack falls back on ana (owner decision 99).
+    expect(
+      next.effects.map(({ card, from, on }) => ({ card, from, on })),
+    ).toEqual([{ card: "block", from: "bruno", on: "ana" }]);
   });
 });
 
