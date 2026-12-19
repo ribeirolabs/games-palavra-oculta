@@ -11,44 +11,53 @@ Each screen is in `screens/` twice:
 
 Take the look from the HTML (colors, type, proportions, spacing), not its structure or its fixed widths, heights and positions: it was written by a design tool for one window size, with inline styles, and is not production code. Outside the stage, the built layout must adapt to the window, as AGENTS.md says ("Layouts are flexible"). Names, scores and words are samples.
 
-| Screen                                 | What it shows                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `startup`                              | Title screen, on the TV and on the notebook                                                |
-| `lobby`                                | Players and game settings                                                                  |
-| `tv-round`                             | The TV during a round                                                                      |
-| `tv-card-details`                      | A card opened for everyone to read                                                         |
-| `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                  |
-| `tv-round-end`                         | End of a round and the podium, with their variations                                       |
-| `tv-round-end-two-rows`                | Round end with a phrase on two rows, "+2" inside the tiles                                 |
-| `tv-shop`                              | Card shop, with a full hand and a face-down defense                                        |
-| `host-panel`                           | The host's panel, used together with the TV                                                |
-| `single-screen`                        | The whole game on one notebook                                                             |
-| `single-screen-control-line`           | The control line at 1440, 1200 and 1024 px; wins over the keycaps drawn in `single-screen` |
-| `tv-cut-in-guessing`                   | Cut In: the TV while a player guesses out of turn                                          |
-| `host-panel-cut-in-judging`            | Cut In: the host judging that guess                                                        |
-| `host-panel-cut-in-two-holders`        | Cut In: two players can cut in                                                             |
-| `host-panel-cut-in-many-holders`       | Cut In: the banner when the names need two lines                                           |
-| `host-panel-cut-in-paused`             | Cut In: the banner while the game is paused                                                |
-| `host-panel-cut-in-paused-two-holders` | Cut In: the banner paused with two or more players                                         |
-| `single-screen-cut-in-two-holders`     | Cut In on one notebook: two players can cut in                                             |
-| `single-screen-cut-in-typing`          | Cut In on one notebook: typing the guess                                                   |
-| `single-screen-cut-in-paused`          | Cut In on one notebook: the game paused                                                    |
-| `tv-double-waiting`                    | A played Double waiting for the next guess, lifted with "×2"                               |
-| `tv-double-waiting-two`                | Two Doubles waiting, "×4"                                                                  |
-| `host-panel-double-waiting`            | The host's turn with a Double waiting                                                      |
-| `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                   |
-| `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                  |
-| `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                      |
-| `single-screen-x-ray-position-paused`  | X-Ray: the pick while the game is paused                                                   |
-| `host-panel-x-ray-position`            | X-Ray: the host picking in the top word                                                    |
-| `host-panel-x-ray-position-details`    | X-Ray: card details open over the pick                                                     |
-| `tv-banned-letter`                     | Letra proibida: the TV while the letter is picked                                          |
-| `single-screen-banned-letter`          | Letra proibida: picking the letter on one notebook, hovering E                             |
-| `single-screen-banned-letter-paused`   | Letra proibida: the pick while the game is paused                                          |
-| `host-panel-banned-letter`             | Letra proibida: the host picking on the alphabet                                           |
-| `cards-detail`                         | Every card with its text                                                                   |
-| `cards-table`                          | Every card as it looks in a hand                                                           |
-| `brand`                                | App icon, favicon and link preview image                                                   |
+| Screen                                 | What it shows                                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `startup`                              | Title screen, on the TV and on the notebook                                                  |
+| `lobby`                                | Players and game settings                                                                    |
+| `lobby-responsive`                     | The lobby as a page that fills the window; wins over `lobby` for layout                      |
+| `lobby-responsive-full`                | The same with 8 players and Mais opções open                                                 |
+| `lobby-split-warning`                  | The warning before starting with no TV open                                                  |
+| `tv-round`                             | The TV during a round                                                                        |
+| `tv-card-details`                      | A card opened for everyone to read                                                           |
+| `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                    |
+| `tv-round-end`                         | End of a round and the podium, with their variations                                         |
+| `tv-round-end-two-rows`                | Round end with a phrase on two rows, "+2" inside the tiles                                   |
+| `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
+| `host-panel`                           | The host's panel, used together with the TV                                                  |
+| `host-panel-responsive`                | The host's turn, smaller and filling the window; wins over `host-panel` for sizes and layout |
+| `host-panel-responsive-full`           | The same with 8 players, a long name and the longest phrase                                  |
+| `host-panel-responsive-target`         | Choosing a target in the smaller panel                                                       |
+| `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
+| `single-screen`                        | The whole game on one notebook                                                               |
+| `single-screen-control-line`           | The control line at 1440, 1200 and 1024 px; wins over the keycaps drawn in `single-screen`   |
+| `tv-cut-in-guessing`                   | Cut In: the TV while a player guesses out of turn                                            |
+| `host-panel-cut-in-judging`            | Cut In: the host judging that guess                                                          |
+| `host-panel-cut-in-two-holders`        | Cut In: two players can cut in                                                               |
+| `host-panel-cut-in-many-holders`       | Cut In: the banner when the names need two lines                                             |
+| `host-panel-cut-in-paused`             | Cut In: the banner while the game is paused                                                  |
+| `host-panel-cut-in-paused-two-holders` | Cut In: the banner paused with two or more players                                           |
+| `single-screen-cut-in-two-holders`     | Cut In on one notebook: two players can cut in                                               |
+| `single-screen-cut-in-typing`          | Cut In on one notebook: typing the guess                                                     |
+| `single-screen-cut-in-paused`          | Cut In on one notebook: the game paused                                                      |
+| `tv-double-waiting`                    | A played Double waiting for the next guess, lifted with "×2"                                 |
+| `tv-double-waiting-two`                | Two Doubles waiting, "×4"                                                                    |
+| `host-panel-double-waiting`            | The host's turn with a Double waiting                                                        |
+| `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                     |
+| `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                    |
+| `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                        |
+| `single-screen-x-ray-position-paused`  | X-Ray: the pick while the game is paused                                                     |
+| `host-panel-x-ray-position`            | X-Ray: the host picking in the top word                                                      |
+| `host-panel-x-ray-position-details`    | X-Ray: card details open over the pick                                                       |
+| `tv-banned-letter`                     | Letra proibida: the TV while the letter is picked                                            |
+| `single-screen-banned-letter`          | Letra proibida: picking the letter on one notebook, hovering E                               |
+| `single-screen-banned-letter-paused`   | Letra proibida: the pick while the game is paused                                            |
+| `host-panel-banned-letter`             | Letra proibida: the host picking on the alphabet                                             |
+| `cards-detail`                         | Every card with its text                                                                     |
+| `cards-table`                          | Every card as it looks in a hand                                                             |
+| `brand`                                | App icon, favicon and link preview image                                                     |
+
+The `*-responsive` screens, `lobby-split-warning` and `host-panel-after-miss-locked` are live pages (drawn 2026-12-19, waiting for the owner's OK): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
 
 The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 

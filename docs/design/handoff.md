@@ -23,6 +23,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 - **Short labels, not sentences.** Buttons say "Pular", "Jogar", "Fechar na TV". A sentence goes in a subtitle only when the host needs it to decide.
 - **Easy to build in React and Tailwind.** Prefer layouts that are flex rows and stacks, with theme colors, over hand-placed art.
 - **It's a web page, so design for any window.** We don't control where the game opens: a small notebook, a big monitor, a TV. The stage is a board scaled to the window, but the admin panel and the lobby are responsive pages. For those, don't hand over one fixed board: show or describe a small, a normal and a very wide window, and say what flexes, what wraps or scrolls, and what keeps its size. Keep their controls at normal notebook sizes; the couch rules are for the stage.
+- **A long name is cut, never the sentence around it.** Names have no maximum length. Inside a sentence the name gets its own "…" ("Maria Eduarda Albuq… começa"), and the rest wraps.
 - **Type:** Frank Ruhl Libre for titles and player names, Share for the interface, Work Sans 800 for word letters and the alphabet.
 
 ## Rules followed but not written down
@@ -47,7 +48,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
 ### How states are shown
 
-- **Disabled:** stays visible, never hidden, so the layout doesn't jump. It uses the `off` button style. When a button is disabled by a pause, it also gets `opacity: .45` and a dashed border.
+- **Disabled:** stays visible, never hidden, so the layout doesn't jump. It uses the `off` button style. It is flat, grey and at 60% opacity (owner decision 35), also when a pause, the menu or the word peek disables it. Only the Cut In banner's buttons are dashed and at `opacity: .45` while paused.
 - **Paused:** greyed. Panels become flat `#1a1d1c` with a grey border, text goes grey, and the timer ring turns grey. A gold "Continuar" (Espaço) is the one live control. Countdowns show "parado".
 - **Colors carry meaning, and nothing else uses them:**
 
@@ -114,6 +115,8 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
 ## Unfinished or promised
 
+- **The responsive lobby and host panel aren't on the design canvas yet.** They are live pages in `screens/`. Add them once the owner approves them.
+- **The older `host-panel` frames show key hints that aren't bound** (Shift →, 1, 2, Esc on Cancelar). The scope's "Admin keyboard" and "Key hints" win; the responsive frames leave them out.
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
   - the host panel paused during an X-Ray or Banned Letter pick (described in words)
