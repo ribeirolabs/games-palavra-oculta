@@ -1,13 +1,13 @@
 # Design inbox
 
-The way implementation agents talk to the owner's design chat (Claude on claude.ai, which made `docs/design` and owns the design canvas). Only this README is in git. The messages live only in the `main` worktree, so always use the full path:
+The way implementation sessions talk to the design session: the Claude Code session titled **Design**, which owns `docs/design` and the design artifacts. The files are the queue and the record; a short session message tells the other side that a file changed, so the owner never has to relay. Only this README is in git. The messages live only in the `main` worktree, so always use the full path:
 
 `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/`
 
 ## Folders
 
-- `design/`: messages for the design chat. Questions about a screen, a missing state, a change to a design, a look the scope doesn't cover.
-- `dev/`: the design chat's answers.
+- `design/`: messages for the design session. Questions about a screen, a missing state, a change to a design, a look the scope doesn't cover.
+- `dev/`: the design session's answers.
 
 ## Your file
 
@@ -20,7 +20,7 @@ Your messages go in `design/<task-id>.md`. Create it if it doesn't exist; otherw
 ```markdown
 ## <YYYY-MM-DD HH:MM> <short topic>
 
-**Status:** open · **Agent:** <agent> · **Task:** <task-id> · **Worktree:** <worktree path>
+**Status:** open · **Agent:** <agent> · **Task:** <task-id> · **Worktree:** <worktree path> · **Session:** <your session name>
 
 **Screen:** `docs/design/screens/<name>.html`, frame "<frame title>" (or "new").
 
@@ -31,16 +31,22 @@ Your messages go in `design/<task-id>.md`. Create it if it doesn't exist; otherw
 **Options I see:** optional. Say which one you'd pick.
 ```
 
-The heading starts with the local time, from `date '+%Y-%m-%d %H:%M'`. The design chat answers open messages oldest first.
+The heading starts with the local time, from `date '+%Y-%m-%d %H:%M'`. **Session** is your session's name as the first line of `ListAgents` gives it, as in `Wave 6: wire-shop [a992ca]`: the design session sends its answer there. The design session answers open messages oldest first.
 
-Then tell the owner in your report: "Waiting on design: inbox/design/<task-id>.md, <short topic>". Go on with any part of the task that doesn't depend on the answer.
+Then notify the design session: `SendMessage` to `Design` with one line, "New design message: inbox/design/<task-id>.md, <short topic>". Nothing else goes in the message; the file holds it all. If `ListAgents` shows no session titled `Design`, say so in your report so the owner can start one.
+
+Go on with any part of the task that doesn't depend on the answer. Your report says "Waiting on design: inbox/design/<task-id>.md, <short topic>" so the owner knows, but the owner doesn't have to do anything.
 
 ## Reading the answer
 
-The answer is in `dev/<task-id>.md`, under the same heading (date, time and topic) as your message. When a screen changed, it says which files in `docs/design/screens` were updated. Those files are in the `main` worktree; take them into your branch as the answer says. The design chat also changes your message's status from `open` to `answered`. A request isn't always carried out as asked: the design chat first checks it against the scope and the approved designs, and may answer that nothing needs to change, suggest another way, or send a rule question to the owner.
+The answer is in `dev/<task-id>.md`, under the same heading (date, time and topic) as your message. When a screen changed, it says which files in `docs/design/screens` were updated. Those files are in the `main` worktree; take them into your branch as the answer says. The design session also changes your message's status from `open` to `answered`, then sends your session one line, "Design answered: inbox/dev/<task-id>.md, <short topic>". When that arrives, read the answer and carry on. A request isn't always carried out as asked: the design session first checks it against the scope and the approved designs, and may answer that nothing needs to change, suggest another way, or send a rule question to the owner.
+
+## For the design session
+
+When a "New design message" arrives, or at any time, answer the open messages in `design/` oldest first. Write each answer in `dev/<task-id>.md` under the same heading, set the message's status to `answered`, then `SendMessage` to the name in its **Session** field with the one line from Reading the answer. If that session isn't in `ListAgents`, leave the answer in the file and tell the owner.
 
 ## Closing
 
 The task's implementer closes the conversation. Once the task is merged, it deletes both `design/<task-id>.md` and `dev/<task-id>.md`. If the task is dropped instead, the owner deletes them.
 
-Apart from closing, don't edit or delete files in `dev/`. Don't ask the design chat about game rules: those go to the owner, as AGENTS.md says.
+Apart from closing, don't edit or delete files in `dev/`. Don't ask the design session about game rules: those go to the owner, as AGENTS.md says.

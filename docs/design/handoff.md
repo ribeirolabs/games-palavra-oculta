@@ -1,0 +1,129 @@
+# Design handoff
+
+Notes for the session that takes over design work. Read [README.md](README.md) first: it covers the screen files, the animation page, and the three "Look" rules. This file is the reasoning and the unwritten rules behind them.
+
+## Where the sources live
+
+| What            | Where                                                           | Notes                                                                                                                                                                                                                                                                                               |
+| --------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Design canvas   | https://claude.ai/artifact/M1NDTtrUGBsmAPmgH4kCQZ               | Every screen as an artboard, in sections 1 to 8. Rejected options are kept in section 5. The `.html` files in `screens/` were exported from these boards. Only the owner can open it, and the claude.ai chat could edit it. A repo session can't, so from now on `screens/` is the source of truth. |
+| Animations      | https://claude.ai/artifact/2aSoc7LWh5sYk1nYKqujpL               | The same page as `animations/index.html`.                                                                                                                                                                                                                                                           |
+| First scope doc | https://claude.ai/artifact/F59duopRpM41xisz5Q2J1m               | Out of date. `docs/scope` replaced it.                                                                                                                                                                                                                                                              |
+| Design inbox    | `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/` | How implementation agents ask for designs. Read its README. You answer `design/<task>.md` in `dev/<task>.md`, set the message to `answered`, and commit the screens you changed.                                                                                                                    |
+
+To change an existing screen, edit its `.html` here and render a new `.jpg` without web fonts, as the README says. Boards with several states hold every frame in one file, so change the one frame and keep the rest byte-for-byte.
+
+## Principles, and why
+
+- **It's read from a couch, across a room.** Everything follows from that: big type, one focus per moment, high contrast, and nothing that needs leaning in to read.
+- **Simple wins.** The owner cut every decorative layer he was shown: brick texture, cracks, light streaks, loud rays, strong glows, wreaths, initials in circles, diamond-shaped timers. What stayed is dark carved stone, plain panels, straight gold lines as dividers, round timers, and a few soft rays reserved for rare cards and the podium.
+- **The number that matters is the biggest thing.** Scores, points won and the countdown are large. Positions, labels and round info stay small.
+- **One clear focus.** When one thing needs attention, such as an attack, a card's details or a choice, the rest of the screen goes under a dark backdrop, `rgba(9,10,10,.96)`, and only what the room must read stays above it.
+- **Things are objects.** Cards and tiles lift, turn, hit and settle. The same object travels between screens, rather than one fading out while another fades in. Beats are short (0.2 to 0.6 s), and results hold long enough to read (1.5 to 2.5 s). No particles, confetti, long fades or camera tricks, beyond a small shake on a hit.
+- **Short labels, not sentences.** Buttons say "Pular", "Jogar", "Fechar na TV". A sentence goes in a subtitle only when the host needs it to decide.
+- **Easy to build in React and Tailwind.** Prefer layouts that are flex rows and stacks, with theme colors, over hand-placed art.
+- **Type:** Frank Ruhl Libre for titles and player names, Share for the interface, Work Sans 800 for word letters and the alphabet.
+
+## Rules followed but not written down
+
+### On the TV
+
+- **Never shown:**
+  - the hidden letters, at any moment, including while someone picks an X-Ray position
+  - which defense a face-down card is (and the host panel doesn't show it either)
+  - anything typed during a word guess, including a Cut In guess
+  - the host's word peek, or the menus
+  - which shortcut keys exist
+- **Readability:**
+  - Smallest text is 26 px at 1920×1080.
+  - Tiles never shrink to fit a long phrase: it wraps onto a second row between words. Two-row tiles are 184 px tall at the stage's 0.548 zoom.
+  - On the "Ninguém acertou" and "Palavra completa" round ends, a two-row word drops to 157 px tiles, because of their detail line. The word never sits over the podium names.
+- **The current player:**
+  - Their panel is wider (440 px vs 320 px) with a gold bar under it.
+  - Their big cards sit in the footer hand, at the bottom right.
+  - Other players' panels show only mini cards.
+- **Whose turn is visible on screen, so text doesn't repeat it.** This is why the letter-limit status is just "Sem mais letras", with no name.
+
+### How states are shown
+
+- **Disabled:** stays visible, never hidden, so the layout doesn't jump. It uses the `off` button style. When a button is disabled by a pause, it also gets `opacity: .45` and a dashed border.
+- **Paused:** greyed. Panels become flat `#1a1d1c` with a grey border, text goes grey, and the timer ring turns grey. A gold "Continuar" (Espaço) is the one live control. Countdowns show "parado".
+- **Colors carry meaning, and nothing else uses them:**
+
+  | Color                      | Meaning                        |
+  | -------------------------- | ------------------------------ |
+  | green `#4f9470`            | right                          |
+  | red `#e0705f`              | wrong, urgent, time up         |
+  | purple `#86699f`           | the prize star                 |
+  | blue `#7fa6c0` / `#35506a` | reactions (Cut In)             |
+  | gold                       | the main action and highlights |
+  | grey green                 | defenses                       |
+
+- **Out of the round:** a greyed panel with "Fora da rodada".
+- **Waiting effects ride on the object.** A played Double stays lifted in the hand with a "×2" badge. A Cut In player gets a blue tab under their panel.
+
+### Host panel and single screen
+
+- **The host panel asks one question at a time and shows only the actions that are valid now.** The owner picked this over a fixed console, and over a TV mirror with buttons around it.
+- **Every action has a keycap.**
+  - The single screen's control line has framed buttons, with the keycap beside the label, and quiet commands, with the keycap under it.
+  - When room runs out, things give way in this order: first the gaps between commands shrink, then the undo label shortens to "Desfazer", then the status text truncates with an ellipsis.
+  - See `single-screen-control-line`. It wins over the keycaps drawn inside the `single-screen` frames.
+- **Undo names what it undoes.**
+  - Host panel: "Desfazer · letra O", with a dot.
+  - Single screen: "Desfazer letra O", without one.
+  - Undo is disabled while card details are open.
+- **No backing out once a card is played.** For example, the Cut In guess has no Cancelar: Ctrl Z is the only way back.
+
+### Working with the owner
+
+- **Check every request against `docs/scope` before drawing.** Scope wins for behavior. A gap in the rules goes to the owner, never to a guess. Requests can be wrong: say so and draw what works.
+- **Draw it before answering.** Several picks that looked fine in words failed once drawn, like "+2" chips above the tiles, which hit the title. Render at real size and look at it.
+- **Exploring a change:**
+  - Put the options side by side, at least three.
+  - Include options other than the one he suggested.
+  - Number them with short Portuguese names ("1. Nome curto").
+  - Give your pick and why.
+  - Once he chooses, the pick is the only thing left on its board.
+- **Talking to him:** keep messages short; he asks for this. He talks about a "separate canvas" when he means a new board next to the others, not a new file.
+- **Language:** game text is Brazilian Portuguese. Everything else in the repo is English.
+- **Sample cast:** Bia, Leo, Nina (playing now), Davi, Rui (out of the round). Sample word: "Aeroporto", with the star on position 8.
+
+## Options rejected, and why
+
+| Rejected                                                                                              | Chosen instead                                 | Why                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin panel that mirrors the TV with buttons around it                                                | Panel that asks one question at a time         | Too crowded. The chosen one is "cleaner and more dynamic".                                                                                                                             |
+| Fixed admin console with every action always visible                                                  | Only valid actions shown                       | Same reason.                                                                                                                                                                           |
+| Points flying to the podium                                                                           | The pedestal grows                             | Flying points were busy. Growth reads as a score.                                                                                                                                      |
+| Share image option A                                                                                  | Option B                                       | The owner's pick.                                                                                                                                                                      |
+| Icon, favicon, startup screen and share image with an upright "?"                                     | Upside down, like the card backs               | Matches the in-game look.                                                                                                                                                              |
+| Simplifying the attack and defense screens                                                            | Kept as built                                  | Wait for playtesting to decide whether they or their animations are too much.                                                                                                          |
+| Round end, two-row word: "+2" chips above the top row, beside the tiles, or overlapping the row below | "+2" badge inside each raised tile             | Above hits the title. Beside has no room, since tiles overlap. Overlapping hides tile numbers. Below the second row hits the podium names. One-row words keep the chip under the tile. |
+| Cut In: TV tab showing the card name                                                                  | Tab reading "Está chutando"                    | It says what's happening, not which card.                                                                                                                                              |
+| Cut In: Cancelar during the guess                                                                     | No Cancelar                                    | Owner's rule: once played, the guess must be made.                                                                                                                                     |
+| Cut In: "Davi e Bia podem usar Fura-fila" with several holders                                        | "Quem chutou com Fura-fila?" plus name buttons | The names are already on the buttons. The long title didn't fit.                                                                                                                       |
+| Cut In: banner reading "until a letter or a guess"                                                    | Kept "Só até a primeira letra de Nina"         | Owner decision 64: a word guess saved by Second Chance doesn't close the chance to cut in.                                                                                             |
+| Host card details: "Fechar na TV" at the bottom of the text                                           | In the details header, top right               | The scope asks for close at the top right. The bottom spot was easy to miss.                                                                                                           |
+| Letter-limit status with the name, plus a hint "Chute a palavra ou passe a vez"                       | "Sem mais letras" alone                        | With five commands on the line, any status with a name was cut to a few letters. The hint repeated buttons already on the line.                                                        |
+| Waiting Double shown as a mark on the player panel                                                    | Lifted card in the hand with "×2" or "×4"      | Owner's idea: the card itself shows it's waiting.                                                                                                                                      |
+| X-Ray on the TV: caption only                                                                         | The X-Ray card plus caption                    | Mirrors the attack's target picker, so the room sees why the card left her hand.                                                                                                       |
+
+## Unfinished or promised
+
+- **Never drawn:**
+  - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
+  - the host panel paused during an X-Ray pick (described in words)
+  - the waiting Double's hit, miss and unused-at-turn-end moments (described as motion only, in `inbox/dev/ui-double-waiting.md` until that task closes)
+
+  I promised to draw any of these if the design reviewer asks.
+
+- **Animations missing from `animations/index.html`:**
+  - Cut In, which has no animation at all
+  - the waiting Double's lift, its hit and its miss
+  - the "+2" badge popping inside a tile on two-row round ends
+  - the nobody-can-afford shop notice and the skipped-buyer scene (owner decisions 86 and 88; their wording is proposed in those tasks)
+- **The `single-screen` frames still draw the old keycaps beside quiet commands.** `single-screen-control-line` overrides them. Redraw the frames when convenient.
+- **The new "Sem mais letras" status is a wording change.** The owner hasn't confirmed it yet.
+- **The share image** was never exported as a PNG. Its title font didn't load where it was made, so render it somewhere the fonts load.
+- **Sample data differs between frames of the same moment.** For example, the hand in `tv-double-waiting` doesn't match `host-panel-double-waiting`. Only the feature being shown is binding.
