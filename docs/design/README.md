@@ -42,6 +42,10 @@ Take the values from the HTML, not its structure: it was written by a design too
 | `single-screen-x-ray-position-paused`  | X-Ray: the pick while the game is paused                                                   |
 | `host-panel-x-ray-position`            | X-Ray: the host picking in the top word                                                    |
 | `host-panel-x-ray-position-details`    | X-Ray: card details open over the pick                                                     |
+| `tv-banned-letter`                     | Letra proibida: the TV while the letter is picked                                          |
+| `single-screen-banned-letter`          | Letra proibida: picking the letter on one notebook, hovering E                             |
+| `single-screen-banned-letter-paused`   | Letra proibida: the pick while the game is paused                                          |
+| `host-panel-banned-letter`             | Letra proibida: the host picking on the alphabet                                           |
 | `cards-detail`                         | Every card with its text                                                                   |
 | `cards-table`                          | Every card as it looks in a hand                                                           |
 | `brand`                                | App icon, favicon and link preview image                                                   |
