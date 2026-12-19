@@ -4,7 +4,7 @@ Abbreviations and rules: [roadmap](../roadmap.md).
 
 ## Order
 
-Beyond each task's own "Depends on": `wire-card-letter` merges before `wire-after-miss`.
+Nothing beyond each task's own "Depends on".
 
 ## To do
 
