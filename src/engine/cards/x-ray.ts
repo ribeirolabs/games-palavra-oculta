@@ -1,4 +1,5 @@
 import type { CardDefinition } from "../types";
+import { spend } from "./double";
 import { hiddenCount, letterAt, positionsOf } from "../word";
 
 /**
@@ -26,15 +27,10 @@ const xRay: CardDefinition = {
     }
 
     const positions = positionsOf(round.word, letter);
-    const doubles = state.effects.filter(
-      (e) => e.card === "double" && e.on === player,
-    );
-    let points = positions.length > 1 ? positions.length : 0;
-    let effects = state.effects;
-    if (points > 0 && doubles.length > 0) {
-      points *= 2 ** doubles.length;
-      effects = effects.filter((e) => !doubles.includes(e));
-    }
+    const scored = positions.length > 1 ? positions.length : 0;
+    // Scoring nothing leaves every waiting Double for the next letter.
+    const { points, state: spent } =
+      scored > 0 ? spend(state, player, scored) : { points: 0, state };
 
     return {
       ...state,
@@ -56,7 +52,7 @@ const xRay: CardDefinition = {
           (round.prizePosition !== null &&
             positions.includes(round.prizePosition)),
       },
-      effects,
+      effects: spent.effects,
       events: [
         ...state.events,
         {
