@@ -16,7 +16,8 @@ import type {
 } from "../types";
 
 // The real All or Nothing, plus minimal Double, Extra Life and Second Chance
-// built on the hooks cards.md gives them (those cards have no file yet).
+// built on the hooks cards.md gives them, so these tests don't depend on the
+// real files of those cards.
 vi.mock("./index", async () => {
   const real = (await import("./all-or-nothing")).default;
   const on = (s: GameState, card: CardId, p: PlayerId) =>
