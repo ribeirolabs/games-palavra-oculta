@@ -430,6 +430,20 @@ describe("banned letter edge cases", () => {
     expect(bannedBy(carla)).toEqual(["B:ana"]);
   });
 
+  it("when the first seat leaves on their turn, the last seat's ban stays and a passed seat's lifts", () => {
+    const ids = ["ana", "bruno", "carla", "dave"];
+    const banned = [
+      { letter: "B", by: "bruno" },
+      { letter: "Q", by: "dave" },
+    ] as const;
+    let state = setup(undefined, { ids, round: { banned: [...banned] } });
+    state = withPlayer(state, "bruno", { out: true });
+    state = withPlayer(state, "dave", { out: true });
+    const carla = act(state, { type: "playerLeaves", player: "ana" });
+    expect(carla.turn?.player).toBe("carla");
+    expect(bannedBy(carla)).toEqual(["Q:dave"]);
+  });
+
   it("another banner leaving while the letter is picked frees their letter for this pick", () => {
     const open = choosing(
       setup(undefined, { round: { banned: [{ letter: "Q", by: "carla" }] } }),
