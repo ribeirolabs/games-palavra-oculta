@@ -56,7 +56,7 @@ None.
 - **Jogar for X-Ray in the admin.** It comes from `wire-admin-card-play`. Live split-mode play waits for it.
 - **Playing X-Ray from the single screen.** That is `wire-card-play` (wave 7).
 - **Typed position numbers** (Open question 1), and any admin key (`admin-space-pause`).
-- **A new animation.** The reveal plays through `anim-letter`. After an undo, nothing plays.
+- **A new animation.** The reveal plays through `anim-letter`. After an undo, nothing plays. The design's reverse-play motion for Cancelar (card back into the hand, 0.5 s) is a later task, per the owner (2026-12-19).
 
 ## How the moments are built
 
