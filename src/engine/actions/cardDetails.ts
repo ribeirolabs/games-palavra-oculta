@@ -61,6 +61,8 @@ function detailsKey(details: CardDetails): string {
  */
 export default {
   openCardDetails(state, { details, now }) {
+    // Decision 111: no card opens while X-Ray's position is picked.
+    if (state.phase.kind === "choosingPosition") return state;
     if (!detailsCard(state, details)) return state;
     const open = state.cardDetails;
     if (open && detailsKey(open) === detailsKey(details)) return state;

@@ -165,6 +165,51 @@ describe("card details", () => {
     });
   });
 
+  // Decision 111.
+  describe("during the X-Ray pick", () => {
+    // X-Ray already left carla's hand.
+    const picking = (overrides?: Partial<GameState>) =>
+      game({
+        players: [
+          makePlayer("ana", { hand: hand("block", "double") }),
+          makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+          makePlayer("carla", { hand: hand("curse") }),
+        ],
+        phase: {
+          kind: "choosingPosition",
+          play: { player: "carla", card: "x-ray" },
+        },
+        ...overrides,
+      });
+
+    it("card details don't open", () => {
+      const state = picking();
+      const next = open(state, "ana", 0);
+      expect(next).toBe(state);
+      expect(next.cardDetails).toBeNull();
+      expect(next.pauseReasons).toEqual([]);
+    });
+
+    it("not the picking player's own hand either", () => {
+      const state = picking();
+      expect(open(state, "carla", 0)).toBe(state);
+    });
+
+    it("not the card being played", () => {
+      const state = picking();
+      expect(openAt(state, { kind: "attack" })).toBe(state);
+    });
+
+    it("details still open in the turn", () => {
+      const next = open(picking({ phase: { kind: "turn" } }), "ana", 0);
+      expect(next.cardDetails).toEqual({
+        kind: "hand",
+        owner: "ana",
+        index: 0,
+      });
+    });
+  });
+
   it("no attack card outside an attack", () => {
     const turn = game();
     expect(openAt(turn, { kind: "attack" })).toBe(turn);
