@@ -2,118 +2,163 @@
 
 ## Goal
 
-When Card Steal gets through, the TV shows the robbed player's hand next to Card Steal, and the host picks the card to take: by click or by its number key, on the single screen and in the admin center. Non-defense cards the thief already holds ("Nina já tem") can't be picked, and neither can face-down cards ("Virada"). A face-up defense can always be picked, even when the thief holds the same one.
+When a Card Steal gets through, the host picks which card to take. On the single screen the host clicks a card or types its number. In the admin the host clicks it. The TV shows the same hand with nothing to click. Cards the thief already holds ("Nina já tem") and face-down cards ("Virada") can't be picked, but a revealed defense always can. Cancelar undoes the last step.
 
 ## Scope
 
-- [cards.md, Card list](../scope/cards.md#card-list), Card Steal: "Take one face-up card from another player, as long as you don't already have it. Face-down defenses can't be stolen until they are revealed."
-- [cards.md, Hidden defense cards](../scope/cards.md#hidden-defense-cards): an attack turns the target's defenses face up, the TV list is for viewing only, and the host picks in the admin. Nobody, the host included, learns which defense a face-down card is.
-- [cards.md, Hand rules](../scope/cards.md#hand-rules): "A player can't hold two copies of the same card", except defenses (owner, 2026-12-19: defenses may be held twice, in draws too; owner decision 119).
-- [screens.md, Corrections during a game](../scope/screens.md#corrections-during-a-game): Undo fixes mistakes.
-- Owner decisions 15 (pauses refuse player moves), 41 (the turn timer runs while picking a target), 55 and 72 (the picker's look, built by `ui-steal-picker`) in [owner-decisions.md](owner-decisions.md).
-- Roadmap note 3 under Critical path: `wire-card-play` checks Card Steal from a sample state, so this task can't wait for the Cartas panel either.
+- [cards.md, Card list](../scope/cards.md#card-list), Card Steal: "A card that isn't a defense can't be taken if you already have it; a revealed defense can always be taken (owner decision 119). Face-down defenses can't be stolen until they are revealed."
+- [cards.md, Hidden defense cards](../scope/cards.md#hidden-defense-cards), Choosing a target: "Cancelar works like an undo: the card goes back to the hand, and the turn timer gets back the seconds spent picking. The same goes for the X-Ray, Card Steal and Banned Letter pickers (owner decision 110)."
+- [screens.md, Screens](../scope/screens.md#screens): Admin keyboard (everything but the listed keys is clicked), Key hints, Admin layout.
+- [Owner decisions](owner-decisions.md): 41, 112 and 113 (the turn timer runs during a pick, and nothing happens by itself at zero), 55 (the picker reuses the attack screen's look), 89 and 91 (undo steps of a Card Steal), 110, 119.
 
 ## Depends on
 
-`engine-duplicate-defenses` (wave 6), which lets a player hold two copies of a defense (owner decision 119). It changes `takeable` in `card-steal.ts` to match this plan's `pickable`. Implementation waits for it to merge.
+`engine-duplicate-defenses` must merge first. It lets `chooseSteal` take a defense the thief already holds, and step 1 of [its plan](engine-duplicate-defenses.md) exports `isDefense` from `src/engine/deck.ts`.
 
 ## Files owned
 
-From the roadmap: `src/screens/single/moments/steal.tsx`, `src/screens/admin/moments/steal.tsx`, `src/screens/tv/moments/steal.tsx`. Under the "Tests and stories" rule, also `src/screens/single/moments/steal.stories.tsx`.
+From the roadmap: `steal.tsx` in `src/screens/single/moments/`, `src/screens/admin/moments/` and `src/screens/tv/moments/`.
 
-There are no new translations: every string comes from `ui-steal-picker` and `ui-host-controls`.
+The roadmap's general rules add `steal.stories.tsx` next to each one, `src/i18n/pt-BR/wire-card-steal.ts` and `src/fixtures/wire-card-steal.ts`.
+
+**Main must add these to the row:**
+
+- `src/screens/steal.ts` (new): the helper the three moments share, like `src/screens/undo.ts`.
+- `src/components/StealPicker/` (`StealPicker.tsx` and its stories): an optional turn clock only, as `wire-card-target`'s row has `C/TargetPicker/`.
 
 ## Not included
 
-- **Playing Card Steal.** The Cartas panel is `wire-card-play` (single), and the target step is `wire-card-target`.
-- **Jogar for choice cards in the split-mode admin:** a separate roadmap row.
-- **Card details from the picker.** The picker's cards don't open the modal; `wire-card-details` covers only hand, waiting and attack cards.
-- **The steal animation.** The `cardEarned` event (`source: "steal"`) is played by `anim-earn-card`.
-- **Pausing from the admin center.** The admin's pause lives in `AdminTurn` (the turn moment) and in `wire-admin-shortcuts`.
-- **Feedback when the engine refuses a pick.** The UI adds none (see the first decision below).
+- **Playing Card Steal.** That is `wire-card-play` on the single screen and `wire-admin-card-play` in the admin. Until then both are checked from sample states.
+- **The defense countdown.** `wire-reaction` (wave 7).
+- **A Desfazer button in the single screen's control line.** `single-undo-everywhere` (wave 7).
+- **Card details from the attack card.** Unlike the target picker, there is no `onOpenCard`: the engine has no `attack` details in `choosingSteal` (`cardDetails.ts` lines 23–40).
+- **The steal animation.** `anim-earn-card` plays the `cardEarned` event.
+- **Any engine or storage change.**
 
 ## Steps
 
-### 1. Single screen
+Each step is one commit and ends with `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`.
 
-`src/screens/single/moments/steal.tsx` is split the way `afterMiss.tsx` is. The default `Moment` returns `null` unless `view.phase.kind === "choosingSteal"`, then renders an inner component, so no hook runs after an early return.
+### 1. The turn clock in the picker
 
-- `thief = phase.play.player`. `target = view.effects.find((e) => e.card === "card-steal" && e.from === thief)?.on`: the marker that `card-steal` sets, found the same way as the engine's `stealVictim`. With no marker, render `null`.
-- `pickable` holds the target's face-up cards that are a defense (`defenses` from `engine/deck`) or whose id isn't in the thief's hand, in hand order, so the chip numbers match the picker's. The thief's face-down cards are always defenses, so the masked view is enough.
-- `covered = isCovered(view)`, `locked = view.pauseReasons.some((r) => heldByHost.includes(r))` and `paused = view.pauseReasons.includes("manual")`, all as `turn.tsx` computes them.
-- `pick(card)` dispatches `{ type: "chooseSteal", from: target, card }`.
-- Shortcuts (`useShortcuts`), none while `covered`: `Space` toggles the manual pause and blurs a focused button, as in `turn.tsx`. Unless `locked`, the keys `"1"`…`"n"` pick `pickable[n - 1]`.
-- It renders `SingleStage` with `inert={covered}`. The `overlay` is `StealPicker layout="stage"` with `thief`, `target`, `players={view.players}`, `tiles`, `prizePosition`, `pickable` and `onPick={locked ? undefined : pick}`. Without `onPick` the picker draws the cards with no buttons. No `onCancel` is passed.
-- The `controls` are a `HostControls` whose only action is Pausar or Continuar (`Space`). While paused it shows the quiet status "O tempo está parado". `onMenu` opens the menu, as in `turn.tsx`.
-- Stories: create `steal.stories.tsx` with the sample states and the single-screen stories below.
+`StealPicker.tsx` gets `turnTimer?: PublicTimer | null` and `now?: number`, stage layout only. It draws them in `AttackBand` as `TargetPicker` does, with `TargetPicker`'s existing `timer`, `seconds` and `unit` slots and texts. Left out, nothing changes.
 
-Check: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`; in `pnpm storybook`, each Single story's play passes.
+Check: a new `StealPicker` story with 38 s left, and one paused; the other stories look as before.
 
-### 2. Admin
+### 2. The helper and the single screen
 
-`src/screens/admin/moments/steal.tsx` has the same gate. Like `turn.tsx`, it also returns `null` while `view.cardDetails !== null` or `view.pendingCards.length > 0`, so those moments take the center.
+`src/screens/steal.ts` exports `stealChoice(view: PublicView)`. It returns `null` unless the phase is `choosingSteal` and the thief has a `card-steal` effect in `view.effects`. Otherwise it returns:
 
-- `thief`, `target` and `pickable` are written out again, as in step 1. The react-refresh lint rule stops a moment `.tsx` from exporting a helper, and this task owns no shared file.
-- Unless `locked`, `useShortcuts` binds `"1"`…`"n"` to `pick`.
-- It renders `AdminCenter` around `StealPicker layout="admin"`, with `pickable` and `onPick` as in step 1.
-- Stories: add the admin stories below. Until the admin's Jogar row lands, the admin is checked from a sample state.
+- **`thief`:** `phase.play.player`.
+- **`target`:** the `on` of that effect.
+- **`pickable`:** the target's face-up cards, in hand order, that are a defense (`isDefense`) or that the thief doesn't hold face up. The thief's face-down cards are always defenses, so the masked view is enough.
+- **`canCancel`:** whether `view.lastActionType` is a step of the play: `chooseTarget`, `letAttackThrough`, `playDefense` or `chooseRedirectTarget`. After anything else, such as `playerLeaves`, undo would take back something other than the play.
 
-Check: as in step 1, for the Admin stories.
+`src/screens/single/moments/steal.tsx`, split like `target.tsx` so no hook runs after an early return:
 
-### 3. TV
+- **Picking** dispatches `{ type: "chooseSteal", from: target, card }`. **Cancelar** dispatches one `{ type: "undo" }`.
+- **Keys:** `useShortcuts(shortcuts, { capture: true })`, with none while `isCovered(view)`. `n` picks `pickable[n - 1]`, and `Escape` cancels when `canCancel`. Keys and chips agree because both number only the pickable cards, in hand order.
+- **Render:** `SingleStage` with `inert={covered}` and `StealPicker layout="stage"` as its overlay, with `onCancel` only when `canCancel`, `turnTimer` and `now`.
+- **Control line:** as in `target.tsx`, `HostControls` with the hint as its status, no actions, and the menu.
 
-`src/screens/tv/moments/steal.tsx` is a `Moment<PublicView>` with no hooks. In `choosingSteal`, with a marker, it renders `StealPicker layout="stage"` with `thief`, `target`, `players`, `tiles` and `prizePosition`, and no `pickable`, `onPick` or `onCancel`. `TvScreen` already places moments in the stage overlay.
+`src/i18n/pt-BR/wire-card-steal.ts`: `hint: "Clique na carta ou digite o número"`.
 
-- Stories: add the TV story below.
+Check: the `Screens/Single/Steal` stories.
 
-Check: as in step 1, for the TV story.
+### 3. Admin
+
+`src/screens/admin/moments/steal.tsx`, split like the admin `target.tsx`:
+
+- It also returns `null` while `view.cardDetails !== null` or `view.pendingCards.length > 0`.
+- It picks and cancels as in step 2, by click only. It calls no `useShortcuts`, and `StealPicker`'s admin layout already draws no chips.
+- It renders `AdminCenter` with `StealPicker layout="admin"` and the target moment's header at the top left: `CountdownRing size="xs"` on `view.turnTimer`, the title `ui-steal-picker.which` ("Qual carta de Davi?") and Card Steal's `short` text without its period. A long title is cut before it reaches Cancelar.
+
+Check: the `Screens/Admin/Steal` stories.
+
+### 4. TV
+
+`src/screens/tv/moments/steal.tsx`, a `Moment<PublicView>` with no hooks. It renders `StealPicker layout="stage"` with `thief`, `target`, `players`, `tiles` and `prizePosition` only, as the TV's `target.tsx` does.
+
+Check: the `Screens/TV/Steal` story.
+
+## Cancelar, path by path
+
+`chooseTarget` and `chooseRedirectTarget` save no history entry (`history.ts` lines 21–27, `useGame.ts` lines 28–34). `playCard`, `letAttackThrough`, `playDefense` and `playerLeaves` each save one. So what one undo does depends on how the picker opened:
+
+| How the picker opened                                | `lastActionType`       | What one undo does                                           | Presses until the card is back |
+| ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------ | ------------------------------ |
+| The target holds no defense, so the attack lands     | `chooseTarget`         | Back to before the card: card and time back                  | 1                              |
+| The target had a defense and the host let it through | `letAttackThrough`     | Reopens the countdown, with the defenses still face up       | 2 (decision 91)                |
+| Reversed, or a Deflect that fell back, and it lands  | `playDefense`          | Back to the countdown, with that defense in its owner's hand | 2                              |
+| Deflected to a chosen player, and it lands           | `chooseRedirectTarget` | The same: back to before the Deflect                         | 2                              |
+| Redirected, then that countdown was let through      | `letAttackThrough`     | Reopens that last countdown                                  | 3 or more                      |
+| A player was removed while the picker was open       | `playerLeaves`         | Brings that player back, so Cancelar is hidden               | 1 more than before the removal |
+
+**What the host sees after Cancelar reopens a countdown.** The countdown has no screen until `wire-reaction`:
+
+- **Single screen:** an empty page, with no button. Only Ctrl Z or Cmd Z works, and it takes the card back.
+- **Admin:** the players and the word, with an empty center. Desfazer, at the bottom left, takes the card back.
+
+No real game can get there before `wire-reaction`, though. These pickers open only after the host answers a countdown, and no screen can do that yet. Once it merges, Cancelar lands on its countdown screen.
 
 ## State
 
-No engine change in this task (the rule change is in the engine task above). The moments read `phase.play.player`, the `card-steal` marker in `view.effects` and the hands in `view.players`, and dispatch the existing `chooseSteal { from, card }`.
+No new types or actions. The moments dispatch the existing `chooseSteal`, `undo` and `setPause`.
 
 ## Tests
 
-No new engine tests here. "A face-down defense can't be taken" and "A defense revealed by the steal can be taken" are in `src/engine/cards/card-steal.test.ts`; the engine task adds the tests for taking a defense the thief already holds.
+No engine change, so no new engine tests. The picking rules are covered by `card-steal.test.ts` and by `engine-duplicate-defenses`.
 
 ## Stories
 
-All are in `src/screens/single/moments/steal.stories.tsx`, titled `Screens/Card Steal`. Each one renders a whole screen (`SingleScreen`, `AdminScreen` or `TvScreen`), so the screen's glob picks the moment up. The single and admin stories reduce every dispatched action with `reduce` and `Date.now()`, as `Live` in `AdminScreen.stories.tsx` does. They start the turn clock at the first render, as its `Fresh` does.
+`src/fixtures/wire-card-steal.ts` holds the cast and one function that reaches the picker by each path, playing real actions through `reduce`. Cancel stories check that one `undo` was dispatched, as the target stories do. Restoring the game belongs to storage, where the `Undo` story of `Storage/Game record` shows it.
 
-The sample states have to be reachable. The reaction step turns all of the target's defenses face up, so by `choosingSteal` the victim has no face-down cards. The "Virada" case stays only in the `StealPicker` component stories.
+Cast, in turn order, with 38 s left:
 
-- Base state: `makeState`, Nina's turn, phase `choosingSteal { play: { player: "nina", card: "card-steal" } }`, effect `{ id: 1, card: "card-steal", from: "nina", on: "davi", sinceRound: 1, spent: false }`. Davi holds `block`, `reverse` and `x-ray`, all face up. Bia holds `double` face up and `shield` face down. `screenMode` is `single` or `split` to match the screen.
-- `held`: Nina holds `x-ray` face up and `reverse` face down.
-- `open`: Nina holds nothing.
+- **Nina** (to play): Card Steal and X-Ray, and no defense. In `LetThrough` only, she also holds a face-down Shield.
+- **Davi:** Block and X-Ray, no defense.
+- **Bia:** Double and a face-down Shield.
+- **Leo:** Extra Life and a face-down Deflect.
+- **Rui:** Curse and a face-down Reverse.
 
-The stories:
+Single (`Screens/Single/Steal`). Where Cancelar shows, a click and Escape each dispatch one `undo`:
 
-- `SingleHeld` (`held`): X-Ray reads "Nina já tem" and isn't a button. Pegar Bloqueio and Pegar Reverso are the only "Pegar" buttons: Reverso stays pickable though Nina holds one face down. Clicking Pegar Reverso closes the picker (the region "Escolha da carta roubada" is gone), and Nina's hand shows a face-up Reverso. The DOM never contains `shield` or "Escudo" (Bia's face-down card).
-- `SingleKeys` (`open`): pressing `3` takes X-Ray, the third chip.
-- `SingleReversed`: still Nina's turn, but the phase's `play.player` is `"davi"` and the marker is `{ id: 1, card: "card-steal", from: "davi", on: "nina", sinceRound: 1, spent: false }`. Nina holds `block` and `x-ray` face up; Davi holds `x-ray` face up. The picker shows "Davi rouba" and "Qual carta de Nina?", and Nina's X-Ray reads "Davi já tem". Pegar Bloqueio moves Block into Davi's hand.
-- `SingleFromAttack`: a real attack. Start in phase `turn` with Nina holding `card-steal`, and Davi holding `block` and `x-ray` face up and `reverse` face down. Reduce `playCard { player: "nina", card: "card-steal" }`, then `chooseTarget { target: "davi" }`, then `letAttackThrough`. The picker opens with Reverso face up, Pegar Reverso is offered, and nothing reads "Virada".
-- `SinglePaused` (`open`): the state is `setPauseReason(state, "manual", true, Date.now())`, as in `TurnPaused` in `SingleScreen.stories.tsx`. There are no Pegar buttons, `1` does nothing, Continuar shows, and `Space` resumes.
-- `SingleUnderDetails` (`open`): `cardDetails: { owner: "bia", index: 0 }` and `pauseReasons: ["cardDetails"]`. The picker is inert and `1` does nothing.
-- `AdminHeld` (`held`, split): the same checks as `SingleHeld`, in the admin center.
-- `AdminKeys` (`open`, split): `1` takes Bloqueio.
-- `Tv` (`held`): "Nina rouba" and "Qual carta de Davi?" show, with no buttons and no "já tem" label, and the DOM has no `shield` or "Escudo".
+- `Take`: Nina steals from Davi. X-Ray reads "Nina já tem" and is no button, and `2` does nothing. `1` takes Block, and the turn goes on.
+- `Cancel`: the same pick, cancelled.
+- `LetThrough`: Nina steals from Bia and the host lets it through. Shield can be picked though Nina holds one face down. Cancelar shows.
+- `Reversed`: Rui reverses. The picker reads "Rui rouba" and "Qual carta de Nina?", Cancelar shows, and the card picked goes to Rui.
+- `Deflected`: Leo deflects to Davi. The picker reads "Leo rouba", and Cancelar shows.
+- `PlayerLeft`: Rui is removed while Nina picks from Davi. The picker stays, with no Cancelar, and Escape sends nothing.
+- `FaceDown`: a guard state built by hand, since an attack reveals every defense of its target. The card reads "Virada", isn't a button, and nothing names it.
+- `MenuOpen`: the stage is inert, and neither `1` nor Escape does anything.
+
+Admin (`Screens/Admin/Steal`):
+
+- `Take`: a click takes Block. `1` and Escape send nothing, and the picker has no `aria-keyshortcuts`.
+- `Cancel`, `LetThrough`, `Reversed` and `Deflected`: a click on Cancelar dispatches one `undo`; Escape sends nothing.
+- `PlayerLeft`: no Cancelar.
+- `FaceDown`: as on the single screen.
+- `CardDetailsOpen`: the picker isn't shown.
+- `LongNames`: the title doesn't run under Cancelar.
+
+TV (`Screens/TV/Steal`):
+
+- `ViewOnly`: Nina steals from Davi. There are no buttons, no Cancelar and no "já tem", and the page names none of the face-down defenses.
 
 ## Risks and questions
 
-- **`pickable` is written twice** (single and admin), and it repeats the rule in `takeable` in `card-steal.ts` with the thief's face-up cards only. That is fine while the rule is one line. If it grows, add `stealable: CardId[]` to `HostView` in a small engine task.
-- **The overlay hides the timer bar.** The picker covers the player panels, where the turn timer bar sits, while the timer keeps running (see the second decision below). This is the same in `wire-card-target`; handle it the same way in both tasks.
-- **Matching wire-card-target.** Both tasks build a picker moment in the same three folders. The single control line (Pausar, menu, no status while running) should look the same in both, so reviewers should compare the two.
+- **No design for this screen.** Decision 55 reuses the attack screen's look, and the admin header copies the target moment's. `design-reviewer` compares with `wire-card-target`, not with a frame.
+- **`pickable` repeats `takeable`** in `card-steal.ts`. If the rule grows, put the list in `HostView` instead.
 
 ## Decisions for the owner
 
-Answered:
+1. **When the target had a chance to defend, what does Cancelar do on the Card Steal picker?**
 
-- **The thief's hidden defense no longer blocks a steal.** Owner, 2026-12-19: a player may hold two copies of a defense, everywhere, draws included. A face-up defense can always be stolen, so nothing leaks. The engine change is a separate wave 6 task.
-- **The turn timer runs during the steal pick, and nothing happens on its own at zero.** This follows decisions 112 and 113: the host picks, then passes.
-- **While the host pause, the menu or the peek is on, the cards show but can't be picked.** Follows decision 15.
+   Example: Nina plays Card Steal on Bia. Bia's hidden Shield turns up, she doesn't use it, and the host lets the attack through. Now Nina is choosing a card, and the host presses Cancelar.
+   - **B (recommended, and what this plan builds): Cancelar goes back one step.** Bia's countdown opens again, and one more undo gives Nina her card and her time back. If Bia had reversed the attack, the first press would give her the Reverse back. When the target has no defense, one press returns the card, as today in the target picker. This keeps Cancelar on every steal, as decision 110 says, and matches decision 91's two presses. The catch: after a countdown, the first press alone doesn't return the card.
+   - **A: no Cancelar after a countdown.** It is only a change to `canCancel`. It wouldn't stop anyone from seeing the Shield and taking the card back, since Desfazer and Ctrl Z already do that in two presses. It would also leave the single screen with no visible way back until `single-undo-everywhere`.
+   - **C: one press takes back the whole play.** Nina gets her card at once, and Bia's Shield turns face down again after everyone saw it. It needs its own task in `src/storage/`.
 
-Open:
+   **A rare case this plan accepts:** the host removes a player while Nina is still choosing whom to attack, and she then picks someone with no defense. The first Cancelar brings the removed player back and reopens the target list, and the second returns the card. The host then has to remove that player again. The same can happen while choosing where a Deflect goes. The screen can't tell this case apart, so a fix would go in `src/storage/`.
 
-1. **Cancelar on the steal picker?** Decision 110 gives the target picker a Cancelar that works like undo (the card goes back). This plan has none: Card Steal says "Take one face-up card", the attack has already landed, and a steal with no card to take ends before the choice opens. On the single screen `wire-undo` adds Desfazer only to the turn moment, so no Undo is reachable while the steal picker is open.
-   - **A (recommended):** no Cancelar; the host uses Undo after picking.
-   - **B:** a Cancelar like decision 110 that undoes back to before Card Steal was played.
+2. **The hint on the single screen:** "Clique na carta ou digite o número", after the target picker's "Clique no jogador ou digite o número". Please proofread.
