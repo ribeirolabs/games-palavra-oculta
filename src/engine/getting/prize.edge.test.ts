@@ -80,7 +80,7 @@ const resolve = (
   )(state, { pending, discard });
 
 describe("prize: how the star is revealed", () => {
-  it("an X-Ray on the star loses the prize, so a later word guess earns nothing", () => {
+  it("an X-Ray on the star loses the prize, so a later reveal of it earns nothing", () => {
     const afterXRay = xRay.play(
       withPrize(),
       { player: "ana", card: "x-ray" },
@@ -88,12 +88,12 @@ describe("prize: how the star is revealed", () => {
       { kind: "position", position: 4 },
     );
     expect(afterXRay.round?.prizeLost).toBe(true);
-    const guess: Reveal = {
+    const later: Reveal = {
       player: "bruno",
-      positions: [0, 1, 2, 5, 7, 8, 9, 10, 11, 12],
-      source: "guess",
+      positions: [4],
+      source: "letter",
     };
-    expect(prizeCard(afterXRay, guess, meta)).toBe(afterXRay);
+    expect(prizeCard(afterXRay, later, meta)).toBe(afterXRay);
   });
 
   it("a lost prize still lets the streak card through on the same letter", () => {
@@ -105,20 +105,16 @@ describe("prize: how the star is revealed", () => {
     expect(earnedEvents(next).map((e) => e.source)).toEqual(["streak"]);
   });
 
-  it("a word guess that reveals the star earns the prize even with a full hand", () => {
-    const state = setAna(withPrize(), {
-      hand: [held("shield"), held("block"), held("toll")],
-    });
+  it("a word guess that reveals the star and completes a streak earns only the streak card", () => {
+    const state = setAna(withPrize(), { streak: 3 });
     const guess: Reveal = {
       player: "ana",
       positions: [0, 1, 2, 4, 5],
       source: "guess",
     };
-    const next = prizeCard(state, guess, meta);
-    expect(next.pendingCards).toEqual([
-      expect.objectContaining({ player: "ana", source: "prize" }),
-    ]);
-    expect(prizeEarned(next)?.fullHand).toBe(true);
+    const next = afterReveal(state, guess, meta);
+    expect(earnedEvents(next).map((e) => e.source)).toEqual(["streak"]);
+    expect(next.heldBack ?? []).toEqual([]);
   });
 });
 

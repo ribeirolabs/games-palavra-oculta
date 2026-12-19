@@ -192,7 +192,7 @@ describe("cut-in edge cases", () => {
     expect(player(next, "bruno").streak).toBe(2);
   });
 
-  it("a right Cut In guess that completes a carried streak and reveals the star gives the streak card, then the prize waits for a full-hand choice", () => {
+  it("a right Cut In guess that completes a carried streak and reveals the star gives the streak card and no prize", () => {
     const state = setup({
       hands: { bruno: ["cut-in", "shield", "extra-life"] },
       players: { bruno: { streak: 2, streakFrozen: true } },
@@ -202,10 +202,10 @@ describe("cut-in edge cases", () => {
     const bruno = player(next, "bruno");
     expect(bruno.hand).toHaveLength(3);
     expect(bruno.streak).toBe(0);
-    expect(next.pendingCards).toEqual([
-      expect.objectContaining({ player: "bruno", source: "prize" }),
-    ]);
-    expect(next.pauseReasons).toContain("incomingCard");
+    expect(next.pendingCards).toEqual([]);
+    expect(
+      next.events.flatMap((e) => (e.kind === "cardEarned" ? [e.source] : [])),
+    ).toEqual(["streak"]);
     expect(next.phase.kind).toBe("roundEnd");
   });
 
