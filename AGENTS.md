@@ -70,6 +70,8 @@ A small fix with an obvious solution can skip the plan, but not the code review.
 
 While a task session is blocked, it files itself in a sidebar section so the owner sees it at a glance: `move_sessions` with `"self"` and the section's id from `list_sections`. Move only your own session, and only into the section you're entering; leave it with section id `sessions`.
 
+A session nested under the one that started it can't be filed on its own. So a coordinator runs `detach_session` on each task session right after starting it. If yours is still nested, run `detach_session` with `"self"` first. A detached session no longer sends its coordinator a note when its turns end, so message the coordinator when it has to act.
+
 | Section                 | Move in when                                                                       | Move out when                                       |
 | ----------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------- |
 | `Waiting design`        | you write to `inbox/design/` and message `Palavra Oculta: Design`                  | the "Design answered" message arrives               |
