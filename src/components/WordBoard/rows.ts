@@ -35,7 +35,7 @@ export function split(tiles: (string | null)[]): Part[] {
   return parts;
 }
 
-export const width = (parts: Part[]) =>
+const width = (parts: Part[]) =>
   parts.reduce(
     (sum, part) =>
       sum + (part.kind === "gap" ? GAP : TILE + STEP * (part.slots.length - 1)),
