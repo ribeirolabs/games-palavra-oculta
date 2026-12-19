@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
 import { config } from "../config";
-import { defenses, drawCard, isDefense } from "../deck";
+import { defenses, drawCard } from "../deck";
 import type { CardId, GameState, HeldCard, Reveal } from "../types";
 import { afterReveal } from "./index";
 import { streakCard } from "./streak";
@@ -104,8 +104,7 @@ describe("streakCard", () => {
     const second = streakCard(setAna(first, { streak: 3 }), reveal, meta);
     const hand = player(second, "ana").hand.map((h) => h.card);
     expect(hand).toHaveLength(2);
-    const others = hand.filter((card) => !isDefense(card));
-    expect(new Set(others).size).toBe(others.length);
+    expect(new Set(hand).size).toBe(2);
     expect(player(second, "ana").streak).toBe(0);
   });
 
