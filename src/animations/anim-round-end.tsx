@@ -1,8 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { RoundEnd } from "../components/RoundEnd/RoundEnd";
+import {
+  LETTER_POINTS,
+  stageZoom,
+  TILE_HEIGHT,
+  wraps,
+} from "../components/WordBoard/rows";
+import { raised } from "../components/WordBoard/variants";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
+import { POINTS_POP, POINTS_POP_AT } from "./anim-round-end.timing";
 import { ease, extraHeight, reducedMotion, timeline, toLayer } from "./motion";
 
 const { out, io, inn, back } = ease;
@@ -145,6 +153,10 @@ export default function RoundEndAnimation({
       return { card, dx };
     });
     const lightOpacity = light ? getComputedStyle(light).opacity : "1";
+    // The stage tile's height over the copy's: the word's travel scale.
+    const tileH = tileImgs[0] && toLayer(tileImgs[0], el).h;
+    // Two rows have no room under a tile: the points sit inside it.
+    const wrapped = wraps(scene.tiles);
 
     // ---------- "A palavra vira": the tiles still hidden turn over
     const n = revealed.length;
@@ -196,32 +208,45 @@ export default function RoundEndAnimation({
           d / 2,
           out,
         );
-        // "+2" pops in under the tile
+        // "+2" pops in under the tile, or in place inside it on two rows
         const chip = document.createElement("div");
-        chip.className =
-          "absolute top-[374px] left-[6px] flex h-[62px] w-[130px] items-center justify-center font-ui text-[52px] font-bold text-gold-260 text-shadow-gold";
-        chip.textContent = "+2";
+        chip.className = wrapped ? raised().badge() : raised().chip();
+        chip.textContent = `+${LETTER_POINTS}`;
         part.append(chip);
         cleanups.push(() => {
           chip.remove();
           Object.assign(part.style, { position, borderRadius });
         });
-        const pop = at + 0.38;
-        play(
-          chip,
-          [
-            { translate: "0 -26px", scale: "0.6", opacity: 0 },
-            { translate: "0 0", scale: "1", opacity: 1 },
-          ],
-          pop,
-          0.24,
-          back,
-        );
+        if (wrapped) {
+          // No fade: hidden until the pop, then it grows in place
+          const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
+          play(
+            chip,
+            [
+              { opacity: 0, scale: "0.6" },
+              { offset: lead, opacity: 0, scale: "0.6" },
+              { offset: lead, opacity: 1, scale: "0.6", easing: back },
+              { opacity: 1, scale: "1" },
+            ],
+            at,
+            POINTS_POP_AT + POINTS_POP,
+          );
+        } else
+          play(
+            chip,
+            [
+              { translate: "0 -26px", scale: "0.6", opacity: 0 },
+              { translate: "0 0", scale: "1", opacity: 1 },
+            ],
+            at + POINTS_POP_AT,
+            POINTS_POP,
+            back,
+          );
       });
 
     // ---------- "Fim da rodada": the word travels up, the screen arrives
-    if (wordBox && boardBox) {
-      const s = Math.min(1720 / boardBox.w, 1 / 0.74);
+    if (wordBox && boardBox && tileH) {
+      const s = (TILE_HEIGHT * stageZoom(scene.tiles)) / tileH;
       const dx = 960 - (boardBox.x + boardBox.w / 2);
       // The stage word, centred at 499 and half the extra height lower
       const dy = 499 + extraHeight(el) / 2 - (boardBox.y + boardBox.h / 2);

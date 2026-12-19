@@ -95,6 +95,7 @@ function Replay({ width = 1920, height = 1080, ...args }: SceneArgs & Size) {
               round={view.roundNumber}
               end={args.end}
               tiles={view.tiles}
+              revealed={args.hidden}
               prizePosition={view.prizePosition}
               players={view.players}
               lastPlace={args.lastPlace ?? []}
@@ -157,7 +158,7 @@ export const GuessedPrizeHidden: Story = {
   },
 };
 
-/** Twelve tiles turn closer together, on a zoomed board. */
+/** Twelve tiles turn closer together, on two rows: badges inside the tiles. */
 export const GuessedLongPhrase: Story = {
   args: {
     ...Guessed.args,
@@ -171,6 +172,37 @@ export const GuessedLongPhrase: Story = {
       ["Davi", 6],
     ],
     hidden: [1, 2, 6, 9, 10, 14, 18, 19, 20, 23, 27, 28],
+  },
+};
+
+/** Everyone out on two rows: 0.466 under the detail line, no badges. */
+export const NobodyLongPhrase: Story = {
+  args: {
+    ...GuessedLongPhrase.args,
+    end: { kind: "nobody" },
+    players: [
+      ["Nina", 17],
+      ["Bia", 14],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ],
+  },
+};
+
+/** A completed word on two rows: nothing turns, 0.466 under the detail line. */
+export const CompletedLongPhrase: Story = {
+  args: {
+    ...GuessedLongPhrase.args,
+    end: { kind: "completed", by: "Bia" },
+    players: [
+      ["Nina", 17],
+      ["Bia", 18, 4],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ],
+    hidden: [],
   },
 };
 
