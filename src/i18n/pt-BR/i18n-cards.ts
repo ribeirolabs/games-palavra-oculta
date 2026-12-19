@@ -149,9 +149,10 @@ export default {
   "double.short": "Sua próxima letra ou palavra vale o dobro.",
   "double.when": "",
   "double.effect": "Sua próxima letra ou palavra vale o dobro.",
-  "double.ifMiss": "",
+  "double.ifMiss": "Letra ou chute errado também gasta o Dobro.",
   "double.points": "",
-  "double.limits": "",
+  "double.limits":
+    "Se a rodada acabar antes, vale na próxima. Dois Dobros juntos valem ×4. Um Raio-X que pontua também gasta.",
 
   "x-ray.name": "Raio-X",
   "x-ray.short":
