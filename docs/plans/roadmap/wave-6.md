@@ -8,23 +8,6 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
-### fix-early-streak
-
-- **Goal:** A completed streak's diamonds stay full until its card is revealed. Today the engine sets the streak back to 0 in the same action as the letter, so the player's panel empties while the letter still plays, and gives the card away.
-- **Covers:** getting-cards.md (streak cards), the same playtest as fix-early-card
-- **Files owned:** `AN/index.tsx` and its stories
-- **Depends on:** wire-incoming-card
-- **Done when:** A story completes a streak with a letter, and the panel shows it full until the card's reveal, with room in the hand and with a full one, on the single screen and the TV.
-
-### fix-early-round-end
-
-- **Goal:** The round's results stay hidden until the animations before them have played. Today the round-end screen draws as soon as the phase is `roundEnd`, so the whole word, the points and the ranking show under the card reveals, before the word's own reveal. Seen in the playtest after a correct guess that earned cards; a letter that ends the round takes the same path.
-- **Covers:** screens.md (round end), getting-cards.md (streak and prize cards)
-- **Files owned:** `S/single/moments/roundEnd.tsx`, `AN/index.tsx`, and their stories
-- **Depends on:** wire-incoming-card (its wait adds up the same scenes), fix-early-streak (same file)
-- **Order (owner decision 126):** after a correct guess, the word and points play first, then the cards, then the full-hand choice. A letter that ends the round plays the letter, its cards, then the results.
-- **Done when:** A story ends a round with a guess that earns a card, and another with a letter, and neither shows the results before their reveal.
-
 ### guess-by-click
 
 - **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, one banned by someone else included; a click puts the focus back on the input, so Enter still checks the guess.
@@ -138,6 +121,23 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo.
 
 ## Done
+
+### fix-early-round-end
+
+- **Goal:** The round's results stay hidden until the animations before them have played. Today the round-end screen draws as soon as the phase is `roundEnd`, so the whole word, the points and the ranking show under the card reveals, before the word's own reveal. Seen in the playtest after a correct guess that earned cards; a letter that ends the round takes the same path.
+- **Covers:** screens.md (round end), getting-cards.md (streak and prize cards)
+- **Files owned:** `E/actions/guessWord.ts`, `S/single/moments/roundEnd.tsx`, `AN/index.tsx`, and their tests and stories
+- **Depends on:** wire-incoming-card (its wait adds up the same scenes), fix-early-streak (same file)
+- **Order (owner decision 126):** after a correct guess, the word and points play first, then the cards, then the full-hand choice. A letter that ends the round plays the letter, its cards, then the results.
+- **Done when:** A story ends a round with a guess that earns a card, and another with a letter, and neither shows the results before their reveal.
+
+### fix-early-streak
+
+- **Goal:** A completed streak's diamonds stay full until its card is revealed. Today the engine sets the streak back to 0 in the same action as the letter, so the player's panel empties while the letter still plays, and gives the card away.
+- **Covers:** getting-cards.md (streak cards), the same playtest as fix-early-card
+- **Files owned:** `AN/anim-letter.tsx`, `AN/anim-earn-card.tsx` and their stories
+- **Depends on:** wire-incoming-card
+- **Done when:** A story completes a streak with a letter, and the panel shows it full until the card's reveal, with room in the hand and with a full one, on the single screen and the TV.
 
 ### wire-card-steal
 
