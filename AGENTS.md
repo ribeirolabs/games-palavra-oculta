@@ -60,8 +60,8 @@ Work starts from `docs/plans/roadmap.md`. Only the session in `main/` edits it, 
 2. `plan-reviewer` and `product-manager` check it. The planner fixes what they find.
 3. The owner approves the plan.
 4. `implementer` builds it.
-5. `code-reviewer` checks the code and `product-manager` checks the behavior against the scope. `rules-tester` joins when the engine changed, and `design-reviewer` when something visual did. The implementer fixes what they find.
+5. `code-reviewer` checks the code and `product-manager` checks the behavior against the scope. `rules-tester` joins only when `src/engine` changed, and `design-reviewer` only when something visual did. Run no other reviewer. Brief each one with the diff range (`git diff main...HEAD`), the plan path and the files that matter, not "review the branch". After fixes, re-run only the reviewer whose findings were fixed. The implementer fixes what they find.
 
 `balance-simulator` is for questions about card chances, prices and game length, once the engine can play a full game.
 
-A small fix with an obvious solution can skip the plan, but not the code review.
+A small fix with an obvious solution can skip the plan, but not the code review. It gets `code-reviewer` only.
