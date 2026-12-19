@@ -181,16 +181,10 @@ describe("double edge cases", () => {
       expect(player(next, "bruno").score).toBe(66);
       expect(player(next, "ana").score).toBe(1 + 66);
     });
-
-    it("the Toll taker's own Double doesn't double the Toll income", () => {
-      const state = makeState({
-        effects: [effect("toll", "ana", "bruno"), ...waiting(1, "bruno")],
-      });
-      const next = judge(state, true);
-      expect(player(next, "bruno").score).toBe(11);
-    });
   });
 
+  // Bruno's Doubles here are unreachable now that each turn start clears
+  // Doubles; they guard that spend only reads the guesser's own.
   describe("with Cut In", () => {
     const cutIn = (effects: ActiveEffect[]) =>
       makeState({

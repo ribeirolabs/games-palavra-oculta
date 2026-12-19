@@ -233,6 +233,8 @@ describe("double", () => {
 
   it("a Cut In player's own Double doubles their guess", () => {
     const next = judge(
+      // Unreachable now that each turn start clears Doubles; guards that
+      // spend only reads the guesser's own Doubles.
       cutIn([effect("double", "ana", 50), effect("double", "bruno", 51)]),
       true,
     );
@@ -242,6 +244,7 @@ describe("double", () => {
 
   it("a Cut In player's own Double is used up by a miss", () => {
     const next = judge(
+      // Unreachable, as above; guards that a miss spends only the guesser's.
       cutIn([effect("double", "ana", 50), effect("double", "bruno", 51)]),
       false,
     );

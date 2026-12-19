@@ -162,6 +162,8 @@ describe("x-ray", () => {
     expect(next.effects).toEqual([]);
   });
 
+  // Unreachable now that each turn start clears Doubles; guards that X-Ray
+  // only spends the player's own.
   it("doesn't use someone else's Double", () => {
     const double = effect("double", "bruno");
     const next = xray(makeState({ effects: [double] }), 2);
