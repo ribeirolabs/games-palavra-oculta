@@ -36,7 +36,7 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
       inert={covered}
       overlay={
         // AnimationQueue hides it while earlier scenes play on the stage.
-        <div data-part="round-end" className="size-full">
+        <div data-part="round-end" className="size-full texture-stone">
           <RoundEnd
             round={view.roundNumber}
             end={view.phase.end}
