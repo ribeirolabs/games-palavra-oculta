@@ -1,8 +1,10 @@
+import { timeLeft } from "../../engine/timer";
 import type {
   CardId,
   PlayerId,
   PublicCard,
   PublicPlayer,
+  PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
 import { AttackBand } from "../AttackBand/AttackBand";
@@ -26,6 +28,9 @@ export interface StealPickerProps {
   /** Stage only: the word band. */
   tiles?: (string | null)[];
   prizePosition?: number | null;
+  /** Stage only: the turn clock, as in `TargetPicker`. Absent on the TV. */
+  turnTimer?: PublicTimer | null;
+  now?: number;
 }
 
 // Copied from `TargetPicker`, which doesn't export it.
@@ -59,6 +64,8 @@ export function StealPicker({
   layout = "stage",
   tiles = [],
   prizePosition = null,
+  turnTimer = null,
+  now = 0,
 }: StealPickerProps) {
   const nameOf = (id: PlayerId) => players.find((p) => p.id === id)?.name ?? id;
   const thiefName = nameOf(thief);
@@ -165,6 +172,10 @@ export function StealPicker({
   }
 
   const st = stage();
+  const turnSeconds = turnTimer
+    ? Math.ceil(timeLeft(turnTimer, now) / 1000)
+    : null;
+  const paused = turnTimer?.endsAt === null;
   // The text around the name, so only the name is cut.
   const [whichBefore = "", whichAfter = ""] = t("ui-steal-picker.which", {
     name: "\u0000",
@@ -212,6 +223,29 @@ export function StealPicker({
       <div className={st.rows()}>{choice}</div>
 
       <AttackBand tiles={tiles} prizePosition={prizePosition}>
+        {turnSeconds !== null && (
+          <div className={st.timer()}>
+            {paused && (
+              <svg
+                aria-hidden="true"
+                width={48}
+                height={48}
+                viewBox="0 0 40 40"
+                className="block flex-none fill-gold-260"
+              >
+                <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
+              </svg>
+            )}
+            <span className={st.seconds()}>{turnSeconds}</span>
+            <span className={st.unit()}>
+              {t(
+                paused
+                  ? "ui-target-picker.turnPaused"
+                  : "ui-target-picker.seconds",
+              )}
+            </span>
+          </div>
+        )}
         {onCancel && (
           <button
             type="button"
