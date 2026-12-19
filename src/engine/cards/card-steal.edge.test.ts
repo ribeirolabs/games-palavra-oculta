@@ -76,30 +76,26 @@ describe("card-steal edge cases", () => {
     expect(hand(next, "bruno")).toEqual([]);
   });
 
-  it("a card the thief holds face down can't be stolen even when the victim's copy is revealed", () => {
+  it("a revealed defense can be stolen even when the thief holds the same one face down", () => {
     const state = setup({
       ana: [up("card-steal"), toHeldCard("shield")],
       bruno: [up("shield"), up("double")],
     });
     const open = act(state, ...aim("bruno"), through);
     expect(open.phase.kind).toBe("choosingSteal");
-    expect(act(open, steal("bruno", "shield"))).toBe(open);
-    expect(hand(act(open, steal("bruno", "double")), "ana")).toContain(
-      "double",
-    );
+    const next = act(open, steal("bruno", "shield"));
+    expect(next.players[0]!.hand).toEqual([toHeldCard("shield"), up("shield")]);
   });
 
-  it("a steal that finds nothing keeps the turn running and the revealed defense face up", () => {
-    const state = setup({
-      ana: [up("card-steal"), up("shield")],
-      bruno: [toHeldCard("shield")],
-    });
-    const next = act(state, ...aim("bruno"), through);
+  it("a steal with nothing to take keeps the turn running", () => {
+    const state = setup({ ana: [up("double")], bruno: [up("double")] });
+    const next = landAttack(state, reversedToAna, meta);
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.turn?.player).toBe("ana");
     expect(next.pauseReasons).toEqual([]);
     expect(next.countdown).toBeNull();
-    expect(next.players[1]!.hand).toEqual([up("shield")]);
+    expect(markers(next)).toEqual([]);
+    expect(next.players[0]!.hand).toEqual([up("double")]);
   });
 
   it("a hidden defense the thief doesn't hold is taken face up once let through", () => {
