@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import type { Letter, LetterState } from "../../engine/types";
 import { Alphabet } from "./Alphabet";
@@ -79,6 +79,27 @@ export const Admin: Story = {
     letters: letters({ ...round, G: "banned" }),
     size: "admin",
     onLetter: fn(),
+  },
+};
+
+/** A word guess: the banned U can go in too, the used letters can't. */
+export const Guess: Story = {
+  args: {
+    letters: letters({ ...round, K: "removed", U: "banned" }),
+    onLetter: fn(),
+    guess: true,
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
+    ).toEqual(
+      [..."BCDEFGHIJLPQRUVWXYZ"].map((l) => `Colocar a letra ${l} no chute`),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Colocar a letra U no chute" }),
+    );
+    await expect(args.onLetter).toHaveBeenCalledExactlyOnceWith("U");
   },
 };
 

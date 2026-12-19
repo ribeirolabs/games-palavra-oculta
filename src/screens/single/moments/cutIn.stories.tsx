@@ -311,6 +311,26 @@ export const Guess: Story = {
   },
 };
 
+/** Davi's guess filled in and checked by clicks only. */
+export const GuessByClick: Story = {
+  args: { then: [cutIn] },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    for (const letter of "EROPORO")
+      await userEvent.click(
+        canvas.getByRole("button", {
+          name: t("ui-alphabet.guess", { letter }),
+        }),
+      );
+    await userEvent.click(canvas.getByRole("button", { name: /^Conferir/ }));
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "guessWord",
+      guess: expect.stringMatching(/^aeroporto$/i),
+      by: "davi",
+    });
+  },
+};
+
 /** Q3: Desfazer and Ctrl Z, on the input or off it, take the card back. Esc does nothing. */
 export const GuessUndo: Story = {
   args: { then: [cutIn] },

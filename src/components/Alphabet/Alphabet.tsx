@@ -12,6 +12,8 @@ interface AlphabetProps {
   size?: "stage" | "admin";
   /** When given, unused keys are buttons that call it. */
   onLetter?: (letter: Letter) => void;
+  /** Filling in a word guess: banned keys are buttons too, since the word may hold them. */
+  guess?: boolean;
   /**
    * Picking a letter for a card. "open": keys that aren't buttons are darkened.
    * "paused": every key is grey; pass no `onLetter`.
@@ -25,11 +27,17 @@ export function Alphabet({
   letters,
   size = "stage",
   onLetter,
+  guess = false,
   pick,
   buttonLabel = (letter) =>
-    t(size === "admin" ? "ui-alphabet.callAdmin" : "ui-alphabet.call", {
-      letter,
-    }),
+    t(
+      guess
+        ? "ui-alphabet.guess"
+        : size === "admin"
+          ? "ui-alphabet.callAdmin"
+          : "ui-alphabet.call",
+      { letter },
+    ),
 }: AlphabetProps) {
   const shading = pick && shade({ by: pick });
 
@@ -56,7 +64,7 @@ export function Alphabet({
           </div>
         );
 
-        if (onLetter && state === "unused") {
+        if (onLetter && (state === "unused" || (guess && state === "banned"))) {
           return pick ? (
             <button
               key={letter}
@@ -80,6 +88,7 @@ export function Alphabet({
               onClick={() => onLetter(letter)}
             >
               {letter}
+              {banned}
             </button>
           );
         }

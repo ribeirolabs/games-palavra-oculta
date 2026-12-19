@@ -8,11 +8,11 @@ export interface StageFooterProps {
   letters: Record<Letter, LetterState>;
   /** The current player's hand; up to 3, empty slots stay visible. */
   hand: PublicCard[];
-  /** Single screen: unused letters become buttons. */
+  /** Single screen: unused letters become buttons, and banned ones while `dimmed`. */
   onLetter?: (letter: Letter) => void;
   /** Opens a card's details. */
   onCardClick?: (index: number) => void;
-  /** Faded while another moment takes the focus, e.g. typing a guess. */
+  /** Faded around the letters that can still go into a word guess. */
   dimmed?: boolean;
 }
 
@@ -35,7 +35,12 @@ export function StageFooter({
         <div className={s.band()} />
       </div>
       <div className={s.alphabet()}>
-        <Alphabet letters={letters} size="stage" onLetter={onLetter} />
+        <Alphabet
+          letters={letters}
+          size="stage"
+          onLetter={onLetter}
+          guess={dimmed}
+        />
       </div>
       <div
         role="group"

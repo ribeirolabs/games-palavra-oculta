@@ -74,21 +74,23 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   };
   const cancel = () => setGuess(null);
   const guessBox = useRef<HTMLDivElement>(null);
+  // Back to the input, so Enter checks the guess instead of pressing the clicked button.
+  const focusInput = () => guessBox.current?.querySelector("input")?.focus();
+  const addLetter = (letter: Letter) => {
+    setGuess((g) => (g !== null && g.length < hidden ? g + letter : g));
+    focusInput();
+  };
   const erase = () => {
     setGuess((g) => g && g.slice(0, -1));
-    // Back to the input, so Enter checks the guess instead of pressing Apagar.
-    guessBox.current?.querySelector("input")?.focus();
+    focusInput();
   };
   const onMenu = () =>
     dispatch({ type: "setPause", reason: "menu", paused: true });
 
   const shortcuts: Shortcuts = {};
   if (!covered && guess !== null) {
-    // For when a click on Apagar took the focus from the guess input.
-    for (const letter of alphabet) {
-      shortcuts[letter] = () =>
-        setGuess((g) => (g !== null && g.length < hidden ? g + letter : g));
-    }
+    // For when a click elsewhere took the focus from the guess input.
+    for (const letter of alphabet) shortcuts[letter] = () => addLetter(letter);
     shortcuts.Backspace = erase;
     shortcuts.Enter = submit;
     shortcuts.Escape = cancel;
@@ -270,7 +272,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
         )
       }
       dimFooter={guess !== null}
-      onLetter={guess === null && canCall ? callLetter : undefined}
+      onLetter={guess !== null ? addLetter : canCall ? callLetter : undefined}
       controls={controls}
     />
   );

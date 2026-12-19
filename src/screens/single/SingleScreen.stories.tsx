@@ -201,6 +201,46 @@ export const EraseThenCheck: Story = {
   },
 };
 
+const addToGuess = (canvasElement: HTMLElement, letter: string) =>
+  userEvent.click(
+    within(canvasElement).getByRole("button", {
+      name: t("ui-alphabet.guess", { letter }),
+    }),
+  );
+
+/** Clicks fill the guess, mixed with typing; a full guess takes no more, and Enter checks it. */
+export const GuessByClick: Story = {
+  args: {
+    state: game({
+      state: {
+        round: {
+          ...round,
+          banned: [{ letter: "J", by: "leo" }],
+        },
+      },
+    }),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.keyboard("{Enter}");
+    const input = await canvas.findByLabelText(t("ui-word-guess-input.input"));
+    await addToGuess(canvasElement, "Q");
+    await expect(input).toHaveValue("Q");
+    await expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "QU" } });
+    await addToGuess(canvasElement, "I");
+    // Banned by Leo, but the word may hold it.
+    await addToGuess(canvasElement, "J");
+    await addToGuess(canvasElement, "Z");
+    await expect(input).toHaveValue("QUIJ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: "guessWord" }),
+    );
+  },
+};
+
 export const CursedBlockedOut: Story = {
   args: {
     state: game({
