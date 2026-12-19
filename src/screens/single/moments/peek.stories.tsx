@@ -102,8 +102,6 @@ export const LongPhrase: Story = {
   play: async ({ canvasElement }) => {
     holdButton(canvasElement).focus();
     await userEvent.keyboard("{Enter>}");
-    await expect(
-      within(canvasElement).getAllByRole("img").length,
-    ).toBeGreaterThan(0);
+    await expect(within(canvasElement).getAllByRole("img")).toHaveLength(23);
   },
 };

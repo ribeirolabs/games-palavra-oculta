@@ -92,12 +92,12 @@ The engine is unchanged. These existing tests already cover the rules this task 
 
 ## Risks and questions
 
-- **Other moments' keys fire under the peek.** The fallbacks in `afterMiss.tsx`, `cardDetails.tsx`, `incomingCard.tsx`, `podium.tsx`, `shop.tsx` and `menu.tsx` treat only `menu` (and some `cardDetails`) as covering, and listen on the window in capture. With the peek on top of one of them, Esc or Enter reaches them too. The engine refuses the player moves (`declineAfterMiss`, `shopSkip`, `resolveIncomingCard`), but two go through:
-  - With card details open under the peek, Esc closes both: `cardDetails.tsx` sends `closeCardDetails`, and `PeekWord` closes the peek.
+- **Other moments' keys fire under the peek.** The fallbacks in `afterMiss.tsx`, `incomingCard.tsx`, `podium.tsx`, `shop.tsx` and `menu.tsx` don't treat `peek` as covering, and listen on the window in capture (`cardDetails.tsx` already counts `peek` and goes inert). With the peek on top of one of them, Esc or Enter reaches them too. The engine refuses the player moves (`declineAfterMiss`, `shopSkip`, `resolveIncomingCard`), but these go through:
+  - `PeekWord` doesn't trap focus and those layers aren't `inert`, so Tab or Shift+Tab can reach hidden controls, such as the menu's "Encerrar jogo", and Enter presses them.
   - With the menu still open under the peek, one Esc closes both. The menu's Esc listener doesn't check for the peek, so it clears `menu` while `PeekWord` clears `peek`, and the clock starts again.
   - At the podium with the focus off the hold button, Enter sends `playAgain`.
 
-  None of this can happen until `wire-game-menu` opens the peek. These files aren't owned here. `wire-game-menu` and the tasks that replace the other moments (`wire-card-details`, `wire-podium`, `wire-after-miss`, `wire-incoming-card`, `wire-shop`) should decide whether they are covered with `isCovered(view)`. Worth adding to those rows.
+  None of this can happen until `wire-game-menu` opens the peek. These files aren't owned here. `wire-game-menu` and the tasks that replace the other moments (`wire-card-details`, `wire-podium`, `wire-after-miss`, `wire-incoming-card`, `wire-shop`) should decide whether they are covered with `isCovered(view)`, and use it for `inert` as well as for their shortcuts. Worth adding to those rows.
 
 The product-manager found the scope silent on all three questions below. All three belong to `wire-game-menu`, and none blocks this task. These are its recommendations:
 
