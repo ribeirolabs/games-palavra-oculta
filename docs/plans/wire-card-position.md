@@ -41,6 +41,7 @@ From the roadmap:
 - `src/screens/admin/AdminScreen.tsx`, only for:
   - `onPick` on the top word;
   - `dimmed` while paused;
+  - room above the top word for the tiles' hover lift;
   - the player rows' card click.
 - `src/engine/actions/cardDetails.ts` and `cardDetails.test.ts`, only for refusing card details during the X-Ray pick.
 
@@ -117,6 +118,8 @@ None.
 
     In every other phase it gets neither.
 
+  - The word's area (`wordAreaRef`) is `overflow-hidden`, which would cut off the top of a pickable tile when it lifts 10 px on hover or focus. Add `-mt-2.5 pt-2.5` to it: the clip edge moves up 10 px into the 14 px gap under the category, and the word stays where it is. Keep `overflow-hidden`, since a very long phrase still has to clip at the bottom. The area now measures 130 px instead of 120 px, which picks the same `WORD_ZOOMS` step for one row (112 px at 1) and two rows (118 px at 0.5, 156 px at 0.66). Update the comment above `WORD_ZOOMS` to say so.
+
   - Each `PlayerPanel` gets `onCardClick={phase.kind === "choosingPosition" ? undefined : (index) => dispatch({ type: "openCardDetails", details: { kind: "hand", owner: player.id, index } })}`. A face-down defense still opens only its "one of the defenses" text (engine).
 - `src/screens/admin/moments/position.tsx`: `<AdminCenter><XRayAdminPick playerName turnTimer={view.turnTimer} now paused={paused} onCancel={canCancel ? cancel : undefined} onResume={togglePause} /></AdminCenter>`.
   - In split mode the admin can't pause during the pick (Space works only in the turn). It shows the paused state only when a pause is carried in. That happens when the host pauses on the single screen and then switches to split from the menu.
@@ -183,7 +186,8 @@ Admin (`Screens/Admin/Position`, rendering `AdminScreen`):
 - `Cancel`: Cancelar calls `undo`. `NoCancelAfterOtherAction` (`lastAction` is `playerLeaves`): Cancelar is disabled.
 - `NoDetailsDuringPick`: clicking a hand card in a player row dispatches nothing.
 - `RowCardOpensDetails` (live, phase `turn`): clicking Bia's card opens its details.
-- `LongPhrase`: the top word on two rows, still clickable.
+- `LiftNotClipped`: a play focuses a first-row hidden tile with the keyboard, waits for the lift and checks that the tile's top isn't above the word area's top.
+- `LongPhrase`: the top word on two rows, still clickable, at the same zoom as before the added room.
 
 TV (`Screens/TV/Position`, rendering `TvScreen`):
 
