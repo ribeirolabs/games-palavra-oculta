@@ -74,11 +74,11 @@ Nothing beyond each task's own "Depends on".
 
 ### banned-letter-cleanup
 
-- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. The card text and the admin's banned-letter line stop saying "Ninguém mais", which reads as "nobody else": nobody can call the letter, its banner included (owner decision 128). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119).
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta." (using the sentence on the card too is assumed). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119).
 - **Covers:** cards.md (Banned Letter), owner decisions 117, 119 and 128
-- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect` and `card-steal.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
-- **Depends on:** card-banned-letter-on-turn, engine-duplicate-defenses
-- **Done when:** Banned Letter's card text says it is played on your turn before a guess, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, and Card Steal's limits allow a revealed defense you already have.
+- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect` and `card-steal.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
+- **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
+- **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, and Card Steal's limits allow a revealed defense you already have.
 
 ### engine-word-value
 
