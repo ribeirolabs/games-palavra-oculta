@@ -193,6 +193,25 @@ describe("double", () => {
     expect(doubles(next)).toEqual([]);
   });
 
+  it("survives a defense countdown in its own turn", () => {
+    const state = doubled(["block"]);
+    const shielded: GameState = {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === "bruno" ? { ...p, hand: [toHeldCard("shield")] } : p,
+      ),
+    };
+    const attacked = act(play(shielded, "block"), {
+      type: "chooseTarget",
+      target: "bruno",
+    });
+    expect(attacked.phase.kind).toBe("reaction");
+    const through = act(attacked, { type: "letAttackThrough" });
+    expect(through.turn?.player).toBe("ana");
+    expect(doubles(through)).toHaveLength(1);
+    expect(player(call(through, "E"), "ana").score).toBe(4);
+  });
+
   it("the round end clears it", () => {
     const state = doubled([], {
       round: makeRound({ startingPlayer: "carla" }),
