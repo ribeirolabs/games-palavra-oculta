@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { defaultSettings } from "../../engine/actions/lobby";
 import { reduce } from "../../engine/reduce";
@@ -19,6 +19,7 @@ import {
   sampleSettings,
 } from "../../fixtures";
 import { expectFit } from "../../hooks/fitCheck";
+import { undoAria } from "../undo";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
 
 const up = (card: CardId): HeldCard => ({
@@ -125,7 +126,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The main board: Remove 1 Letter has Jogar (Double has no card file yet), Block (needs a target) doesn't. */
-export const Turn: Story = {};
+export const Turn: Story = {
+  play: async ({ canvasElement }) => {
+    const keys = [...canvasElement.querySelectorAll("[aria-keyshortcuts]")].map(
+      (el) => el.getAttribute("aria-keyshortcuts"),
+    );
+    await expect(keys.sort()).toEqual(["Space", undoAria].sort());
+  },
+};
 
 export const TimerAtZero: Story = {
   parameters: { leftMs: 0 },
@@ -133,6 +141,93 @@ export const TimerAtZero: Story = {
 
 export const Paused: Story = {
   args: { state: game({ pauseReasons: ["manual"] }) },
+};
+
+type Dispatched = { mock: { calls: [{ type: string }][] } };
+const sent = (dispatch: unknown) =>
+  (dispatch as Dispatched).mock.calls.map(([action]) => action);
+const pauses = (dispatch: unknown) =>
+  sent(dispatch).filter((a) => a.type === "setPause");
+
+/** Space pauses the turn. */
+export const SpacePauses: Story = {
+  args: { dispatch: fn() },
+  play: async ({ args }) => {
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "setPause",
+      reason: "manual",
+      paused: true,
+    });
+  },
+};
+
+/** Space again resumes it. */
+export const SpaceResumes: Story = {
+  args: { state: game({ pauseReasons: ["manual"] }), dispatch: fn() },
+  play: async ({ args }) => {
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+  },
+};
+
+/** Card details already pause every timer: Space does nothing until they close. */
+export const SpaceUnderCardDetails: Story = {
+  args: {
+    state: game({ cardDetails: { owner: "nina", index: 1 } }),
+    dispatch: fn(),
+  },
+  play: async ({ args }) => {
+    await userEvent.keyboard(" ");
+    await expect(pauses(args.dispatch)).toEqual([]);
+  },
+};
+
+/** A card waiting for a discard choice pauses every countdown (cards.md). */
+export const SpaceWithWaitingCard: Story = {
+  args: {
+    state: game({
+      pendingCards: [{ id: 9, player: "nina", card: "curse", source: "prize" }],
+    }),
+    dispatch: fn(),
+  },
+  play: async ({ args }) => {
+    await userEvent.keyboard(" ");
+    await expect(pauses(args.dispatch)).toEqual([]);
+  },
+};
+
+/** Under the menu Space does nothing, so the pause button shows no chip. */
+export const SpaceUnderMenu: Story = {
+  args: { state: game({ pauseReasons: ["menu"] }), dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      canvasElement.querySelector('[aria-keyshortcuts="Space"]'),
+    ).toBeNull();
+    await expect(within(canvasElement).queryByText("Espaço")).toBeNull();
+    await userEvent.keyboard(" ");
+    await expect(pauses(args.dispatch)).toEqual([]);
+  },
+};
+
+/** A mouse click doesn't keep the focus, so Space pauses instead of judging again. */
+export const ClickThenSpace: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Errou" }),
+    );
+    await userEvent.keyboard(" ");
+    const actions = sent(args.dispatch);
+    await expect(actions.filter((a) => a.type === "judgeGuess")).toHaveLength(
+      1,
+    );
+    await expect(actions.at(-1)?.type).toBe("setPause");
+  },
 };
 
 export const LetterLimited: Story = {

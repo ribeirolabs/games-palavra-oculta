@@ -77,6 +77,7 @@ const meta = {
     onWrong: fn(),
     onPlay: fn(),
     onOpenCard: fn(),
+    shortcuts: ["Space"],
   },
   // The center column of host-panel.html, under the word.
   decorators: [
@@ -95,9 +96,30 @@ const passButton = () => ({
   name: new RegExp(`^${t("ui-admin-turn-controls.pass")}`),
 });
 
+const shortcutsShown = (root: HTMLElement) =>
+  [...root.querySelectorAll("[aria-keyshortcuts]")].map((el) =>
+    el.getAttribute("aria-keyshortcuts"),
+  );
+
+/** Only Pausar has a key: Space, which the admin binds. */
 export const Turn: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("button", passButton())).toBeDisabled();
+    await expect(shortcutsShown(canvasElement)).toEqual(["Space"]);
+    await expect(
+      canvasElement.querySelector("[aria-keyshortcuts]")?.textContent,
+    ).toMatch(new RegExp(t("ui-admin-turn-controls.pause")));
+  },
+};
+
+/** Nothing bound, as under the menu or the word peek: no chip at all. */
+export const NoShortcuts: Story = {
+  args: { shortcuts: [] },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(shortcutsShown(canvasElement)).toEqual([]);
+    await expect(
+      canvas.queryByText(t("ui-admin-turn-controls.keySpace")),
+    ).toBeNull();
   },
 };
 

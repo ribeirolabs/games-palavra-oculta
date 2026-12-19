@@ -5,6 +5,7 @@ import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
 import type { Moment } from "../../moment";
 import { AdminCenter } from "../AdminScreen";
+import { adminKeys } from "../shortcuts";
 
 /** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
 const Turn: Moment = ({ view, dispatch }) => {
@@ -45,6 +46,7 @@ const Turn: Moment = ({ view, dispatch }) => {
         playable={view.playable.filter(
           (card) => getCard(card)?.needs === "nothing",
         )}
+        shortcuts={adminKeys(view)}
         onPause={() =>
           dispatch({ type: "setPause", reason: "manual", paused: !paused })
         }

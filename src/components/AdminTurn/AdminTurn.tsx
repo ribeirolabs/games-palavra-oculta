@@ -44,6 +44,8 @@ export interface AdminTurnProps {
   onPlay: (card: CardId) => void;
   /** Open a card's details, which the TV mirrors. */
   onOpenCard: (handIndex: number) => void;
+  /** Combos the caller binds; in v1 only `Space` has a chip. */
+  shortcuts?: readonly string[];
 }
 
 const s = styles();
@@ -114,8 +116,10 @@ export function AdminTurn({
   onWrong,
   onPlay,
   onOpenCard,
+  shortcuts = [],
 }: AdminTurnProps) {
   const name = { name: playerName };
+  const space = shortcuts.includes("Space");
   const late = turnTimer !== null && timeLeft(turnTimer, now) === 0;
 
   return (
@@ -142,7 +146,7 @@ export function AdminTurn({
         <div className="ml-auto flex shrink-0 items-center gap-3">
           <button
             type="button"
-            aria-keyshortcuts="Space"
+            aria-keyshortcuts={space ? "Space" : undefined}
             onClick={onPause}
             className={s.button()}
           >
@@ -153,12 +157,11 @@ export function AdminTurn({
             <span>
               {t(`ui-admin-turn-controls.${paused ? "resume" : "pause"}`)}
             </span>
-            <Key>{t("ui-admin-turn-controls.keySpace")}</Key>
+            {space && <Key>{t("ui-admin-turn-controls.keySpace")}</Key>}
           </button>
           <button
             type="button"
             disabled={!canPass}
-            aria-keyshortcuts="Shift+ArrowRight"
             onClick={onPass}
             className={s.button({
               tone: late ? "danger" : "plain",
@@ -167,7 +170,6 @@ export function AdminTurn({
           >
             <Icon size={22} d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
             <span>{t("ui-admin-turn-controls.pass")}</span>
-            <Key>{t("ui-admin-turn-controls.keyPass")}</Key>
           </button>
         </div>
       </div>
@@ -209,32 +211,20 @@ export function AdminTurn({
             <div className="flex gap-4.5">
               {(
                 [
-                  ["correct", "M4 13l5 5L20 6", "Shift+Enter", onCorrect],
-                  ["wrong", "M5 5l14 14M19 5L5 19", "Shift+Backspace", onWrong],
+                  ["correct", "M4 13l5 5L20 6", onCorrect],
+                  ["wrong", "M5 5l14 14M19 5L5 19", onWrong],
                 ] as const
-              ).map(([tone, d, shortcut, onClick]) => (
-                <div key={tone} className="flex flex-col gap-3">
-                  <button
-                    type="button"
-                    disabled={locked}
-                    aria-keyshortcuts={shortcut}
-                    onClick={onClick}
-                    className={s.guessButton({ tone, disabled: locked })}
-                  >
-                    <Icon size={29} d={d} stroke />
-                    <span>{t(`ui-admin-turn-controls.${tone}`)}</span>
-                  </button>
-                  <div
-                    aria-hidden="true"
-                    className={s.hint({ className: "text-center" })}
-                  >
-                    {t(
-                      tone === "correct"
-                        ? "ui-admin-turn-controls.keyCorrect"
-                        : "ui-admin-turn-controls.keyWrong",
-                    )}
-                  </div>
-                </div>
+              ).map(([tone, d, onClick]) => (
+                <button
+                  key={tone}
+                  type="button"
+                  disabled={locked}
+                  onClick={onClick}
+                  className={s.guessButton({ tone, disabled: locked })}
+                >
+                  <Icon size={29} d={d} stroke />
+                  <span>{t(`ui-admin-turn-controls.${tone}`)}</span>
+                </button>
               ))}
             </div>
           </div>
@@ -274,12 +264,10 @@ export function AdminTurn({
                             aria-label={t("ui-admin-turn-controls.playCard", {
                               card: t(`i18n-cards.${card.card}.name`),
                             })}
-                            aria-keyshortcuts={String(i + 1)}
                             onClick={() => onPlay(card.card)}
                             className={s.playButton({ disabled: off })}
                           >
                             <span>{t("ui-admin-turn-controls.play")}</span>
-                            <Key>{i + 1}</Key>
                           </button>
                         )}
                       </div>
