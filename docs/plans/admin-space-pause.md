@@ -193,7 +193,7 @@ In wave 7:
   - The admin turn differs from `host-panel`: the hint line under Acertou and Errou is gone, Passar a vez has no `Shift →` and Jogar has no digit.
   - The admin choice layouts and the admin pickers lose their chips.
   - The single screen's Cartas loses its digit chips (`single-screen`, `single-screen-control-line`).
-  - The coordinator handles the design inbox.
+  - The owner decided the design files stay as they are: the chips are hints, not crucial, so `design-reviewer` treats their absence as intended.
 - **`event.detail` in stories.** `ClickThenSpace` relies on user-event giving a click `detail > 0`. If it gives 0, that story can't prove the blur, and manual check 2 covers it.
 - **`isCovered` lives in the single screen's folder.** The admin reuses it because its four conditions are the ones needed. If that layer table gains a reason that doesn't apply to the admin, `adminKeys` needs its own check.
 
