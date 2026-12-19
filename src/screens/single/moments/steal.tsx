@@ -58,8 +58,8 @@ function StealMoment({
           players={view.players}
           tiles={view.tiles}
           prizePosition={view.prizePosition}
-          pickable={paused ? undefined : pickable}
-          onPick={pick}
+          pickable={pickable}
+          onPick={paused ? undefined : pick}
           onCancel={canCancel ? cancel : undefined}
           turnTimer={view.turnTimer}
           now={now}

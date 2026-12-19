@@ -10,18 +10,21 @@ const meta = {
   title: "Screens/TV/Steal",
   component: TvScreen,
   parameters: { layout: "fullscreen" },
-  args: { state: stealing({ path: "take" }, "split", Date.now()) },
+  args: { state: stealing({ path: "faceDown" }, "split", Date.now()) },
 } satisfies Meta<typeof TvScreen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Davi's hand is only for viewing, and nobody's face-down defense is named. */
+/** Davi's hand is only for viewing, and nobody's face-down defense is named, his own Shield included. */
 export const ViewOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const pick = canvas.getByRole("region", {
+      name: "Escolha da carta roubada",
+    });
     await expect(
-      canvas.getByRole("region", { name: "Escolha da carta roubada" }),
+      within(pick).getByRole("group", { name: t("i18n-cards.faceDown.label") }),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(canvas.queryByText("Cancelar")).toBeNull();

@@ -191,6 +191,7 @@ export const Paused: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
+    await expect(canvas.getByText("Nina já tem")).toBeVisible();
     await expect(picker(canvasElement).queryAllByRole("button")).toHaveLength(
       0,
     );

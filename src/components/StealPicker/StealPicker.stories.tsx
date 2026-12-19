@@ -126,6 +126,21 @@ export const TurnClockPaused: Story = {
   },
 };
 
+/** `pickable` without `onPick`: all dimmed, the reasons kept, no chips or buttons. */
+export const PausedPick: Story = {
+  args: {
+    ...setup(ninaHoldsXRay),
+    pickable: ["block"],
+    turnTimer: turn(true),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Nina já tem")).toBeVisible();
+    await expect(canvas.getByText("Virada")).toBeVisible();
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};
+
 /** A rare card keeps its rounds left, shown as pips. */
 export const RareCard: Story = {
   args: {

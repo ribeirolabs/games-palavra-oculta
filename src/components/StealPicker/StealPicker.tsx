@@ -21,6 +21,7 @@ export interface StealPickerProps {
   players: PublicPlayer[];
   /** Face-up cards the thief can take. Absent on the TV: nothing is clickable or labelled. */
   pickable?: CardId[];
+  /** Left out with `pickable` given: paused, so every card is dimmed and the reasons stay. */
   onPick?: (card: CardId) => void;
   /** Cancelar, as in `TargetPicker`. Absent on the TV. */
   onCancel?: () => void;
@@ -34,7 +35,7 @@ export interface StealPickerProps {
 }
 
 // Copied from `TargetPicker`, which doesn't export it.
-function CancelIcon({ size }: { size: number }) {
+export function CancelIcon({ size }: { size: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -91,7 +92,11 @@ export function StealPicker({
           ? t("ui-steal-picker.faceDown")
           : t("ui-steal-picker.held", { name: thiefName });
     const drawn = (
-      <Card card={card} disabled={reason !== null} className={s.card()} />
+      <Card
+        card={card}
+        disabled={reason !== null || (canTake && !onPick)}
+        className={s.card()}
+      />
     );
     if (!canTake || id === null) {
       return (
@@ -104,14 +109,17 @@ export function StealPicker({
     // Pickable cards are keyed in hand order, so key `n` takes the n-th of them.
     // The admin binds no keys, so it draws no chips.
     const key = hand.slice(0, i + 1).filter(takeable).length;
-    const keyed = layout === "stage";
+    const keyed = layout === "stage" && onPick !== undefined;
     const chip = keyed ? (
       <span aria-hidden="true" className={s.chip()}>
         {key}
       </span>
     ) : (
-      // The admin tile's room for the chip, as in `TargetPicker`.
-      <span aria-hidden="true" className="h-6" />
+      // The chip's room, so nothing moves without it.
+      <span
+        aria-hidden="true"
+        className={layout === "stage" ? "h-16" : "h-6"}
+      />
     );
     return onPick ? (
       <button

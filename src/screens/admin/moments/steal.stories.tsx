@@ -185,6 +185,10 @@ export const Paused: Story = {
     await expect(
       within(region(canvasElement)).queryAllByRole("button"),
     ).toHaveLength(0);
+    await expect(canvas.getByText("Nina já tem")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Cancelar" }),
+    ).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: "Continuar" }));
     await expect(args.dispatch).toHaveBeenCalledWith({
       type: "setPause",
