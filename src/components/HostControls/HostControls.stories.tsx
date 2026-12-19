@@ -189,6 +189,26 @@ export const GuessReady: Story = {
   },
 };
 
+/** X-Ray's pick, hovering the star. */
+export const PrizeDetail: Story = {
+  args: {
+    tone: "gold",
+    status: {
+      text: "Escolha uma posição",
+      detail: "Se revelar a estrela, a carta dela se perde",
+      detailTone: "prize",
+    },
+    actions: [
+      {
+        label: t("ui-host-controls.cancel"),
+        keys: [t("ui-host-controls.keyEsc")],
+        shortcut: "Escape",
+        onClick: fn(),
+      },
+    ],
+  },
+};
+
 export const LetterLimited: Story = { args: noLetters() };
 
 export const LongNameTimerAtZero: Story = { args: timeUp(LONG_NAME) };

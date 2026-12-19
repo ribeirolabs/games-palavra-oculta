@@ -101,7 +101,11 @@ export const detail = tv({
   // Shrinks with the status, so a long name never hides the hint.
   base: "min-w-0 truncate text-[20px]/[25px]",
   variants: {
-    tone: { plain: "text-brass-305", gold: "text-gold-260" },
+    tone: {
+      plain: "text-brass-305",
+      gold: "text-gold-260",
+      prize: "text-prize-160",
+    },
   },
   defaultVariants: { tone: "plain" },
 });

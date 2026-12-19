@@ -28,7 +28,7 @@ export interface HostControlsProps {
     text: string;
     detail?: string;
     tone?: "quiet" | "plain" | "danger";
-    detailTone?: "plain" | "gold";
+    detailTone?: "plain" | "gold" | "prize";
   };
   /** Right-aligned, in order. */
   actions: HostAction[];
