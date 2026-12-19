@@ -57,12 +57,12 @@ function scoreGuess(
     (s, card) => card.afterGuessScored?.(s, guesser, points) ?? s,
     next,
   );
-  next = afterReveal(
-    next,
+  // The events play in order: the word and its points, then the cards earned.
+  return afterReveal(
+    closeRound(next, { kind: "guessed", by: guesser }, hidden),
     { player: guesser, positions: hidden, source: "guess" },
     meta,
   );
-  return closeRound(next, { kind: "guessed", by: guesser }, hidden);
 }
 
 /**

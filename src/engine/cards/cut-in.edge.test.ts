@@ -206,6 +206,11 @@ describe("cut-in edge cases", () => {
     expect(
       next.events.flatMap((e) => (e.kind === "cardEarned" ? [e.source] : [])),
     ).toEqual(["streak"]);
+    // owner decision 126: the word plays first, then the card
+    expect(next.events.map((e) => e.kind).slice(-2)).toEqual([
+      "roundEnded",
+      "cardEarned",
+    ]);
     expect(next.phase.kind).toBe("roundEnd");
   });
 
