@@ -1,0 +1,73 @@
+import { HostControls } from "../../../components/HostControls/HostControls";
+import { TargetPicker } from "../../../components/TargetPicker/TargetPicker";
+import type { CardPlay, PlayerId } from "../../../engine/types";
+import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
+import { useNow } from "../../../hooks/useTicker";
+import { t } from "../../../i18n";
+import type { Moment, MomentProps } from "../../moment";
+import { isCovered } from "../covered";
+import { SingleStage } from "../SingleScreen";
+
+/** Block, Curse, Toll or Card Steal is aimed: the host clicks a player or types their number. */
+const Target: Moment = (props) =>
+  props.view.phase.kind === "choosingTarget" ? (
+    <TargetMoment {...props} play={props.view.phase.play} />
+  ) : null;
+
+export default Target;
+
+function TargetMoment({
+  view,
+  dispatch,
+  play,
+}: MomentProps & { play: CardPlay }) {
+  const now = useNow();
+  const covered = isCovered(view);
+  const pick = (target: PlayerId) => dispatch({ type: "chooseTarget", target });
+  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
+  // never something else done while picking.
+  const canCancel = view.lastActionType === "playCard";
+  const cancel = () => dispatch({ type: "undo" });
+
+  const shortcuts: Shortcuts = {};
+  if (!covered) {
+    // The numbers TargetPicker draws: pickable rows in turn order.
+    view.targets.forEach((target, i) => {
+      shortcuts[String(i + 1)] = () => pick(target);
+    });
+    if (canCancel) shortcuts.Escape = cancel;
+  }
+  useShortcuts(shortcuts, { capture: true });
+
+  return (
+    <SingleStage
+      view={view}
+      inert={covered}
+      overlay={
+        <TargetPicker
+          layout="stage"
+          card={play.card}
+          chooser={play.player}
+          players={view.players}
+          nextPlayer={view.nextPlayer}
+          tiles={view.tiles}
+          prizePosition={view.prizePosition}
+          pickable={view.targets}
+          onPick={pick}
+          onCancel={canCancel ? cancel : undefined}
+          turnTimer={view.turnTimer}
+          now={now}
+        />
+      }
+      controls={
+        <HostControls
+          status={{ text: t("wire-card-target.hint") }}
+          actions={[]}
+          onMenu={() =>
+            dispatch({ type: "setPause", reason: "menu", paused: true })
+          }
+        />
+      }
+    />
+  );
+}

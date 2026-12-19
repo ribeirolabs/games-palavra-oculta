@@ -1,0 +1,305 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+import { reduce } from "../../../engine/reduce";
+import { startTimer } from "../../../engine/timer";
+import type {
+  ActionInput,
+  ActiveEffect,
+  CardId,
+  GameState,
+  HeldCard,
+  Player,
+  PlayerId,
+} from "../../../engine/types";
+import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { t } from "../../../i18n";
+import type { Dispatch } from "../../../storage/useGame";
+import { SingleScreen } from "../SingleScreen";
+
+const up = (card: CardId): HeldCard => ({
+  card,
+  faceUp: true,
+  roundsLeft: null,
+});
+const down = (card: CardId): HeldCard => ({
+  card,
+  faceUp: false,
+  roundsLeft: null,
+});
+const effect = (card: CardId, on: PlayerId, id: number): ActiveEffect => ({
+  id,
+  card,
+  from: "bia",
+  on,
+  sinceRound: 1,
+  spent: false,
+});
+
+interface Setup {
+  card: CardId;
+  /** Over the cast's Leo curse. */
+  effects?: ActiveEffect[];
+  out?: PlayerId[];
+  /** Eight players instead of the cast. */
+  eight?: boolean;
+  /** Builds the phase by hand, for a pick `canPlay` would refuse. */
+  byHand?: boolean;
+  /** Applied after the play. */
+  after?: Partial<GameState>;
+}
+
+/**
+ * In turn order: Nina (to play, holding `card`), Davi (next, with a face-down
+ * Shield), Leo (cursed), Bia, Rui (out of the round).
+ */
+function cast(card: CardId, out: PlayerId[], eight: boolean): Player[] {
+  const players = [
+    makePlayer("nina", { name: "Nina", score: 8, hand: [up(card)] }),
+    makePlayer("davi", {
+      name: "Davi",
+      score: 4,
+      hand: [down("shield"), up("double")],
+    }),
+    makePlayer("leo", { name: "Leo", score: 2 }),
+    makePlayer("bia", { name: "Bia", score: 6, hand: [up("x-ray")] }),
+    makePlayer("rui", { name: "Rui", score: 3 }),
+  ];
+  if (eight)
+    players.push(
+      makePlayer("maria", { name: "Maria Eduarda Albuquerque", score: 5 }),
+      makePlayer("caio", { name: "Caio", score: 1 }),
+      makePlayer("lia", { name: "Lia", score: 7 }),
+    );
+  return players.map((p) => ({ ...p, out: out.includes(p.id) }));
+}
+
+/** Nina plays `card` with 38 s left, as in the design frame. */
+function aiming(setup: Setup, now: number): GameState {
+  const { card, out = ["rui"], eight = false } = setup;
+  const turn = startTimer(
+    makeState({
+      settings: { ...makeState().settings, screenMode: "single" },
+      players: cast(card, out, eight),
+      round: makeRound({
+        revealed: [0, 1, 2, 4, 5, 9, 12],
+        called: ["P", "A", "O", "D", "E"],
+        startingPlayer: "nina",
+      }),
+      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      effects: [effect("curse", "leo", 1), ...(setup.effects ?? [])],
+      nextId: 10,
+    }),
+    "turnTimer",
+    { kind: "turn", owner: "nina", durationMs: 60_000 },
+    now - 22_000,
+  );
+  const play: ActionInput = { type: "playCard", player: "nina", card };
+  const played = setup.byHand
+    ? {
+        ...turn,
+        phase: {
+          kind: "choosingTarget" as const,
+          play: { player: "nina", card },
+        },
+        players: turn.players.map((p) =>
+          p.id === "nina" ? { ...p, hand: [] } : p,
+        ),
+        lastAction: { ...play, now, seed: 1 },
+      }
+    : reduce(turn, { ...play, now, seed: 1 });
+  return { ...played, ...setup.after };
+}
+
+/** Keeps the game in story state; `undo` only reaches the spy, as reduce ignores it. */
+function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
+  const [state, setState] = useState(() => aiming(setup, Date.now()));
+  return (
+    <SingleScreen
+      state={state}
+      dispatch={(action) => {
+        dispatch(action);
+        setState((s) =>
+          reduce(s, { ...action, now: Date.now(), seed: Math.random() }),
+        );
+      }}
+    />
+  );
+}
+
+const meta = {
+  title: "Screens/Single/Target",
+  component: Live,
+  parameters: { layout: "fullscreen" },
+  args: { setup: { card: "block" }, dispatch: fn() },
+} satisfies Meta<typeof Live>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const phaseOf = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector("main")?.dataset.phase;
+const marks = (canvasElement: HTMLElement, card: CardId) =>
+  within(canvasElement).queryAllByRole("img", {
+    name: t(`i18n-cards.${card}.name`),
+  }).length;
+const picks = (dispatch: unknown) =>
+  (dispatch as ReturnType<typeof fn>).mock.calls.filter(
+    ([action]) => (action as ActionInput).type === "chooseTarget",
+  ).length;
+const undos = (dispatch: unknown) =>
+  (dispatch as ReturnType<typeof fn>).mock.calls.filter(
+    ([action]) => (action as ActionInput).type === "undo",
+  ).length;
+
+/** single-screen, "Escolhendo o alvo de um ataque": key 3 is Bia, who gets blocked. */
+export const Block: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText("Clique no jogador ou digite o número"),
+    ).toBeVisible();
+    await userEvent.keyboard("3");
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "chooseTarget",
+      target: "bia",
+    });
+    await expect(phaseOf(canvasElement)).toBe("turn");
+    await expect(marks(canvasElement, "block")).toBe(1);
+  },
+};
+
+/** Davi is already blocked: dimmed, "Não pode ser alvo", and the keys skip him. */
+export const BlockUnavailable: Story = {
+  args: {
+    setup: { card: "block", effects: [effect("block", "davi", 2)] },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Não pode ser alvo")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Leo" }),
+    ).toHaveAttribute("aria-keyshortcuts", "1");
+    await userEvent.keyboard("1");
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "chooseTarget",
+      target: "leo",
+    });
+  },
+};
+
+/** Rui is out but can still be cursed (decision 20). */
+export const CurseOnOutPlayer: Story = {
+  args: { setup: { card: "curse" }, dispatch: fn() },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Atacar Rui" }),
+    );
+    await expect(phaseOf(canvasElement)).toBe("turn");
+    // Leo's panel and now Rui's.
+    await expect(marks(canvasElement, "curse")).toBe(2);
+  },
+};
+
+/** Toll needs someone still in the round: Rui can't be picked, so Bia is key 3. */
+export const TollOutPlayer: Story = {
+  args: { setup: { card: "toll" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Não pode ser alvo")).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Atacar Rui" }),
+    ).toBeNull();
+    await userEvent.keyboard("4");
+    await expect(picks(args.dispatch)).toBe(0);
+    await userEvent.keyboard("3");
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "chooseTarget",
+      target: "bia",
+    });
+    await expect(phaseOf(canvasElement)).toBe("turn");
+  },
+};
+
+/** A guard state Toll's canPlay prevents: nobody can be picked, and Cancelar is the only way out. */
+export const TollNobodyPickable: Story = {
+  args: {
+    setup: {
+      card: "toll",
+      out: ["davi", "leo", "bia", "rui"],
+      byHand: true,
+    },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
+    await userEvent.keyboard("1");
+    await expect(picks(args.dispatch)).toBe(0);
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeVisible();
+  },
+};
+
+/** Davi holds a face-down defense, so the pick opens the countdown. */
+export const IntoCountdown: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement }) => {
+    await userEvent.keyboard("1");
+    await expect(phaseOf(canvasElement)).toBe("reaction");
+  },
+};
+
+/** Decision 110: Escape and Cancelar both undo the play. */
+export const Cancel: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.keyboard("{Escape}");
+    await expect(undos(args.dispatch)).toBe(1);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: /Cancelar/ }),
+    );
+    await expect(undos(args.dispatch)).toBe(2);
+  },
+};
+
+/** Something else was done while picking, so undo would not undo the play. */
+export const NoCancelAfterOtherAction: Story = {
+  args: {
+    setup: { card: "block", after: { lastAction: { type: "createGame" } } },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", { name: /Cancelar/ }),
+    ).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await expect(undos(args.dispatch)).toBe(0);
+  },
+};
+
+/** The menu covers the stage: it goes inert and the number keys do nothing. */
+export const MenuOpen: Story = {
+  args: {
+    setup: { card: "block", after: { pauseReasons: ["menu"] } },
+    dispatch: fn(),
+  },
+  play: async ({ args }) => {
+    await userEvent.keyboard("3");
+    await expect(picks(args.dispatch)).toBe(0);
+  },
+};
+
+/** Seven rows shrink together to fit beside the card. */
+export const EightPlayers: Story = {
+  args: { setup: { card: "block", eight: true }, dispatch: fn() },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Atacar Lia" }),
+    ).toHaveAttribute("aria-keyshortcuts", "7");
+  },
+};
