@@ -313,6 +313,54 @@ export const WrongLetterKeepsTheSecret: Story = {
   },
 };
 
+/** What the control line shows on top, as the host sees it. */
+const line = (canvasElement: HTMLElement) => {
+  const box = canvasElement.querySelector("main")!.getBoundingClientRect();
+  return document
+    .elementsFromPoint(box.x + box.width / 2, box.bottom - 45)
+    .find((el) => el.textContent)?.textContent;
+};
+
+/** Nina can save her miss: the line offers it only once the letter shows as wrong. */
+export const WrongLetterKeepsTheLine: Story = {
+  args: {
+    state: game({
+      playerOverrides: {
+        nina: {
+          hand: [{ card: "second-chance", faceUp: true, roundsLeft: null }],
+        },
+      },
+    }),
+  },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.keyboard("z");
+    await wait(500);
+    await expect(line(canvasElement)).toContain("Chutar a palavra");
+    await wait(1200);
+    await expect(line(canvasElement)).toContain(
+      t("ui-after-miss-prompt.decline"),
+    );
+    await expect(
+      canvasElement.querySelector('[data-part="held-controls"]'),
+    ).toBeNull();
+  },
+};
+
+/** At zero, the line leaves the time-up look only once the letter shows as right. */
+export const RightLetterKeepsTheLine: Story = {
+  args: { state: game({ seconds: -1 }) },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement }) => {
+    const timeUp = t("ui-host-controls.timeUp", { name: "Nina" });
+    await userEvent.keyboard("q");
+    await wait(250);
+    await expect(line(canvasElement)).toContain(timeUp);
+    await wait(900);
+    await expect(line(canvasElement)).not.toContain(timeUp);
+  },
+};
+
 export const CursedBlockedOut: Story = {
   args: {
     state: game({
