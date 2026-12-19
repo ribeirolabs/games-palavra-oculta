@@ -73,7 +73,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   - Host panel: "Desfazer · letra O", with a dot.
   - Single screen: "Desfazer letra O", without one.
   - Undo is disabled while card details are open.
-- **No backing out once a card is played.** For example, the Cut In guess has no Cancelar: Ctrl Z is the only way back.
+- **Pickers can be backed out of, guesses can't.** A card that opens a picker (target, X-Ray position, Card Steal, Banned Letter) has a quiet "Cancelar" (Esc) that works as an undo: the card goes back to the hand and the turn timer gets back the seconds spent picking (owner decision 110). The Cut In guess has no Cancelar: Ctrl Z is the only way back.
 
 ### Working with the owner
 
@@ -108,12 +108,14 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 | Letter-limit status with the name, plus a hint "Chute a palavra ou passe a vez"                       | "Sem mais letras" alone                        | With five commands on the line, any status with a name was cut to a few letters. The hint repeated buttons already on the line.                                                        |
 | Waiting Double shown as a mark on the player panel                                                    | Lifted card in the hand with "×2" or "×4"      | Owner's idea: the card itself shows it's waiting.                                                                                                                                      |
 | X-Ray on the TV: caption only                                                                         | The X-Ray card plus caption                    | Mirrors the attack's target picker, so the room sees why the card left her hand.                                                                                                       |
+| Host card details open over the X-Ray pick                                                            | Details can't open during the pick             | Owner decision 111. The frame `host-panel-x-ray-position-details` stays but isn't built.                                                                                               |
 
 ## Unfinished or promised
 
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
   - the host panel paused during an X-Ray pick (described in words)
+  - Cancelar on a picker: the card travelling back into the hand (described as motion only, in `inbox/dev/wire-card-position.md` until that task closes)
   - the waiting Double's hit, miss and unused-at-turn-end moments (described as motion only, in `inbox/dev/ui-double-waiting.md` until that task closes)
 
   I promised to draw any of these if the design reviewer asks.
