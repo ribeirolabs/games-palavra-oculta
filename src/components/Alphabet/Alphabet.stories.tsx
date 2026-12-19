@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import type { Letter, LetterState } from "../../engine/types";
 import { Alphabet } from "./Alphabet";
@@ -79,5 +79,40 @@ export const Admin: Story = {
     letters: letters({ ...round, G: "banned" }),
     size: "admin",
     onLetter: fn(),
+  },
+};
+
+const pickArgs = {
+  letters: letters({ ...round, K: "removed", U: "banned" }),
+  pick: "open",
+  buttonLabel: (letter: Letter) => `Proibir a letra ${letter}`,
+} as const;
+
+/** Only the free letters are buttons, with the caller's name for them. */
+const onlyFree: Story["play"] = async ({ canvasElement }) => {
+  await expect(
+    within(canvasElement)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label")),
+  ).toEqual([..."BCDEFGHIJLPQRVWXYZ"].map((l) => `Proibir a letra ${l}`));
+};
+
+/** `single-screen-banned-letter`: used letters dark, every key in its well. */
+export const PickStage: Story = {
+  args: { ...pickArgs, onLetter: fn() },
+  play: onlyFree,
+};
+
+/** `host-panel-banned-letter`. */
+export const PickAdmin: Story = {
+  args: { ...pickArgs, size: "admin", onLetter: fn() },
+  play: onlyFree,
+};
+
+/** `single-screen-banned-letter-paused`: every letter grey, nothing to pick. */
+export const PickPaused: Story = {
+  args: { ...pickArgs, pick: "paused" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole("button")).toBeNull();
   },
 };
