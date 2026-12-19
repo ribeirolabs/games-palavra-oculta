@@ -42,7 +42,8 @@ const handlers = {
   },
   // Scope (getting-cards.md, Full hand): the discard only happens if the
   // purchase goes through. The draw leaves out the whole hand, the discard
-  // included, so it never gives back the card thrown away.
+  // included, so it never gives back the card thrown away, unless that is a
+  // defense, which may repeat.
   shopBuy: (state, action) => {
     const current = shopper(state);
     if (!current) return state;

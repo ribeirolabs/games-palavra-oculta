@@ -7,7 +7,7 @@ import type { GiveCards } from "./index";
 /**
  * Deals each player two cards, or one with the shop on, common 2 times in 3
  * and uncommon 1 in 3 (getting-cards.md). `cardsOf` sees the card just dealt,
- * so a hand never holds two of one card.
+ * so a hand never holds two of one card, unless it is a defense.
  */
 export const startingHand: GiveCards = (state, meta) => {
   const count =
