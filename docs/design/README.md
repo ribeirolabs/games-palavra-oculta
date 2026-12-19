@@ -33,6 +33,15 @@ Take the values from the HTML, not its structure: it was written by a design too
 | `single-screen-cut-in-two-holders`     | Cut In on one notebook: two players can cut in                                             |
 | `single-screen-cut-in-typing`          | Cut In on one notebook: typing the guess                                                   |
 | `single-screen-cut-in-paused`          | Cut In on one notebook: the game paused                                                    |
+| `tv-double-waiting`                    | A played Double waiting for the next guess, lifted with "×2"                               |
+| `tv-double-waiting-two`                | Two Doubles waiting, "×4"                                                                  |
+| `host-panel-double-waiting`            | The host's turn with a Double waiting                                                      |
+| `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                   |
+| `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                  |
+| `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                      |
+| `single-screen-x-ray-position-paused`  | X-Ray: the pick while the game is paused                                                   |
+| `host-panel-x-ray-position`            | X-Ray: the host picking in the top word                                                    |
+| `host-panel-x-ray-position-details`    | X-Ray: card details open over the pick                                                     |
 | `cards-detail`                         | Every card with its text                                                                   |
 | `cards-table`                          | Every card as it looks in a hand                                                           |
 | `brand`                                | App icon, favicon and link preview image                                                   |
