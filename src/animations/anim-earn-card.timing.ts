@@ -1,0 +1,14 @@
+// Timings of anim-earn-card, in seconds. Only those that set its length; the
+// rest move here when a task changes them (decision 101).
+
+/** A full hand: the choose frame takes over, later when the card leaves the streak tray. */
+export const CHOOSE_AT = 2.65;
+export const TRAY_CHOOSE_AT = 2.85;
+/** How long the choose frame plays, its last 0.34 s still. */
+export const CHOOSE_HOLD = 1.2;
+
+/** The scene's length when the card lands in the hand. */
+export const HAND_LENGTH = 4.55;
+export const TRAY_HAND_LENGTH = 4.45;
+/** The same, under reduced motion. A full hand plays nothing there. */
+export const REDUCED_LENGTH = 1.5;

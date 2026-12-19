@@ -1,0 +1,89 @@
+import { useLayoutEffect, useState } from "react";
+
+import {
+  CHOOSE_AT,
+  CHOOSE_HOLD,
+  HAND_LENGTH,
+  REDUCED_LENGTH,
+  TRAY_CHOOSE_AT,
+  TRAY_HAND_LENGTH,
+} from "../animations/anim-earn-card.timing";
+import { letterSteps } from "../animations/anim-letter.timing";
+import { roundEndSteps } from "../animations/anim-round-end.timing";
+import { reducedMotion } from "../animations/motion";
+import type { PublicGameEvent, PublicView } from "../engine/types";
+
+/**
+ * The full-hand choice appears this long before the last scene ends, so the
+ * bare stage never flashes between them. Keep it between 0.2, which a streak
+ * card without its tray is counted too long, and 0.34, how long a full-hand
+ * scene ends still.
+ */
+export const HANDOVER = 0.28;
+
+/** How long one event's scene plays: only those that can come with a full-hand card. */
+function sceneSeconds(
+  event: PublicGameEvent,
+  view: PublicView,
+  reduced: boolean,
+): number {
+  switch (event.kind) {
+    case "letterRevealed":
+      return reduced
+        ? 0
+        : letterSteps(event.positions.length, event.prize).length;
+    case "cardEarned": {
+      // Nothing is drawn for these.
+      if (event.source === "shop" || event.source === "start") return 0;
+      if (reduced) return event.fullHand ? 0 : REDUCED_LENGTH;
+      // Only the scene knows if the tray is on screen: the longer of the two.
+      const tray = event.source === "streak";
+      return event.fullHand
+        ? (tray ? Math.max(TRAY_CHOOSE_AT, CHOOSE_AT) : CHOOSE_AT) + CHOOSE_HOLD
+        : tray
+          ? Math.max(TRAY_HAND_LENGTH, HAND_LENGTH)
+          : HAND_LENGTH;
+    }
+    case "roundEnded":
+      return reduced
+        ? 0
+        : roundEndSteps({
+            end: event.end.kind,
+            revealed: event.revealed.length,
+            players: view.players.length,
+            freeCard: (view.afterRound?.lastPlace.length ?? 0) > 0,
+          }).length;
+    default:
+      return 0;
+  }
+}
+
+/** How long the full-hand choice waits for the last action's scenes. */
+export function revealSeconds(view: PublicView, reduced: boolean): number {
+  const total = view.events.reduce(
+    (sum, event) => sum + sceneSeconds(event, view, reduced),
+    0,
+  );
+  return reduced || total === 0 ? total : total - HANDOVER;
+}
+
+/**
+ * Whether the last action's scenes still play, by `AnimationQueue`'s rule:
+ * events seen on mount are done, and an empty list (after an undo) resets the
+ * ids seen. Mount it before the card arrives.
+ */
+export function useRevealing(view: PublicView): boolean {
+  const highest = Math.max(0, ...view.events.map((event) => event.id));
+  const seconds = revealSeconds(view, reducedMotion());
+  const [seen, setSeen] = useState(highest);
+  if (view.events.length === 0 && seen !== 0) setSeen(0);
+
+  // A layout effect, as the scenes use, so both timers start together.
+  useLayoutEffect(() => {
+    if (seconds <= 0) return;
+    const timer = setTimeout(() => setSeen(highest), seconds * 1000);
+    return () => clearTimeout(timer);
+  }, [highest, seconds]);
+
+  return seconds > 0 && highest > seen;
+}

@@ -1,0 +1,23 @@
+// Timings of anim-letter, in seconds. Only those that set a right letter's
+// length; the rest move here when a task changes them (decision 101).
+
+/** The first tile starts turning, and each next one this much later. */
+export const FIRST_TILE_AT = 1;
+export const TILE_GAP = 0.3;
+/** From the last tile to the streak's new diamond; a star letter's comes sooner. */
+export const DIAMOND_AFTER = 1.6;
+export const STAR_DIAMOND_AFTER = 1.5;
+/** From the diamond to the end of the scene. */
+export const DIAMOND_HOLD = 1.1;
+
+/** When the diamond lands and the scene ends, for a letter that turns `tiles` over. */
+export function letterSteps(
+  tiles: number,
+  prize: boolean,
+): { diamondAt: number; length: number } {
+  const diamondAt =
+    FIRST_TILE_AT +
+    TILE_GAP * (tiles - 1) +
+    (prize ? STAR_DIAMOND_AFTER : DIAMOND_AFTER);
+  return { diamondAt, length: diamondAt + DIAMOND_HOLD };
+}

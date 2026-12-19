@@ -5,6 +5,7 @@ import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
+import { FIRST_TILE_AT, letterSteps, TILE_GAP } from "./anim-letter.timing";
 import {
   ease,
   partsRoot,
@@ -218,7 +219,7 @@ export default function LetterAnimation({
       const sc = parts.scoreBox;
 
       event.positions.forEach((position, j) => {
-        const t = 1 + 0.3 * j;
+        const t = FIRST_TILE_AT + TILE_GAP * j;
         const k = view.tiles.slice(0, position).filter((c) => !isGap(c)).length;
         const face = copyTiles[k];
         if (!face) return;
@@ -388,9 +389,9 @@ export default function LetterAnimation({
       });
 
       // The streak gains a diamond
-      const g = 1 + 0.3 * (n - 1) + (event.prize ? 1.5 : 1.6);
+      const { diamondAt: g, length } = letterSteps(n, event.prize);
       if (!xRay) play(parts.diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
-      end = g + 1.1;
+      end = length;
     } else {
       // The word says no
       play(

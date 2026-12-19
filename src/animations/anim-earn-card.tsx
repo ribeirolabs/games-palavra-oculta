@@ -7,8 +7,17 @@ import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
+import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
+import {
+  CHOOSE_AT,
+  CHOOSE_HOLD,
+  HAND_LENGTH,
+  REDUCED_LENGTH,
+  TRAY_CHOOSE_AT,
+  TRAY_HAND_LENGTH,
+} from "./anim-earn-card.timing";
 import {
   ease,
   extraHeight,
@@ -80,6 +89,8 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
     card: event.card,
     source: event.source,
     fullHand: event.fullHand,
+    // The choice comes up under the last scene; any other leads to a scene.
+    last: view.events.at(-1)?.id === event.id,
     player,
     length,
     trayLabel: t("ui-streak-tray.label", {
@@ -123,7 +134,7 @@ export default function EarnCardAnimation({
     if (reducedMotion()) {
       // The choose step is already on the screen under the layer.
       if (scene.fullHand) onDone();
-      else tl.after(1.5, onDone);
+      else tl.after(REDUCED_LENGTH, onDone);
       return tl.stop;
     }
     const parts = partsRoot(el) ?? el;
@@ -267,7 +278,7 @@ export default function EarnCardAnimation({
     const caption = reveal?.querySelector('[data-part="caption"]');
 
     if (scene.fullHand) {
-      const T = streak ? 2.85 : 2.65;
+      const T = streak ? TRAY_CHOOSE_AT : CHOOSE_AT;
       track(tl.play, flying, ...steps([[0, big], ...start, [T, big]]));
       track(
         tl.play,
@@ -304,13 +315,26 @@ export default function EarnCardAnimation({
           ]),
         );
       const section = choose.current;
-      // The veil darkens from the reveal's 0.82 to the choose step's 0.93
+      const end = T + CHOOSE_HOLD;
+      // Without its tray, a streak card ends sooner than the choice counts on.
+      const under =
+        scene.source === "streak" && !streak
+          ? HANDOVER - (TRAY_CHOOSE_AT - CHOOSE_AT)
+          : HANDOVER;
+      // The veil darkens from the reveal's 0.82 to the choose step's 0.93, then
+      // fades over the choice's own, so the stage behind doesn't blink.
       track(
         tl.play,
         section?.querySelector('[data-part="veil"]'),
         ...steps([
           [T, { opacity: 0.82 / 0.93 }],
           [T + 0.3, { opacity: 1 }],
+          ...(scene.last
+            ? ([
+                [end - under, { opacity: 1 }],
+                [end, { opacity: 0 }],
+              ] satisfies Frame[])
+            : []),
         ]),
       );
       const hand = section?.querySelectorAll('[data-part="hand-card"]') ?? [];
@@ -358,7 +382,7 @@ export default function EarnCardAnimation({
           [T + 0.65, { translate: "0 0", opacity: 1 }],
         ]),
       );
-      tl.after(T + 1.2, onDone);
+      tl.after(end, onDone);
       return tl.stop;
     }
 
@@ -440,7 +464,7 @@ export default function EarnCardAnimation({
     }
     track(tl.play, flying, ...steps(path));
     track(tl.play, flying, ...steps([...shown, ...fade]));
-    tl.after(streak ? 4.45 : 4.55, onDone);
+    tl.after(streak ? TRAY_HAND_LENGTH : HAND_LENGTH, onDone);
     return tl.stop;
   }, [scene, onDone]);
 
