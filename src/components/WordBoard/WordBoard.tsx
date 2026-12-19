@@ -16,8 +16,9 @@ type WordBoardProps = {
   dimmed?: boolean;
   /**
    * Called with a pickable tile's position on pointer enter and focus, and with
-   * null on leave and blur. Also called with null when `dimmed` turns on: the
-   * tile stops being a button, so no leave or blur fires.
+   * null on leave and blur. Also called with null when the pick is off
+   * (`dimmed`, or no `onPick`): the tiles stop being buttons, so no leave or
+   * blur fires.
    */
   onPickHover?: (position: number | null) => void;
 } & (
@@ -266,8 +267,8 @@ export function WordBoard(props: WordBoardProps) {
 
   const endHover = useEffectEvent(() => onPickHover?.(null));
   useEffect(() => {
-    if (dimmed) endHover();
-  }, [dimmed]);
+    if (!picking) endHover();
+  }, [picking]);
 
   if (props.look === "host") {
     // Same characters as mask() in the engine, so indexes line up.

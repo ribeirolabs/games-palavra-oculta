@@ -21,12 +21,12 @@ export const stagePick = tv({
     timer:
       "flex items-baseline gap-2.5 font-ui leading-[normal] whitespace-nowrap",
     seconds: "text-[40px] font-bold",
-    unit: "text-[26px]",
+    unit: "text-[26px] text-cream-300",
   },
   variants: {
     stopped: {
-      true: { timer: "text-iron-320" },
-      false: { seconds: "text-gold-260", unit: "text-cream-300" },
+      true: { seconds: "text-iron-320" },
+      false: { seconds: "text-gold-260" },
     },
   },
 });

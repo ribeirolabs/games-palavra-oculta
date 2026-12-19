@@ -60,7 +60,7 @@ onPick?: (position: number) => void;
 dimmed?: boolean;
 /**
  * Called with a pickable tile's position on pointer enter and focus, and with null on leave and blur.
- * Also called with null when `dimmed` turns on while a tile is hovered or focused:
+ * Also called with null when the pick turns off while a tile is hovered or focused:
  * the tile stops being a button, so no leave or blur fires.
  */
 onPickHover?: (position: number | null) => void;
@@ -188,7 +188,7 @@ The changes go in `variants.ts` (`tile`, `hostTile`), `WordBoard.tsx`, `WordBoar
 - On a pickable tile, `pointerenter` and `focus` call it with the tile's position.
 - `pointerleave` and `blur` call it with `null`.
 - It is ignored wherever `onPick` is: while `guess` is given, and when `dimmed`.
-- When `dimmed` turns on, `WordBoard` calls `onPickHover(null)` once, in an effect on `dimmed`. The hovered tile stops being a button, so no leave or blur would fire.
+- When the pick turns off (`dimmed`, or no `onPick`), `WordBoard` calls `onPickHover(null)` once, in an effect. The hovered tile stops being a button, so no leave or blur would fire.
 
 **`WordBoard.stories.tsx`:** see Stories.
 
@@ -230,7 +230,7 @@ Reused keys:
    - Beside it, a column with a 6 px gap:
      - `playerName` (`font-title`, 84 px, `cream-65`) and `t("ui-x-ray-pick.uses", { card: name })` (`font-ui` bold, 44 px, `cream-300`), on one baseline with a 20 px gap. The name truncates; "usa {card}" never shrinks. The column is capped so the block stays inside the stage's 100 px side margins.
      - `question` (`font-title`, 60 px, `gold-260`).
-     - When `turnTimer` is set: `Math.ceil(timeLeft(turnTimer, now) / 1000)` (`font-ui` bold, 40 px, `gold-260`), then "segundos" (26 px, `cream-300`), with a 10 px gap. When `turnTimer.endsAt === null`, the line reads "38 segundos · parado", all in `iron-320`.
+     - When `turnTimer` is set: `Math.ceil(timeLeft(turnTimer, now) / 1000)` (`font-ui` bold, 40 px, `gold-260`), then "segundos" (26 px, `cream-300`), with a 10 px gap. When `turnTimer.endsAt === null`, the line reads "38 segundos · parado", with only the number in `iron-320`, as in the paused frame.
 
 The positions come from `single-screen-x-ray-position.html`.
 
