@@ -73,17 +73,18 @@ const handOf = (state: GameState, id: PlayerId) =>
 
 describe("the full-hand pause", () => {
   it("a waiting card pauses the turn", () => {
-    const after = act(turn(), { type: "callLetter", letter: "Q" }, 10000);
+    const after = act(turn(), { type: "callLetter", letter: "Q" }, 20000);
     expect(after.pendingCards).toHaveLength(1);
     expect(after.pauseReasons).toEqual(["incomingCard"]);
+    // 40 s left, and 10 s back for the letter
     expect(after.turnTimer).toMatchObject({ endsAt: null, remainingMs: 50000 });
   });
 
   it("the turn resumes with its time left once the choice is made", () => {
-    const held = act(turn(), { type: "callLetter", letter: "Q" }, 10000);
-    const after = choose(held, "new", 20000);
+    const held = act(turn(), { type: "callLetter", letter: "Q" }, 20000);
+    const after = choose(held, "new", 30000);
     expect(after.pauseReasons).toEqual([]);
-    expect(after.turnTimer?.endsAt).toBe(70000);
+    expect(after.turnTimer?.endsAt).toBe(80000);
     expect(after.turn?.player).toBe("ana");
   });
 

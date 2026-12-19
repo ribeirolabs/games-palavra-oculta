@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { config } from "./config";
 import { heldByHost } from "./reduce";
-import { setPauseReason, startTimer, timeLeft } from "./timer";
+import { addTurnTime, setPauseReason, startTimer, timeLeft } from "./timer";
 import type { GameState, PauseReason, Timer, TimerKind } from "./types";
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
@@ -452,5 +452,38 @@ describe("the full-hand pause", () => {
 
   it("it is not a host reason", () => {
     expect(heldByHost).not.toContain("incomingCard");
+  });
+});
+
+describe("time given back to the turn timer", () => {
+  const running = startTimer(makeState(), "turnTimer", turn, 0);
+
+  it("adds to the time left", () => {
+    const next = addTurnTime(running, 10000, 30000);
+    expect(timeLeft(next.turnTimer!, 30000)).toBe(40000);
+  });
+
+  it("never goes past the time the turn started with", () => {
+    const next = addTurnTime(running, 10000, 4000);
+    expect(timeLeft(next.turnTimer!, 4000)).toBe(60000);
+  });
+
+  it("a timer at zero gets only the time given back", () => {
+    const next = addTurnTime(running, 10000, 90000);
+    expect(timeLeft(next.turnTimer!, 90000)).toBe(10000);
+  });
+
+  it("a paused timer gets it too and stays paused", () => {
+    const paused = setPauseReason(running, "manual", true, 30000);
+    const next = addTurnTime(paused, 10000, 50000);
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 40000 });
+    expect(setPauseReason(next, "manual", false, 70000).turnTimer?.endsAt).toBe(
+      110000,
+    );
+  });
+
+  it("does nothing without a turn timer", () => {
+    const state = makeState();
+    expect(addTurnTime(state, 10000, 0)).toBe(state);
   });
 });

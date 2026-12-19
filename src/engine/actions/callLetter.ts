@@ -1,7 +1,9 @@
 import { allCards } from "../cards";
 import { offerAfterMiss } from "../afterMiss";
+import { config } from "../config";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
+import { addTurnTime } from "../timer";
 import { passTheTurn } from "../turn";
 import type { ActionHandlers, GameState, Letter, PlayerId } from "../types";
 import { positionsOf } from "../word";
@@ -78,7 +80,8 @@ export default {
       nextId: s.nextId + 1,
     };
     const earned = afterReveal(
-      revealed,
+      // Before getting: a card that fills the hand pauses the timer.
+      addTurnTime(revealed, config.correctLetterSeconds * 1000, now),
       { player: player.id, positions, source: "letter" },
       { now, seed },
     );

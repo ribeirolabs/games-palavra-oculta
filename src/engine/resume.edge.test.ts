@@ -66,8 +66,8 @@ function turn(overrides: Partial<GameState> = {}): GameState {
   );
 }
 
-/** ana's Q at 10000: a streak card waits; with the star on Q a prize is held back. */
-const calledQ = (overrides: Partial<GameState> = {}, now = 10000) =>
+/** ana's Q at 20000, so 50 s left with the 10 s it gives back: a streak card waits; with the star on Q a prize is held back. */
+const calledQ = (overrides: Partial<GameState> = {}, now = 20000) =>
   act(turn(overrides), { type: "callLetter", letter: "Q" }, now);
 
 /** Round 1 over: `last` have 0 points and a full hand, everyone else 5. */
@@ -363,9 +363,9 @@ describe("the host's pause on top of the full-hand pause", () => {
     const paused = act(
       held,
       { type: "setPause", reason: "manual", paused: true },
-      15000,
+      21000,
     );
-    expect(choose(paused, "new", 20000)).toBe(paused);
+    expect(choose(paused, "new", 22000)).toBe(paused);
     const unpaused = act(
       paused,
       { type: "setPause", reason: "manual", paused: false },
@@ -409,9 +409,9 @@ describe("card details on top of the full-hand pause", () => {
     const open = act(
       held,
       { type: "openCardDetails", details: { owner: "ana", index: 0 } },
-      15000,
+      21000,
     );
-    expect(choose(open, "new", 16000)).toBe(open);
+    expect(choose(open, "new", 22000)).toBe(open);
     const closed = act(open, { type: "closeCardDetails" }, 25000);
     expect(closed.pauseReasons).toEqual(["incomingCard"]);
     expect(closed.turnTimer).toMatchObject({
@@ -462,14 +462,14 @@ describe("a countdown running when the choice opens", () => {
 });
 
 describe("the turn timer's last millisecond", () => {
-  it("a choice opened with 1 ms left keeps that 1 ms: the host can pass only once it runs out", () => {
+  it("a choice opened by a letter with 1 ms left keeps that 1 ms and the letter's 10 s: the host can pass only once they run out", () => {
     const held = calledQ({}, 59999);
-    expect(held.turnTimer).toMatchObject({ endsAt: null, remainingMs: 1 });
+    expect(held.turnTimer).toMatchObject({ endsAt: null, remainingMs: 10001 });
     expect(act(held, { type: "passTurn" }, 1_000_000)).toBe(held);
 
     const after = choose(held, "new", 100000);
-    expect(after.turnTimer?.endsAt).toBe(100001);
-    expect(act(after, { type: "passTurn" }, 100000)).toBe(after);
+    expect(after.turnTimer?.endsAt).toBe(110001);
+    expect(act(after, { type: "passTurn" }, 110000)).toBe(after);
     const passed = act(
       after,
       { type: "passTurn" },

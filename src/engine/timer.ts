@@ -42,6 +42,25 @@ export function timeLeft(timer: Timer, now: number): number {
     : Math.min(timer.durationMs, Math.max(0, timer.endsAt - now));
 }
 
+/** Gives time back to the turn timer, running or paused, up to its full length. */
+export function addTurnTime(
+  state: GameState,
+  ms: number,
+  now: number,
+): GameState {
+  const timer = state.turnTimer;
+  if (!timer) return state;
+  const left = Math.min(timer.durationMs, timeLeft(timer, now) + ms);
+  return {
+    ...state,
+    turnTimer: {
+      ...timer,
+      endsAt: timer.endsAt === null ? null : now + left,
+      remainingMs: left,
+    },
+  };
+}
+
 /** Replaces any timer in the slot; the new id makes the old one stale. */
 export function startTimer(
   state: GameState,

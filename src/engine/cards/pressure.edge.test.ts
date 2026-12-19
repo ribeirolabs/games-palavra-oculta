@@ -364,7 +364,7 @@ describe("pressure edge cases", () => {
     });
   });
 
-  it("a full-hand choice during the 5 s turn keeps the exact time left", () => {
+  it("a full-hand choice during the 5 s turn keeps the 5 s its letter refilled", () => {
     const full = [up("toll"), up("block"), up("curse")];
     const state = table({
       hands: { ana: [up("pressure")], bruno: full },
@@ -374,7 +374,7 @@ describe("pressure edge cases", () => {
     const start = bruno.turnTimer!.endsAt! - 5000;
     const prize = act(bruno, { type: "callLetter", letter: "P" }, start + 1000);
     expect(prize.pendingCards).toHaveLength(1);
-    expect(prize.turnTimer).toMatchObject({ endsAt: null, remainingMs: 4000 });
+    expect(prize.turnTimer).toMatchObject({ endsAt: null, remainingMs: 5000 });
     const chosen = act(
       prize,
       {
@@ -385,7 +385,7 @@ describe("pressure edge cases", () => {
       start + 20000,
     );
     expect(turnOf(chosen)).toEqual(["bruno", 5000]);
-    expect(chosen.turnTimer?.endsAt).toBe(start + 24000);
+    expect(chosen.turnTimer?.endsAt).toBe(start + 25000);
   });
 
   it("Second Chance during the 5 s turn keeps the time left, not a fresh turn", () => {
