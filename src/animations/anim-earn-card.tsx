@@ -10,6 +10,14 @@ import type { CardId, PublicView, Rarity } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
+  CHOOSE_AT,
+  CHOOSE_HOLD,
+  HAND_LENGTH,
+  REDUCED_LENGTH,
+  TRAY_CHOOSE_AT,
+  TRAY_HAND_LENGTH,
+} from "./anim-earn-card.timing";
+import {
   ease,
   extraHeight,
   home,
@@ -123,7 +131,7 @@ export default function EarnCardAnimation({
     if (reducedMotion()) {
       // The choose step is already on the screen under the layer.
       if (scene.fullHand) onDone();
-      else tl.after(1.5, onDone);
+      else tl.after(REDUCED_LENGTH, onDone);
       return tl.stop;
     }
     const parts = partsRoot(el) ?? el;
@@ -267,7 +275,7 @@ export default function EarnCardAnimation({
     const caption = reveal?.querySelector('[data-part="caption"]');
 
     if (scene.fullHand) {
-      const T = streak ? 2.85 : 2.65;
+      const T = streak ? TRAY_CHOOSE_AT : CHOOSE_AT;
       track(tl.play, flying, ...steps([[0, big], ...start, [T, big]]));
       track(
         tl.play,
@@ -358,7 +366,7 @@ export default function EarnCardAnimation({
           [T + 0.65, { translate: "0 0", opacity: 1 }],
         ]),
       );
-      tl.after(T + 1.2, onDone);
+      tl.after(T + CHOOSE_HOLD, onDone);
       return tl.stop;
     }
 
@@ -440,7 +448,7 @@ export default function EarnCardAnimation({
     }
     track(tl.play, flying, ...steps(path));
     track(tl.play, flying, ...steps([...shown, ...fade]));
-    tl.after(streak ? 4.45 : 4.55, onDone);
+    tl.after(streak ? TRAY_HAND_LENGTH : HAND_LENGTH, onDone);
     return tl.stop;
   }, [scene, onDone]);
 

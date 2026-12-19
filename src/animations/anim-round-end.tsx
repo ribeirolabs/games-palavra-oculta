@@ -10,7 +10,15 @@ import {
 import { raised } from "../components/WordBoard/variants";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { POINTS_POP, POINTS_POP_AT } from "./anim-round-end.timing";
+import {
+  BAR,
+  GROW,
+  GROW_AT,
+  POINTS_POP,
+  POINTS_POP_AT,
+  roundEndSteps,
+  TURN_AT,
+} from "./anim-round-end.timing";
 import { ease, extraHeight, reducedMotion, timeline, toLayer } from "./motion";
 
 const { out, io, inn, back } = ease;
@@ -159,15 +167,29 @@ export default function RoundEndAnimation({
     const wrapped = wraps(scene.tiles);
 
     // ---------- "A palavra vira": the tiles still hidden turn over
-    const n = revealed.length;
-    const turning = end.kind !== "completed" && n > 0;
     const guessed = end.kind === "guessed";
-    const d = guessed ? 0.5 : 0.65;
-    const gap = guessed ? Math.min(0.4, 1.6 / (n - 1)) : 0.14;
-    const L = turning ? 0.3 + gap * (n - 1) + d + (guessed ? 0.7 : 1.03) : 0;
+    const {
+      turning,
+      turnFor: d,
+      turnGap: gap,
+      turned: L,
+      titleAt: b,
+      riseAt: rise,
+      riseGap,
+      riseFor,
+      risen: c,
+      freeCardAt: e,
+      barAt,
+      length,
+    } = roundEndSteps({
+      end: end.kind,
+      revealed: revealed.length,
+      players: players.length,
+      freeCard: props.lastPlace.length > 0,
+    });
     if (turning)
       revealed.forEach((pos, j) => {
-        const at = 0.3 + gap * j;
+        const at = TURN_AT + gap * j;
         const img = tileAt(pos);
         const part = img?.parentElement;
         after(at + d / 2, () =>
@@ -266,7 +288,6 @@ export default function RoundEndAnimation({
     play(light, [{ opacity: 0 }, { opacity: lightOpacity }], L + 0.45, 0.6);
     play(diamonds, [{ opacity: 0 }, { opacity: 1 }], L + 0.45, 0.6);
 
-    const b = L + 0.8;
     if (end.kind === "guessed") {
       const origin = "50% 35%";
       play(
@@ -288,12 +309,6 @@ export default function RoundEndAnimation({
     }
 
     // ---------- "Pedestais": they rise, last in the row first
-    const [rise, riseGap, riseFor] =
-      end.kind === "guessed"
-        ? [b + 0.5, 0.1, 0.6]
-        : end.kind === "completed"
-          ? [b + 0.8, 0.08, 0.7]
-          : [b + 0.95, 0, 0.8];
     // A completed word shows the row as it was, then "Bia passa Nina"
     const before =
       end.kind === "completed"
@@ -304,7 +319,6 @@ export default function RoundEndAnimation({
               (a.player.score - a.player.roundPoints),
           )
         : columns;
-    const c = rise + riseGap * (columns.length - 1) + riseFor;
     const z = c + 0.6;
     [...before].reverse().forEach((col, i) => {
       const { column, box, zoom } = col;
@@ -352,8 +366,8 @@ export default function RoundEndAnimation({
         ? columns.find((col) => col.player.id === end.by)
         : undefined;
     if (grower) {
-      const f = c + 0.45;
-      const grow = 1.1;
+      const f = c + GROW_AT;
+      const grow = GROW;
       const { player, name } = grower;
       const pedestal = name.parentElement!.parentElement!;
       const body = pedestal.children[2];
@@ -427,13 +441,6 @@ export default function RoundEndAnimation({
       }
     }
 
-    const e =
-      end.kind === "guessed"
-        ? c + 0.45 + 1.1 + 0.8
-        : end.kind === "completed"
-          ? c + 2.55
-          : c + 0.7;
-
     // ---------- the rank arrows, then "Carta para o último"
     const arrowsAt = end.kind === "completed" ? e - 1.07 : e - 0.6;
     arrows.forEach((arrow, i) =>
@@ -493,9 +500,8 @@ export default function RoundEndAnimation({
     });
 
     // ---------- the bar, then the hold
-    const barAt = freeCards.length > 0 ? e + 1.5 : e;
-    play(bar, come(14), barAt, 0.35, out);
-    after(barAt + 0.35 + 2.2, onDone);
+    play(bar, come(14), barAt, BAR, out);
+    after(length, onDone);
 
     return () => {
       stop();
