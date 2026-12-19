@@ -9,23 +9,18 @@ export interface ChoiceOptionProps {
   art: ReactNode;
   label: string;
   detail?: string;
-  /** Chip text and `aria-keyshortcuts`: "1" / "1", "Esc" / "Escape". */
-  keyLabel?: string;
-  shortcut?: string;
   disabled?: boolean;
   /** A crowded row: smaller label and padding. */
   cramped?: boolean;
   onClick: () => void;
 }
 
-/** One big button of the admin's center: art, label, detail and its key. */
+/** One big button of the admin's center: art, label and detail. */
 export function ChoiceOption({
   tone,
   art,
   label,
   detail,
-  keyLabel,
-  shortcut,
   disabled = false,
   cramped = false,
   onClick,
@@ -34,7 +29,6 @@ export function ChoiceOption({
   return (
     <button
       type="button"
-      aria-keyshortcuts={shortcut}
       disabled={disabled}
       onClick={onClick}
       className={s.option()}
@@ -44,11 +38,6 @@ export function ChoiceOption({
         <span className={s.label()}>{label}</span>
         {detail && <span className={s.detail()}>{detail}</span>}
       </span>
-      {keyLabel && (
-        <span aria-hidden="true" className={s.key()}>
-          {keyLabel}
-        </span>
-      )}
     </button>
   );
 }

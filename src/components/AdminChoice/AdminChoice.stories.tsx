@@ -380,5 +380,7 @@ export const Clicks: Story = {
     await press(/Recusar a carta nova/);
     await expect(spies.onDiscardIncoming).toHaveBeenLastCalledWith("new");
     await expect(spies.onDiscardIncoming).toHaveBeenCalledTimes(2);
+    // The admin binds none of these keys, so no chip and no shortcut.
+    await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
   },
 };

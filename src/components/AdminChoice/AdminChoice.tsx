@@ -206,8 +206,6 @@ export function AdminCountdown({
                 card: t(`i18n-cards.${card.card}.name`),
               })}
               detail={t(`i18n-cards.${card.card}.short`)}
-              keyLabel={String(i + 1)}
-              shortcut={String(i + 1)}
               disabled={locked || !playable.includes(card.card)}
               cramped={cramped}
               onClick={() => isDefense(card.card) && onDefend(card.card)}
@@ -218,8 +216,6 @@ export function AdminCountdown({
             art={<SkipArt cramped={cramped} />}
             label={t("ui-admin-choice.letThrough")}
             detail={t(`i18n-cards.${attack.card}.short`)}
-            keyLabel={t("ui-after-miss-prompt.keyEsc")}
-            shortcut="Escape"
             disabled={locked}
             cramped={cramped}
             onClick={onLetThrough}
@@ -314,7 +310,6 @@ export function AdminShop({
             )}
             <button
               type="button"
-              aria-keyshortcuts="Escape"
               disabled={locked}
               onClick={onSkip}
               className={button.button()}
@@ -329,9 +324,6 @@ export function AdminShop({
                 <path d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
               </svg>
               {t("ui-shop.skip")}
-              <span aria-hidden="true" className={button.key()}>
-                {t("ui-after-miss-prompt.keyEsc")}
-              </span>
             </button>
           </div>
         }
@@ -355,8 +347,6 @@ export function AdminShop({
                 detail={t("ui-admin-choice.swapFor", {
                   option: optionName(option),
                 })}
-                keyLabel={String(i + 1)}
-                shortcut={String(i + 1)}
                 disabled={locked}
                 cramped
                 onClick={() => onDiscard(i)}
@@ -366,7 +356,7 @@ export function AdminShop({
         </div>
       ) : (
         <div className={s.options()}>
-          {shopOptions.map((o, i) => {
+          {shopOptions.map((o) => {
             const short = prices[o] - player.score;
             return (
               <ChoiceOption
@@ -382,8 +372,6 @@ export function AdminShop({
                 detail={
                   short > 0 ? t("ui-shop.short", { n: short }) : priceKeeps(o)
                 }
-                keyLabel={String(i + 1)}
-                shortcut={String(i + 1)}
                 disabled={locked || short > 0}
                 onClick={() => onChoose(o)}
               />
@@ -449,8 +437,6 @@ export function AdminDiscard({
               art={<Card card={held} className={zoom} />}
               label={t("ui-admin-choice.leaves", { card: cardName(held) })}
               detail={t("ui-admin-choice.keepsNew", { card: cardName(card) })}
-              keyLabel={String(i + 1)}
-              shortcut={String(i + 1)}
               disabled={locked}
               cramped
               onClick={() => onDiscard(i)}
@@ -461,8 +447,6 @@ export function AdminDiscard({
             art={<SkipArt cramped />}
             label={t("ui-incoming-card.refuse")}
             detail={t("ui-admin-choice.keepHand")}
-            keyLabel={t("ui-after-miss-prompt.keyEsc")}
-            shortcut="Escape"
             disabled={locked}
             cramped
             onClick={() => onDiscard("new")}

@@ -251,6 +251,10 @@ export const Admin: Story = {
     layout: "admin",
     pickable: ["bia", "leo", "davi"],
   },
+  play: async ({ canvasElement }) => {
+    // The admin binds none of these keys, so no chip and no shortcut.
+    await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
+  },
 };
 
 /** `host-panel`, "Desvio: para quem vai o ataque". */

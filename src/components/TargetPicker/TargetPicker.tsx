@@ -199,13 +199,7 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
       <span className={s.name()}>{player.name}</span>
       <span className={s.score()}>{player.score}</span>
       <span className={s.label()}>{label}</span>
-      {choice.kind === "pickable" ? (
-        <span aria-hidden="true" className={s.key()}>
-          {choice.key}
-        </span>
-      ) : (
-        <span className={s.spacer()} />
-      )}
+      <span className={s.spacer()} />
     </>
   );
 
@@ -216,7 +210,6 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
-      aria-keyshortcuts={String(choice.key)}
       onClick={() => onPick(player.id)}
       className={s.root()}
     >
@@ -281,17 +274,9 @@ export function TargetPicker({
         className={a.root()}
       >
         {onCancel && (
-          <button
-            type="button"
-            aria-keyshortcuts="Escape"
-            onClick={onCancel}
-            className={a.cancel()}
-          >
+          <button type="button" onClick={onCancel} className={a.cancel()}>
             <CancelIcon size={22} />
             <span>{t("ui-target-picker.cancel")}</span>
-            <span aria-hidden="true" className={a.key()}>
-              {t("ui-target-picker.keyEsc")}
-            </span>
           </button>
         )}
         <div className={a.card()}>

@@ -121,7 +121,7 @@ export function AfterMissPrompt({
         {turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
       </div>
       <div className={s.options()}>
-        {cards.map((card, i) => (
+        {cards.map((card) => (
           <ChoiceOption
             key={card}
             tone="use"
@@ -130,8 +130,6 @@ export function AfterMissPrompt({
               card: t(`i18n-cards.${card}.name`),
             })}
             detail={detailOf(card, playerName) ?? undefined}
-            keyLabel={String(i + 1)}
-            shortcut={String(i + 1)}
             onClick={() => onUse?.(card)}
           />
         ))}
@@ -146,8 +144,6 @@ export function AfterMissPrompt({
                 })
               : t("ui-after-miss-prompt.declineDetailNoName")
           }
-          keyLabel={t("ui-after-miss-prompt.keyEsc")}
-          shortcut="Escape"
           onClick={() => onDecline?.()}
         />
       </div>

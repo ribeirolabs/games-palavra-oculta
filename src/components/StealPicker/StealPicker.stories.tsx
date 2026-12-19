@@ -169,6 +169,10 @@ const adminMeta = {
 export const Admin: Story = {
   ...adminMeta,
   args: { ...setup(), ...host, layout: "admin", pickable: ["block", "x-ray"] },
+  play: async ({ canvasElement }) => {
+    // The admin binds none of these keys, so no chip and no shortcut.
+    await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
+  },
 };
 
 export const AdminAlreadyHeld: Story = {

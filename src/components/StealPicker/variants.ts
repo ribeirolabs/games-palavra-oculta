@@ -37,8 +37,6 @@ export const steal = tv({
         area: "h-[404px] w-full items-start justify-start gap-6",
         hand: "gap-6",
         slot: "gap-3.5",
-        // The tile key, as in `TargetPicker`'s admin tiles.
-        chip: "rounded-[5px] border border-current px-1.75 text-base/[22px] text-cream-100 opacity-80",
         label: "h-11 text-[18px] leading-[22px]",
         nothing: "text-[20px] leading-[25px] text-brass-305",
       },

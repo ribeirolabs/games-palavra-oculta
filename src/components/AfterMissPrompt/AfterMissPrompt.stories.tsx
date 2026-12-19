@@ -133,6 +133,8 @@ export const Clicks: Story = {
     await expect(args.onUse).toHaveBeenCalledTimes(2);
     await userEvent.click(canvas.getByRole("button", { name: /Não usar/ }));
     await expect(args.onDecline).toHaveBeenCalledOnce();
+    // The admin binds none of these keys, so no chip and no shortcut.
+    await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
   },
 };
 

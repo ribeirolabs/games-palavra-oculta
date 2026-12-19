@@ -16,7 +16,6 @@ export const choice = tv({
       "flex h-101 min-w-0 flex-1 basis-0 flex-col items-center justify-between rounded-[14px] border-2 text-cream-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
     label: "text-center font-bold text-balance",
     detail: "mt-0.5 text-center text-xl/[25px] text-balance",
-    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] opacity-80",
     // The attack, the chosen shop option or the new card, beside the options.
     lead: "flex w-46.5 shrink-0 flex-col items-center gap-2.5 text-center",
     leadName: "text-2xl/[30px] font-bold text-white",

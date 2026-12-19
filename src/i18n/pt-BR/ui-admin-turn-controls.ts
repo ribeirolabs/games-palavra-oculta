@@ -20,7 +20,6 @@ const messages = {
   cardsHint: "Clique na carta para mostrar na TV",
   noCards: "{name} não tem cartas",
   keySpace: "Espaço",
-  keyPass: "Shift →",
   keyCorrect: "Shift + Enter",
   keyWrong: "Shift + ⌫",
 };

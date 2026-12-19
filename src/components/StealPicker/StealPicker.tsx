@@ -95,8 +95,10 @@ export function StealPicker({
       );
     }
     // Pickable cards are keyed in hand order, so key `n` takes the n-th of them.
+    // The admin binds no keys, so it draws no chips.
     const key = hand.slice(0, i + 1).filter(takeable).length;
-    const chip = (
+    const keyed = layout === "stage";
+    const chip = keyed && (
       <span aria-hidden="true" className={s.chip()}>
         {key}
       </span>
@@ -108,7 +110,7 @@ export function StealPicker({
         aria-label={t("ui-steal-picker.take", {
           card: t(`i18n-cards.${id}.name`),
         })}
-        aria-keyshortcuts={String(key)}
+        aria-keyshortcuts={keyed ? String(key) : undefined}
         onClick={() => onPick(id)}
         className={s.slot({ pickable: true })}
       >
@@ -143,17 +145,9 @@ export function StealPicker({
         className={a.root()}
       >
         {onCancel && (
-          <button
-            type="button"
-            aria-keyshortcuts="Escape"
-            onClick={onCancel}
-            className={a.cancel()}
-          >
+          <button type="button" onClick={onCancel} className={a.cancel()}>
             <CancelIcon size={22} />
             <span>{t("ui-target-picker.cancel")}</span>
-            <span aria-hidden="true" className={a.key()}>
-              {t("ui-target-picker.keyEsc")}
-            </span>
           </button>
         )}
         <div className={a.card()}>

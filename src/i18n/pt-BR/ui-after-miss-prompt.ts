@@ -11,7 +11,6 @@ const messages = {
   declineDetail: "A vez passa para {name}",
   declineDetailNoName: "A vez passa",
   turnPaused: "vez em pausa",
-  keyEsc: "Esc",
   region: "Pausa depois de um erro",
 };
 

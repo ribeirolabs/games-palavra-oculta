@@ -92,7 +92,6 @@ export const admin = tv({
     root: "relative h-[636px] w-[1000px] font-ui",
     cancel:
       "absolute top-10 right-0 flex h-13 cursor-pointer items-center gap-2.5 rounded-[10px] border-2 border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 px-3.5 text-[20px] leading-[1.1] font-bold whitespace-nowrap text-cream-100 shadow-drop-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] font-normal opacity-80",
     card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
     owner: "text-[20px] leading-[25px] whitespace-nowrap text-brass-305",
     tiles: "absolute top-[140px] left-[240px] w-[760px]",
@@ -105,7 +104,6 @@ export const tile = tv({
     name: "max-w-full truncate font-title text-[36px] leading-[43px] font-medium whitespace-nowrap",
     score: "text-[72px] leading-[90px] font-bold whitespace-nowrap",
     label: "max-w-full truncate text-[18px] leading-[22px] whitespace-nowrap",
-    key: "rounded-[5px] border border-current px-1.75 text-base/[22px] opacity-80",
     spacer: "h-6",
   },
   variants: {
