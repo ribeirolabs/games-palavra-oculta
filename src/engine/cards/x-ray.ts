@@ -3,8 +3,9 @@ import { hiddenCount, letterAt, positionsOf } from "../word";
 
 /**
  * Reveals one hidden position's letter everywhere. Scores 1 per position only
- * when it appears more than once (doubled by the player's Double, which is
- * then used up). No streak, no prize: revealing the prize position loses it.
+ * when it appears more than once (each waiting Double doubles it, and they
+ * are then used up). No streak, no prize: revealing the prize position loses
+ * it.
  */
 const xRay: CardDefinition = {
   id: "x-ray",
@@ -25,14 +26,14 @@ const xRay: CardDefinition = {
     }
 
     const positions = positionsOf(round.word, letter);
-    const double = state.effects.find(
+    const doubles = state.effects.filter(
       (e) => e.card === "double" && e.on === player,
     );
     let points = positions.length > 1 ? positions.length : 0;
     let effects = state.effects;
-    if (points > 0 && double) {
-      points *= 2;
-      effects = effects.filter((e) => e !== double);
+    if (points > 0 && doubles.length > 0) {
+      points *= 2 ** doubles.length;
+      effects = effects.filter((e) => !doubles.includes(e));
     }
 
     return {

@@ -293,4 +293,10 @@ describe("double", () => {
     const next = judge(play(state, "all-or-nothing"), true);
     expect(player(next, "ana").score).toBe(1 + 12 * 22);
   });
+
+  it("an X-Ray with two Doubles scores ×4", () => {
+    const next = xRay(doubledTwice(["x-ray"]), 5);
+    expect(player(next, "ana").score).toBe(8);
+    expect(doubles(next)).toEqual([]);
+  });
 });

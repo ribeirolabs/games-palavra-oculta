@@ -118,6 +118,27 @@ describe("x-ray", () => {
     expect(next.effects).toEqual([double]);
   });
 
+  it("an X-Ray with two Doubles quadruples its points and uses both up", () => {
+    const doubles = [
+      effect("double", "ana"),
+      { ...effect("double", "ana"), id: 51 },
+    ];
+    const next = xray(makeState({ effects: doubles }), 2);
+    expect(next.events[0]).toMatchObject({ points: 8 });
+    expect(ana(next).score).toBe(8);
+    expect(next.effects).toEqual([]);
+  });
+
+  it("an X-Ray that scores nothing leaves both Doubles", () => {
+    const doubles = [
+      effect("double", "ana"),
+      { ...effect("double", "ana"), id: 51 },
+    ];
+    const next = xray(makeState({ effects: doubles }), 0);
+    expect(ana(next).score).toBe(0);
+    expect(next.effects).toEqual(doubles);
+  });
+
   it("loses the prize card when it reveals the prize position", () => {
     const state = makeState({ round: makeRound({ prizePosition: 4 }) });
     const next = xray(state, 4);
