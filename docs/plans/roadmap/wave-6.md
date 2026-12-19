@@ -32,14 +32,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### wire-after-miss
-
-- **Goal:** Wire the pause after a miss to play or decline the card, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
-- **Covers:** cards.md (Second Chance)
-- **Files owned:** `{3}/afterMiss.tsx`
-- **Depends on:** screens, ui-after-miss-prompt, engine-after-miss-window, card-second-chance, card-banned-letter-on-turn
-- **Done when:** After a real miss, the host can use Second Chance or decline in both modes. Only Second Chance is offered there (owner decision 117). Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### anim-deflect-fallback
 
 - **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
@@ -129,6 +121,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
 
 ## Done
+
+### wire-after-miss
+
+- **Goal:** Wire the pause after a miss to play or decline the card, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
+- **Covers:** cards.md (Second Chance)
+- **Files owned:** `{3}/afterMiss.tsx`
+- **Depends on:** screens, ui-after-miss-prompt, engine-after-miss-window, card-second-chance, card-banned-letter-on-turn
+- **Done when:** After a real miss, the host can use Second Chance or decline in both modes. Only Second Chance is offered there (owner decision 117). Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### wire-card-letter
 
