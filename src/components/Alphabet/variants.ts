@@ -10,7 +10,7 @@ export const grid = tv({
   },
 });
 
-/** The dark hollow a read-only stage key sits in (`tv-round`). */
+/** The dark hollow a read-only or pickable stage key sits in (`tv-round`). */
 export const well = tv({
   base: "h-[104px] w-[66px] rounded-[13px] bg-iron-910 shadow-slot-iron",
 });
@@ -31,6 +31,12 @@ export const key = tv({
     },
     clickable: {
       true: "cursor-pointer active:translate-y-0.5",
+      false: "",
+    },
+    // A letter the host can pick for a card, inside `pickButton`, from
+    // `single-screen-banned-letter` and `host-panel-banned-letter`.
+    pickable: {
+      true: "group-hover/pick:border-gold-260 group-focus-visible/pick:border-gold-260",
       false: "",
     },
   },
@@ -58,8 +64,30 @@ export const key = tv({
       // ponytail: the theme has no 2 px drop; add --shadow-drop-2 if another key needs it.
       class: "shadow-drop-4 active:shadow-[0_2px_0_var(--color-ink)]",
     },
+    {
+      size: "stage",
+      pickable: true,
+      class:
+        "group-hover/pick:-translate-y-3.5 group-hover/pick:border-4 group-focus-visible/pick:-translate-y-3.5 group-focus-visible/pick:border-4",
+    },
+    {
+      size: "admin",
+      pickable: true,
+      class:
+        "shadow-drop-4 group-hover/pick:-translate-y-1.5 group-hover/pick:border-3 group-focus-visible/pick:-translate-y-1.5 group-focus-visible/pick:border-3",
+    },
   ],
-  defaultVariants: { size: "stage", state: "unused", clickable: false },
+  defaultVariants: {
+    size: "stage",
+    state: "unused",
+    clickable: false,
+    pickable: false,
+  },
+});
+
+/** Around a pickable key. It stays put while the key lifts, so the pointer never falls off the lower edge. */
+export const pickButton = tv({
+  base: "group/pick block cursor-pointer outline-none",
 });
 
 /** The circle-and-slash on a banned key. */

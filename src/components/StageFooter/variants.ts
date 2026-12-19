@@ -1,5 +1,8 @@
 import { tv } from "tailwind-variants";
 
+/** The footer's box; the children's offsets count from inside its top border. */
+const box = "relative size-full border-t-8";
+
 /**
  * Values from `tv-round`. Children are placed from the root's outer top, over its
  * 8 px border, like the design. The diagonal is four copies of one wedge, each
@@ -7,7 +10,9 @@ import { tv } from "tailwind-variants";
  */
 export const footer = tv({
   slots: {
-    root: "relative size-full border-t-8 border-iron-605 bg-linear-to-b from-iron-805 to-iron-895",
+    root: `${box} border-iron-605 bg-linear-to-b from-iron-805 to-iron-895`,
+    // The same box with nothing drawn, to lay a copy of the alphabet exactly over the footer's.
+    place: `${box} border-transparent`,
     edge: "absolute inset-x-0 -top-2 h-[296px] bg-ink [clip-path:polygon(calc(50%_+_228px)_0,100%_0,100%_296px,calc(50%_+_167px)_296px)]",
     gold: "absolute inset-x-0 -top-2 h-[296px] bg-gold-335 [clip-path:polygon(calc(50%_+_233px)_0,100%_0,100%_296px,calc(50%_+_172px)_296px)]",
     inner:

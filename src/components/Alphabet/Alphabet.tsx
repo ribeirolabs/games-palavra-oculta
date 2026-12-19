@@ -1,6 +1,7 @@
 import type { Letter, LetterState } from "../../engine/types";
 import { t } from "../../i18n";
-import { grid, key, sign, well } from "./variants";
+import { shade } from "../WordBoard/variants";
+import { grid, key, pickButton, sign, well } from "./variants";
 
 // The engine has no runtime list of letters.
 const alphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as Letter[];
@@ -11,9 +12,27 @@ interface AlphabetProps {
   size?: "stage" | "admin";
   /** When given, unused keys are buttons that call it. */
   onLetter?: (letter: Letter) => void;
+  /**
+   * Picking a letter for a card. "open": keys that aren't buttons are darkened.
+   * "paused": every key is grey; pass no `onLetter`.
+   */
+  pick?: "open" | "paused";
+  /** A button's accessible name. Default: calling the letter. */
+  buttonLabel?: (letter: Letter) => string;
 }
 
-export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
+export function Alphabet({
+  letters,
+  size = "stage",
+  onLetter,
+  pick,
+  buttonLabel = (letter) =>
+    t(size === "admin" ? "ui-alphabet.callAdmin" : "ui-alphabet.call", {
+      letter,
+    }),
+}: AlphabetProps) {
+  const shading = pick && shade({ by: pick });
+
   return (
     <div
       role="group"
@@ -38,16 +57,25 @@ export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
         );
 
         if (onLetter && state === "unused") {
-          return (
+          return pick ? (
             <button
               key={letter}
               type="button"
-              aria-label={t(
-                size === "admin" ? "ui-alphabet.callAdmin" : "ui-alphabet.call",
-                {
-                  letter,
-                },
-              )}
+              aria-label={buttonLabel(letter)}
+              className={pickButton({
+                className: size === "stage" ? well() : undefined,
+              })}
+              onClick={() => onLetter(letter)}
+            >
+              <div className={key({ size, state: look, pickable: true })}>
+                {letter}
+              </div>
+            </button>
+          ) : (
+            <button
+              key={letter}
+              type="button"
+              aria-label={buttonLabel(letter)}
               className={key({ size, state: look, clickable: true })}
               onClick={() => onLetter(letter)}
             >
@@ -56,20 +84,25 @@ export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
           );
         }
 
+        // Read-only and pick stage keys sit in a well (tv-round); clickable screens have none (single-screen).
+        const inWell = size === "stage" && (pick || !onLetter);
         const tile = (
           <div
             key={letter}
             role="img"
             aria-label={t(`ui-alphabet.${state}`, { letter })}
-            className={key({ size, state: look })}
+            className={key({
+              size,
+              state: look,
+              className: inWell ? undefined : shading,
+            })}
           >
             {letter}
             {banned}
           </div>
         );
-        // Read-only stage keys sit in a well (tv-round); clickable screens have none (single-screen).
-        return size === "stage" && !onLetter ? (
-          <div key={letter} className={well()}>
+        return inWell ? (
+          <div key={letter} className={well({ className: shading })}>
             {tile}
           </div>
         ) : (
