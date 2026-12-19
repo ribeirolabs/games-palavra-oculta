@@ -210,6 +210,26 @@ describe("card details", () => {
     });
   });
 
+  // Decision 111 is only about X-Ray: screens.md opens any other card.
+  it.each([
+    ["choosingTarget", "block"],
+    ["choosingLetter", "banned-letter"],
+    ["choosingSteal", "card-steal"],
+  ] as const)("a hand card still opens during %s", (kind, card) => {
+    const state = withTimers(
+      game({ phase: { kind, play: { player: "ana", card } } }),
+      "shop",
+    );
+    const next = open(state, "bruno", 0, 5000);
+    expect(next.cardDetails).toEqual({
+      kind: "hand",
+      owner: "bruno",
+      index: 0,
+    });
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 55000 });
+    expect(close(next, 9000).turnTimer?.endsAt).toBe(64000);
+  });
+
   it("no attack card outside an attack", () => {
     const turn = game();
     expect(openAt(turn, { kind: "attack" })).toBe(turn);
