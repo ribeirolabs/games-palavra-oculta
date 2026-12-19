@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState } from "../fixtures";
-import { canRedirectTo, redirectAttack } from "./redirect";
-import type { Attack, CardDefinition, GameState } from "./types";
+import { canRedirectTo, redirectAttack, withoutPlayed } from "./redirect";
+import type { Attack, CardDefinition, GameState, HeldCard } from "./types";
 
 // A fake Toll whose limit refuses out players, so these tests hold whatever
 // the real card does.
@@ -83,5 +83,31 @@ describe("canRedirectTo", () => {
     const toll: Attack = { ...base, card: "toll" };
     expect(canRedirectTo(state, toll, "carla")).toBe(false);
     expect(fakes.toll!.canTarget).toHaveBeenCalledWith(state, "bruno", "carla");
+  });
+});
+
+describe("withoutPlayed", () => {
+  const reverse = (faceUp: boolean): HeldCard => ({
+    card: "reverse",
+    faceUp,
+    roundsLeft: null,
+  });
+  const state = makeState({
+    players: [
+      makePlayer("ana", { hand: [reverse(true)] }),
+      makePlayer("bruno", { hand: [reverse(true), reverse(false)] }),
+    ],
+  });
+
+  it("takes out one copy, the first, when two are held", () => {
+    const next = withoutPlayed(state, "bruno", "reverse");
+    expect(next.players[1]!.hand).toEqual([reverse(false)]);
+    expect(next.players[0]).toBe(state.players[0]);
+  });
+
+  it("leaves the hand alone when the card isn't held", () => {
+    expect(withoutPlayed(state, "bruno", "shield").players).toEqual(
+      state.players,
+    );
   });
 });
