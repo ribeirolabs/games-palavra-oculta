@@ -101,14 +101,14 @@ describe("chooseCard edge cases", () => {
     ]);
   });
 
-  it("an X-Ray that finishes the word on a single letter leaves Double for the next round", () => {
+  it("an X-Ray that finishes the word on a single letter ends the round and Double with it", () => {
     const state = choosingXRay({
       round: makeRound({ revealed: [0, 1, 2, 5, 7, 8, 9, 10, 11, 12] }),
       effects: [double],
     });
     const next = pick(state, 4);
     expect(ana(next).score).toBe(0);
-    expect(next.effects).toEqual([double]);
+    expect(next.effects).toEqual([]);
     expect(next.phase.kind).toBe("roundEnd");
   });
 
