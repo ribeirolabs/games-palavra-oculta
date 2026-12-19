@@ -32,14 +32,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### wire-card-letter
-
-- **Goal:** Wire choosing the letter for Banned Letter, played on the turn (owner decision 117): after the choice the turn goes on instead of passing.
-- **Covers:** cards.md (Banned Letter), design `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused`, `host-panel-banned-letter`
-- **Files owned:** `{3}/bannedLetter.tsx` and their stories, `C/Alphabet/` (`Alphabet.tsx`, `variants.ts`, stories; the pick look only), `C/StageFooter/variants.ts` (the new `place` slot only), `src/i18n/pt-BR/wire-card-letter.ts`
-- **Depends on:** screens, ui-alphabet, card-banned-letter, engine-card-choice, ui-stage-footer, ui-x-ray-pick, card-banned-letter-on-turn
-- **Done when:** From a sample state at the banned-letter step, the chosen letter shows dark with the prohibition sign and can't be called. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Each view matches its frame: `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused` and `host-panel-banned-letter`.
-
 ### wire-after-miss
 
 - **Goal:** Wire the pause after a miss to play or decline the card, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
@@ -114,13 +106,29 @@ Nothing beyond each task's own "Depends on".
 
 ### picker-space-resume-only
 
-- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter follows the rule in wire-card-letter.
+- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
 - **Covers:** screens.md (Space during a card pick), owner decision 127
 - **Files owned:** `S/single/moments/position.tsx`, `S/single/moments/target.tsx`, and their stories
 - **Depends on:** wire-card-steal (the pattern to copy)
-- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo.
+- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo. The X-Ray pick is dimmed behind the open menu.
+
+### fix-fallback-stories
+
+- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
+- **Covers:** none (tooling)
+- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
+- **Depends on:** none
+- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
 ## Done
+
+### wire-card-letter
+
+- **Goal:** Wire choosing the letter for Banned Letter, played on the turn (owner decision 117): after the choice the turn goes on instead of passing.
+- **Covers:** cards.md (Banned Letter), design `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused`, `host-panel-banned-letter`
+- **Files owned:** `{3}/bannedLetter.tsx` and their stories, `C/Alphabet/` (`Alphabet.tsx`, `variants.ts`, stories; the pick look only), `C/StageFooter/variants.ts` (the new `place` slot only), `src/i18n/pt-BR/wire-card-letter.ts`
+- **Depends on:** screens, ui-alphabet, card-banned-letter, engine-card-choice, ui-stage-footer, ui-x-ray-pick, card-banned-letter-on-turn
+- **Done when:** From a sample state at the banned-letter step, the chosen letter shows dark with the prohibition sign and can't be called. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Each view matches its frame: `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused` and `host-panel-banned-letter`.
 
 ### fix-early-round-end
 
