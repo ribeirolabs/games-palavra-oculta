@@ -28,6 +28,8 @@ function TargetMoment({
   // never something else done while picking.
   const canCancel = view.lastActionType === "playCard";
   const cancel = () => dispatch({ type: "undo" });
+  const openCard = () =>
+    dispatch({ type: "openCardDetails", details: { kind: "attack" } });
 
   const shortcuts: Shortcuts = {};
   if (!covered) {
@@ -55,6 +57,7 @@ function TargetMoment({
           pickable={view.targets}
           onPick={pick}
           onCancel={canCancel ? cancel : undefined}
+          onOpenCard={openCard}
           turnTimer={view.turnTimer}
           now={now}
         />

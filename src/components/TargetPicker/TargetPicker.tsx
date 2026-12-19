@@ -27,6 +27,8 @@ export interface TargetPickerProps {
   onPick?: (player: PlayerId) => void;
   /** The design's Cancelar; the wire task dispatches undo. Absent on the TV: no button. */
   onCancel?: () => void;
+  /** A click on the attack card opens its details. Absent on the TV. */
+  onOpenCard?: () => void;
   layout?: "stage" | "admin";
   /** Stage only: the bottom strip. */
   tiles?: (string | null)[];
@@ -241,6 +243,7 @@ export function TargetPicker({
   pickable,
   onPick,
   onCancel,
+  onOpenCard,
   layout = "stage",
   tiles = [],
   prizePosition = null,
@@ -280,7 +283,10 @@ export function TargetPicker({
           </button>
         )}
         <div className={a.card()}>
-          <Card card={{ faceDown: false, card, roundsLeft: null }} />
+          <Card
+            card={{ faceDown: false, card, roundsLeft: null }}
+            onClick={onOpenCard}
+          />
           <div className={a.owner()}>
             {t(
               redirect
@@ -345,6 +351,7 @@ export function TargetPicker({
         <Card
           card={{ faceDown: false, card, roundsLeft: null }}
           className={s.zoom()}
+          onClick={onOpenCard}
         />
       </div>
       <div className={s.caption()}>{t(`i18n-cards.${card}.short`)}</div>

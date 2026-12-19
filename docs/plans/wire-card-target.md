@@ -20,6 +20,7 @@ From the roadmap (`{3}/target.tsx`):
 - `src/screens/single/moments/target.tsx`
 - `src/screens/admin/moments/target.tsx`
 - `src/screens/tv/moments/target.tsx`
+- `src/components/TargetPicker/` (an optional click on the attack card only)
 
 The general rules add their stories (`target.stories.tsx` next to each one) and `src/i18n/pt-BR/wire-card-target.ts`.
 
@@ -30,7 +31,7 @@ The general rules add their stories (`target.stories.tsx` next to each one) and 
 - **No way to play the card on the single screen.** Cartas and its panel are `wire-card-play` (wave 7).
 - **No card picking for Card Steal.** Card Steal also has `needs: "target"`, so it goes through this moment with no extra code. Choosing the card afterwards (`choosingSteal`) is `wire-card-steal`'s.
 - **No Pressure.** It has `needs: "nothing"` and goes to the next player on its own.
-- **No card details from the picker.** `TargetPicker` draws the attack card with no click. The attack card's details are `wire-card-details`'s (from the countdown).
+- **Card details from the picker are only the attack card's.** The roadmap row has a click on the attack card open its details: `TargetPicker` gets an optional `onOpenCard` on that card, and the admin and single moments dispatch `openCardDetails` with `{ kind: "attack" }`. The TV stays read-only. The countdown's attack card stays `wire-card-details`'s.
 - **No Desfazer label.** The design's "Desfazer letra N" in the control line is `wire-undo`'s.
 - **No pause button.** The design's frames for this moment have none. The Partida menu still opens on the single screen.
 - **No engine change.** `chooseTarget`, `HostView.targets` and the cards' `canTarget` already exist.
