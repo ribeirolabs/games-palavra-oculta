@@ -6,7 +6,7 @@ How players get cards is in [Getting cards](getting-cards.md).
 
 ## Hand rules
 
-- On their turn, a player can play as many cards as they want, one at a time, before any letter or word guess. Managing the hand is up to them: a card used now may not be replaced next turn. There is one exception: Second Chance is played right after a miss (owner decision 117).
+- On their turn, a player can play as many cards as they want, one at a time, before their first letter or word guess of the turn. After any guess, even a correct letter, they can't play more cards that turn (owner decision 120). Managing the hand is up to them: a card used now may not be replaced next turn. There is one exception: Second Chance is played right after a miss (owner decision 117).
 - Reaction cards are played outside the player's turn. Defense cards answer an attack during a 5 second countdown on screen. Cut In has its own timing, described in the card list.
 - On screen, Shield, Reverse, Deflect and Capture are labeled "Defesa", and Cut In alone is "Reação", as in the design.
 - All rare cards expire and disappear if they are not used within 3 rounds. This is one rule for the whole level, not a setting on each card. The round a card is received counts as the first of the 3, and a card given between rounds counts the next round as its first. The count goes down at the end of each round. The card shows how many rounds are left.
