@@ -277,6 +277,39 @@ export const LongPhrase: Story = {
   },
 };
 
+/** Every tile of `word` is inside the word area, so none is clipped. */
+const whole = (word: string, category: string): Story => ({
+  args: { state: game({ round: makeRound({ word, category }) }) },
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const board = within(canvasElement).getByRole("group", { name: "Palavra" });
+    const area = board.parentElement!.parentElement!.getBoundingClientRect();
+    const tiles = within(board).getAllByRole("img");
+    await expect(tiles).toHaveLength(word.replace(/[ -]/g, "").length);
+    for (const tile of tiles) {
+      const r = tile.getBoundingClientRect();
+      await expect(
+        r.left >= area.left - 1 &&
+          r.top >= area.top - 1 &&
+          r.right <= area.right + 1 &&
+          r.bottom <= area.bottom + 1,
+      ).toBe(true);
+    }
+  },
+});
+
+/** Ten letters in a row used to lose the last one. */
+export const TenLetterWord: Story = whole("computador", "objects");
+
+/** The longest single word in the list. */
+export const LongestWord: Story = whole("liquidificador", "objects");
+
+/** The longest phrase in the list. */
+export const LongestPhrase: Story = whole(
+  "água mole em pedra dura",
+  "expressions",
+);
+
 export const HintsOff: Story = {
   args: {
     state: game({

@@ -66,8 +66,8 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   useFit(areaRef, canvasRef, WIDTH, HEIGHT, "both");
 
-  // A long phrase wraps; shrink it until it fits the word box. Again once the
-  // fonts load and whenever the word's size changes.
+  // A long phrase wraps but a single word doesn't; shrink either until it fits
+  // the word box, in width and height. Again once the fonts load and whenever the word's size changes.
   const wordAreaRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -80,8 +80,9 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
       for (const zoom of WORD_ZOOMS) {
         word.style.zoom = String(zoom);
         const fits =
+          word.scrollWidth <= word.clientWidth &&
           word.getBoundingClientRect().height <=
-          area.getBoundingClientRect().height;
+            area.getBoundingClientRect().height;
         if (fits) break;
       }
     };
