@@ -29,7 +29,7 @@ export const footer = tv({
   },
   variants: {
     dimmed: {
-      // The guess frame fades the used letters; unused ones stay buttons.
+      // The guess frame fades the used letters; unused and banned ones stay buttons.
       // Depends on Alphabet drawing every non-button key as role="img".
       true: { alphabet: "[&_[role=img]]:opacity-30" },
       false: { scrim: "hidden" },
