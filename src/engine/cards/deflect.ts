@@ -1,4 +1,4 @@
-import { canRedirectTo, redirectAttack } from "../redirect";
+import { canRedirectTo, redirectAttack, withoutPlayed } from "../redirect";
 import type { Attack, CardDefinition, GameState } from "../types";
 
 /** With nobody but the attacker able to take it: the attack sent back to them, or null. */
@@ -34,7 +34,8 @@ const deflect: CardDefinition = {
     if (phase.kind !== "reaction" || phase.attack.target !== player)
       return false;
     const { attack } = phase;
-    return state.players.some((p) => canRedirectTo(state, attack, p.id));
+    const played = withoutPlayed(state, player, "deflect");
+    return played.players.some((p) => canRedirectTo(played, attack, p.id));
   },
 
   play: (state) => {

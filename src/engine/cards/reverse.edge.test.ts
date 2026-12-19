@@ -16,6 +16,7 @@ import type {
   HeldCard,
 } from "../types";
 import captureCard from "./capture";
+import cardStealCard from "./card-steal";
 import reverseCard from "./reverse";
 import shieldCard from "./shield";
 
@@ -75,6 +76,7 @@ vi.mock("./index", () => ({
 cards.reverse = reverseCard;
 cards.shield = shieldCard;
 cards.capture = captureCard;
+cards["card-steal"] = cardStealCard;
 
 beforeEach(() => {
   for (const card of Object.values(attacks)) vi.mocked(card.play).mockClear();
@@ -141,6 +143,28 @@ describe("reverse edge cases", () => {
       ]);
     },
   );
+
+  it("a Card Steal can be reversed to take the attacker's revealed Reverse, since the reverser's own Reverse has left his hand", () => {
+    const state = open(
+      {
+        ana: [{ ...toHeldCard("reverse"), faceUp: true }],
+        bruno: [toHeldCard("reverse")],
+      },
+      { attack: { ...block, card: "card-steal" } },
+    );
+    expect(reverseCard.canPlay(state, "bruno")).toBe(true);
+    const back = reduce(state, defend("reverse"));
+    expect(back.phase).toMatchObject({
+      kind: "reaction",
+      attack: { from: "bruno", target: "ana" },
+    });
+    const taken = run(back, [
+      { type: "letAttackThrough", now: 3000, seed: 7 },
+      { type: "chooseSteal", from: "ana", card: "reverse", now: 3000, seed: 7 },
+    ]);
+    expect(hand(taken, "bruno").map((h) => h.card)).toEqual(["reverse"]);
+    expect(hand(taken, "ana")).toEqual([]);
+  });
 
   it("a reversed Pressure goes to the attacker, not to the next player", () => {
     const state = open(

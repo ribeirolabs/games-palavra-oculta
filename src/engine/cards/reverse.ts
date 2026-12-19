@@ -1,4 +1,4 @@
-import { canRedirectTo, redirectAttack } from "../redirect";
+import { canRedirectTo, redirectAttack, withoutPlayed } from "../redirect";
 import type { CardDefinition } from "../types";
 
 /**
@@ -16,7 +16,11 @@ const reverse: CardDefinition = {
   canPlay: (state, player) =>
     state.phase.kind === "reaction" &&
     state.phase.attack.target === player &&
-    canRedirectTo(state, state.phase.attack, state.phase.attack.from),
+    canRedirectTo(
+      withoutPlayed(state, player, "reverse"),
+      state.phase.attack,
+      state.phase.attack.from,
+    ),
 
   play: (state) => {
     if (state.phase.kind !== "reaction") return state;
