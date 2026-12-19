@@ -46,7 +46,7 @@ The repo is a bare clone (`../.bare`) with one worktree per branch, side by side
 
 ## Design questions
 
-When a task needs a design that `docs/design` doesn't have, or a change to one, write to the design inbox instead of inventing the look. How: [`inbox/README.md`](inbox/README.md), always by the full path `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/`, since its messages are shared by all worktrees and not in git. Messages go in `inbox/design/<task-id>.md` and answers come in `inbox/dev/<task-id>.md` (for example `wire-cut-in.md`); check it at the start of a task. After writing, message the session titled `Design` so it knows; it messages you back when it answers, so the owner never relays. Each message is timestamped and starts `open`; follow-ups go at the end of the same file. The implementer deletes both files once the task is merged.
+When a task needs a design that `docs/design` doesn't have, or a change to one, write to the design inbox instead of inventing the look. How: [`inbox/README.md`](inbox/README.md), always by the full path `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/`, since its messages are shared by all worktrees and not in git. Messages go in `inbox/design/<task-id>.md` and answers come in `inbox/dev/<task-id>.md` (for example `wire-cut-in.md`); check it at the start of a task. After writing, message the session titled `Palavra Oculta: Design` so it knows; it messages you back when it answers, so the owner never relays. Each message is timestamped and starts `open`; follow-ups go at the end of the same file. The implementer deletes both files once the task is merged.
 
 ## Commits
 
@@ -65,3 +65,16 @@ Work starts from `docs/plans/roadmap.md`. Only the session in `main/` edits it, 
 `balance-simulator` is for questions about card chances, prices and game length, once the engine can play a full game.
 
 A small fix with an obvious solution can skip the plan, but not the code review. It gets `code-reviewer` only.
+
+### Sidebar sections
+
+While a task session is blocked, it files itself in a sidebar section so the owner sees it at a glance: `move_sessions` with `"self"` and the section's id from `list_sections`. Move only your own session, and only into the section you're entering; leave it with section id `sessions`.
+
+| Section                 | Move in when                                                                       | Move out when                                       |
+| ----------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `Waiting design`        | you write to `inbox/design/` and message `Palavra Oculta: Design`                  | the "Design answered" message arrives               |
+| `Waiting plan approval` | the plan has passed its reviewers and needs the owner's approval                   | the owner approves it or asks for changes           |
+| `Waiting to implement`  | the plan is approved but can't start yet (a task it depends on hasn't merged, say) | you start implementing                              |
+| `Waiting merge`         | the code reviews pass and the branch is ready                                      | it's merged; then remove the worktree as said above |
+
+A session in no section is working, or has nothing blocking it.

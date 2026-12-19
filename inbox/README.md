@@ -1,6 +1,6 @@
 # Design inbox
 
-The way implementation sessions talk to the design session: the Claude Code session titled **Design**, which owns `docs/design` and the design artifacts. The files are the queue and the record; a short session message tells the other side that a file changed, so the owner never has to relay. Only this README is in git. The messages live only in the `main` worktree, so always use the full path:
+The way implementation sessions talk to the design session: the Claude Code session titled **Palavra Oculta: Design**, which owns `docs/design` and the design artifacts. The files are the queue and the record; a short session message tells the other side that a file changed, so the owner never has to relay. Only this README is in git. The messages live only in the `main` worktree, so always use the full path:
 
 `/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/`
 
@@ -33,7 +33,7 @@ Your messages go in `design/<task-id>.md`. Create it if it doesn't exist; otherw
 
 The heading starts with the local time, from `date '+%Y-%m-%d %H:%M'`. **Session** is your session's name as the first line of `ListAgents` gives it, as in `Wave 6: wire-shop [a992ca]`: the design session sends its answer there. The design session answers open messages oldest first.
 
-Then notify the design session: `SendMessage` to `Design` with one line, "New design message: inbox/design/<task-id>.md, <short topic>". Nothing else goes in the message; the file holds it all. If `ListAgents` shows no session titled `Design`, say so in your report so the owner can start one.
+Then notify the design session: `SendMessage` to `Palavra Oculta: Design` with one line, "New design message: inbox/design/<task-id>.md, <short topic>". Nothing else goes in the message; the file holds it all. If `ListAgents` shows no session titled `Palavra Oculta: Design`, say so in your report so the owner can start one. Then file your session in the `Waiting design` sidebar section, as AGENTS.md says, and take it out when the answer arrives.
 
 Go on with any part of the task that doesn't depend on the answer. Your report says "Waiting on design: inbox/design/<task-id>.md, <short topic>" so the owner knows, but the owner doesn't have to do anything.
 
