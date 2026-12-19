@@ -270,7 +270,12 @@ export const Cancel: Story = {
 /** Something else was done while picking, so undo would not undo the play. */
 export const NoCancelAfterOtherAction: Story = {
   args: {
-    setup: { card: "block", after: { lastAction: { type: "createGame" } } },
+    setup: {
+      card: "block",
+      after: {
+        lastAction: { type: "playerLeaves", player: "rui" },
+      },
+    },
     dispatch: fn(),
   },
   play: async ({ canvasElement, args }) => {
@@ -301,5 +306,26 @@ export const EightPlayers: Story = {
     await expect(
       within(canvasElement).getByRole("button", { name: "Atacar Lia" }),
     ).toHaveAttribute("aria-keyshortcuts", "7");
+  },
+};
+
+/** A click on the attack card opens its details over the stage. */
+export const OpenCardDetails: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      within(canvas.getByRole("region", { name: "Escolha do alvo" })).getByRole(
+        "button",
+        { name: "Bloqueio" },
+      ),
+    );
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "openCardDetails",
+      details: { kind: "attack" },
+    });
+    // The stage under the details goes inert: its keys stop.
+    await userEvent.keyboard("3");
+    await expect(picks(args.dispatch)).toBe(0);
   },
 };

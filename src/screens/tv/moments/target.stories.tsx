@@ -5,6 +5,7 @@ import { defenses } from "../../../engine/deck";
 import { reduce } from "../../../engine/reduce";
 import type { CardId, GameState, HeldCard } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { t } from "../../../i18n";
 import { TvScreen } from "../TvScreen";
 
 const up = (card: CardId): HeldCard => ({
@@ -76,8 +77,14 @@ export const ViewOnly: Story = {
     await expect(canvas.getByText("Quem?")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
     await expect(canvas.queryByText("Cancelar")).toBeNull();
-    for (const id of defenses)
+    for (const id of defenses) {
+      const name = t(`i18n-cards.${id}.name`);
       await expect(canvasElement.innerHTML).not.toContain(`"${id}"`);
+      await expect(canvas.queryByText(name)).toBeNull();
+      await expect(canvas.queryByLabelText(name)).toBeNull();
+    }
+    // Read-only: the attack card doesn't open its details either.
+    await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
 
