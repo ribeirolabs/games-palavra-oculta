@@ -22,7 +22,7 @@ Nothing beyond each task's own "Depends on".
 - **Covers:** screens.md (round end), getting-cards.md (streak and prize cards)
 - **Files owned:** `S/single/moments/roundEnd.tsx`, `AN/index.tsx`, and their stories
 - **Depends on:** wire-incoming-card (its wait adds up the same scenes), fix-early-streak (same file)
-- **Open for the owner:** the order after a correct guess. Today: cards, then the word and points. Proposed: the word and points, then the cards, then the full-hand choice.
+- **Order (owner decision 126):** after a correct guess, the word and points play first, then the cards, then the full-hand choice. A letter that ends the round plays the letter, its cards, then the results.
 - **Done when:** A story ends a round with a guess that earns a card, and another with a letter, and neither shows the results before their reveal.
 
 ### guess-by-click
