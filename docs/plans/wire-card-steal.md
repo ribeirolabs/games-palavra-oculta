@@ -8,14 +8,14 @@ When Card Steal gets through, the TV shows the robbed player's hand next to Card
 
 - [cards.md, Card list](../scope/cards.md#card-list), Card Steal: "Take one face-up card from another player, as long as you don't already have it. Face-down defenses can't be stolen until they are revealed."
 - [cards.md, Hidden defense cards](../scope/cards.md#hidden-defense-cards): an attack turns the target's defenses face up, the TV list is for viewing only, and the host picks in the admin. Nobody, the host included, learns which defense a face-down card is.
-- [cards.md, Hand rules](../scope/cards.md#hand-rules): "A player can't hold two copies of the same card", except defenses (owner, 2026-12-19: defenses may be held twice, in draws too; recorded by main with the new engine task).
+- [cards.md, Hand rules](../scope/cards.md#hand-rules): "A player can't hold two copies of the same card", except defenses (owner, 2026-12-19: defenses may be held twice, in draws too; owner decision 119).
 - [screens.md, Corrections during a game](../scope/screens.md#corrections-during-a-game): Undo fixes mistakes.
 - Owner decisions 15 (pauses refuse player moves), 41 (the turn timer runs while picking a target), 55 and 72 (the picker's look, built by `ui-steal-picker`) in [owner-decisions.md](owner-decisions.md).
 - Roadmap note 3 under Critical path: `wire-card-play` checks Card Steal from a sample state, so this task can't wait for the Cartas panel either.
 
 ## Depends on
 
-The new wave 6 engine task that lets a player hold two copies of a defense (main adds the row). It changes `takeable` in `card-steal.ts` to match this plan's `pickable`. Implementation waits for it to merge.
+`engine-duplicate-defenses` (wave 6), which lets a player hold two copies of a defense (owner decision 119). It changes `takeable` in `card-steal.ts` to match this plan's `pickable`. Implementation waits for it to merge.
 
 ## Files owned
 
