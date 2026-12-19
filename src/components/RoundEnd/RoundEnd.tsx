@@ -132,9 +132,13 @@ export function RoundEnd({
         ? t("ui-round-end.guessedNoName")
         : t("ui-round-end.guessed", { name: byName })
       : t(`ui-round-end.${end.kind}`);
-  // ponytail: a character count stands in for measuring the text; 32 fits at 96 px.
   const wrapped = wraps(tiles);
-  const s = roundEnd({ kind: end.kind, long: title.length > 32, wrapped });
+  const s = roundEnd({
+    kind: end.kind,
+    // ponytail: a character count stands in for measuring the text; 32 fits at 96 px.
+    long: title.length > 32,
+    wrapped,
+  });
   const wordZoom = !wrapped
     ? WORD_ZOOM
     : end.kind === "guessed"
