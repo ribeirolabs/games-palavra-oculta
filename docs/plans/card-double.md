@@ -2,12 +2,12 @@
 
 ## Goal
 
-A player plays Double on their turn. Their next letter or word guess scores double. A wrong letter or wrong guess uses it up too. If the round ends before that letter or guess, Double waits into the next round. A second Double can be played while one waits, and they stack: two Doubles make the next letter or guess score ×4. An X-Ray that scores multiplies its points the same way and uses every waiting Double up. One that scores nothing leaves them waiting.
+A player plays Double on their turn. Their next letter or word guess scores double. A wrong letter or wrong guess uses it up too. If the turn ends before that letter or guess, every waiting Double is lost, and none carries into the next round (owner, 2026-12-19). A second Double can be played while one waits, and they stack: two Doubles make the next letter or guess score ×4. An X-Ray that scores multiplies its points the same way and uses every waiting Double up. One that scores nothing leaves them waiting.
 
 ## Scope
 
 - [cards.md, Card list](../scope/cards.md#card-list), Double: "Your next letter or word guess scores double. A wrong letter or guess uses it up too. Once used up, it doubles nothing else."
-- [cards.md, Hand rules](../scope/cards.md#hand-rules): "Block, Pressure and Double wait for the turn, letter or guess they affect. If the round ends first, they carry into the next round, as Curse does."
+- [cards.md, Hand rules](../scope/cards.md#hand-rules) as first written had Double carry into the next round. Owner decision of 2026-12-19 (now in `cards.md` on main): Double lasts only for the turn it is played in. If that turn ends first, for example the host passes it at timer zero, every waiting Double of that player is lost. Stacking stays.
 - [cards.md, Card list](../scope/cards.md#card-list), X-Ray (the Double sentences) and Curse.
 - [rules.md, Scoring](../scope/rules.md): a letter scores 1 per position and a word scores double the letters still hidden.
 - [getting-cards.md](../scope/getting-cards.md), Prize position: the star gives a card, not points, so Double never touches it.
@@ -43,7 +43,7 @@ The roadmap in `main/` needs these files added to the task's row.
 - `scoreLetter(state, player, points)`: with no waiting effect, pass the values through. Otherwise `use` them all. `callLetter` calls this hook with 0 for a wrong letter, so a miss uses every Double up and scores 0. Curse's hook comes first by file order and turns a cursed letter into 0, so the Doubles are used up and the letter stays at 0. Running in the other order gives the same result.
 - `scoreGuess(state, player, points)`: the same, for the guesser. `guessWord` passes the guesser, so a Cut In guess uses the Cut In player's own Doubles, not the turn player's. All or Nothing's ×3 in the same loop gives ×6 with one Double and ×12 with two. `afterGuessScored` gets the final points, which is what Toll needs.
 - `guessMissed(state, player)`: drop all of the guesser's effects.
-- No `roundEnd` and no `turnStart`, so the effects carry into the next round. `nextRound.edge.test.ts` ("unused Block, Pressure, Double and Curse carry over unchanged") already counts on this.
+- `turnStart` and `roundEnd` drop every `double` effect, as All or Nothing does: only the turn player plays one, so any turn starting means theirs ended. Two older tests outside this task still expect a carried Double: `nextRound.edge.test.ts` ("unused Block, Pressure, Double and Curse carry over unchanged") and `chooseCard.edge.test.ts` ("an X-Ray that finishes the word on a single letter leaves Double for the next round").
 
 Check: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`. Commit: `feat: add the Double card`.
 
@@ -82,7 +82,8 @@ No type changes. One `ActiveEffect` (`card: "double"`, `from` and `on` = the pla
 - A wrong guess uses it up: `doubled()`, with the sample setting `maxWrongGuesses: 2` (ana stays in), then `judgeGuess { correct: false }`. It removes the effect, adds 1 to `wrongGuesses` and leaves ana's score unchanged.
 - A cursed letter stays at 0 and uses Double up: `doubled()` plus a Curse effect on ana, then `callLetter E`, scores 0 with `letterRevealed.points` 0 and removes both effects.
 - A cursed player's guess still doubles: `doubled()` plus a Curse effect on ana, then `judgeGuess { correct: true }`, gives +44. The Curse effect stays and the Double effect is gone.
-- It carries into the next round: `doubled()` with `round: makeRound({ startingPlayer: "carla" })`, so ana starts round 2. Then `closeRound(state, { kind: "nobody" })` and `nextRound`. The effect is still on ana. `nextRound` picks a random word, so the test takes `letter = letterAt(after.round.word, 0)` and calls it: ana gains `2 × positionsOf(after.round.word, letter).length` and the `letterRevealed` event has those points. No assertion on her hand, which the star or the last-place card may change.
+- A passed turn loses the Double: `doubled()`, then `passTurn`, leaves no `double` effect.
+- The round end clears it: `doubled()` with `round: makeRound({ startingPlayer: "carla" })`, then `closeRound(state, { kind: "nobody" })` leaves no `double` effect. After `nextRound` ana starts round 2, and her first letter (`letterAt(after.round.word, 0)`) scores plain `positionsOf(after.round.word, letter).length`. No assertion on her hand, which the star or the last-place card may change.
 - An X-Ray that scores uses it up: `doubled()`, then ana plays `x-ray` and chooses position 5 (E), gives +4 and removes the effect.
 - An X-Ray that scores 0 leaves it: `doubled()`, then ana plays `x-ray` and chooses position 0 (P), gives +0 and keeps the effect. The next `callLetter E` gives +4.
 - Only its owner's score is doubled: a `double` effect on ana, and bruno's Cut In guess is correct. Bruno gets plain points and ana's effect stays.
@@ -115,5 +116,5 @@ No type changes. One `ActiveEffect` (`card: "double"`, `from` and `on` = the pla
 ### Open questions for the owner
 
 1. **Showing a waiting Double.** Options: no mark; a "Dobro" mark on the player panel as a separate UI task (product-manager recommends), which with stacking may need a count ("Dobro ×2"); or shown in the admin panel only. It doesn't block this task.
-2. **Carry-over into the next round.** A separate question about it is with the owner. Until it is answered, the plan keeps what `cards.md` Hand rules say: unused Doubles carry into the next round.
+2. **Carry-over into the next round.** Answered by the owner on 2026-12-19: no carry-over. A Double is lost when its turn ends.
 3. **Card text wording.** Only the wording of `double.ifMiss` and `double.limits` in step 3 needs proofreading, including the new "Dois Dobros juntos valem ×4."
