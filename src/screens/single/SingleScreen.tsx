@@ -1,25 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
-import {
-  PlayerPanel,
-  PlayerRow,
-} from "../../components/PlayerPanel/PlayerPanel";
-import { RoundInfo } from "../../components/RoundInfo/RoundInfo";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
-import { StreakTray } from "../../components/StreakTray/StreakTray";
+import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
-import type {
-  GameState,
-  HostView,
-  Letter,
-  MessageKey,
-  PlayerId,
-} from "../../engine/types";
+import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { singleView } from "../../engine/view";
 import { useNow, useTicker } from "../../hooks/useTicker";
-import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
 import type { Moment, Panel } from "../moment";
 
@@ -96,7 +84,6 @@ export function SingleStage({
   inert,
 }: SingleStageProps) {
   const now = useNow();
-  const { settings } = view;
   const current = view.turn?.player;
   const hand = view.players.find((p) => p.id === current)?.hand ?? [];
 
@@ -104,40 +91,7 @@ export function SingleStage({
     <div className="absolute inset-0" inert={inert}>
       <Stage
         players={
-          <PlayerRow>
-            {view.players.map((player) => {
-              const isCurrent = player.id === current;
-              return (
-                <PlayerPanel
-                  key={player.id}
-                  player={player}
-                  layout="tv"
-                  role={
-                    isCurrent
-                      ? "current"
-                      : player.id === view.nextPlayer
-                        ? "next"
-                        : undefined
-                  }
-                  maxWrongLetters={settings.maxWrongLetters}
-                  turnTimer={isCurrent ? view.turnTimer : undefined}
-                  now={isCurrent ? now : undefined}
-                  streak={
-                    isCurrent &&
-                    player.streak !== null && (
-                      <StreakTray
-                        streak={player.streak}
-                        length={settings.streakLength}
-                      />
-                    )
-                  }
-                  onCardClick={
-                    onCardClick && ((index) => onCardClick(player.id, index))
-                  }
-                />
-              );
-            })}
-          </PlayerRow>
+          <StagePlayers view={view} now={now} onCardClick={onCardClick} />
         }
         word={
           word ?? (
@@ -148,18 +102,7 @@ export function SingleStage({
             />
           )
         }
-        info={
-          <RoundInfo
-            hint={
-              view.category === null
-                ? null
-                : t(`categories.${view.category}` as MessageKey)
-            }
-            round={view.roundNumber}
-            gameEnd={settings.gameEnd}
-            worth={view.wordValue}
-          />
-        }
+        info={<StageInfo view={view} />}
         footer={
           <StageFooter
             letters={view.letters}

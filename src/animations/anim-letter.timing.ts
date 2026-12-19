@@ -1,6 +1,14 @@
 // Timings of anim-letter, in seconds. Only those that set a right letter's
 // length; the rest move here when a task changes them (decision 101).
 
+/**
+ * Until then the panels, the line under the word and the hand stay as they
+ * were, so they don't tell before the letter does: a right one tells as it
+ * lands on its key, a wrong one once the word has said no.
+ */
+export const RIGHT_SHOWS_AT = 0.68;
+export const WRONG_SHOWS_AT = 1.2;
+
 /** The first tile starts turning, and each next one this much later. */
 export const FIRST_TILE_AT = 1;
 export const TILE_GAP = 0.3;

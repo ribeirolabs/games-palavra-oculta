@@ -80,6 +80,8 @@ export function AfterMissPrompt({
   if (layout === "stage") {
     return (
       <section
+        // anim-letter hides it until the letter shows as wrong.
+        data-part="after-miss"
         aria-label={t("ui-after-miss-prompt.region")}
         className={s.root()}
       >

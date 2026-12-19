@@ -2,19 +2,13 @@ import { useMemo } from "react";
 
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
-import {
-  PlayerPanel,
-  PlayerRow,
-} from "../../components/PlayerPanel/PlayerPanel";
-import { RoundInfo } from "../../components/RoundInfo/RoundInfo";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
-import { StreakTray } from "../../components/StreakTray/StreakTray";
+import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
-import type { GameState, MessageKey, PublicView } from "../../engine/types";
+import type { GameState, PublicView } from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { useNow } from "../../hooks/useTicker";
-import { t } from "../../i18n";
 import { useTvHeartbeat } from "../../tv/presence";
 import type { Moment } from "../moment";
 
@@ -56,39 +50,7 @@ function TvStage({ state }: { state: GameState }) {
   return (
     <main className="relative h-dvh w-full">
       <Stage
-        players={
-          <PlayerRow>
-            {view.players.map((player) => {
-              const isCurrent = player.id === current;
-              return (
-                <PlayerPanel
-                  key={player.id}
-                  player={player}
-                  layout="tv"
-                  role={
-                    isCurrent
-                      ? "current"
-                      : player.id === view.nextPlayer
-                        ? "next"
-                        : undefined
-                  }
-                  maxWrongLetters={view.settings.maxWrongLetters}
-                  turnTimer={isCurrent ? view.turnTimer : undefined}
-                  now={isCurrent ? now : undefined}
-                  streak={
-                    isCurrent &&
-                    player.streak !== null && (
-                      <StreakTray
-                        streak={player.streak}
-                        length={view.settings.streakLength}
-                      />
-                    )
-                  }
-                />
-              );
-            })}
-          </PlayerRow>
-        }
+        players={<StagePlayers view={view} now={now} />}
         word={
           <WordBoard
             look="stage"
@@ -96,18 +58,7 @@ function TvStage({ state }: { state: GameState }) {
             prizePosition={view.prizePosition}
           />
         }
-        info={
-          <RoundInfo
-            hint={
-              view.category === null
-                ? null
-                : t(`categories.${view.category}` as MessageKey)
-            }
-            round={view.roundNumber}
-            gameEnd={view.settings.gameEnd}
-            worth={view.wordValue}
-          />
-        }
+        info={<StageInfo view={view} />}
         footer={<StageFooter letters={view.letters} hand={hand} />}
         overlay={
           moments.length > 0 &&

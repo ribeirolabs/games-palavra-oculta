@@ -1,12 +1,22 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { key } from "../components/Alphabet/variants";
+import { HandSlots } from "../components/StageFooter/StageFooter";
+import { StageInfo, StagePlayers } from "../components/StageView/StageView";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
+import type { PublicView } from "../engine/types";
+import { useNow } from "../hooks/useTicker";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { FIRST_TILE_AT, letterSteps, TILE_GAP } from "./anim-letter.timing";
+import {
+  FIRST_TILE_AT,
+  letterSteps,
+  RIGHT_SHOWS_AT,
+  TILE_GAP,
+  WRONG_SHOWS_AT,
+} from "./anim-letter.timing";
 import {
   ease,
   partsRoot,
@@ -38,6 +48,11 @@ interface Parts {
   /** The real tray, emptied by the card this letter earned. */
   spentTray?: { box: Box; w: number };
   count?: HTMLElement;
+  /** What already shows the letter's result. */
+  early: Element[];
+  players?: Box;
+  info?: Box;
+  hand?: Box;
 }
 
 function measure(
@@ -49,7 +64,7 @@ function measure(
     !main ||
     (event.kind !== "letterRevealed" && event.kind !== "letterMissed")
   )
-    return { clickable: false };
+    return { clickable: false, early: [] };
   const named = (within: Element, role: string, label: string) =>
     [...within.querySelectorAll<HTMLElement>(`[role="${role}"]`)].find(
       (el) => el.getAttribute("aria-label") === label,
@@ -105,7 +120,21 @@ function measure(
       t("ui-streak-tray.label", { count: Math.min(streak, length), length }),
     );
 
+  const players = main.querySelector('[data-part="players"]');
+  const info = main.querySelector('[data-part="info"]');
+  const hand = named(main, "group", t("ui-stage-footer.hand"));
+  const early = [
+    players,
+    info,
+    hand,
+    ...main.querySelectorAll('[data-part="after-miss"], [data-part="cut-in"]'),
+  ].filter((el) => el instanceof Element);
+
   return {
+    early,
+    players: players ? toLayer(players, root) : undefined,
+    info: info ? toLayer(info, root) : undefined,
+    hand: hand && toLayer(hand, root),
     board,
     boardBox: board && toLayer(board, root),
     key: keyEl && toLayer(keyEl, root),
@@ -149,6 +178,44 @@ function Over({
   );
 }
 
+/** The row, the line and the hand as they were before the letter, over the real ones. */
+function Before({ view, parts }: { view: PublicView; parts: Parts }) {
+  const now = useNow();
+  const hand = view.players.find((p) => p.id === view.turn?.player)?.hand ?? [];
+  return (
+    <div data-part="before" inert>
+      {parts.players && (
+        <div
+          className="absolute"
+          style={{ left: parts.players.x, top: parts.players.y }}
+        >
+          <StagePlayers view={view} now={now} />
+        </div>
+      )}
+      {parts.info && (
+        <div
+          className="absolute"
+          style={{
+            left: parts.info.x,
+            top: parts.info.y,
+            width: parts.info.w,
+          }}
+        >
+          <StageInfo view={view} />
+        </div>
+      )}
+      {parts.hand && (
+        // Three 189 px wells and two 12 px gaps, as in the footer.
+        <Over box={parts.hand} w={591}>
+          <div className="flex gap-3">
+            <HandSlots hand={hand} />
+          </div>
+        </Over>
+      )}
+    </div>
+  );
+}
+
 /**
  * A called letter: it drops onto its key, and either the word's tiles turn
  * over and send their points to the score, or the word says no. Scenes
@@ -157,13 +224,15 @@ function Over({
 export default function LetterAnimation({
   event: liveEvent,
   view: liveView,
+  before: liveBefore,
   onDone,
 }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount: what the scene draws doesn't follow later views.
-  const [{ event, view }] = useState(() => ({
+  const [{ event, view, before }] = useState(() => ({
     event: liveEvent,
     view: liveView,
+    before: liveBefore,
   }));
   const hit = event.kind === "letterRevealed";
   const positions = hit ? event.positions : [];
@@ -184,10 +253,19 @@ export default function LetterAnimation({
     const part = (name: string) =>
       el.querySelector<HTMLElement>(`[data-part="${name}"]`);
     const { play, after, stop } = timeline("forwards");
-    // The counter's red goes back to the panel's own colour.
+    // For what goes back to the screen's own look while the scene still plays.
     const flash = timeline("none");
     const hold = (target: Element | null | undefined, at: number) =>
       play(target, [{ opacity: 0 }, { opacity: 0 }], at, 0);
+
+    // Nothing else tells the result before the letter does
+    if (before) {
+      const shows =
+        event.kind === "letterRevealed" ? RIGHT_SHOWS_AT : WRONG_SHOWS_AT;
+      for (const target of [...parts.early, part("tray")])
+        flash.play(target, [{ opacity: 0 }, { opacity: 0 }], 0, shows);
+      hold(part("before"), shows);
+    }
 
     // The letter drops onto its key
     play(
@@ -436,7 +514,7 @@ export default function LetterAnimation({
       stop();
       flash.stop();
     };
-  }, [parts, event, view, onDone]);
+  }, [parts, event, view, before, onDone]);
 
   const chips =
     event.kind === "letterRevealed"
@@ -460,6 +538,7 @@ export default function LetterAnimation({
 
   return (
     <div ref={root} className="absolute inset-0">
+      {before && parts && <Before view={before} parts={parts} />}
       {hit && parts?.board && parts.boardBox && (
         <div
           data-part="board"

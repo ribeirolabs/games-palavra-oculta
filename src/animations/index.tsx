@@ -16,6 +16,8 @@ import { partsRoot } from "./motion";
 export interface AnimationProps {
   event: PublicGameEvent;
   view: PublicView;
+  /** The view before the action, for what must not change until the scene shows it. */
+  before?: PublicView | null;
   /** Called when the animation finishes, to play the next event. */
   onDone: () => void;
 }
@@ -129,6 +131,12 @@ export function AnimationQueue({
   );
   if (view.events.length === 0 && lastId !== 0) setLastId(0);
 
+  const [views, setViews] = useState<{
+    view: PublicView;
+    before: PublicView | null;
+  }>({ view, before: null });
+  if (views.view !== view) setViews({ view, before: views.view });
+
   const event = view.events.find(
     (event) => event.id > lastId && files[fileFor[event.kind]],
   );
@@ -145,7 +153,13 @@ export function AnimationQueue({
   return (
     <>
       <span ref={marker} hidden />
-      <Animation key={event.id} event={event} view={view} onDone={onDone} />
+      <Animation
+        key={event.id}
+        event={event}
+        view={view}
+        before={views.before}
+        onDone={onDone}
+      />
     </>
   );
 }

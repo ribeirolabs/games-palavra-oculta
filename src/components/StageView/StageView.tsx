@@ -1,0 +1,70 @@
+import type { MessageKey, PlayerId, PublicView } from "../../engine/types";
+import { t } from "../../i18n";
+import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
+import { RoundInfo } from "../RoundInfo/RoundInfo";
+import { StreakTray } from "../StreakTray/StreakTray";
+
+/** The stage's row of panels, for the TV, the single screen and anim-letter's copy. */
+export function StagePlayers({
+  view,
+  now,
+  onCardClick,
+}: {
+  view: PublicView;
+  now: number;
+  onCardClick?: (owner: PlayerId, index: number) => void;
+}) {
+  const { settings } = view;
+  return (
+    <PlayerRow>
+      {view.players.map((player) => {
+        const isCurrent = player.id === view.turn?.player;
+        return (
+          <PlayerPanel
+            key={player.id}
+            player={player}
+            layout="tv"
+            role={
+              isCurrent
+                ? "current"
+                : player.id === view.nextPlayer
+                  ? "next"
+                  : undefined
+            }
+            maxWrongLetters={settings.maxWrongLetters}
+            turnTimer={isCurrent ? view.turnTimer : undefined}
+            now={isCurrent ? now : undefined}
+            streak={
+              isCurrent &&
+              player.streak !== null && (
+                <StreakTray
+                  streak={player.streak}
+                  length={settings.streakLength}
+                />
+              )
+            }
+            onCardClick={
+              onCardClick && ((index) => onCardClick(player.id, index))
+            }
+          />
+        );
+      })}
+    </PlayerRow>
+  );
+}
+
+/** The stage's line under the word, for the same three. */
+export function StageInfo({ view }: { view: PublicView }) {
+  return (
+    <RoundInfo
+      hint={
+        view.category === null
+          ? null
+          : t(`categories.${view.category}` as MessageKey)
+      }
+      round={view.roundNumber}
+      gameEnd={view.settings.gameEnd}
+      worth={view.wordValue}
+    />
+  );
+}

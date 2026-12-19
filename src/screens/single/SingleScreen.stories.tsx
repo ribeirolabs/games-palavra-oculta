@@ -119,6 +119,19 @@ function roundEnd(
   });
 }
 
+/** Every action goes through the engine. */
+function Playing({ state: start }: { state: GameState }) {
+  const [state, setState] = useState(start);
+  return (
+    <SingleScreen
+      state={state}
+      dispatch={(action) =>
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+      }
+    />
+  );
+}
+
 const meta = {
   title: "Screens/Single",
   component: SingleScreen,
@@ -238,6 +251,63 @@ export const GuessByClick: Story = {
     await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ type: "guessWord" }),
     );
+  },
+};
+
+/** Calls `letter` for real and returns what the panels show, the copy or the real row. */
+async function call(canvasElement: HTMLElement, letter: string) {
+  await userEvent.keyboard(letter.toLowerCase());
+  const row = () =>
+    [...canvasElement.querySelectorAll('[data-part="players"]')].filter(
+      (el) =>
+        !el.closest('[data-part="before"]') ||
+        getComputedStyle(el.closest('[data-part="before"]')!).opacity === "1",
+    );
+  return () => {
+    const shown = row().filter((el) => getComputedStyle(el).opacity === "1");
+    const bar = shown[0]?.querySelector('[role="progressbar"]');
+    return {
+      rows: shown.length,
+      seconds: Number(bar?.getAttribute("aria-valuenow")),
+      // The current player's panel is the one with the bar.
+      current: ["Bia", "Leo", "Nina", "Davi", "Rui"].find((name) =>
+        [...(shown[0]?.children ?? [])].some(
+          (panel) =>
+            panel.querySelector('[role="progressbar"]') &&
+            panel.textContent?.includes(name),
+        ),
+      ),
+    };
+  };
+}
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** The 10 seconds back wait for the letter to land as right. */
+export const RightLetterKeepsTheSecret: Story = {
+  args: { state: game({ seconds: 30 }) },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement }) => {
+    const panels = await call(canvasElement, "Q");
+    await wait(250);
+    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
+    await expect(panels().seconds).toBeLessThanOrEqual(30);
+    await wait(800);
+    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
+    await expect(panels().seconds).toBeGreaterThan(30);
+  },
+};
+
+/** The next player's panel waits for the letter to show as wrong. */
+export const WrongLetterKeepsTheSecret: Story = {
+  args: { state: game({ seconds: 30 }) },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement }) => {
+    const panels = await call(canvasElement, "Z");
+    await wait(500);
+    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
+    await expect(panels().seconds).toBeLessThanOrEqual(30);
+    await wait(1200);
+    await expect(panels()).toMatchObject({ rows: 1, current: "Davi" });
   },
 };
 

@@ -47,31 +47,41 @@ export function StageFooter({
         aria-label={t("ui-stage-footer.hand")}
         className={s.slots()}
       >
-        {[0, 1, 2].map((i) => {
-          const card = hand[i];
-          return card ? (
-            <div key={i} className={s.well()}>
-              <Card
-                card={card}
-                size="hand"
-                className={s.card()}
-                onClick={
-                  // The scrim covers the cards while dimmed; keep them out of the tab order too.
-                  onCardClick && !dimmed ? () => onCardClick(i) : undefined
-                }
-              />
-            </div>
-          ) : (
-            <div
-              key={i}
-              role="img"
-              aria-label={t("ui-stage-footer.empty")}
-              className={s.well()}
-            />
-          );
-        })}
+        <HandSlots
+          hand={hand}
+          // The scrim covers the cards while dimmed; keep them out of the tab order too.
+          onCardClick={dimmed ? undefined : onCardClick}
+        />
       </div>
       <div className={s.scrim()} />
     </div>
   );
+}
+
+/** The hand's three wells, also drawn by anim-letter's copy. */
+export function HandSlots({
+  hand,
+  onCardClick,
+}: Pick<StageFooterProps, "hand" | "onCardClick">) {
+  const s = footer();
+  return [0, 1, 2].map((i) => {
+    const card = hand[i];
+    return card ? (
+      <div key={i} className={s.well()}>
+        <Card
+          card={card}
+          size="hand"
+          className={s.card()}
+          onClick={onCardClick && (() => onCardClick(i))}
+        />
+      </div>
+    ) : (
+      <div
+        key={i}
+        role="img"
+        aria-label={t("ui-stage-footer.empty")}
+        className={s.well()}
+      />
+    );
+  });
 }

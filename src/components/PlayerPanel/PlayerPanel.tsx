@@ -126,7 +126,7 @@ export function PlayerRow({ children }: { children: ReactNode }) {
   const count = Children.count(children);
   const zoom = Math.min(1, 1720 / (440 + 320 * (count - 1)));
   return (
-    <div className="flex items-start" style={{ zoom }}>
+    <div data-part="players" className="flex items-start" style={{ zoom }}>
       {children}
     </div>
   );
