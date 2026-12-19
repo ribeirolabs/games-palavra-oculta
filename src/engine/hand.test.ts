@@ -156,6 +156,43 @@ describe("giveCard", () => {
     expect(giveCard(state, "p1", "curse", "streak")).toBe(state);
   });
 
+  it("gives a second copy of a held defense", () => {
+    const state = game([player("p1", [toHeldCard("shield")])]);
+    const next = giveCard(state, "p1", "shield", "streak");
+    expect(next.players[0]?.hand).toEqual([
+      toHeldCard("shield"),
+      toHeldCard("shield"),
+    ]);
+    expect(next.events).toEqual([
+      expect.objectContaining({ kind: "cardEarned", fullHand: false }),
+    ]);
+  });
+
+  it("a defense copy waits behind a full hand", () => {
+    const hand = [toHeldCard("reverse"), up("double"), up("x-ray")];
+    const next = giveCard(
+      game([player("p1", hand)]),
+      "p1",
+      "reverse",
+      "streak",
+    );
+    expect(next.players[0]?.hand).toEqual(hand);
+    expect(next.pendingCards.map((p) => p.card)).toEqual(["reverse"]);
+  });
+
+  it("a second copy of a waiting defense also waits", () => {
+    const state = game(
+      [player("p1", fullHand())],
+      [{ id: 1, player: "p1", card: "capture", source: "streak" }],
+    );
+    const next = giveCard(state, "p1", "capture", "streak");
+    expect(next.pendingCards.map((p) => p.card)).toEqual([
+      "capture",
+      "capture",
+    ]);
+    expect(next.pendingCards[0]?.id).not.toBe(next.pendingCards[1]?.id);
+  });
+
   it("ignores an unknown player", () => {
     const state = game([player("p1")]);
     expect(giveCard(state, "nobody", "block", "streak")).toBe(state);

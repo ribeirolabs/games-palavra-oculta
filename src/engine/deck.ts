@@ -31,6 +31,10 @@ export const defenses: readonly DefenseCardId[] = [
   "capture",
 ];
 
+export function isDefense(card: CardId): card is DefenseCardId {
+  return (defenses as readonly CardId[]).includes(card);
+}
+
 /**
  * What a draw may give. Odds are relative weights per level; a missing level
  * is never drawn. `only` narrows the cards: Advantage only, defenses only, or
@@ -44,7 +48,7 @@ export interface Pool {
 const levels: readonly Rarity[] = ["common", "uncommon", "rare"];
 
 function allows(only: Pool["only"], card: CardId): boolean {
-  const defense = (defenses as readonly CardId[]).includes(card);
+  const defense = isDefense(card);
   if (only === "advantage") return cardType[card] === "advantage";
   if (only === "defense") return defense;
   if (only === "notDefense") return !defense;
@@ -53,9 +57,10 @@ function allows(only: Pool["only"], card: CardId): boolean {
 
 /**
  * Draws one card: the level by the pool's odds, then a card at random within
- * it, never one in `exclude` (the player's hand and waiting cards). If that
- * level has none left, any card the pool allows. `null` if there is none.
- * Always uses exactly two random numbers, so a replay stays in step.
+ * it, never one in `exclude` (the player's hand and waiting cards) unless it
+ * is a defense, which may repeat. If that level has none left, any card the
+ * pool allows. `null` if there is none. Always uses exactly two random
+ * numbers, so a replay stays in step.
  */
 export function drawCard(
   pool: Pool,
@@ -73,7 +78,11 @@ export function drawCard(
   const candidates = (from: readonly Rarity[]) =>
     from
       .flatMap((l): readonly CardId[] => config.rarity[l])
-      .filter((card) => allows(pool.only, card) && !exclude.includes(card));
+      .filter(
+        (card) =>
+          allows(pool.only, card) &&
+          (isDefense(card) || !exclude.includes(card)),
+      );
 
   let list = level ? candidates([level]) : [];
   if (list.length === 0) list = candidates(weighted);

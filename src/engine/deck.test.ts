@@ -95,8 +95,14 @@ describe("drawCard", () => {
     ).toEqual(new Set(["double", "extra-life"]));
   });
 
-  it("a held face-down defense is never drawn again", () => {
-    expect(sweep(defenseOption, ["shield"])).not.toContain("shield");
+  it("a held defense can be drawn again", () => {
+    expect(sweep(defenseOption, ["shield"])).toEqual(new Set(defenses));
+  });
+
+  it("a held card that isn't a defense is still left out next to a held defense", () => {
+    const seen = sweep(streak, ["reverse", "x-ray"]);
+    expect(seen).toContain("reverse");
+    expect(seen).not.toContain("x-ray");
   });
 
   it("a waiting card counts as held", () => {
@@ -144,8 +150,10 @@ describe("drawCard", () => {
 
   it("the fallback stays inside the trigger's levels", () => {
     const rare: readonly CardId[] = config.rarity.rare;
+    // Without defenses, which are never left out, the uncommon level can empty.
+    const pool: Pool = { ...streak, only: "notDefense" };
     for (let b = 0; b < 100; b++) {
-      const card = drawCard(streak, config.rarity.uncommon, seq(0.1, b / 100));
+      const card = drawCard(pool, config.rarity.uncommon, seq(0.1, b / 100));
       expect(rare).toContain(card);
     }
   });
@@ -231,10 +239,10 @@ describe("drawCard edge cases", () => {
     );
   });
 
-  it("the streak never gives a common card, even with every uncommon and rare held", () => {
+  it("with every uncommon and rare held, the streak gives only an uncommon defense, never a common card", () => {
     expect(
       sweep(streak, [...config.rarity.uncommon, ...config.rarity.rare]),
-    ).toEqual(new Set([null]));
+    ).toEqual(new Set(["reverse", "capture"]));
   });
 
   it("every card held gives no card and still uses two random numbers", () => {
@@ -274,17 +282,14 @@ describe("drawCard edge cases", () => {
     ).toEqual(new Set([null]));
   });
 
-  it("held face-down defenses of the picked level send the defense option to the other level", () => {
-    expect(sweep(defenseOption, ["shield", "deflect"])).toEqual(
-      new Set(["reverse", "capture"]),
-    );
-    expect(sweep(defenseOption, ["reverse", "capture"])).toEqual(
-      new Set(["shield", "deflect"]),
-    );
+  it("held defenses don't move the defense option off its level", () => {
+    expect(
+      sweep({ ...defenseOption, odds: { common: 1 } }, ["shield", "deflect"]),
+    ).toEqual(new Set(["shield", "deflect"]));
   });
 
-  it("holding every defense leaves the defense option with no card", () => {
-    expect(sweep(defenseOption, [...defenses])).toEqual(new Set([null]));
+  it("holding every defense, the defense option still gives one", () => {
+    expect(sweep(defenseOption, [...defenses])).toEqual(new Set(defenses));
   });
 
   it("the prize fallback reaches the only Advantage card left, whatever level was picked", () => {

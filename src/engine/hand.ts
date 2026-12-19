@@ -1,33 +1,25 @@
 import { config } from "./config";
+import { isDefense } from "./deck";
 import type {
   CardId,
   CardSource,
-  DefenseCardId,
   GameState,
   HeldCard,
   PlayerId,
 } from "./types";
 
-// engine-deck exports the same list; importing it is a later cleanup.
-const defenses: readonly DefenseCardId[] = [
-  "shield",
-  "reverse",
-  "deflect",
-  "capture",
-];
-
 /** Defenses come in face down; rare cards start counting down. */
 export function toHeldCard(card: CardId): HeldCard {
   return {
     card,
-    faceUp: !(defenses as readonly CardId[]).includes(card),
+    faceUp: !isDefense(card),
     roundsLeft: (config.rarity.rare as readonly CardId[]).includes(card)
       ? config.rareExpiryRounds
       : null,
   };
 }
 
-/** Hand plus waiting cards, so a draw never duplicates either. */
+/** Hand plus waiting cards: a draw never duplicates one that isn't a defense. */
 export function cardsOf(state: GameState, player: PlayerId): CardId[] {
   const hand = state.players.find((p) => p.id === player)?.hand ?? [];
   return [
@@ -47,7 +39,8 @@ export function giveCard(
   source: CardSource,
 ): GameState {
   const owner = state.players.find((p) => p.id === player);
-  if (!owner || cardsOf(state, player).includes(card)) return state;
+  if (!owner || (!isDefense(card) && cardsOf(state, player).includes(card)))
+    return state;
 
   const fullHand =
     owner.hand.length >= config.handSize ||

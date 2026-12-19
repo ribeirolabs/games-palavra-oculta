@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer } from "../../fixtures";
 import { config } from "../config";
+import { isDefense } from "../deck";
 import { reduce } from "../reduce";
 import type { Action, CardId, GameState } from "../types";
 import { newLobby } from "./lobby";
@@ -36,7 +37,7 @@ describe("createGame replay", () => {
   );
 
   it.each([false, true])(
-    "no seed deals a copy, more than three cards or any points (shop %s)",
+    "no seed deals a copy of a card that isn't a defense, more than three cards or any points (shop %s)",
     (shop) => {
       for (let seed = 0; seed < 200; seed++) {
         const game = reduce(lobby(shop), create(seed));
@@ -45,7 +46,8 @@ describe("createGame replay", () => {
           expect(p.score).toBe(0);
           expect(p.hand.length).toBeLessThanOrEqual(config.handSize);
           const cards = p.hand.map((h) => h.card);
-          expect(new Set(cards).size).toBe(cards.length);
+          const others = cards.filter((c) => !isDefense(c));
+          expect(new Set(others).size).toBe(others.length);
           expect(cards.filter((c) => rare.includes(c))).toEqual([]);
         }
         expect(game.pendingCards).toEqual([]);
