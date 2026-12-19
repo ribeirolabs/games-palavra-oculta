@@ -98,10 +98,13 @@ export function StealPicker({
     // The admin binds no keys, so it draws no chips.
     const key = hand.slice(0, i + 1).filter(takeable).length;
     const keyed = layout === "stage";
-    const chip = keyed && (
+    const chip = keyed ? (
       <span aria-hidden="true" className={s.chip()}>
         {key}
       </span>
+    ) : (
+      // The admin tile's room for the chip, as in `TargetPicker`.
+      <span aria-hidden="true" className="h-6" />
     );
     return onPick ? (
       <button
