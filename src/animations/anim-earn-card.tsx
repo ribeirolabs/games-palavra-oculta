@@ -127,7 +127,7 @@ export default function EarnCardAnimation({
       return tl.stop;
     }
     const parts = partsRoot(el) ?? el;
-    const reveal = frame.current?.firstElementChild;
+    const reveal = frame.current;
     const flying = card.current!;
     const box = home(flying, el);
     const P = (x: number, y: number, s: number) => place(box, x, y, s);
@@ -161,7 +161,7 @@ export default function EarnCardAnimation({
           [1.55, { opacity: 0 }],
         ]),
       );
-      [...(copy.firstElementChild?.children ?? [])].forEach((diamond, i) =>
+      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) =>
         track(
           tl.play,
           diamond,
@@ -173,7 +173,7 @@ export default function EarnCardAnimation({
         ),
       );
       // Without its card slot, the card leaves from the tray's center
-      const slot = copy.lastElementChild;
+      const slot = copy.querySelector('[data-part="card-slot"]');
       const s = toLayer(slot ?? copy, el);
       track(
         tl.play,
@@ -261,10 +261,10 @@ export default function EarnCardAnimation({
     // The reveal frame: veil, then caption; its own card is the flying one
     const veilAt = streak ? 0.8 : 0;
     const captionAt = streak ? 2.05 : 1.85;
-    const own = reveal?.children[1] as HTMLElement | undefined;
+    const own = reveal?.querySelector<HTMLElement>('[data-part="new-card"]');
     if (own) own.style.visibility = "hidden";
-    const veil = reveal?.firstElementChild;
-    const caption = reveal?.lastElementChild;
+    const veil = reveal?.querySelector('[data-part="veil"]');
+    const caption = reveal?.querySelector('[data-part="caption"]');
 
     if (scene.fullHand) {
       const T = streak ? 2.85 : 2.65;
@@ -303,18 +303,18 @@ export default function EarnCardAnimation({
             [T, { opacity: to }],
           ]),
         );
-      const section = choose.current?.firstElementChild;
-      const kids = [...(section?.children ?? [])];
+      const section = choose.current;
       // The veil darkens from the reveal's 0.82 to the choose step's 0.93
       track(
         tl.play,
-        kids[0],
+        section?.querySelector('[data-part="veil"]'),
         ...steps([
           [T, { opacity: 0.82 / 0.93 }],
           [T + 0.3, { opacity: 1 }],
         ]),
       );
-      kids.slice(2, -1).forEach((held, i) => {
+      const hand = section?.querySelectorAll('[data-part="hand-card"]') ?? [];
+      hand.forEach((held, i) => {
         const t0 = T + 0.08 * i;
         track(
           tl.play,
@@ -335,7 +335,7 @@ export default function EarnCardAnimation({
         );
         track(
           tl.play,
-          held.lastElementChild,
+          held.querySelector('[data-part="mark"]'),
           ...steps([
             [t0 + 0.35, { scale: "0.2", opacity: 0 }, back],
             [t0 + 0.61, { scale: "1", opacity: 1 }],
@@ -344,7 +344,7 @@ export default function EarnCardAnimation({
       });
       track(
         tl.play,
-        kids[1]?.lastElementChild,
+        section?.querySelector('[data-part="new-card"] [data-part="mark"]'),
         ...steps([
           [T + 0.6, { scale: String(0.2 / 1.2), opacity: 0 }, back],
           [T + 0.86, { scale: "1", opacity: 1 }],
@@ -352,7 +352,7 @@ export default function EarnCardAnimation({
       );
       track(
         tl.play,
-        kids.at(-1),
+        section?.querySelector('[data-part="caption"]'),
         ...steps([
           [T + 0.25, { translate: "0 24px", opacity: 0 }, out],
           [T + 0.65, { translate: "0 0", opacity: 1 }],

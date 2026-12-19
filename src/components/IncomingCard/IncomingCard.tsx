@@ -50,8 +50,8 @@ export function IncomingCard({
 
   return (
     <section aria-label={t("ui-incoming-card.region")} className={s.root()}>
-      <div aria-hidden="true" className={s.veil()} />
-      <div className={s.newCard()}>
+      <div data-part="veil" aria-hidden="true" className={s.veil()} />
+      <div data-part="new-card" className={s.newCard()}>
         <Card
           card={card}
           className="[zoom:2.3]"
@@ -68,7 +68,11 @@ export function IncomingCard({
       {choose ? (
         <>
           {hand.map((held, i) => (
-            <div key={i} className={s.handCard({ className: handSlots[i] })}>
+            <div
+              key={i}
+              data-part="hand-card"
+              className={s.handCard({ className: handSlots[i] })}
+            >
               <Card
                 card={held}
                 className="[zoom:0.95]"
@@ -80,7 +84,7 @@ export function IncomingCard({
               />
             </div>
           ))}
-          <div className={s.caption()}>
+          <div data-part="caption" className={s.caption()}>
             <p className={s.title()}>{t("ui-incoming-card.ask")}</p>
             <p className={s.line()}>
               {t("ui-incoming-card.fullHand", { name: playerName })}
@@ -88,7 +92,7 @@ export function IncomingCard({
           </div>
         </>
       ) : (
-        <div className={s.caption()}>
+        <div data-part="caption" className={s.caption()}>
           <p className={s.title()}>
             {t("ui-incoming-card.earned", { name: playerName })}
           </p>
@@ -131,6 +135,7 @@ function Mark({
   return onClick ? (
     <button
       type="button"
+      data-part="mark"
       aria-label={label}
       onClick={onClick}
       className={className}
@@ -138,7 +143,7 @@ function Mark({
       {icon}
     </button>
   ) : (
-    <div aria-hidden="true" className={className}>
+    <div data-part="mark" aria-hidden="true" className={className}>
       {icon}
     </div>
   );

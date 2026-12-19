@@ -18,7 +18,12 @@ function Diamond({
   className: string;
 }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 40 40" className={className}>
+    <svg
+      data-part="diamond"
+      aria-hidden="true"
+      viewBox="0 0 40 40"
+      className={className}
+    >
       {filled ? (
         <>
           <path className="fill-gold-525" d="M20 0L40 20 20 40 0 20z" />
@@ -55,7 +60,7 @@ export function StreakTray({ streak, length, size = "tv" }: StreakTrayProps) {
         ))}
       </div>
       {size === "tv" && (
-        <div className={slots.card()}>
+        <div data-part="card-slot" className={slots.card()}>
           <svg
             aria-hidden="true"
             viewBox="0 0 20 26"
