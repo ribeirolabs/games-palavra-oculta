@@ -89,7 +89,7 @@ These are the same as wire-card-position's moments, so the two pickers behave al
   - `covered = isCovered(view)` (`src/screens/single/covered.ts`)
   - `choose = (letter) => dispatch({ type: "chooseLetter", letter })`
   - `banLabel = (letter) => t("wire-card-letter.ban", { letter })`
-  - `togglePause = () => dispatch({ type: "setPause", reason: "manual", paused: !paused })`, which blurs a focused button as in `turn.tsx`
+  - `resumeGame = () => dispatch({ type: "setPause", reason: "manual", paused: false })`
 - **A letter can be picked** when `view.letters[letter] === "unused"`, which is exactly what `free` in the card accepts. Called, wrong, removed and banned letters are dimmed and not buttons.
 - **Cancelar is undo (decision 110), and only right after the play.**
   - `cancel = () => dispatch({ type: "undo" })`.
@@ -151,7 +151,7 @@ Reused strings:
 `src/screens/single/moments/bannedLetter.tsx`, inner component:
 
 - `open = !covered && !held` means letters can be picked.
-- Keys: `useShortcuts(covered ? {} : { ...(held ? {} : lettersToChoose), ...(canCancel && { Escape: cancel }), Space: togglePause }, { capture: true })`. `lettersToChoose` has one entry per unused letter, each calling `choose`.
+- Keys: `useShortcuts(covered ? {} : { ...(held ? {} : lettersToChoose), ...(canCancel && { Escape: cancel }), ...(paused && { Space: resumeGame }) }, { capture: true })`. Space resumes a manual pause but never starts one (decision 127). `lettersToChoose` has one entry per unused letter, each calling `choose`.
 - It renders `SingleStage` with:
   - `inert={covered}`, no `onCardClick`, no `onLetter`
   - `word={<></>}`, so the stage's own word slot is empty under the veil, as in wire-card-position
@@ -177,9 +177,9 @@ Commit: `feat: choose the banned letter on the single screen`.
 - The outer `Moment` returns `null` unless the phase is `choosingLetter`. It also returns `null` while `view.cardDetails !== null` or `view.pendingCards.length > 0`, as `target.tsx` does, because another moment takes the center then.
 - Inside `AdminCenter` it renders the admin pick head with these props:
   - `card={play.card}`, `title`, `hint={adminHint}`, `playerName`, `turnTimer`, `now`
-  - `paused={paused}`: the grey ring and Continuar, only for a manual pause, the one `togglePause` can clear
+  - `paused={paused}`: the grey ring and Continuar, only for a manual pause, the one `resumeGame` can clear
   - `onCancel={canCancel ? cancel : undefined}`, which is disabled under any `held` reason
-  - `onResume={togglePause}`
+  - `onResume={resumeGame}`
 - The head's children, beside the card:
   - `<Alphabet letters={view.letters} size="admin" pick={held ? "paused" : "open"} onLetter={held ? undefined : choose} buttonLabel={banLabel} />`
   - under it, `until` with the name, in `choice().subtitle()`'s style (20 px `brass-305`)
@@ -253,7 +253,7 @@ Single (`Screens/Single/BannedLetter`, renders `SingleScreen`):
   - no letter is a button, and the timer line reads "38 segundos · parado"
   - the line reads "Jogo pausado · Continuar Espaço"
   - pressing B sends nothing, and Esc sends nothing
-- **SpacePauses** (live): Space pauses, then Space resumes, and Cancelar is still there.
+- **SpaceResumesOnly** (decision 127, live): from a manual pause Space resumes, and Cancelar is there. Space again sends nothing.
 - **Cancel**: clicking Cancelar, then pressing Esc, each call `dispatch` with `{ type: "undo" }`.
 - **NoCancelAfterOtherAction**: `lastAction` is `setScreenMode`. There is no Cancelar, and Esc sends nothing.
 - **MenuOpen**: with `pauseReasons: ["menu"]`, the stage is inert, and B, Esc and Space send nothing.
@@ -277,7 +277,7 @@ Admin (`Screens/Admin/BannedLetter`, renders `AdminScreen` in split mode):
 - **Paused** (no frame, from the answer): a carried manual pause.
   - The ring is grey, the alphabet is dimmed with no buttons, and Cancelar is disabled.
   - Continuar shows, and clicking it sends `setPause` with `paused: false`.
-- **MenuHeld**: `pauseReasons: ["menu"]`. The alphabet has no buttons and Cancelar is disabled, but there is no Continuar, because `togglePause` can't clear the menu.
+- **MenuHeld**: `pauseReasons: ["menu"]`. The alphabet has no buttons and Cancelar is disabled, but there is no Continuar, because `resumeGame` can't clear the menu.
 - **DetailsOpen**: `cardDetails` set to Bia's hand card 0. The pick's center isn't drawn and the details take it (screens.md).
 - **Cancel**: Cancelar calls `undo`.
 - **NoCancelAfterOtherAction**: `lastAction` is `playerLeaves`, and Cancelar is disabled.

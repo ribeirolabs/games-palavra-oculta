@@ -309,17 +309,11 @@ export const Paused: Story = {
   },
 };
 
-/** Space pauses the pick and Space again brings the letters and Cancelar back. */
-export const SpacePauses: Story = {
-  args: { dispatch: fn() },
+/** Decision 127: Space resumes a manual pause, but never starts one. */
+export const SpaceResumesOnly: Story = {
+  args: { setup: { pause: "manual" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.keyboard(" ");
-    await expect(args.dispatch).toHaveBeenLastCalledWith({
-      type: "setPause",
-      reason: "manual",
-      paused: true,
-    });
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await userEvent.keyboard(" ");
     await expect(args.dispatch).toHaveBeenLastCalledWith({
@@ -331,6 +325,9 @@ export const SpacePauses: Story = {
     await expect(
       canvas.getByRole("button", { name: /Cancelar/ }),
     ).toBeVisible();
+    await userEvent.keyboard(" ");
+    await expect(sent(args.dispatch, "setPause")).toBe(1);
+    await expect(canvas.queryByText("Jogo pausado")).toBeNull();
   },
 };
 

@@ -39,12 +39,8 @@ function BannedLetterMoment({
   const canCancel = view.lastActionType === "playCard" && !held;
   const choose = (letter: Letter) => dispatch({ type: "chooseLetter", letter });
   const cancel = () => dispatch({ type: "undo" });
-  const togglePause = () => {
-    dispatch({ type: "setPause", reason: "manual", paused: !paused });
-    // A focused button now takes Enter and Space: leave them to the shortcuts.
-    if (document.activeElement instanceof HTMLButtonElement)
-      document.activeElement.blur();
-  };
+  const resumeGame = () =>
+    dispatch({ type: "setPause", reason: "manual", paused: false });
 
   const shortcuts: Shortcuts = {};
   if (!covered) {
@@ -54,7 +50,8 @@ function BannedLetterMoment({
           shortcuts[letter] = () => choose(letter);
       }
     }
-    shortcuts.Space = togglePause;
+    // Decision 127: Space resumes a pause, but never starts one during a pick.
+    if (paused) shortcuts.Space = resumeGame;
     if (canCancel) shortcuts.Escape = cancel;
   }
   useShortcuts(shortcuts, { capture: true });
@@ -66,7 +63,7 @@ function BannedLetterMoment({
     keys: [t("ui-host-controls.keySpace")],
     shortcut: "Space",
     tone: "gold",
-    onClick: togglePause,
+    onClick: resumeGame,
   };
   const cancelAction: HostAction = {
     label: t("ui-target-picker.cancel"),
