@@ -90,7 +90,7 @@ These share files, so they run one after another:
 - **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
 - **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
 - **Files owned:** `S/single/guessLine.tsx` (new), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
-- **Depends on:** wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file)
+- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
 ### ui-double-waiting

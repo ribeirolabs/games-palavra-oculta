@@ -8,6 +8,14 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
+### guess-by-click
+
+- **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, one banned by someone else included; a click puts the focus back on the input, so Enter still checks the guess.
+- **Covers:** screens.md (single-screen word guess), owner decision 124, design `single-screen` (word guess)
+- **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` part only), `S/single/SingleScreen.tsx` (a label prop to the footer only), `C/StageFooter/StageFooter.tsx`, `C/Alphabet/`, and their stories
+- **Depends on:** wire-cut-in, wire-card-letter (same files: it changes `C/Alphabet/`)
+- **Done when:** Stories fill in and check a guess by clicks only, mix clicks and keys, click a banned letter, and do the same in a Cut In guess. Each button's label says it adds the letter to the guess, not that it calls it.
+
 ### fix-early-card
 
 - **Goal:** Keep an earned card out of the hand on screen until its own reveal plays. Today it shows in the footer during the letter animation, which gives away the streak (owner, playtesting on 2026-12-19). Full hands are wire-incoming-card's.
