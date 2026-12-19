@@ -179,9 +179,11 @@ export const EightPlayers: Story = {
 export const OpenFromTurn: Story = {
   args: { state: game({ turnOf: "nina" }) },
   play: async ({ args, canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Raio-X" }),
-    );
+    // The first one is in Nina's player row, the last one in the turn controls.
+    const cards = within(canvasElement).getAllByRole("button", {
+      name: "Raio-X",
+    });
+    await userEvent.click(cards.at(-1)!);
     await expect(args.dispatch).toHaveBeenCalledWith(
       sent("openCardDetails", {
         details: { kind: "hand", owner: "nina", index: 1 },
