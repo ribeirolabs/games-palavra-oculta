@@ -271,6 +271,10 @@ describe("banned letter", () => {
       },
     });
     expect(bannedLetter.canPlay(state, "ana")).toBe(false);
+    expect(
+      act(state, { type: "playCard", player: "ana", card: "banned-letter" }),
+    ).toBe(state);
+    expect(hostView(state).playable).not.toContain("banned-letter");
   });
 
   it("the pause after a miss offers only Second Chance", () => {
