@@ -152,13 +152,10 @@ TV (`Screens/TV/Steal`):
 
 ## Decisions for the owner
 
-1. **When the target had a chance to defend, what does Cancelar do on the Card Steal picker?**
+The owner approved this plan with option B on 2026-12-19.
 
-   Example: Nina plays Card Steal on Bia. Bia's hidden Shield turns up, she doesn't use it, and the host lets the attack through. Now Nina is choosing a card, and the host presses Cancelar.
-   - **B (recommended, and what this plan builds): Cancelar goes back one step.** Bia's countdown opens again, and one more undo gives Nina her card and her time back. If Bia had reversed the attack, the first press would give her the Reverse back. When the target has no defense, one press returns the card, as today in the target picker. This keeps Cancelar on every steal, as decision 110 says, and matches decision 91's two presses. The catch: after a countdown, the first press alone doesn't return the card.
-   - **A: no Cancelar after a countdown.** It is only a change to `canCancel`. It wouldn't stop anyone from seeing the Shield and taking the card back, since Desfazer and Ctrl Z already do that in two presses. It would also leave the single screen with no visible way back until `single-undo-everywhere`.
-   - **C: one press takes back the whole play.** Nina gets her card at once, and Bia's Shield turns face down again after everyone saw it. It needs its own task in `src/storage/`.
+1. **When the target had a chance to defend, Cancelar goes back one step.** Example: Nina plays Card Steal on Bia, Bia's hidden Shield turns up, and the host lets the attack through. Cancelar reopens Bia's countdown, and one more undo gives Nina her card and her time back. The options not taken: no Cancelar after a countdown, and one press that takes back the whole play.
 
-   **A rare case this plan accepts:** the host removes a player while Nina is still choosing whom to attack, and she then picks someone with no defense. The first Cancelar brings the removed player back and reopens the target list, and the second returns the card. The host then has to remove that player again. The same can happen while choosing where a Deflect goes. The screen can't tell this case apart, so a fix would go in `src/storage/`.
+   **Accepted with it, a rare case:** the host removes a player while Nina is still choosing whom to attack, and she then picks someone with no defense. The first Cancelar brings the removed player back and reopens the target list, and the second returns the card. The host then has to remove that player again. The same can happen while choosing where a Deflect goes. The screen can't tell this case apart, so a fix would go in `src/storage/`.
 
-2. **The hint on the single screen:** "Clique na carta ou digite o número", after the target picker's "Clique no jogador ou digite o número". Please proofread.
+2. **The hint on the single screen** is "Clique na carta ou digite o número", after the target picker's "Clique no jogador ou digite o número". The owner was asked to proofread it and gave no correction.
