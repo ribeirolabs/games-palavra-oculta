@@ -15,7 +15,9 @@ After X-Ray is played, the host clicks a hidden tile and its letter shows everyw
 - [cards.md, Card list](../scope/cards.md#card-list), X-Ray. The rules after the pick are already built: X-Ray's own rules in `card-x-ray`, and `choosePosition` in `engine-card-choice`.
 - **Decision 110:** Cancelar on any picker is undo, "card back, time back".
 - **Decision 111:** no card details open during the X-Ray pick.
-- Decision 41: the turn timer runs during a pick, as the frames show.
+- Decision 112: decision 41 covers the X-Ray pick, so the turn timer runs during it, as the frames show.
+- Decision 113: when the timer reaches 0 during a pick, nothing happens on its own; the host always acts.
+- Decision 114: a cancel window comes later (`card-cancel-window`); Cancelar stays undo here.
 - **`admin-space-pause` (row 192, plan `admin-space-pause.md`):**
   - Space works only in the turn, and only when `isCovered(view)` is false (`adminKeys` in `S/admin/shortcuts.ts`).
   - The wave-6 admin moments bind no new keys.
@@ -202,6 +204,6 @@ From a sample state at the X-Ray pick, clicking a hidden position reveals its le
 ## Open questions
 
 1. **Typed position numbers.** Default: none. Picking is by click only; on the admin that is also required by `admin-space-pause`. Typing would be its own task, which `later.md`'s "Admin shortcuts" already lists for the admin.
-2. **The timer reaches 0 during the pick.** Owner (2026-12-19): nothing happens by itself. The host always acts: picks, or presses Cancelar and then passes. "We don't want any automatic transitions because the host can make mistakes."
-3. **Decision 41 extended.** Owner (2026-12-19): yes, the turn timer keeps running during the position pick, so X-Ray can't be used to buy thinking time.
-4. **Cancelar gives the time back.** Owner (2026-12-19): keep Cancelar as undo for now. A cancel window (a card can only be cancelled for a short time after it is played, so a late Cancelar can't win back the time) goes to a later task, not this one.
+2. **The timer reaches 0 during the pick.** Resolved by decision 113: nothing happens on its own. The host picks, or presses Cancelar and then passes.
+3. **Timer during the pick.** Resolved by decision 112: it keeps running.
+4. **Cancelar gives the time back.** Resolved by decision 114: undo for now; the cancel window is the later row `card-cancel-window`.
