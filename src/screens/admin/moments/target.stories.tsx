@@ -159,7 +159,13 @@ export const Block: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Bloqueio em quem?")).toBeVisible();
-    await expect(canvas.getByText("O alvo perde a próxima vez.")).toBeVisible();
+    await expect(canvas.getByText("O alvo perde a próxima vez")).toBeVisible();
+    // The admin moment binds no keys, so it draws no key chips.
+    await expect(
+      canvas
+        .getByRole("region", { name: "Escolha do alvo" })
+        .querySelector("[aria-keyshortcuts]"),
+    ).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Atacar Bia" }));
     await expect(args.dispatch).toHaveBeenCalledWith({
       type: "chooseTarget",
@@ -182,7 +188,10 @@ export const BlockUnavailable: Story = {
     await expect(
       canvas.queryByRole("button", { name: "Atacar Davi" }),
     ).toBeNull();
+    // No number keys in the admin: the host clicks.
     await userEvent.keyboard("1");
+    await expect(picks(args.dispatch)).toBe(0);
+    await userEvent.click(canvas.getByRole("button", { name: "Atacar Leo" }));
     await expect(args.dispatch).toHaveBeenCalledWith({
       type: "chooseTarget",
       target: "leo",
@@ -253,16 +262,35 @@ export const IntoCountdown: Story = {
   },
 };
 
-/** Decision 110: Escape and Cancelar both undo the play. */
+/** Decision 110: Cancelar undoes the play. Click only: Escape sends nothing. */
 export const Cancel: Story = {
   args: { dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     await userEvent.keyboard("{Escape}");
-    await expect(undos(args.dispatch)).toBe(1);
+    await expect(args.dispatch).not.toHaveBeenCalled();
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: /Cancelar/ }),
+      within(canvasElement).getByRole("button", { name: "Cancelar" }),
     );
-    await expect(undos(args.dispatch)).toBe(2);
+    await expect(undos(args.dispatch)).toBe(1);
+  },
+};
+
+/** A click on the attack card opens its details, which take the center. */
+export const OpenCardDetails: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      within(canvas.getByRole("region", { name: "Escolha do alvo" })).getByRole(
+        "button",
+        { name: "Bloqueio" },
+      ),
+    );
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "openCardDetails",
+      details: { kind: "attack" },
+    });
+    await expect(canvas.queryByText("Bloqueio em quem?")).toBeNull();
   },
 };
 

@@ -2,18 +2,20 @@ import { choice } from "../../../components/AdminChoice/variants";
 import { CountdownRing } from "../../../components/CountdownRing/CountdownRing";
 import { TargetPicker } from "../../../components/TargetPicker/TargetPicker";
 import type { CardPlay, PlayerId } from "../../../engine/types";
-import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
-import { isCovered } from "../../single/covered";
 import { AdminCenter } from "../AdminScreen";
 
-/** host-panel, "Escolhendo o alvo de um ataque": "Bloqueio em quem?" over the player tiles. */
+/** host-panel, "Escolhendo o alvo de um ataque": "Bloqueio em quem?" over the player tiles. Clicks only: no keys (screens.md, Admin keyboard). */
 const Target: Moment = (props) => {
   const { view } = props;
-  // Open card details take the center, as in the turn.
-  if (view.phase.kind !== "choosingTarget" || view.cardDetails !== null)
+  // Open card details and a waiting card take the center, as in the turn.
+  if (
+    view.phase.kind !== "choosingTarget" ||
+    view.cardDetails !== null ||
+    view.pendingCards.length > 0
+  )
     return null;
   return <TargetMoment {...props} play={view.phase.play} />;
 };
@@ -33,16 +35,8 @@ function TargetMoment({
   // never something else done while picking.
   const canCancel = view.lastActionType === "playCard";
   const cancel = () => dispatch({ type: "undo" });
-
-  const shortcuts: Shortcuts = {};
-  if (!isCovered(view)) {
-    // The numbers the single screen shows: pickable players in turn order.
-    view.targets.forEach((target, i) => {
-      shortcuts[String(i + 1)] = () => pick(target);
-    });
-    if (canCancel) shortcuts.Escape = cancel;
-  }
-  useShortcuts(shortcuts, { capture: true });
+  const openCard = () =>
+    dispatch({ type: "openCardDetails", details: { kind: "attack" } });
 
   return (
     <AdminCenter>
@@ -56,6 +50,7 @@ function TargetMoment({
           pickable={view.targets}
           onPick={pick}
           onCancel={canCancel ? cancel : undefined}
+          onOpenCard={openCard}
         />
         {/* Left of the picker's Cancelar, which sits at the right of this row. */}
         <div className={`absolute top-4.5 left-0 h-24 ${s.head()}`}>
@@ -63,13 +58,14 @@ function TargetMoment({
             <CountdownRing timer={view.turnTimer} now={now} size="xs" />
           )}
           <div className="flex flex-col">
-            <div className={s.title()}>
+            <div className={`${s.title()} whitespace-nowrap`}>
               {t("wire-card-target.title", {
                 card: t(`i18n-cards.${play.card}.name`),
               })}
             </div>
-            <div className={s.subtitle()}>
-              {t(`i18n-cards.${play.card}.short`)}
+            <div className={`${s.subtitle()} whitespace-nowrap`}>
+              {/* The header reads as a heading: no closing period. */}
+              {t(`i18n-cards.${play.card}.short`).replace(/\.$/, "")}
             </div>
           </div>
         </div>
