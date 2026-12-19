@@ -8,6 +8,14 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
+### star-letter-only
+
+- **Goal:** Only calling the star's letter earns its card; a correct word guess, on the turn or with Cut In, no longer does (owner decision 125).
+- **Covers:** getting-cards.md (Prize position), owner decision 125
+- **Files owned:** `E/getting/prize.ts` and the tests that cover a guess revealing the star
+- **Depends on:** none
+- **Done when:** A test shows a correct guess over the star earns no prize card while its streak card still comes, and calling the star's letter still earns it, also when it is the word's last letter.
+
 ### guess-by-click
 
 - **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, one banned by someone else included; a click puts the focus back on the input, so Enter still checks the guess.
