@@ -2,12 +2,19 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { expect, fn, within } from "storybook/test";
 
-import type { Letter, PublicTimer } from "../../engine/types";
+import type { Letter, LetterState, PublicTimer } from "../../engine/types";
 import { mask, positionsOf } from "../../engine/word";
 import { t } from "../../i18n";
+import { Alphabet } from "../Alphabet/Alphabet";
 import { Stage as StageFrame } from "../Stage/Stage";
 import { WordBoard } from "../WordBoard/WordBoard";
-import { StagePick, type StagePickProps } from "./XRayPick";
+import {
+  AdminPick,
+  type AdminPickProps,
+  StagePick,
+  type StagePickProps,
+  XRayRules,
+} from "./XRayPick";
 
 const now = 0;
 const LONG_NAME = "Maria Eduarda Albuquerque";
@@ -232,5 +239,131 @@ export const StageBannedLetter: StageStory = {
     await expect(document.elementFromPoint(x + width / 2, y + height / 2)).toBe(
       block,
     );
+  },
+};
+
+type AdminStory = StoryObj<AdminPickProps>;
+
+/** The admin binds no keys here, so it shows none. */
+const noKeys = async (canvasElement: HTMLElement) => {
+  await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
+  await expect(within(canvasElement).queryByText(/Esc/)).toBeNull();
+};
+
+const inAdmin: AdminStory = {
+  args: {
+    card: "x-ray",
+    title: t("ui-x-ray-pick.title", { card: t("i18n-cards.x-ray.name") }),
+    hint: t("ui-x-ray-pick.hint"),
+    playerName: "Nina",
+    turnTimer: turn(38),
+    now,
+    paused: false,
+    onCancel: fn(),
+    onResume: fn(),
+    children: <XRayRules />,
+  },
+  render: (args) => (
+    <div className="inline-block texture-stone p-6">
+      <AdminPick {...args} />
+    </div>
+  ),
+  play: ({ canvasElement }) => noKeys(canvasElement),
+};
+
+const cancel = { name: "Cancelar" };
+const resume = { name: "Continuar" };
+
+/** The center of `host-panel-x-ray-position`. */
+export const Admin: AdminStory = {
+  ...inAdmin,
+  play: async ({ canvas, canvasElement }) => {
+    await noKeys(canvasElement);
+    await expect(canvas.getByRole("button", cancel)).toBeEnabled();
+    await expect(canvas.queryByRole("button", resume)).toBeNull();
+  },
+};
+
+/** The host's pause. */
+export const AdminPaused: AdminStory = {
+  ...inAdmin,
+  args: { ...inAdmin.args, turnTimer: turn(38, true), paused: true },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await noKeys(canvasElement);
+    await expect(canvas.getByRole("button", cancel)).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", resume));
+    await expect(args.onResume).toHaveBeenCalledOnce();
+  },
+};
+
+/** Stopped by the menu, not by the host's pause: nothing for Continuar to clear. */
+export const AdminHeld: AdminStory = {
+  ...inAdmin,
+  args: { ...inAdmin.args, turnTimer: turn(38, true) },
+  play: async ({ canvas, canvasElement }) => {
+    await noKeys(canvasElement);
+    await expect(canvas.queryByRole("button", resume)).toBeNull();
+  },
+};
+
+/** At zero the pick goes on, and can still be cancelled. */
+export const AdminTimeUp: AdminStory = {
+  ...inAdmin,
+  args: { ...inAdmin.args, turnTimer: turn(0) },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await noKeys(canvasElement);
+    await userEvent.click(canvas.getByRole("button", cancel));
+    await expect(args.onCancel).toHaveBeenCalledOnce();
+  },
+};
+
+export const AdminNoCancel: AdminStory = {
+  ...inAdmin,
+  args: { ...inAdmin.args, onCancel: undefined },
+  play: async ({ canvas, canvasElement }) => {
+    await noKeys(canvasElement);
+    await expect(canvas.getByRole("button", cancel)).toBeDisabled();
+  },
+};
+
+export const AdminLongName: AdminStory = {
+  ...inAdmin,
+  args: { ...inAdmin.args, playerName: LONG_NAME },
+  play: async ({ canvas, canvasElement }) => {
+    await noKeys(canvasElement);
+    const owner = canvas.getByText(`Carta de ${LONG_NAME}`);
+    await expect(owner.scrollWidth).toBeGreaterThan(owner.clientWidth);
+  },
+};
+
+const letters = {
+  ...Object.fromEntries(
+    [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => [l, "unused"]),
+  ),
+  A: "correct",
+  O: "correct",
+  T: "correct",
+  M: "wrong",
+  N: "wrong",
+  S: "wrong",
+  U: "banned",
+} as Record<Letter, LetterState>;
+
+/** The head and card of `host-panel-banned-letter`; the alphabet has no pick look yet. */
+export const AdminBannedLetter: AdminStory = {
+  ...inAdmin,
+  args: {
+    ...inAdmin.args,
+    card: "banned-letter",
+    title: "Letra proibida: qual letra?",
+    hint: "Clique numa letra livre",
+    children: (
+      <>
+        <Alphabet letters={letters} size="admin" onLetter={fn()} />
+        <div className="mt-4.5 text-xl/[25px] text-brass-305">
+          Ninguém mais pede a letra até quando seria a vez de Nina
+        </div>
+      </>
+    ),
   },
 };

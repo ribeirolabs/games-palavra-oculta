@@ -30,3 +30,21 @@ export const stagePick = tv({
     },
   },
 });
+
+/** The admin's 1000×636 center under its line, from `host-panel-x-ray-position`. */
+export const adminPick = tv({
+  slots: {
+    root: "relative h-[636px] w-[1000px] font-ui",
+    head: "absolute inset-x-0 top-4.5",
+    hint: "truncate text-xl/[25px]",
+    card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
+    owner: "max-w-full truncate text-xl/[25px] text-brass-305",
+    body: "absolute top-[190px] left-[240px] w-[760px]",
+  },
+  variants: {
+    paused: {
+      true: { hint: "text-iron-440" },
+      false: { hint: "text-brass-305" },
+    },
+  },
+});
