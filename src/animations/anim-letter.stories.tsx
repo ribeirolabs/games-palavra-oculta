@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
+import { expect, waitFor, within } from "storybook/test";
 
 import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../components/RoundInfo/RoundInfo";
@@ -299,6 +300,28 @@ export const EightPlayers: Story = {
         }),
       ),
     }),
+  },
+};
+
+/** The letter completes the streak: the tray looks full, though its card spent it. */
+export const CompletesStreak: Story = {
+  args: {
+    view: after("R", {
+      settings: { streakLength: 3 },
+      players: players.map((p) => (p.id === "nina" ? { ...p, streak: 2 } : p)),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const tray = (count: number) =>
+      within(canvasElement).queryAllByRole("img", {
+        name: t("ui-streak-tray.label", { count, length: 3 }),
+        hidden: true,
+      });
+    await waitFor(() => expect(tray(3)).toHaveLength(1));
+    const full = tray(3)[0]!.getBoundingClientRect();
+    const real = tray(0)[0]!.getBoundingClientRect();
+    for (const side of ["left", "top", "width", "height"] as const)
+      await expect(Math.abs(full[side] - real[side])).toBeLessThan(1);
   },
 };
 

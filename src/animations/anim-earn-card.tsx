@@ -480,7 +480,7 @@ export default function EarnCardAnimation({
   return (
     <div ref={root} className="absolute inset-0">
       {scene.source === "streak" && (
-        <div ref={tray} className="absolute opacity-0">
+        <div ref={tray} className="absolute flex opacity-0">
           <StreakTray streak={length} length={length} />
         </div>
       )}

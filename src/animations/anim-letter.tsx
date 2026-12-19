@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { key } from "../components/Alphabet/variants";
+import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
 import { t } from "../i18n";
@@ -34,6 +35,8 @@ interface Parts {
   gain?: HTMLElement;
   worth?: HTMLElement;
   diamond?: Element;
+  /** The real tray, emptied by the card this letter earned. */
+  spentTray?: { box: Box; w: number };
   count?: HTMLElement;
 }
 
@@ -87,8 +90,15 @@ function measure(
   const score = gain?.previousElementSibling as HTMLElement | null | undefined;
   const streak = player?.streak ?? 0;
   const length = view.settings.streakLength;
+  // The state already spent a full streak on its card, whose scene comes next.
+  const spent = view.events.some(
+    (e) =>
+      e.kind === "cardEarned" &&
+      e.source === "streak" &&
+      e.player === event.player,
+  );
   const tray =
-    streak > 0 &&
+    (streak > 0 || spent) &&
     named(
       main,
       "img",
@@ -108,6 +118,10 @@ function measure(
     worth: [...main.querySelectorAll("span")].find((el) =>
       el.textContent?.startsWith(t("ui-round-info.worth")),
     ),
+    spentTray:
+      tray && spent
+        ? { box: toLayer(tray, root), w: tray.offsetWidth }
+        : undefined,
     diamond: tray
       ? tray.firstElementChild?.children[Math.min(streak, length) - 1]
       : undefined,
@@ -390,7 +404,9 @@ export default function LetterAnimation({
 
       // The streak gains a diamond
       const { diamondAt: g, length } = letterSteps(n, event.prize);
-      if (!xRay) play(parts.diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
+      const full = part("tray")?.querySelectorAll('[data-part="diamond"]');
+      const diamond = full ? full[full.length - 1] : parts.diamond;
+      if (!xRay) play(diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
       end = length;
     } else {
       // The word says no
@@ -495,6 +511,17 @@ export default function LetterAnimation({
             />
           )}
         </>
+      )}
+      {/* Full over the real one, which is empty, until the card's scene takes over */}
+      {parts?.spentTray && (
+        <Over {...parts.spentTray}>
+          <div data-part="tray" className="flex">
+            <StreakTray
+              streak={view.settings.streakLength}
+              length={view.settings.streakLength}
+            />
+          </div>
+        </Over>
       )}
       {hit && event.prize && (
         <svg
