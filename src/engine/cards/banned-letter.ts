@@ -1,4 +1,3 @@
-import { passTheTurn } from "../turn";
 import type {
   CardDefinition,
   GameState,
@@ -49,31 +48,30 @@ function seatsReached(state: GameState, player: PlayerId): PlayerId[] {
 }
 
 /**
- * Played in the pause after a miss: bans a free letter for everyone else and
- * ends the turn. No single target, so no defense. The ban lifts when the
- * banner's next turn would start, or with the round.
+ * Played on your turn, which goes on: bans a free letter for everyone else.
+ * No single target, so no defense. The ban lifts when the banner's next turn
+ * would start, or with the round (owner decision 117).
  */
 const bannedLetter: CardDefinition = {
   id: "banned-letter",
   type: "attack",
-  timing: "afterMiss",
+  timing: "turn",
   needs: "letter",
 
   canPlay: ({ round }) =>
     round !== null && alphabet.some((letter) => free(round, letter)),
 
-  play(state, { player }, meta, choice) {
+  play(state, { player }, _meta, choice) {
     const { round } = state;
     if (!round || choice?.kind !== "letter" || !free(round, choice.letter))
       return state;
-    const next: GameState = {
+    return {
       ...state,
       round: {
         ...round,
         banned: [...round.banned, { letter: choice.letter, by: player }],
       },
     };
-    return passTheTurn(next, meta.now);
   },
 
   turnStart(state, player) {
