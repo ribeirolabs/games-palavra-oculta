@@ -22,7 +22,8 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 - **Stage:** one component with a read-only TV mode and a full mode with controls. It shows the word, the alphabet, the card hands and the prize star. A phrase too long for one row wraps between words onto a second row instead of shrinking, so it stays readable across the room.
 - **Admin panel:** current word, turn controls, letter keyboard, card controls, scoreboard, TV connection status and a button to open the TV window.
 - **Admin layout:** players stay on the left and the word stays at the top. The center changes with each moment and shows only the actions that are valid then, such as choosing a target, answering an attack or buying a card. Rare actions, such as removing a player or ending the game, are in a separate menu.
-- **Admin keyboard:** letters can be typed, and the main actions have shortcuts. Undo names the action it would undo.
+- **Admin keyboard:** during a turn, Space pauses and resumes. Esc closes card details, Ctrl Z or Cmd Z undoes, and while a Cut In guess is judged, Shift + Enter marks it right and Shift + ⌫ wrong. Everything else in the admin is clicked. Undo names the action it would undo.
+- **Key hints:** a control shows a key hint only where that key works, in every view.
 - **Single-screen layout:** the TV view with one line of controls below it, which changes with each moment. The alphabet in the footer is clickable, and the host clicks or types a letter to call it.
 - **Single-screen word guess:** the host fills in only the missing letters, directly on the word, so a guess always has the right length and matches the letters already shown. The game then checks it.
 - **Seeing the word:** it is in the game menu, behind a warning screen, and shows only while the host holds the button.

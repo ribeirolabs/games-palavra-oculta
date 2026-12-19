@@ -121,13 +121,12 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     disabled: !canPass,
     onClick: passTurn,
   });
-  // Chips only: wire-card-play binds the digit keys and reads the panel.
+  // wire-card-play adds the digit chips with their keys and reads the panel.
   const cards: HostAction[] =
     playableSlots.length > 0
       ? [
           {
             label: t("ui-host-controls.cards"),
-            keys: playableSlots.map(String),
             disabled: locked,
             onClick: () => setPanel("cardPlay"),
           },
