@@ -202,5 +202,6 @@ From a sample state at the X-Ray pick, clicking a hidden position reveals its le
 ## Open questions
 
 1. **Typed position numbers.** Default: none. Picking is by click only; on the admin that is also required by `admin-space-pause`. Typing would be its own task, which `later.md`'s "Admin shortcuts" already lists for the admin.
-2. **The timer reaches 0 during the pick.** Default (a): nothing happens at zero. The host picks, or presses Cancelar (X-Ray and the time come back) and then passes. (b) would be a new rule, such as pausing during the pick or ending the pick at zero.
-3. **Decision 41 extended**, for the owner's information: the turn timer keeps running during the position pick, as the frames show.
+2. **The timer reaches 0 during the pick.** Owner (2026-12-19): nothing happens by itself. The host always acts: picks, or presses Cancelar and then passes. "We don't want any automatic transitions because the host can make mistakes."
+3. **Decision 41 extended.** Owner (2026-12-19): yes, the turn timer keeps running during the position pick, so X-Ray can't be used to buy thinking time.
+4. **Cancelar gives the time back.** Owner (2026-12-19): keep Cancelar as undo for now. A cancel window (a card can only be cancelled for a short time after it is played, so a late Cancelar can't win back the time) goes to a later task, not this one.
