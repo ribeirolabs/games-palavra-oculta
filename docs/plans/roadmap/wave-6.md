@@ -8,6 +8,15 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
+### fix-early-round-end
+
+- **Goal:** The round's results stay hidden until the animations before them have played. Today the round-end screen draws as soon as the phase is `roundEnd`, so the whole word, the points and the ranking show under the card reveals, before the word's own reveal. Seen in the playtest after a correct guess that earned cards; a letter that ends the round takes the same path.
+- **Covers:** screens.md (round end), getting-cards.md (streak and prize cards)
+- **Files owned:** `S/single/moments/roundEnd.tsx`, `AN/index.tsx`, and their stories
+- **Depends on:** wire-incoming-card (its wait adds up the same scenes)
+- **Open for the owner:** the order after a correct guess. Today: cards, then the word and points. Proposed: the word and points, then the cards, then the full-hand choice.
+- **Done when:** A story ends a round with a guess that earns a card, and another with a letter, and neither shows the results before their reveal.
+
 ### guess-by-click
 
 - **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, one banned by someone else included; a click puts the focus back on the input, so Enter still checks the guess.
@@ -60,7 +69,7 @@ Nothing beyond each task's own "Depends on".
 
 - **Goal:** Wire showing an earned card and choosing the discard with a full hand, replacing the single-screen fallback. The game waits and every countdown pauses until the choice is made, and the waiting card can open its details. On the single screen card details, the menu and an open word peek cover it, so one Esc doesn't close both.
 - **Covers:** cards.md (hand rules)
-- **Files owned:** `{3}/incomingCard.tsx`, `AN/anim-letter.timing.ts`, `AN/anim-earn-card.timing.ts` and `src/hooks/useRevealing.ts` (new), `AN/anim-letter.tsx` and `AN/anim-earn-card.tsx` (only the numbers that set their length)
+- **Files owned:** `{3}/incomingCard.tsx`, `AN/anim-letter.timing.ts`, `AN/anim-earn-card.timing.ts` and `src/hooks/useRevealing.ts` (new), `AN/anim-round-end.timing.ts` (new), `AN/anim-letter.tsx`, `AN/anim-earn-card.tsx` and `AN/anim-round-end.tsx` (only the numbers that set their length)
 - **Depends on:** screens, ui-incoming-card, engine-incoming-card, getting-streak, engine-resume-after-choice, ui-admin-choice, wire-card-details
 - **Done when:** A fourth card from a streak asks for a discard in both modes. Its keys and `inert` check only the layers above it (card details, the menu and the peek), not `isCovered(view)`, which is also true while a card waits and would lock this choice for good. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Its Continuar under a carried pause is click-only, with no Space chip.
 
