@@ -1,8 +1,48 @@
-import type { HostView } from "../../engine/types";
-import type { Dispatch } from "../../storage/useGame";
+import { useEffect } from "react";
 
-/** No-op until `wire-admin-shortcuts`. Typed as a const so the unused parameters stay out of the lint. */
-export const useAdminShortcuts: (
-  view: HostView,
-  dispatch: Dispatch,
-) => void = () => {};
+import type { HostView } from "../../engine/types";
+import { useShortcuts } from "../../hooks/useShortcuts";
+import type { Dispatch } from "../../storage/useGame";
+import { isCovered } from "../single/covered";
+
+/**
+ * The combos the admin screen binds, for the chips too. Space only in the
+ * turn and only while nothing covers it: the engine doesn't refuse `setPause`
+ * under the menu or a peek, so this is the guard. Card details and a waiting
+ * card already pause every timer.
+ */
+export function adminKeys(view: HostView): readonly string[] {
+  return view.phase.kind === "turn" && view.turn && !isCovered(view)
+    ? ["Space"]
+    : [];
+}
+
+/** Space pauses and resumes the turn. A moment's own keys win (no `capture`). */
+export function useAdminShortcuts(view: HostView, dispatch: Dispatch): void {
+  useShortcuts(
+    adminKeys(view).includes("Space")
+      ? {
+          Space: () =>
+            dispatch({
+              type: "setPause",
+              reason: "manual",
+              paused: !view.pauseReasons.includes("manual"),
+            }),
+        }
+      : {},
+  );
+
+  // For every admin moment: a mouse click leaves the button focused in Chrome,
+  // and a focused button takes Space (see `pressesControl`), so clicking Errou
+  // and pressing Space would judge again. Keyboard presses have `detail` 0, so
+  // a host who tabs to a button keeps its native Space and Enter.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const b =
+        event.target instanceof Element ? event.target.closest("button") : null;
+      if (event.detail > 0 && b && b === document.activeElement) b.blur();
+    };
+    window.addEventListener("click", onClick);
+    return () => window.removeEventListener("click", onClick);
+  }, []);
+}
