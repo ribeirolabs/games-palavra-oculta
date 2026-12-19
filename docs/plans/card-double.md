@@ -12,7 +12,7 @@ A player plays Double on their turn. Their next letter or word guess scores doub
 - [rules.md, Scoring](../scope/rules.md): a letter scores 1 per position and a word scores double the letters still hidden.
 - [getting-cards.md](../scope/getting-cards.md), Prize position: the star gives a card, not points, so Double never touches it.
 - Owner decisions 1, 21, 22 and 59 in [owner-decisions.md](owner-decisions.md). Under 59, Double and All or Nothing multiply to ×6. Decision 59 is still "Assumed", not confirmed by the owner.
-- Owner decision of 2026-12-19 (not yet in `owner-decisions.md` or `cards.md`): a second Double may be played while one waits, for example with two in hand, or after taking one with Card Steal. Waiting Doubles stack: n Doubles multiply the next letter or guess by 2^n, and a wrong letter or guess uses them all up. The session in `main/` should record it in `owner-decisions.md` and in Double's Limit column in `cards.md`.
+- Owner decision of 2026-12-19 (not yet in `owner-decisions.md` or `cards.md`): a second Double may be played while one waits, after taking one with Card Steal or getting a new Double after playing the first (a hand can't hold two copies). Waiting Doubles stack: n Doubles multiply the next letter or guess by 2^n, and a wrong letter or guess uses them all up. The session in `main/` should record it in `owner-decisions.md` and in Double's Limit column in `cards.md`.
 
 ## Files owned
 
@@ -70,7 +70,7 @@ No type changes. One `ActiveEffect` (`card: "double"`, `from` and `on` = the pla
 
 ## Tests
 
-`double.test.ts` uses the real cards with no mocks, like `curse.test.ts`. It starts from `makeState()` with ana, bruno and carla and the word "pão de queijo" (p0 ã1 o2 d4 e5 q7 u8 e9 i10 j11 o12: E twice, O twice, eleven letters). `doubled()` is the state after ana holds `double` and runs `playCard double`. `doubledTwice()` is the state after ana holds two `double` and plays both. Actions run through `reduce` with `now: 1000, seed: 1`. A Cut In guess starts from `phase: { kind: "cutInGuess", player }`, as in `all-or-nothing.test.ts`.
+`double.test.ts` uses the real cards with no mocks, like `curse.test.ts`. It starts from `makeState()` with ana, bruno and carla and the word "pão de queijo" (p0 ã1 o2 d4 e5 q7 u8 e9 i10 j11 o12: E twice, O twice, eleven letters). `doubled()` is the state after ana holds `double` and runs `playCard double`. `doubledTwice()` is the state after ana plays `double`, is handed a new `double` (as Card Steal or a draw would) and plays it too. Actions run through `reduce` with `now: 1000, seed: 1`. A Cut In guess starts from `phase: { kind: "cutInGuess", player }`, as in `all-or-nothing.test.ts`.
 
 - Double is registered: `getCard("double")` has `type: "advantage"`, `timing: "turn"` and `needs: "nothing"`.
 - Playing it adds the effect: `doubled()` gives one effect `{ card: "double", from: "ana", on: "ana" }`, and the card has left ana's hand.
