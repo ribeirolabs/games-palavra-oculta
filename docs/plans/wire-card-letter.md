@@ -2,13 +2,12 @@
 
 ## Goal
 
-After Banned Letter is played, the stage goes dark the way it does for the X-Ray pick. The card and "Nina usa Letra proibida · Qual letra?" sit at the top with the running timer, and the word and the footer alphabet stay lit. On the single screen the host clicks or types a free letter. In split mode the host clicks it in the admin, and the TV shows the same stage with no pick styling. The ban goes in and the turn passes, and from then on the letter is dark with the prohibition sign. Cancelar takes the card back.
+After Banned Letter is played, the stage goes dark the way it does for the X-Ray pick. The card and "Nina usa Letra proibida · Qual letra?" sit at the top with the running timer, and the word and the footer alphabet stay lit. On the single screen the host clicks or types a free letter. In split mode the host clicks it in the admin, and the TV shows the same stage with no pick styling. The ban goes in and Nina's turn goes on (decision 117), and from then on the letter is dark with the prohibition sign. Cancelar takes the card back.
 
 ## Scope
 
-- Roadmap row `wire-card-letter`. Its Done when: "From a sample state at the banned-letter step, the chosen letter shows dark with the prohibition sign and can't be called. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds."
-- [cards.md, Card list](../scope/cards.md#card-list), Banned Letter: "Choose a letter nobody has called yet. No other player can call it until your next turn would start, or until the round ends."
-- [cards.md, Hand rules](../scope/cards.md#hand-rules): Banned Letter is played at the end of the turn.
+- Roadmap row `wire-card-letter` in [wave-6.md](roadmap/wave-6.md).
+- [cards.md, Card list](../scope/cards.md#card-list), Banned Letter: "Played on your turn, before any letter or word guess, like other cards (owner decision 117). Choose a letter nobody has called or banned yet (owner decision 118). No other player can call it until your next turn would start, or until the round ends."
 - [technical.md, Footer on the TV](../scope/technical.md): "A banned letter is dark with a prohibition sign … A letter removed by a card … can't be called or banned."
 - [screens.md](../scope/screens.md):
   - Single-screen layout: the footer alphabet is clickable.
@@ -20,7 +19,8 @@ After Banned Letter is played, the stage goes dark the way it does for the X-Ray
   - 19: a removed letter can't be banned.
   - 41: the turn timer runs while a choice is made.
   - 46: the ban lifts when the banner's seat comes round, out or not.
-  - Owner (2026-12-19): a letter already banned by someone else can't be banned again. The engine already refuses it (`free` in `banned-letter.ts`), and the frames dim it.
+  - **117:** Banned Letter is played on the turn, and the turn goes on after the choice.
+  - **118:** a letter already banned by someone else can't be banned again. The engine already refuses it (`free` in `banned-letter.ts`), and the frames dim it.
   - **89:** a card play and its follow-up choice are one undo step. After the ban, one Desfazer goes back to before the play.
   - **97:** "Jogo pausado" is the line for every manual pause on the single screen.
   - **110:** Cancelar on any picker is undo, "card back, time back". The owner confirmed it for Banned Letter.
@@ -36,29 +36,13 @@ After Banned Letter is played, the stage goes dark the way it does for the X-Ray
 
 - AGENTS.md, "The TV never leaks": the TV moment reads only `PublicView`.
 
-## Roadmap changes needed
+## Merged pieces this task uses
 
-The main session has to approve these before implementation starts.
+`ui-x-ray-pick`, `wire-card-position` and `card-banned-letter-on-turn` are on `main`.
 
-1. **Depends on `ui-x-ray-pick`.** That task builds two pieces this task reuses:
-   - The stage pick block: the veil, the card with its ring, the "{name} usa {card}" / question / timer text, and the word lifted above the veil. Today's name in wire-card-position's plan is `XRayStagePick`.
-   - The admin pick head: the ring, title, hint, Cancelar and Continuar, with the card and "Carta de {name}" beside a body. Today's name is `XRayAdminPick`.
-
-   `ui-x-ray-pick` is still `todo` and has no plan. Ask its row to build these for any card:
-   - the card, the question, the admin title and the hint are props;
-   - the admin body beside the card comes in as children;
-   - the veil has no `z-index`, so an element after the block in the overlay paints above it.
-
-   The final names are `ui-x-ray-pick`'s call (they may become neutral, not `XRay*`), so this plan refers to them by role.
-   - Fallback, if that row stays X-Ray only: this task also owns `C/XRayPick/` after it merges, to add those props.
-   - Either way, this task waits for `ui-x-ray-pick`. It doesn't need `wire-card-position`, which only passes props to these pieces.
-
-2. **Files owned: add `C/Alphabet/` and one slot in `C/StageFooter/variants.ts`.**
-   - `C/Alphabet/` (`Alphabet.tsx`, `variants.ts`, `Alphabet.stories.tsx`), for the pick look only.
-   - `C/StageFooter/variants.ts`, for the new `place` slot only (step 1).
-   - `ui-alphabet` and `ui-stage-footer` built these files and are done. No task in wave 6 or 7 owns them.
-   - The work stays inside this task: there is no separate `ui-letter-pick` row.
-   - Add `ui-stage-footer` to Depends on. `ui-alphabet` is already listed.
+- `StagePick` and `AdminPick` from `src/components/XRayPick/XRayPick.tsx` are the "stage pick block" and the "admin pick head" below. Both take `card`, `playerName`, `turnTimer` and `now`. `StagePick` also takes `question` and `word`; `AdminPick` takes `title`, `hint`, `paused`, `onCancel`, `onResume` and children.
+- `src/screens/{single,admin,tv}/moments/position.tsx` are the pattern to copy.
+- The admin title is `t("ui-x-ray-pick.title", …)` if its text fits ("{card}: qual posição?" doesn't), so this task has its own.
 
 ## Files owned
 
@@ -73,18 +57,20 @@ Under the rules for stories and translations, the task also owns:
 - a `bannedLetter.stories.tsx` next to each moment
 - `src/i18n/pt-BR/wire-card-letter.ts`
 
-Roadmap change 2 adds:
+And, for the pick look:
 
 - `src/components/Alphabet/` (pick look only)
 - `src/components/StageFooter/variants.ts` (`place` only)
 
 ## Not included
 
-- **No motion.** There is no ban event (card-banned-letter), so these wait for an animation task. Until then, the letter just turns banned when the backdrop lifts. Design's values, copied from the answer:
+- **No motion.** There is no ban event (card-banned-letter), so these wait for an animation task. Until then, the letter just turns banned when the backdrop lifts. The later row is `anim-ban-letter`. Design's values, copied from the answer:
   - Played: the card flies from the hand to the top (0.55 s, `out`) while the backdrop comes in. The word and the alphabet stay above it.
-  - Picked: the card flies down onto the chosen letter and shrinks to the tile's size (0.45 s, `io`), then is gone. The letter turns banned, and the sign pops in (scale 1.4 → 1, 0.24 s, `back`). Then the backdrop lifts (0.3 s) and the turn passes.
+  - Picked: the card flies down onto the chosen letter and shrinks to the tile's size (0.45 s, `io`), then is gone. The letter turns banned, and the sign pops in (scale 1.4 → 1, 0.24 s, `back`). Then the backdrop lifts (0.3 s) and the turn goes on.
   - Cancelar: the reverse of the play, which is the later row `anim-cancel-play`. Until then Cancelar snaps back.
-- **The step can't be reached in `pnpm dev` yet, in either mode.** Until `wire-after-miss` merges, the pause after a miss can only be declined. `wire-after-miss` depends on this task, and the live check in both modes comes with it. Here the stories start from a sample state at the step, as the Done when says.
+- **Split mode can't reach the step live yet.** The admin's Jogar for cards with a choice is `wire-admin-card-play`. On the single screen, Jogar already opens it, unless the turn moment doesn't offer it; check it in `pnpm dev`.
+- **Continuar right after "Jogo pausado"** in the single screen's paused line is wave 7's `ui-single-paused`. Here it stays where `position.tsx` has it.
+- **The banner calling her own banned letter.** The engine allows it (`callLetter`), but `view.letters` marks it `banned` for everyone, so every screen refuses it on her turn. That is the view and the turn moments, which this task doesn't own. Reported to the owner.
 - **No pausing during the pick in split mode.** Space works only in the turn (admin-space-pause), and the admin binds no keys here. Accepted: Cancelar, then Space in the turn, pauses. The admin shows the paused look only when a manual pause is carried in. That happens when the host pauses on the single screen and switches to split mode from the menu.
 - **No typed letters and no keys in the admin.** Those belong to `wire-admin-shortcuts` (later.md). The admin's Cancelar has no Esc and no chip, as in wire-card-position.
 - **No Desfazer button here.** It is already in the admin's sidebar (`S/admin/moments/undo.tsx`). It reads "Desfazer · Letra proibida" because `undoDetail` names the card in `phase.play`.
@@ -97,7 +83,7 @@ These are the same as wire-card-position's moments, so the two pickers behave al
 
 - **Hooks before the guard.** Each moment is a wrapper that returns `null` unless `view.phase.kind === "choosingLetter"`. It then renders an inner component that holds the hooks (the `turn.tsx` pattern).
 - **Shared values:**
-  - `name`: the banner's name, from `phase.play.player` in `view.players`
+  - `playerName`: the banner's name, from `phase.play.player` in `view.players`
   - `paused = view.pauseReasons.includes("manual")`: the paused look and Continuar
   - `held = view.pauseReasons.some((r) => heldByHost.includes(r))` (`src/engine/reduce.ts`): disables picking and Cancelar
   - `covered = isCovered(view)` (`src/screens/single/covered.ts`)
@@ -108,7 +94,7 @@ These are the same as wire-card-position's moments, so the two pickers behave al
 - **Cancelar is undo (decision 110), and only right after the play.**
   - `cancel = () => dispatch({ type: "undo" })`.
   - `canCancel = view.lastActionType === "playCard" && !held`. When it's false, Cancelar is hidden on the single screen and disabled in the admin.
-  - Undo goes back to before `playCard`: Banned Letter is back in the hand, and the pause after the miss returns with its time. `playerLeaves` and `setScreenMode` are undo steps too, which is why `lastActionType` is checked. `useGame` keeps `lastAction` across `setPause`, so pausing doesn't hide Cancelar.
+  - Undo goes back to before `playCard`: Banned Letter is back in the hand, and the turn timer has its time back. `playerLeaves` and `setScreenMode` are undo steps too, which is why `lastActionType` is checked. `useGame` keeps `lastAction` across `setPause`, so pausing doesn't hide Cancelar.
 - **The lit alphabet is a copy in the overlay, placed with the footer's own geometry.**
   - **The problem.** The footer is anchored to the bottom of a canvas whose height varies (`useFit`), and its alphabet sits at `top-8 left-[calc(50%-860px)] w-[1000px]` inside the footer root's 8 px top border. A copy placed by hand on a fixed 1080 px board would drift.
   - **The fix.** `C/StageFooter/variants.ts` gets a `place` slot: the root's box, `relative size-full border-t-8`, with a transparent border and no colours. The root and `place` build it from one shared constant. The copy then sits in `<div className={stage().footer()}><div className={footer().place()}><div className={footer().alphabet()}>…`. These are the same bottom-anchored box and the same offsets as the real alphabet, so the two line up at any canvas height.
@@ -119,8 +105,6 @@ These are the same as wire-card-position's moments, so the two pickers behave al
 ## Steps
 
 ### 1. The alphabet's pick look and the footer's `place`
-
-Waits on roadmap change 2.
 
 `src/components/Alphabet/Alphabet.tsx` and `variants.ts` get two optional props. Without them, nothing changes.
 
@@ -146,23 +130,21 @@ Commit: `feat: add the alphabet's pick look`.
 
 `src/i18n/pt-BR/wire-card-letter.ts`, wording from the design answer:
 
-| Key          | Text                                                         | Used for                                             |
-| ------------ | ------------------------------------------------------------ | ---------------------------------------------------- |
-| `question`   | "Qual letra?"                                                | The stage block, under "{name} usa Letra proibida"   |
-| `choose`     | "Escolha uma letra"                                          | The single screen's control line                     |
-| `hint`       | "Clique na letra ou digite"                                  | The single screen's detail                           |
-| `title`      | "Letra proibida: qual letra?"                                | The admin head, like "Raio-X: qual posição?"         |
-| `adminHint`  | "Clique numa letra livre"                                    | The admin head's second line                         |
-| `until`      | "Ninguém mais pede a letra até quando seria a vez de {name}" | The line under the admin alphabet (decisions 12, 46) |
-| `ban`        | "Proibir a letra {letter}"                                   | A free letter's accessible name, in both views       |
-| `gamePaused` | "Jogo pausado"                                               | The single screen's paused line (decision 97)        |
-
-`gamePaused` is the same text as `wire-card-position.gamePaused`. Whichever merges second can point at the other.
+| Key         | Text                                                         | Used for                                             |
+| ----------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| `question`  | "Qual letra?"                                                | The stage block, under "{name} usa Letra proibida"   |
+| `choose`    | "Escolha uma letra"                                          | The single screen's control line                     |
+| `hint`      | "Clique na letra ou digite"                                  | The single screen's detail                           |
+| `title`     | "Letra proibida: qual letra?"                                | The admin head, like "Raio-X: qual posição?"         |
+| `adminHint` | "Clique numa letra livre"                                    | The admin head's second line                         |
+| `until`     | "Ninguém mais pede a letra até quando seria a vez de {name}" | The line under the admin alphabet (decisions 12, 46) |
+| `ban`       | "Proibir a letra {letter}"                                   | A free letter's accessible name, in both views       |
 
 Reused strings:
 
 - "usa {card}" and the timer line: from the stage pick block, with `i18n-cards.banned-letter.name`
 - Cancelar: `ui-target-picker.cancel`
+- the paused line: `wire-card-position.gamePaused`
 - Continuar: `ui-host-controls.resume`
 - key labels: `ui-host-controls.keyEsc`, `keySpace`
 
@@ -175,11 +157,11 @@ Reused strings:
   - `word={<></>}`, so the stage's own word slot is empty under the veil, as in wire-card-position
   - `overlay`: the stage pick block, then the alphabet copy placed as described above.
 - The stage pick block gets:
-  - `card="banned-letter"`, `question`, `name`, `turnTimer={view.turnTimer}`, `now`
-  - `word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} dimmed={paused} />}`. `dimmed` comes from `ui-x-ray-pick`.
+  - `card={play.card}`, `question`, `playerName`, `turnTimer={view.turnTimer}`, `now`
+  - `word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} dimmed={paused} />}`.
 - The alphabet copy is `<Alphabet letters={view.letters} pick={paused ? "paused" : "open"} onLetter={open ? choose : undefined} buttonLabel={banLabel} />`.
 - Control line while choosing: `HostControls` with `status={{ text: choose, detail: hint }}`. Its actions are the quiet Cancelar (✕ icon, `keys: [Esc]`, `shortcut: "Escape"`) when `canCancel`, plus `onMenu`. This is wire-card-position's line.
-- Control line while paused: `status={{ text: gamePaused }}`. Its only action is the gold Continuar (`keys: [Espaço]`, `shortcut: "Space"`), plus `onMenu`.
+- Control line while paused: `status={{ text: t("wire-card-position.gamePaused") }}`. Its only action is the gold Continuar (`keys: [Espaço]`, `shortcut: "Space"`), plus `onMenu`.
 - The hand in the footer already shows the played card's slot empty. The engine took the card out.
 
 `src/screens/single/moments/bannedLetter.stories.tsx`: the single-screen stories.
@@ -194,7 +176,7 @@ Commit: `feat: choose the banned letter on the single screen`.
 
 - The outer `Moment` returns `null` unless the phase is `choosingLetter`. It also returns `null` while `view.cardDetails !== null` or `view.pendingCards.length > 0`, as `target.tsx` does, because another moment takes the center then.
 - Inside `AdminCenter` it renders the admin pick head with these props:
-  - `card="banned-letter"`, `title`, `hint={adminHint}`, `name`, `turnTimer`, `now`
+  - `card={play.card}`, `title`, `hint={adminHint}`, `playerName`, `turnTimer`, `now`
   - `paused={paused}`: the grey ring and Continuar, only for a manual pause, the one `togglePause` can clear
   - `onCancel={canCancel ? cancel : undefined}`, which is disabled under any `held` reason
   - `onResume={togglePause}`
@@ -260,13 +242,13 @@ Single (`Screens/Single/BannedLetter`, renders `SingleScreen`):
 - **Choosing** (`single-screen-banned-letter`), live:
   - A, M, U and the other used letters aren't buttons. U is banned by Bia.
   - The line reads "Escolha uma letra · Clique na letra ou digite · Cancelar Esc".
-  - Clicking "Proibir a letra B" passes the turn to Davi. "B: proibida" then shows, there is no B button, and pressing B changes nothing.
+  - Clicking "Proibir a letra B" keeps Nina's turn: the veil is gone and "B: proibida" shows. The story then passes the turn (`passTurn` reduced in the harness). On Davi's turn B is still "B: proibida", there is no B button, and pressing B sends nothing.
 - **Typed** (live): pressing F shows "F: proibida".
 - **RemovedLetter**: K is in `round.removed` and isn't a button. Pressing K sends nothing.
 - **TimeUp** (decision 113, live): the turn timer's `endsAt` is already past.
   - `useTicker` sends `timerExpired`, and the phase stays `choosingLetter` with the timer at 0.
   - Cancelar is still there.
-  - Clicking "Proibir a letra B" still bans B and passes the turn.
+  - Clicking "Proibir a letra B" still bans B, and the turn goes on.
 - **Paused** (`-paused`, `pauseReasons: ["manual"]`):
   - no letter is a button, and the timer line reads "38 segundos · parado"
   - the line reads "Jogo pausado · Continuar Espaço"
@@ -286,7 +268,7 @@ Admin (`Screens/Admin/BannedLetter`, renders `AdminScreen` in split mode):
   - "Carta de Nina" shows under the card, and the line under the alphabet names Nina
   - the sidebar reads "Desfazer · Letra proibida"
   - a `play` checks there is no `[aria-keyshortcuts]` apart from Desfazer's
-- **Bans** (live): clicking "Proibir a letra B" passes the turn. Davi's turn center shows "B: proibida", and it isn't a button.
+- **Bans** (live): clicking "Proibir a letra B" goes back to Nina's turn center, which shows "B: proibida", and it isn't a button.
 - **NoTyping**: pressing B sends nothing.
 - **TimeUp** (decision 113, live): the timer's `endsAt` is already past.
   - The ring shows 0, and the pick stays.
@@ -309,7 +291,7 @@ TV (`Screens/TV/BannedLetter`, renders `TvScreen`):
   - a `play` checks there are no buttons, no hidden letter, and no face-down defense's id or name (the `NoLeak` check in `TvScreen.stories.tsx`)
 - **TimeUp** (decision 113): the timer reads 0, and the block stays. The TV never sends `timerExpired`.
 - **Paused**: "38 segundos · parado".
-- **AfterBan**: the same state with `round.banned` holding B by Nina, phase `turn`, and Davi to play. There is no veil, and "B: proibida" shows in the footer.
+- **AfterBan**: the same state with `round.banned` holding B by Nina, phase `turn`, and Nina still to play. There is no veil, and "B: proibida" shows in the footer.
 - **LongName**: "Maria Eduarda Albuquerque" bans.
 
 ## Review
@@ -327,13 +309,10 @@ Intended differences from the frames, for `design-reviewer`:
 
 ## Risks and questions
 
-- **Rebase first.** Rebase on `main` before implementing, so `ui-x-ray-pick` and anything else merged by then is in the branch.
-- **Blocked on `ui-x-ray-pick`.** See roadmap change 1. If its plan settles on other names or props, steps 2–4 use those. Nothing else changes.
-- **Paint order.** The alphabet copy is lit only if the stage pick block's veil has no `z-index`. This is asked of `ui-x-ray-pick`, and `TallStage` and `Choosing` would show it failing.
+- **Paint order.** The alphabet copy is lit only if the stage pick block's veil has no `z-index`. `StagePick` has none today, and `TallStage` and `Choosing` would show it failing.
 - **The alphabet drawn twice.** The real footer alphabet stays under the veil, read-only and with no buttons, so a screen reader can reach both alphabets while the pick is open. The X-Ray TV has the same issue with its word. Accepted for now.
 - **No pausing in split mode during the pick.** See Not included. Accepted.
 - **Cancelar is `undo`.** It works because the play is always the last undo step while the choice is open (decision 89). Ctrl Z does the same.
-- **For `wire-after-miss`, not this task.** Its plan (`wire-after-miss/docs/plans/wire-after-miss.md`, line 57, and around line 76) still describes this step as "{name} proíbe uma letra". The single screen now reads "Escolha uma letra" under the stage block "Nina usa Letra proibida · Qual letra?".
 
 ### Conflicts between the design answer and the scope or code
 
