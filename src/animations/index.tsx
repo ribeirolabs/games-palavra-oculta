@@ -37,9 +37,10 @@ const fileFor: Record<GameEvent["kind"], string> = {
 };
 
 /**
- * The state already holds cards whose reveal is still queued, so the hand would
- * give them away. Hides them in the footer, leaving their wells empty, until
- * their own animation starts and takes over.
+ * The state already holds cards whose reveal is still to come, so the hands
+ * would give them away. Hides them, leaving their places empty: in the footer
+ * until their own animation starts and takes over, in a player's panel until it
+ * ends, since it only flies to the name. Bought cards are left to anim-shop.
  */
 function useHiddenCards(
   marker: RefObject<HTMLElement | null>,
@@ -47,29 +48,43 @@ function useHiddenCards(
   playing: number | undefined,
 ) {
   useLayoutEffect(() => {
-    if (playing === undefined) return;
-    const queued = view.events.filter(
-      (event) =>
-        event.id > playing &&
-        event.kind === "cardEarned" &&
-        !event.fullHand &&
-        event.player === view.turn?.player,
-    ).length;
-    if (queued === 0) return;
     const parts = partsRoot(marker.current);
-    const hand = [...(parts?.querySelectorAll('[role="group"]') ?? [])].find(
+    if (playing === undefined || !parts) return;
+    const hidden: HTMLElement[] = [];
+    // Earned cards are appended, so the waiting ones are the last in the hand.
+    const hide = (cards: (Element | null)[], waiting: number) => {
+      if (waiting === 0) return;
+      for (const card of cards.slice(-waiting))
+        if (card instanceof HTMLElement) hidden.push(card);
+    };
+    const waiting = (player: string | undefined, from: number) =>
+      view.events.filter(
+        (event) =>
+          event.kind === "cardEarned" &&
+          event.id >= from &&
+          event.player === player &&
+          event.source !== "shop" &&
+          !event.fullHand,
+      ).length;
+
+    for (const hand of parts.querySelectorAll<HTMLElement>("[data-hand]"))
+      hide(
+        [...hand.querySelectorAll(":scope > :not([aria-hidden])")],
+        waiting(hand.dataset.hand, playing),
+      );
+    const footer = [...parts.querySelectorAll('[role="group"]')].find(
       (el) => el.getAttribute("aria-label") === t("ui-stage-footer.hand"),
     );
-    const held =
-      view.players.find((p) => p.id === view.turn?.player)?.hand.length ?? 0;
-    // Earned cards are appended, so the queued ones are the last in the hand.
-    const cards = [...(hand?.children ?? [])]
-      .slice(Math.max(0, held - queued), held)
-      .map((well) => well.firstElementChild)
-      .filter((card) => card instanceof HTMLElement);
-    for (const card of cards) card.style.visibility = "hidden";
+    hide(
+      [...(footer?.children ?? [])]
+        .map((well) => well.firstElementChild)
+        .filter(Boolean),
+      waiting(view.turn?.player, playing + 1),
+    );
+
+    for (const card of hidden) card.style.visibility = "hidden";
     return () => {
-      for (const card of cards) card.style.visibility = "";
+      for (const card of hidden) card.style.visibility = "";
     };
   }, [marker, view, playing]);
 }

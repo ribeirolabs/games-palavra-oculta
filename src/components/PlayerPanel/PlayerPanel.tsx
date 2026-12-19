@@ -178,7 +178,8 @@ function Hand({
   onCardClick?: (index: number) => void;
 }) {
   return (
-    <div className={s.well()}>
+    // AnimationQueue finds it to hide cards whose reveal is still to come.
+    <div data-hand={player.id} className={s.well()}>
       {[0, 1, 2].map((i) => {
         const card = player.hand[i];
         return card ? (

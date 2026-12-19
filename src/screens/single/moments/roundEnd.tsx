@@ -19,19 +19,12 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
   useShortcuts(covered ? {} : { Enter: next });
 
   if (view.phase.kind !== "roundEnd") return null;
-  // Under the results, seen only before they show: the word as it was left, and
-  // hands without the cards this action earned, whose reveals still come.
+  // Under the results, seen only before they show: the word as it was left.
   const { revealed = [] } = view.phase;
   const tiles = view.tiles.map((c, i) => (revealed.includes(i) ? null : c));
-  const players = view.players.map((p) => {
-    const earned = view.events.filter(
-      (e) => e.kind === "cardEarned" && !e.fullHand && e.player === p.id,
-    ).length;
-    return { ...p, hand: p.hand.slice(0, p.hand.length - earned) };
-  });
   return (
     <SingleStage
-      view={{ ...view, tiles, players }}
+      view={{ ...view, tiles }}
       onCardClick={onCardClick}
       inert={covered}
       overlay={

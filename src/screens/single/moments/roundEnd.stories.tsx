@@ -83,6 +83,58 @@ export const GuessThenCard: Story = {
   },
 };
 
+/** Three tied for last each get a card: nobody's hand shows theirs before its reveal. */
+export const ThreeLastPlaceCards: Story = {
+  args: {
+    start: () =>
+      makeState({
+        settings: { ...sampleSettings, screenMode: "single" },
+        phase: { kind: "roundEnd", end: { kind: "guessed", by: "bia" } },
+        players: [
+          makePlayer("bia", { name: "Bia", score: 12, roundPoints: 6 }),
+          makePlayer("nina", { name: "Nina" }),
+          makePlayer("leo", { name: "Leo" }),
+          makePlayer("davi", { name: "Davi" }),
+        ],
+        round: makeRound({ word: "queijo", startingPlayer: "bia" }),
+        turn: null,
+        nextId: 100,
+      }),
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: t("screen-single.nextRound"),
+      }),
+    );
+    await waitFor(() => expect(reveal(canvasElement)).not.toBeNull());
+    /** Whose card shows, in their panel or, on their turn, in the footer. */
+    const shown = () =>
+      ["nina", "leo", "davi"].filter((id) => {
+        const hand =
+          canvasElement.querySelector(`[data-hand="${id}"]`) ??
+          within(canvasElement).getByRole("group", {
+            name: t("ui-stage-footer.hand"),
+          });
+        const card = hand.querySelector("button");
+        return card && getComputedStyle(card).visibility === "visible";
+      });
+    const seen: string[] = [];
+    const until = Date.now() + 16_000;
+    while (seen.at(-1) !== "nina,leo,davi" && Date.now() < until) {
+      const now = shown().join();
+      if (now !== seen.at(-1)) seen.push(now);
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    // Nina is to play: the footer's own cover hides her card during her reveal.
+    await expect(seen.filter((s) => s !== "")).toEqual([
+      "nina",
+      "nina,leo",
+      "nina,leo,davi",
+    ]);
+  },
+};
+
 /** The last letter earns a streak card: the letter, the card, then the results. */
 export const LetterThenCard: Story = {
   args: { start: () => game([0, 1, 2, 4, 5]) },
