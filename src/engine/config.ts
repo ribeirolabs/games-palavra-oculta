@@ -58,6 +58,8 @@ export const config = {
   hiddenLimit: 0.5,
   // Scope (technical.md): seconds left when the turn timer warns
   timerWarningSeconds: 15,
+  // Scope (rules.md): turn seconds a correct letter gives back
+  correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
   pressureSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
