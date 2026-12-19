@@ -259,6 +259,304 @@ describe("playerLeaves mid-attack", () => {
   });
 });
 
+describe("playerLeaves while a Deflect could fall back on the attacker", () => {
+  const effectsOf = (state: GameState) =>
+    state.effects.map(({ card, from, on }) => ({ card, from, on }));
+  const hitChain = (state: GameState) => {
+    const hit = state.events.findLast((e) => e.kind === "attackHit");
+    return hit?.kind === "attackHit" ? hit.attack.chain : null;
+  };
+  /** `attack` waiting for the host to pick where its target deflects it. */
+  const picking = (
+    players: Player[],
+    attack: Attack,
+    extra: Partial<GameState> = {},
+  ) => ({
+    ...attacked(players, attack),
+    ...extra,
+    phase: { kind: "choosingRedirectTarget" as const, attack },
+    countdown: null,
+  });
+  const block = (from: string, on: string) => ({
+    id: 90,
+    card: "block" as const,
+    from,
+    on,
+    sinceRound: 1,
+    spent: false,
+  });
+
+  it.each(
+    ["ana", "bruno", "carla"].flatMap((leaver) =>
+      [true, false].map((shield) => [leaver, shield] as const),
+    ),
+  )(
+    "with three players picking where bruno deflects, when %s leaves (ana shielded: %s), the game is never left waiting on nobody",
+    (leaver, shield) => {
+      const state = picking(
+        [
+          makePlayer("ana", {
+            score: 4,
+            hand: shield ? [toHeldCard("shield")] : [],
+          }),
+          makePlayer("bruno", { score: 6, hand: [toHeldCard("shield")] }),
+          makePlayer("carla", { score: 2 }),
+        ],
+        blockOnBruno,
+      );
+      const next = reduce(state, leave(leaver));
+      const turnPlayer = next.players.find((p) => p.id === next.turn?.player);
+      expect(turnPlayer?.out).toBe(false);
+      for (const p of next.players) {
+        expect(p.score).toBe(state.players.find((q) => q.id === p.id)?.score);
+        expect(p.hand.length).toBeLessThanOrEqual(config.handSize);
+      }
+      if (next.phase.kind === "reaction") {
+        expect(next.countdown?.owner).toBe(next.phase.attack.target);
+        expect(next.countdown?.endsAt).toBe(1000 + 5000);
+        expect(next.pauseReasons).toContain("reaction");
+      } else {
+        expect(next.phase).toEqual({ kind: "turn" });
+        expect(next.countdown).toBeNull();
+        expect(next.pauseReasons).toEqual([]);
+        expect(next.turnTimer?.owner).toBe(next.turn?.player);
+        expect(next.turnTimer?.endsAt).not.toBeNull();
+      }
+    },
+  );
+
+  it("a leave mid-countdown that leaves nobody else makes the target's Deflect fall back on the attacker", () => {
+    const state = attacked(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno", { hand: [toHeldCard("deflect")] }),
+        makePlayer("carla"),
+      ],
+      blockOnBruno,
+    );
+    const left = reduce(state, leave("carla"));
+    expect(left.countdown?.owner).toBe("bruno");
+    expect(hostView(left).playable).toEqual(["deflect"]);
+    const next = reduce(left, {
+      type: "playDefense",
+      card: "deflect",
+      now: 1500,
+      seed: 0,
+    });
+    expect(effectsOf(next)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+    ]);
+    expect(next.phase).toEqual({ kind: "turn" });
+  });
+
+  it("when the leaver's own Block on the attacker goes with them, the attack falls back on the attacker", () => {
+    const state = picking(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+        makePlayer("carla"),
+      ],
+      blockOnBruno,
+      { effects: [block("carla", "ana")] },
+    );
+    expect(hostView(state).targets).toEqual(["carla"]);
+    const next = reduce(state, leave("carla"));
+    expect(effectsOf(next)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+    ]);
+    expect(next.phase).toEqual({ kind: "turn" });
+  });
+
+  it("when the leaver's Block on another player goes with them, that player becomes the pick instead of a fall-back", () => {
+    const state = picking(four(), blockOnBruno, {
+      effects: [block("dani", "carla")],
+    });
+    expect(hostView(state).targets).toEqual(["dani"]);
+    const next = reduce(state, leave("dani"));
+    expect(next.phase).toEqual(state.phase);
+    expect(hostView(next).targets).toEqual(["carla"]);
+    expect(next.effects).toEqual([]);
+  });
+
+  it("a leave under the game menu that falls back on a defended attacker starts her countdown stopped", () => {
+    const state = setPauseReason(
+      picking(
+        [
+          makePlayer("ana", { hand: [toHeldCard("shield")] }),
+          makePlayer("bruno"),
+          makePlayer("carla"),
+        ],
+        blockOnBruno,
+      ),
+      "menu",
+      true,
+      700,
+    );
+    const next = reduce(state, leave("carla"));
+    expect(next.phase).toMatchObject({
+      kind: "reaction",
+      attack: { target: "ana" },
+    });
+    expect(next.countdown).toMatchObject({
+      owner: "ana",
+      endsAt: null,
+      remainingMs: 5000,
+    });
+    expect(next.players[0]?.hand).toEqual([
+      { ...toHeldCard("shield"), faceUp: true },
+    ]);
+    const resumed = reduce(next, {
+      type: "setPause",
+      reason: "menu",
+      paused: false,
+      now: 2000,
+      seed: 0,
+    });
+    expect(resumed.countdown?.endsAt).toBe(7000);
+    expect(resumed.turnTimer?.endsAt).toBeNull();
+  });
+
+  it("a leave under the game menu that lands the fall-back keeps ana's turn timer stopped with the time it had", () => {
+    const state = setPauseReason(
+      picking(
+        [
+          makePlayer("ana"),
+          makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+          makePlayer("carla"),
+        ],
+        blockOnBruno,
+      ),
+      "menu",
+      true,
+      700,
+    );
+    const next = reduce(state, leave("carla"));
+    expect(effectsOf(next)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+    ]);
+    expect(next.pauseReasons).toEqual(["menu"]);
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 59500 });
+  });
+
+  it("a deflected Toll that falls back after a leave pays the deflector when the attacker guesses the word", () => {
+    const state = picking(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+        makePlayer("carla"),
+      ],
+      { ...blockOnBruno, card: "toll" },
+    );
+    const left = reduce(state, leave("carla"));
+    expect(effectsOf(left)).toEqual([
+      { card: "toll", from: "bruno", on: "ana" },
+    ]);
+    const next = reduce(left, {
+      type: "guessWord",
+      guess: "pão de queijo",
+      now: 2000,
+      seed: 0,
+    });
+    expect(next.players.map((p) => p.score)).toEqual([11, 11]);
+  });
+
+  it("a Reverse then a Deflect whose pick empties falls back on the reverser", () => {
+    const state = picking(
+      [
+        makePlayer("ana", { hand: [toHeldCard("shield")] }),
+        makePlayer("bruno"),
+        makePlayer("carla"),
+      ],
+      {
+        ...blockOnBruno,
+        from: "bruno",
+        target: "ana",
+        chain: [{ by: "bruno", defense: "reverse", to: "ana" }],
+      },
+    );
+    expect(hostView(state).targets).toEqual(["carla"]);
+    const next = reduce(state, leave("carla"));
+    expect(effectsOf(next)).toEqual([
+      { card: "block", from: "ana", on: "bruno" },
+    ]);
+    expect(hitChain(next)).toEqual([
+      { by: "bruno", defense: "reverse", to: "ana" },
+      { by: "ana", defense: "deflect", to: "bruno" },
+    ]);
+  });
+
+  it("a second Deflect whose pick empties falls back on the first deflector, not the turn player", () => {
+    const state = picking(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { hand: [toHeldCard("shield")] }),
+        makePlayer("dani"),
+      ],
+      {
+        ...blockOnBruno,
+        from: "bruno",
+        target: "carla",
+        chain: [{ by: "bruno", defense: "deflect", to: "carla" }],
+      },
+      { effects: [block("bruno", "ana")] },
+    );
+    expect(hostView(state).targets).toEqual(["dani"]);
+    const next = reduce(state, leave("dani"));
+    expect(effectsOf(next)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+      { card: "block", from: "carla", on: "bruno" },
+    ]);
+    expect(next.turn?.player).toBe("ana");
+  });
+
+  it("a leave that empties the pick of a deflected Card Steal lets the deflector rob the attacker", () => {
+    const state = picking(
+      [
+        makePlayer("ana", { hand: [{ ...toHeldCard("x-ray"), faceUp: true }] }),
+        makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+        makePlayer("carla", {
+          hand: [{ ...toHeldCard("double"), faceUp: true }],
+        }),
+      ],
+      { ...blockOnBruno, card: "card-steal" },
+    );
+    expect(hostView(state).targets).toEqual(["carla"]);
+    const next = reduce(state, leave("carla"));
+    expect(next.phase).toEqual({
+      kind: "choosingSteal",
+      play: { player: "bruno", card: "card-steal" },
+    });
+    const taken = reduce(next, {
+      type: "chooseSteal",
+      from: "ana",
+      card: "x-ray",
+      now: 2000,
+      seed: 0,
+    });
+    expect(held(taken)).toEqual(["shield", "x-ray"]);
+  });
+
+  it("a leave that empties the pick of a deflected Card Steal on an attacker with nothing to take discards it", () => {
+    const state = picking(
+      [
+        makePlayer("ana"),
+        makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+        makePlayer("carla", {
+          hand: [{ ...toHeldCard("double"), faceUp: true }],
+        }),
+      ],
+      { ...blockOnBruno, card: "card-steal" },
+    );
+    const next = reduce(state, leave("carla"));
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(held(next)).toEqual(["shield"]);
+    expect(next.effects).toEqual([]);
+    expect(next.pauseReasons).toEqual([]);
+    expect(next.turnTimer?.endsAt).toBe(1000 + 59500);
+  });
+});
+
 describe("playerLeaves around the turn and the round", () => {
   it("the last other player still in leaves and the round goes on with the one left", () => {
     const state = timed({

@@ -624,3 +624,325 @@ describe("deflect edge cases", () => {
     expect(play()).toEqual(play());
   });
 });
+
+describe("deflect fall-back on the attacker, colliding with other rules", () => {
+  const two = { players: ["ana", "bruno"] as PlayerId[] };
+  const hitChain = (state: GameState) => {
+    const hit = state.events.findLast((e) => e.kind === "attackHit");
+    return hit?.kind === "attackHit" ? hit.attack.chain : null;
+  };
+
+  it("in a two-player game a deflected Pressure gives the attacker 5 seconds on her next turn, not on this one", () => {
+    const s = deflect(
+      act(
+        withDeflect("pressure", {}, two),
+        { type: "playCard", player: "ana", card: "pressure" },
+        1000,
+      ),
+    );
+    expect(effectsOf(s)).toEqual([
+      { card: "pressure", from: "bruno", on: "ana" },
+    ]);
+    expect(s.turnTimer).toMatchObject({ owner: "ana", endsAt: 2000 + 59000 });
+    const bruno = pass(s);
+    expect(bruno.turnTimer).toMatchObject({
+      owner: "bruno",
+      durationMs: 60000,
+    });
+    const ana = pass(bruno);
+    expect(ana.turnTimer).toMatchObject({ owner: "ana", durationMs: 5000 });
+  });
+
+  it("in a two-player game the attacker's own Deflect sends it back to the first deflector, who can Shield it", () => {
+    const back = deflect(
+      attack(
+        withDeflect(
+          "block",
+          {
+            ana: [up("block"), toHeldCard("deflect")],
+            bruno: [toHeldCard("deflect"), toHeldCard("shield")],
+          },
+          two,
+        ),
+        "block",
+      ),
+    );
+    expect(back.countdown?.owner).toBe("ana");
+    expect(hostView(back).playable).toEqual(["deflect"]);
+    const again = deflect(back, 3000);
+    expect(again.phase).toEqual({
+      kind: "reaction",
+      attack: {
+        card: "block",
+        from: "ana",
+        target: "bruno",
+        chain: [
+          { by: "bruno", defense: "deflect", to: "ana" },
+          { by: "ana", defense: "deflect", to: "bruno" },
+        ],
+        roundsLeft: null,
+      },
+    });
+    expect(again.countdown?.owner).toBe("bruno");
+    const s = defend(again, "shield", 4000);
+    expect(s.phase).toEqual({ kind: "turn" });
+    expect(s.effects).toEqual([]);
+    expect(s.turnTimer?.endsAt).toBe(4000 + 59000);
+  });
+
+  it("in a two-player game the attacker's Reverse lands the deflected-back Block on the deflector", () => {
+    const s = defend(
+      deflect(
+        attack(
+          withDeflect(
+            "block",
+            { ana: [up("block"), toHeldCard("reverse")] },
+            two,
+          ),
+          "block",
+        ),
+      ),
+      "reverse",
+      3000,
+    );
+    expect(effectsOf(s)).toEqual([{ card: "block", from: "ana", on: "bruno" }]);
+    expect(hitChain(s)).toEqual([
+      { by: "bruno", defense: "deflect", to: "ana" },
+      { by: "ana", defense: "reverse", to: "bruno" },
+    ]);
+  });
+
+  it("in a two-player game the attacker captures her own deflected Block and can play it again the same turn", () => {
+    const captured = defend(
+      deflect(
+        attack(
+          withDeflect(
+            "block",
+            { ana: [up("block"), toHeldCard("capture")] },
+            two,
+          ),
+          "block",
+        ),
+      ),
+      "capture",
+      3000,
+    );
+    expect(captured.effects).toEqual([]);
+    expect(handOf(captured, "ana")).toEqual([up("block")]);
+    expect(captured.turn?.player).toBe("ana");
+    const s = attack(captured, "block");
+    expect(effectsOf(s)).toEqual([{ card: "block", from: "ana", on: "bruno" }]);
+  });
+
+  it("in a two-player game the attacker captures her own deflected rare Toll with its rounds left", () => {
+    const s = defend(
+      deflect(
+        attack(
+          withDeflect(
+            "toll",
+            { ana: [{ ...up("toll"), roundsLeft: 1 }, toHeldCard("capture")] },
+            two,
+          ),
+          "toll",
+        ),
+      ),
+      "capture",
+      3000,
+    );
+    expect(s.effects).toEqual([]);
+    expect(handOf(s, "ana")).toEqual([
+      { card: "toll", faceUp: true, roundsLeft: 1 },
+    ]);
+  });
+
+  it("in a two-player game a Deflect played after the countdown's zero falls back, and the attacker's countdown at zero waits for the host", () => {
+    const opened = attack(
+      withDeflect("block", { ana: [up("block"), toHeldCard("shield")] }, two),
+      "block",
+    );
+    const zero = act(
+      opened,
+      { type: "timerExpired", timerId: opened.countdown!.id },
+      7000,
+    );
+    const back = deflect(zero, 8000);
+    expect(back.countdown).toMatchObject({ owner: "ana", endsAt: 13000 });
+    const late = act(
+      back,
+      { type: "timerExpired", timerId: back.countdown!.id },
+      13000,
+    );
+    expect(late.phase.kind).toBe("reaction");
+    const s = act(late, { type: "letAttackThrough" }, 14000);
+    expect(effectsOf(s)).toEqual([{ card: "block", from: "bruno", on: "ana" }]);
+    expect(s.pauseReasons).toEqual([]);
+    expect(s.turnTimer?.endsAt).toBe(14000 + 59000);
+  });
+
+  it("in a two-player game a deflected Card Steal lets the deflector take a face-up card from the attacker", () => {
+    const s = deflect(
+      attack(
+        withDeflect(
+          "card-steal",
+          { ana: [up("card-steal"), up("x-ray")] },
+          two,
+        ),
+        "card-steal",
+      ),
+    );
+    expect(s.phase).toEqual({
+      kind: "choosingSteal",
+      play: { player: "bruno", card: "card-steal" },
+    });
+    const taken = act(
+      s,
+      { type: "chooseSteal", from: "ana", card: "x-ray" },
+      3000,
+    );
+    expect(cardsOf(taken, "bruno")).toEqual(["x-ray"]);
+    expect(cardsOf(taken, "ana")).toEqual([]);
+    expect(taken.phase).toEqual({ kind: "turn" });
+  });
+
+  it("in a two-player game a Card Steal can't be deflected back at an attacker with nothing to take, and the host lets it through", () => {
+    const s = attack(withDeflect("card-steal", {}, two), "card-steal");
+    expect(hostView(s).playable).toEqual([]);
+    expect(deflect(s)).toBe(s);
+    const through = act(s, { type: "letAttackThrough" });
+    expect(through.phase).toEqual({
+      kind: "choosingSteal",
+      play: { player: "ana", card: "card-steal" },
+    });
+  });
+
+  it("in a two-player game the attacker's deflected-back Block costs her next turn, not this one", () => {
+    const s = deflect(attack(withDeflect("block", {}, two), "block"));
+    expect(s.turn?.player).toBe("ana");
+    const bruno = pass(s);
+    expect(bruno.turn?.player).toBe("bruno");
+    // Ana's turn is lost, so bruno plays again.
+    const skipped = pass(bruno);
+    expect(skipped.turn?.player).toBe("bruno");
+    expect(pass(skipped).turn?.player).toBe("ana");
+  });
+
+  it("in a two-player game a deflected Curse makes the attacker's next correct letter score nothing", () => {
+    const s = act(
+      deflect(attack(withDeflect("curse", {}, two), "curse")),
+      { type: "callLetter", letter: "E" },
+      3000,
+    );
+    const ana = s.players.find((p) => p.id === "ana")!;
+    expect(ana.score).toBe(0);
+    expect(ana.streak).toBe(1);
+    expect(s.effects).toEqual([]);
+  });
+
+  it("a deflected Block still opens the pick when the only other player is out, because Block can target out players", () => {
+    const s = deflect(
+      attack(
+        withDeflect(
+          "block",
+          {},
+          { players: ["ana", "bruno", "carla"], out: ["carla"] },
+        ),
+        "block",
+      ),
+    );
+    expect(s.phase.kind).toBe("choosingRedirectTarget");
+    expect(hostView(s).targets).toEqual(["carla"]);
+  });
+
+  it("in a two-player game an out deflector sends a Block back to the attacker", () => {
+    const s = deflect(
+      attack(withDeflect("block", {}, { ...two, out: ["bruno"] }), "block"),
+    );
+    expect(effectsOf(s)).toEqual([{ card: "block", from: "bruno", on: "ana" }]);
+    expect(s.turn?.player).toBe("ana");
+  });
+
+  it("the same two-player fall-back chain replays to the same game", () => {
+    const play = () =>
+      defend(
+        deflect(
+          deflect(
+            attack(
+              withDeflect(
+                "toll",
+                {
+                  ana: [up("toll"), toHeldCard("deflect")],
+                  bruno: [toHeldCard("deflect"), toHeldCard("shield")],
+                },
+                two,
+              ),
+              "toll",
+            ),
+          ),
+          3000,
+        ),
+        "shield",
+        4000,
+      );
+    expect(play()).toEqual(play());
+  });
+
+  it("in a two-player game a Card Steal can be deflected back to take the attacker's revealed Deflect, since the deflector's own Deflect has left his hand", () => {
+    const s = attack(
+      withDeflect(
+        "card-steal",
+        { ana: [up("card-steal"), up("deflect")] },
+        two,
+      ),
+      "card-steal",
+    );
+    expect(hostView(s).playable).toEqual(["deflect"]);
+    // Ana's revealed Deflect is a defense she holds, so she gets a countdown.
+    const countdown = deflect(s);
+    expect(countdown.countdown?.owner).toBe("ana");
+    const back = act(countdown, { type: "letAttackThrough" }, 2500);
+    expect(back.phase).toEqual({
+      kind: "choosingSteal",
+      play: { player: "bruno", card: "card-steal" },
+    });
+    const taken = act(
+      back,
+      { type: "chooseSteal", from: "ana", card: "deflect" },
+      3000,
+    );
+    expect(cardsOf(taken, "bruno")).toEqual(["deflect"]);
+  });
+
+  it("in a two-player game a deflected-back Block and a second Block on bruno make each lose one turn, and the turn still finds a player", () => {
+    const back = deflect(attack(withDeflect("block", {}, two), "block"));
+    // Ana earns another Block later in the same turn.
+    const earned: GameState = {
+      ...back,
+      players: back.players.map((p) =>
+        p.id === "ana" ? { ...p, hand: [up("block")] } : p,
+      ),
+    };
+    const both = attack(earned, "block");
+    expect(effectsOf(both)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+      { card: "block", from: "ana", on: "bruno" },
+    ]);
+    const next = pass(both);
+    expect(next.turn?.player).toBe("bruno");
+    expect(effectsOf(next)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+    ]);
+    expect(pass(next).turn?.player).toBe("ana");
+  });
+
+  it("in a two-player game a deflected-back Block survives the round the attacker wins and costs her first turn of the next one", () => {
+    const back = deflect(attack(withDeflect("block", {}, two), "block"));
+    const won = act(back, { type: "guessWord", guess: "pão de queijo" }, 3000);
+    expect(won.phase.kind).toBe("roundEnd");
+    expect(effectsOf(won)).toEqual([
+      { card: "block", from: "bruno", on: "ana" },
+    ]);
+    const next = act(won, { type: "nextRound" }, 4000);
+    expect(next.turn?.player).toBe("bruno");
+    expect(pass(next).turn?.player).toBe("bruno");
+  });
+});
