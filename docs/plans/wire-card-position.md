@@ -71,7 +71,7 @@ None.
 - **Cancelar is undo (decision 110), and only right after the play.**
   - `cancel = () => dispatch({ type: "undo" })`.
   - `canCancel = view.lastActionType === "playCard" && !held`. Otherwise Cancelar is hidden on the single screen and disabled in the admin.
-  - Why the `lastActionType` check: `playerLeaves` and `setScreenMode` from the menu are undo steps, so after one of them, undo would revert that instead of the play.
+  - Why the `lastActionType` check: `playerLeaves` and `playerJoins` from the menu are undo steps, so after one of them, undo would revert that instead of the play.
   - `useGame` keeps the earlier `lastAction` across `noHistory` actions (`setPause`, card details), so pausing doesn't hide Cancelar. Plain `reduce` doesn't keep it, which matters only in stories.
 - **Keys:**
   - **Single screen:** `useShortcuts(covered ? {} : { ...(canCancel && { Escape: cancel }), Space: togglePause }, { capture: true })`. Space follows `admin-space-pause`'s rule, so it never works while `covered`. The single screen's chips are bound: Cancelar Esc, and Continuar Espaço when paused.
@@ -173,7 +173,7 @@ Single screen (`Screens/Single/Position`, rendering `SingleScreen`):
 - `SingleLetterScoresNothing` (live): clicking E reveals it, and the score doesn't change. `anim-letter` shows "+0", which is accepted: a cursed letter shows the same.
 - `FinishesWord` (live): the last hidden letter ends the round.
 - `Cancel`: Cancelar, then Esc, each call `dispatch` with `{ type: "undo" }`.
-- `NoCancelAfterOtherAction`: `lastAction` is `setScreenMode`. There is no Cancelar, and Esc calls nothing.
+- `NoCancelAfterOtherAction`: `lastAction` is `playerLeaves`. There is no Cancelar, and Esc calls nothing.
 - `SpacePauses` (live): Space pauses, then Space resumes, and Cancelar is still there.
 - `MenuOpen`: the stage is inert, and neither Esc nor Space calls anything.
 - `NoStar`: `prizePosition: null`. No hover shows the star hint.
