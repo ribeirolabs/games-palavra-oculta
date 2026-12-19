@@ -64,18 +64,16 @@ The roadmap's conventions also give this task:
 
 `src/screens/admin/moments/afterMiss.tsx`, a `Moment` shaped like `admin/moments/turn.tsx`:
 
-- **When it shows.** Only when `view.phase.kind === "afterMiss"` and `view.countdown` is set. When `view.cardDetails !== null` or `view.pendingCards.length > 0` it renders nothing and binds no keys, as `turn.tsx` does and as `playCard` and `declineAfterMiss` refuse.
-- **Locked.** `locked = view.pauseReasons.some((r) => heldByHost.includes(r))` (`src/engine/reduce.ts`: manual, menu, peek), as in `turn.tsx`. While locked:
-  - it binds no keys, so Esc reaches the menu or the peek;
-  - the prompt sits in a `<div inert>`, so its buttons can't send actions the engine would refuse anyway.
+- **When it shows.** Only when `view.phase.kind === "afterMiss"` and `view.countdown` is set. When `view.cardDetails !== null` or `view.pendingCards.length > 0` it renders nothing, as `turn.tsx` does and as `playCard` and `declineAfterMiss` refuse.
+- **No keys.** The moment binds no shortcuts and draws no key chips; `AfterMissPrompt`'s admin buttons already draw none. The roadmap row, `admin-space-pause` and screens.md (Admin keyboard: "Everything else in the admin panel is clicked") keep wave-6 admin moments click-only, and later.md has keys for this pause.
+- **Locked.** `locked = view.pauseReasons.some((r) => heldByHost.includes(r))` (`src/engine/reduce.ts`: manual, menu, peek), as in `turn.tsx`. While locked, the prompt sits in a `<div inert>`, so its buttons can't send actions the engine would refuse anyway.
 - **The prompt.** `<AdminCenter>` holds `AfterMissPrompt layout="admin"` with:
   - `playerName`, `cards={phase.cards}`, `miss` (mapped from `phase.missed` as on the single screen);
   - `countdown={view.countdown}`, `now={useNow()}`, `turnTimer={view.turnTimer}`;
   - `nextPlayerName`: the name of `view.nextPlayer`, or `null`;
   - `onUse(card)` → `playCard { player: phase.player, card }`, and `onDecline` → `declineAfterMiss`.
-- **Keys** when not locked: `useShortcuts({ [i + 1]: use(card) for each card, Escape: decline }, { capture: true })`, matching the chips the prompt already draws. Capture wins over `useAdminShortcuts`, which `wire-admin-shortcuts` fills in.
 - `afterMiss.stories.tsx`: see Stories.
-- Check: `pnpm typecheck && pnpm lint`, and the stories. In `pnpm dev`, split mode: after a wrong letter, and after Errou on a guess, the choice shows in the admin center. Usar Segunda chance and key 1 keep the turn. Não usar and Esc pass it.
+- Check: `pnpm typecheck && pnpm lint`, and the stories. In `pnpm dev`, split mode: after a wrong letter, and after Errou on a guess, the choice shows in the admin center. Usar Segunda chance keeps the turn. Não usar passes it.
 
 ### 3. TV: the pause for the room
 
@@ -118,10 +116,10 @@ Single, `Screens/Single/AfterMiss`:
 
 Admin, `Screens/Admin/AfterMiss`:
 
-- `SecondChance`: after a wrong letter, with "A vez passa para Davi" and "vez em pausa". A `play` clicks "Usar Segunda chance" and presses Esc. Each sends its action.
+- `SecondChance`: after a wrong letter, with "A vez passa para Davi" and "vez em pausa". A `play` clicks "Usar Segunda chance" and "Não usar". Each sends its action.
 - `WrongGuess`: after `judgeGuess { correct: false }`: "Nina errou o chute".
-- `UnderDetails`: with card details open, nothing renders, and Esc doesn't send `declineAfterMiss`.
-- `Locked`: with the host's pause (`manual`) on, Esc and 1 send neither `declineAfterMiss` nor `playCard`.
+- `UnderDetails`: with card details open, the prompt doesn't render.
+- `Locked`: with the host's pause (`manual`) on, the prompt is inert. A `play` clicks both buttons, and neither `playCard` nor `declineAfterMiss` is sent.
 
 TV, `Screens/TV/AfterMiss`:
 
