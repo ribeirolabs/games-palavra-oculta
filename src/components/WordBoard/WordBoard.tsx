@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
-import { hostTile, tile } from "./variants";
+import { type Slot, rows, split, stageZoom } from "./rows";
+import { hostTile, raised as raisedLook, tile } from "./variants";
 
 type WordBoardProps = {
   /** From PublicView: a hidden letter is null; spaces and hyphens show. */
@@ -16,6 +17,10 @@ type WordBoardProps = {
       maxWidth?: number;
       /** Letters typed for the hidden tiles, in order. When given, the k-th hidden tile shows guess[k] and the next one the caret. */
       guess?: string;
+      /** Positions in `tiles` drawn lifted, as the round end leaves them. */
+      raised?: number[];
+      /** The raised tiles also glow and show `+{points}`. Missing: no glow, no points. */
+      points?: number;
     }
   | {
       look: "host";
@@ -23,63 +28,6 @@ type WordBoardProps = {
       word: string;
     }
 );
-
-type Slot = { index: number; number: number; letter: string | null };
-type Part = { kind: "group"; slots: Slot[] } | { kind: "gap"; hyphen: boolean };
-
-const TILE = 278;
-const STEP = 142; // 278 minus the 136 px overlap
-const GAP = 70;
-const TILE_HEIGHT = 336;
-const ROW_GAP = 40; // clears a tile lifted 34 px by anim-letter, plus outlines
-const SLOT_WIDTH = 1720;
-const SLOT_HEIGHT = 390; // Stage's word slot (`C/Stage/variants.ts`)
-const TWO_ROW_ZOOM = SLOT_HEIGHT / (2 * TILE_HEIGHT + ROW_GAP);
-
-// Spaces and hyphens split the word into groups; numbers count letters only.
-function split(tiles: (string | null)[]): Part[] {
-  const parts: Part[] = [];
-  let group: Slot[] = [];
-  let number = 0;
-  tiles.forEach((letter, index) => {
-    if (letter === " " || letter === "-") {
-      if (group.length) parts.push({ kind: "group", slots: group });
-      parts.push({ kind: "gap", hyphen: letter === "-" });
-      group = [];
-    } else {
-      group.push({ index, number: ++number, letter });
-    }
-  });
-  if (group.length) parts.push({ kind: "group", slots: group });
-  return parts;
-}
-
-const width = (parts: Part[]) =>
-  parts.reduce(
-    (sum, part) =>
-      sum + (part.kind === "gap" ? GAP : TILE + STEP * (part.slots.length - 1)),
-    0,
-  );
-
-// Two rows, split at the space that best balances them, only when that gives
-// bigger tiles in the stage slot than one shrunken row. Hyphens never break.
-// The shape depends only on the word, so every look of it matches.
-function rows(parts: Part[]): Part[][] {
-  let best: Part[][] | undefined;
-  let bestWidth = Infinity;
-  parts.forEach((part, i) => {
-    if (part.kind !== "gap" || part.hyphen) return;
-    const pair = [parts.slice(0, i), parts.slice(i + 1)];
-    const wider = Math.max(...pair.map(width));
-    if (wider < bestWidth) {
-      best = pair;
-      bestWidth = wider;
-    }
-  });
-  const oneRow = Math.min(1, SLOT_WIDTH / width(parts));
-  const twoRows = Math.min(1, SLOT_WIDTH / bestWidth, TWO_ROW_ZOOM);
-  return best && twoRows > oneRow ? best : [parts];
-}
 
 const upper = (letter: string) => letter.toLocaleUpperCase("pt-BR");
 
@@ -286,15 +234,11 @@ export function WordBoard(props: WordBoardProps) {
   }
 
   const lines = rows(parts);
-  const zoom =
-    lines.length === 1
-      ? Math.min(1, (props.maxWidth ?? SLOT_WIDTH) / width(parts))
-      : Math.min(
-          1,
-          (props.maxWidth ?? SLOT_WIDTH) / Math.max(...lines.map(width)),
-          TWO_ROW_ZOOM,
-        );
-  const { guess } = props;
+  const zoom = stageZoom(tiles, props.maxWidth);
+  const { guess, raised, points } = props;
+  const up = raisedLook();
+  // Two rows have no room under a tile: the points sit inside it.
+  const mark = lines.length > 1 ? up.badge() : up.chip();
   let hiddenCount = 0;
 
   return (
@@ -319,10 +263,19 @@ export function WordBoard(props: WordBoardProps) {
               <div key={i} className="flex flex-none">
                 {part.slots.map((slot, j) => {
                   const k = slot.letter === null ? hiddenCount++ : -1;
+                  const lifted = raised?.includes(slot.index) ?? false;
                   return (
                     <div
                       key={slot.index}
-                      className={j > 0 ? "-ml-[136px]" : undefined}
+                      className={
+                        [
+                          j > 0 && "-ml-[136px]",
+                          lifted && up.lift(),
+                          lifted && points !== undefined && up.glow(),
+                        ]
+                          .filter(Boolean)
+                          .join(" ") || undefined
+                      }
                     >
                       <StageTile
                         slot={slot}
@@ -333,6 +286,12 @@ export function WordBoard(props: WordBoardProps) {
                         caret={guess !== undefined && k === guess.length}
                         onPick={guess === undefined ? pick(slot) : undefined}
                       />
+                      {lifted && points !== undefined && (
+                        // No role: anim-round-end counts tiles by role="img".
+                        <div aria-hidden="true" className={mark}>
+                          +{points}
+                        </div>
+                      )}
                     </div>
                   );
                 })}

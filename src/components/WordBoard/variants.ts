@@ -101,3 +101,19 @@ export const hostTile = tv({
     },
   },
 });
+
+/**
+ * A stage tile the round's end turned over, left lifted on the round end,
+ * from `tv-round-end` and `tv-round-end-two-rows`. On the tile's wrapper.
+ */
+export const raised = tv({
+  slots: {
+    lift: "relative -translate-y-7",
+    glow: "rounded-[30px] shadow-glow-gold",
+    // "+2" under the tile, on one row
+    chip: "absolute top-[374px] left-1.5 flex h-[62px] w-[130px] items-center justify-center font-ui text-[52px] font-bold text-gold-260 text-shadow-gold",
+    // "+2" inside the tile, on two rows
+    badge:
+      "absolute top-[244px] left-4 flex h-[66px] w-[110px] items-center justify-center rounded-2xl bg-gold-890 font-ui text-[52px] font-bold text-gold-260 inset-ring-3 inset-ring-brass-470",
+  },
+});

@@ -348,3 +348,38 @@ export const SingleLongWord: Story = {
   decorators: [slot],
   play: ({ canvasElement }) => expectOneRow(canvasElement, (336 * 1720) / 3260),
 };
+
+/** The round end after a guess: E, R, P, R lifted, glowing, "+2" under each. */
+export const Raised: Story = {
+  args: {
+    look: "stage",
+    tiles: mask("aeroporto", range(9)),
+    prizePosition: 7,
+    raised: [1, 2, 4, 6],
+    points: 2,
+  },
+  decorators: [slot],
+};
+
+/** "Ninguém acertou": lifted, no glow, no points. */
+export const RaisedNoPoints: Story = {
+  args: {
+    look: "stage",
+    tiles: mask("aeroporto", range(9)),
+    prizePosition: 7,
+    raised: [1, 2, 4, 6],
+  },
+  decorators: [slot],
+};
+
+/** Two rows: the "+2" is a badge inside each lifted tile. */
+export const RaisedWrapped: Story = {
+  args: {
+    look: "stage",
+    tiles: mask("custar os olhos da cara", range(23)),
+    prizePosition: null,
+    raised: [1, 3, 8, 10, 14, 17, 20, 22],
+    points: 2,
+  },
+  decorators: [slot],
+};
