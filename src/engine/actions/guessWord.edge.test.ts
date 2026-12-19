@@ -197,7 +197,7 @@ describe("a guess that uncovers the prize star", () => {
     );
   });
 
-  it("a Cut In guess that uncovers the star earns it for the Cut In player", () => {
+  it("a Cut In guess that uncovers the star passes the Cut In player to getting", () => {
     const state = cutIn();
     const withStar = { ...state, round: { ...state.round!, prizePosition: 4 } };
     reduce(withStar, judge(true));

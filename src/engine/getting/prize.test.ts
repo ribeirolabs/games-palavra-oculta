@@ -103,13 +103,14 @@ describe("prizeCard", () => {
     expect(prizeCard(state, reveal, meta)).toBe(state);
   });
 
-  it("a correct guess that reveals the star earns the card", () => {
+  it("a correct guess that reveals the star earns nothing", () => {
+    const state = withPrize();
     const guess: Reveal = {
       player: "ana",
       positions: [0, 1, 2, 4, 5],
       source: "guess",
     };
-    expect(earned(prizeCard(withPrize(), guess, meta))).toBeDefined();
+    expect(prizeCard(state, guess, meta)).toBe(state);
   });
 
   it("the prize card is common 60%, uncommon 30%, rare 10%", () => {
