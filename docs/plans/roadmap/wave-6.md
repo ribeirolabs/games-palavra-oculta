@@ -73,14 +73,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-after-miss-prompt, engine-after-miss-window, card-second-chance, card-banned-letter-on-turn
 - **Done when:** After a real miss, the host can use Second Chance or decline in both modes. Only Second Chance is offered there (owner decision 117). Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### wire-incoming-card
-
-- **Goal:** Wire showing an earned card and choosing the discard with a full hand, replacing the single-screen fallback. The game waits and every countdown pauses until the choice is made, and the waiting card can open its details. On the single screen card details, the menu and an open word peek cover it, so one Esc doesn't close both.
-- **Covers:** cards.md (hand rules)
-- **Files owned:** `{3}/incomingCard.tsx`, `AN/anim-letter.timing.ts`, `AN/anim-earn-card.timing.ts` and `src/hooks/useRevealing.ts` (new), `AN/anim-round-end.timing.ts` (new), `AN/anim-letter.tsx`, `AN/anim-earn-card.tsx` and `AN/anim-round-end.tsx` (only the numbers that set their length)
-- **Depends on:** screens, ui-incoming-card, engine-incoming-card, getting-streak, engine-resume-after-choice, ui-admin-choice, wire-card-details
-- **Done when:** A fourth card from a streak asks for a discard in both modes. Its keys and `inert` check only the layers above it (card details, the menu and the peek), not `isCovered(view)`, which is also true while a card waits and would lock this choice for good. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Its Continuar under a carried pause is click-only, with no Space chip.
-
 ### anim-deflect-fallback
 
 - **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
@@ -138,6 +130,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
 ## Done
+
+### wire-incoming-card
+
+- **Goal:** Wire showing an earned card and choosing the discard with a full hand, replacing the single-screen fallback. The game waits and every countdown pauses until the choice is made, and the waiting card can open its details. On the single screen card details, the menu and an open word peek cover it, so one Esc doesn't close both.
+- **Covers:** cards.md (hand rules)
+- **Files owned:** `{3}/incomingCard.tsx`, `AN/anim-letter.timing.ts`, `AN/anim-earn-card.timing.ts` and `src/hooks/useRevealing.ts` (new), `AN/anim-round-end.timing.ts` (new), `AN/anim-letter.tsx`, `AN/anim-earn-card.tsx` and `AN/anim-round-end.tsx` (only the numbers that set their length)
+- **Depends on:** screens, ui-incoming-card, engine-incoming-card, getting-streak, engine-resume-after-choice, ui-admin-choice, wire-card-details
+- **Done when:** A fourth card from a streak asks for a discard in both modes. Its keys and `inert` check only the layers above it (card details, the menu and the peek), not `isCovered(view)`, which is also true while a card waits and would lock this choice for good. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Its Continuar under a carried pause is click-only, with no Space chip.
 
 ### star-letter-only
 
