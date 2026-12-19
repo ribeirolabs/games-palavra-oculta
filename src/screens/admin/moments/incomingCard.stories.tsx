@@ -1,0 +1,266 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
+import { defenses } from "../../../engine/deck";
+import { reduce } from "../../../engine/reduce";
+import { startTimer } from "../../../engine/timer";
+import type { CardId, GameState, HeldCard } from "../../../engine/types";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../../fixtures";
+import { t } from "../../../i18n";
+import { AdminScreen } from "../AdminScreen";
+
+const up = (card: CardId): HeldCard => ({
+  card,
+  faceUp: true,
+  roundsLeft: null,
+});
+const full = [up("block"), up("x-ray"), up("double")];
+
+const NAMES = ["Nina", "Leo", "Davi"];
+const EIGHT = [
+  ...NAMES,
+  "Bia",
+  "Rui",
+  "Ana",
+  "Caio",
+  "Maria Eduarda Albuquerque",
+];
+
+/** Nina to play in split mode with a full hand, one letter short of a streak card. */
+function game(state?: Partial<GameState>, names = NAMES): GameState {
+  const base = makeState({
+    settings: { ...sampleSettings, screenMode: "split" },
+    players: names.map((name, i) =>
+      makePlayer(name.toLowerCase().replace(/\s.*/, ""), {
+        name,
+        score: 8 - i,
+        ...(name === "Nina" && { streak: 2, hand: full }),
+      }),
+    ),
+    round: makeRound({
+      word: "queijo",
+      revealed: [0, 1, 2],
+      called: ["Q", "U", "E"],
+    }),
+    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    nextId: 100,
+    ...state,
+  });
+  if (base.phase.kind !== "turn") return base;
+  return startTimer(
+    base,
+    "turnTimer",
+    { kind: "turn", owner: "nina", durationMs: 60_000 },
+    Date.now() - 15_000,
+  );
+}
+
+/** A card already waiting for Nina, as after a reload. */
+const waiting = (card: CardId, state?: Partial<GameState>, names?: string[]) =>
+  game(
+    {
+      pendingCards: [{ id: 7, player: "nina", card, source: "streak" }],
+      pauseReasons: ["incomingCard"],
+      ...state,
+    },
+    names,
+  );
+
+/** Every action goes through the engine, with the same draw on every run. */
+function Live() {
+  const [state, setState] = useState(() => game());
+  return (
+    <AdminScreen
+      state={state}
+      dispatch={(action) =>
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+      }
+    />
+  );
+}
+
+const sent = (type: string, rest: object = {}) =>
+  expect.objectContaining({ type, ...rest });
+
+const choiceIn = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("region", {
+    name: t("ui-incoming-card.region"),
+  });
+/** "Sai ..." for each hand card, then Recusar. */
+const optionsIn = (canvasElement: HTMLElement) =>
+  within(choiceIn(canvasElement)).getAllByRole("button", {
+    name: /^(Sai|Recusar)/,
+  });
+
+const meta = {
+  title: "Screens/Admin/IncomingCard",
+  component: AdminScreen,
+  parameters: { layout: "fullscreen" },
+  args: { state: waiting("remove-1-letter"), dispatch: fn() },
+} satisfies Meta<typeof AdminScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** The choice shows at once, disabled until the TV's reveal would end. */
+export const LiveStreakFullHand: Story = {
+  render: () => <Live />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: t("ui-alphabet.callAdmin", { letter: "I" }),
+      }),
+    );
+    await expect(canvas.getByText("Qual carta sai?")).toBeVisible();
+    await expect(optionsIn(canvasElement)).toHaveLength(4);
+    for (const option of optionsIn(canvasElement))
+      await expect(option).toBeDisabled();
+    await waitFor(
+      () => {
+        for (const option of optionsIn(canvasElement))
+          if (option.matches(":disabled")) throw new Error("still disabled");
+      },
+      { timeout: 10_000 },
+    );
+    await userEvent.click(canvas.getByRole("button", { name: /^Sai Raio-X/ }));
+    await expect(
+      await canvas.findByRole("button", { name: /^Pausar/ }),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Qual carta sai?")).toBeNull();
+    // The player rows come before the turn controls, and only Nina holds cards.
+    const names = canvas
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    const first = names.indexOf("Bloqueio");
+    const row = names.slice(first, first + 3);
+    await expect(row).not.toContain("Raio-X");
+    await expect(row[2]).toBe("Dobro");
+  },
+};
+
+/** No keys here: only the click refuses. */
+export const Refuse: Story = {
+  args: { dispatch: fn() },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.keyboard("1{Escape} ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expect(
+      choiceIn(canvasElement).querySelector("[aria-keyshortcuts]"),
+    ).toBeNull();
+    await userEvent.click(optionsIn(canvasElement).at(-1)!);
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "resolveIncomingCard",
+      pending: 7,
+      discard: "new",
+    });
+  },
+};
+
+/** The waiting card opens on the TV. */
+export const OpenDetails: Story = {
+  args: { dispatch: fn() },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      within(choiceIn(canvasElement)).getByRole("button", {
+        name: "Eliminar 1 letra",
+      }),
+    );
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      sent("openCardDetails", { details: { kind: "pending", id: 7 } }),
+    );
+  },
+};
+
+/** The waiting card's details take the center; Esc only closes them. */
+export const UnderCardDetails: Story = {
+  args: {
+    state: reduce(waiting("remove-1-letter"), {
+      type: "openCardDetails",
+      details: { kind: "pending", id: 7 },
+      now: Date.now(),
+      seed: 0,
+    }),
+    dispatch: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Eliminar 1 letra na TV")).toBeVisible();
+    await expect(canvas.queryByText("Qual carta sai?")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      sent("closeCardDetails"),
+    );
+  },
+};
+
+/** The host's pause came first: a click on Continuar lifts it, and no key does. */
+export const PausedByHost: Story = {
+  args: {
+    state: waiting("remove-1-letter", {
+      pauseReasons: ["incomingCard", "manual"],
+    }),
+    dispatch: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    for (const option of optionsIn(canvasElement))
+      await expect(option).toBeDisabled();
+    await userEvent.keyboard("1{Escape} ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    // The exact name: no "Espaço" chip.
+    const resume = within(canvasElement).getByRole("button", {
+      name: "Continuar",
+    });
+    await expect(resume).toHaveTextContent(/^Continuar$/);
+    await expect(resume).not.toHaveAttribute("aria-keyshortcuts");
+    await userEvent.click(resume);
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      sent("setPause", { reason: "manual", paused: false }),
+    );
+  },
+};
+
+/** A last-place card between rounds. */
+export const AtRoundEnd: Story = {
+  args: {
+    state: waiting("toll", {
+      phase: { kind: "roundEnd", end: { kind: "nobody" } },
+      turn: null,
+      pendingCards: [
+        { id: 7, player: "nina", card: "toll", source: "lastPlace" },
+      ],
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(choiceIn(canvasElement)).toHaveTextContent(
+      "Carta do último lugar",
+    );
+  },
+};
+
+/** A waiting Shield: "Fica com Defesa", never which one. */
+export const FaceDownIncoming: Story = {
+  args: { state: waiting("shield") },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getAllByText("Fica com Defesa"),
+    ).toHaveLength(3);
+    for (const id of defenses) {
+      await expect(canvasElement.innerHTML).not.toContain(id);
+      await expect(canvasElement.innerHTML).not.toContain(
+        t(`i18n-cards.${id}.name`),
+      );
+    }
+  },
+};
+
+/** The choice beside the full player column. */
+export const EightPlayers: Story = {
+  args: { state: waiting("remove-1-letter", {}, EIGHT) },
+};
