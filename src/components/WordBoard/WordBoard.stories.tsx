@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import type { Letter } from "../../engine/types";
@@ -128,63 +129,127 @@ const called = (word: string, letters: Letter[]) =>
     letters.flatMap((letter) => positionsOf(word, letter)),
   );
 
-/** X-Ray on the single screen: the six hidden tiles are buttons. */
+// Picking a position (X-Ray). Two rows need the stage's word slot.
+const slot: Decorator = (Story) => (
+  <div className="flex h-[390px] w-[1720px] flex-col items-center justify-center">
+    <Story />
+  </div>
+);
+
+const aeroporto = {
+  tiles: called("aeroporto", ["A", "O", "T"]),
+  prizePosition: 7,
+};
+const picks = { onPick: fn(), onPickHover: fn() };
+
+/** `single-screen-x-ray-position`: E, R, P and R can be picked. */
 export const PickStage: Story = {
+  args: { look: "stage", ...aeroporto, ...picks },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getAllByRole("button")).toHaveLength(4);
+    await userEvent.click(canvas.getByRole("button", { name: "Posição 3" }));
+    await expect(args.onPick).toHaveBeenCalledWith(2);
+  },
+};
+
+/** `single-screen-x-ray-position-wrapped`: "mais vale um" / "pássaro na mão". */
+export const PickWrapped: Story = {
+  args: {
+    look: "stage",
+    tiles: called("mais vale um pássaro na mão", ["A", "I", "O"]),
+    prizePosition: 8,
+    ...picks,
+  },
+  decorators: [slot],
+};
+
+/** The star's tile can be picked too, and the caller hears when it is hovered. */
+export const PickHoverStar: Story = {
+  args: {
+    look: "stage",
+    tiles: called("aeroporto", ["A", "O"]),
+    prizePosition: 7,
+    ...picks,
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const star = canvas.getByRole("button", {
+      name: "Posição 8. Posição premiada",
+    });
+    await userEvent.hover(star);
+    await expect(args.onPickHover).toHaveBeenLastCalledWith(7);
+    await userEvent.unhover(star);
+    await expect(args.onPickHover).toHaveBeenLastCalledWith(null);
+    star.focus();
+    await expect(args.onPickHover).toHaveBeenLastCalledWith(7);
+    star.blur();
+    await expect(args.onPickHover).toHaveBeenLastCalledWith(null);
+    await expect(args.onPickHover).toHaveBeenCalledTimes(4);
+  },
+};
+
+/** `single-screen-x-ray-position-paused`: grey, and nothing to click. */
+export const PickPaused: Story = {
+  args: { look: "stage", ...aeroporto, ...picks, dimmed: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};
+
+/** Pausing under the pointer: the tile stops being a button, so no leave fires. */
+export const PickPausedWhileHovering: Story = {
+  args: { look: "stage", ...aeroporto, ...picks },
+  render: function Pausing(args) {
+    const [dimmed, setDimmed] = useState(false);
+    return (
+      <div onKeyDown={() => setDimmed(true)}>
+        <WordBoard {...args} dimmed={dimmed} />
+      </div>
+    );
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    canvas.getByRole("button", { name: "Posição 2" }).focus();
+    await expect(args.onPickHover).toHaveBeenLastCalledWith(1);
+    await userEvent.keyboard("p");
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+    await expect(args.onPickHover).toHaveBeenLastCalledWith(null);
+    await expect(args.onPickHover).toHaveBeenCalledTimes(2);
+  },
+};
+
+export const PickNoStar: Story = {
+  args: { look: "stage", ...aeroporto, ...picks, prizePosition: null },
+};
+
+/** The top word of `host-panel-x-ray-position`. */
+export const PickHost: Story = {
+  args: { look: "host", word: "aeroporto", ...aeroporto, ...picks },
+};
+
+export const PickHostPaused: Story = {
+  args: {
+    look: "host",
+    word: "aeroporto",
+    ...aeroporto,
+    ...picks,
+    dimmed: true,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};
+
+/** The hidden Q is index 7 (spaces count) but shows number 6. */
+export const PickClicks: Story = {
   args: {
     look: "stage",
     tiles: called("pão de queijo", ["A", "O", "E"]),
     prizePosition: null,
     onPick: fn(),
   },
-};
-
-/** The star's tile can be picked too. */
-export const PickPrize: Story = {
-  args: {
-    look: "stage",
-    tiles: mask("aeroporto", [0, 3, 5, 8]),
-    prizePosition: 7,
-    onPick: fn(),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", {
-        name: "Escolher a posição 8. Posição premiada",
-      }),
-    ).toBeInTheDocument();
-  },
-};
-
-export const PickHost: Story = {
-  args: {
-    look: "host",
-    word: "pão de queijo",
-    tiles: called("pão de queijo", ["A", "O", "E"]),
-    prizePosition: 11,
-    onPick: fn(),
-  },
-};
-
-/** Two rows: "quem não tem cão" / "caça com gato". */
-export const PickLongPhrase: Story = {
-  args: {
-    look: "stage",
-    tiles: called("quem não tem cão caça com gato", ["A", "M"]),
-    prizePosition: 19,
-    onPick: fn(),
-  },
-};
-
-/** The hidden Q is index 7 (spaces count) but shows number 6. */
-export const PickClicks: Story = {
-  args: PickStage.args,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getAllByRole("button")).toHaveLength(6);
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Escolher a posição 6" }),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: "Posição 6" }));
     await expect(args.onPick).toHaveBeenCalledWith(7);
   },
 };
@@ -204,13 +269,7 @@ export const PickWhileGuessing: Story = {
   },
 };
 
-// Wrapping: the stage's word slot, and checks on the tiles' boxes.
-const slot: Decorator = (Story) => (
-  <div className="flex h-[390px] w-[1720px] flex-col items-center justify-center">
-    <Story />
-  </div>
-);
-
+// Wrapping: checks on the tiles' boxes in the stage's word slot.
 /** The tiles in order: tile n (numbers count letters only) is item n - 1. */
 const tilesIn = (canvasElement: HTMLElement) => [
   ...within(canvasElement)
@@ -281,7 +340,7 @@ export const PickSecondRow: Story = {
       args.tiles.filter((letter) => letter === null).length,
     );
     const second = canvas.getByRole("button", {
-      name: "Escolher a posição 14",
+      name: "Posição 14",
     });
     await expect(box(second).top - box(buttons[0]).top).toBeGreaterThan(
       twoRowHeight - 1,

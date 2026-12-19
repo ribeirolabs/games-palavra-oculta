@@ -15,7 +15,11 @@ export const tile = tv({
     oval: "absolute top-[43px] left-[55px] h-[232px] w-[150px]",
     ovalBack: "",
     caret: "h-[104px] w-1.5 bg-gold-260",
-    tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] text-center font-position text-[46px] leading-[70px] text-advantage-to",
+    tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] text-center font-position",
+    // The button around a pickable tile. It stays put while the tile lifts, so
+    // the pointer never falls off the lower edge; positioned, so the tile it
+    // overlaps doesn't take the pointer there.
+    button: "group/pick relative block cursor-pointer outline-none",
   },
   variants: {
     state: {
@@ -35,7 +39,6 @@ export const tile = tv({
       },
       hidden: {
         root: "overflow-hidden border-brass-420 from-iron-595 to-iron-845",
-        tab: "bg-brass-420",
         oval: "fill-iron-740",
         ovalBack: "fill-iron-845",
       },
@@ -43,7 +46,6 @@ export const tile = tv({
       // (docs/design/animations, the hidden prize tile), not in colors.css.
       hiddenPrize: {
         root: "overflow-hidden border-brass-420 from-prize-480 to-prize-775",
-        tab: "bg-brass-420",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
         ovalBack: "fill-[#33263f]",
       },
@@ -51,19 +53,57 @@ export const tile = tv({
       typed: {
         root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
         letter: "text-gold-260",
-        tab: "bg-gold-260",
       },
       // The next hidden tile to type, with the caret.
       caret: {
         root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
-        tab: "bg-gold-260",
       },
     },
-    // A hidden tile the host can click to pick its position.
+    // A hidden tile the host can click to pick its position, from
+    // `single-screen-x-ray-position`.
     pickable: {
       true: {
-        root: "block cursor-pointer hover:z-10 hover:border-gold-260 focus-visible:z-10 focus-visible:border-gold-260 focus-visible:outline-6 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+        root: "group-hover/pick:z-10 group-hover/pick:-translate-y-[30px] group-hover/pick:border-gold-260 group-focus-visible/pick:z-10 group-focus-visible/pick:-translate-y-[30px] group-focus-visible/pick:border-gold-260",
       },
+      false: {},
+    },
+  },
+  // The tab's type and colors per look: tailwind-merge isn't installed, so no
+  // two classes set the same property.
+  compoundVariants: [
+    {
+      pickable: false,
+      class: { tab: "text-[46px] leading-[70px] text-advantage-to" },
+    },
+    {
+      pickable: false,
+      state: ["hidden", "hiddenPrize"],
+      class: { tab: "bg-brass-420" },
+    },
+    {
+      pickable: false,
+      state: ["typed", "caret"],
+      class: { tab: "bg-gold-260" },
+    },
+    {
+      pickable: true,
+      state: ["hidden", "hiddenPrize"],
+      class: {
+        tab: "bg-linear-to-b from-gold-260 to-gold-465 text-[50px] leading-[70px] text-wood-900",
+      },
+    },
+  ],
+  defaultVariants: { pickable: false },
+});
+
+/** Darkens a tile that can't be picked. A filter, not opacity: the tiles overlap. */
+export const shade = tv({
+  variants: {
+    by: {
+      /** An open tile while a position is picked. */
+      open: "brightness-45",
+      /** Every tile while the pick is paused. */
+      paused: "brightness-50 grayscale",
     },
   },
 });
@@ -74,7 +114,11 @@ export const hostTile = tv({
     root: "relative flex h-[112px] w-[104px] flex-none items-center justify-center rounded-[11px] border-3 bg-linear-to-b pt-4 font-letter text-[56px] leading-none font-extrabold",
     number:
       "absolute top-[3px] left-[7px] font-position text-[18px] leading-[22px] font-normal",
+    /** Instead of the number on a pickable tile, from `host-panel-x-ray-position`. */
+    tab: "absolute -top-[3px] -left-[3px] h-[30px] min-w-[30px] rounded-[10px_0_10px_0] bg-linear-to-b from-gold-260 to-gold-465 px-1.5 text-center font-position text-[20px] leading-[30px] font-normal text-wood-900",
     star: "absolute top-[5px] right-1.5 size-5 fill-prize-480 stroke-prize-480",
+    /** Around a pickable tile, as on the stage look. */
+    button: "group/pick flex-none cursor-pointer outline-none",
   },
   variants: {
     hidden: {
@@ -96,7 +140,7 @@ export const hostTile = tv({
     // A hidden tile the host can click to pick its position.
     pickable: {
       true: {
-        root: "cursor-pointer hover:border-gold-260 focus-visible:border-gold-260 focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-gold-260",
+        root: "group-hover/pick:-translate-y-[10px] group-hover/pick:border-solid group-hover/pick:border-gold-260 group-focus-visible/pick:-translate-y-[10px] group-focus-visible/pick:border-solid group-focus-visible/pick:border-gold-260",
       },
     },
   },

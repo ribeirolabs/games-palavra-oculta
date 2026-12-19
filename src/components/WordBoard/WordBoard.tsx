@@ -1,7 +1,9 @@
+import { useEffect, useEffectEvent, type ReactNode } from "react";
+
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
 import { type Slot, rows, split, stageZoom } from "./rows";
-import { hostTile, raised as raisedLook, tile } from "./variants";
+import { hostTile, raised as raisedLook, shade, tile } from "./variants";
 
 type WordBoardProps = {
   /** From PublicView: a hidden letter is null; spaces and hyphens show. */
@@ -10,6 +12,14 @@ type WordBoardProps = {
   prizePosition: number | null;
   /** When given, each hidden tile is a button that calls it with its index in `tiles` (the engine's position). On the stage look it is ignored while `guess` is given. */
   onPick?: (position: number) => void;
+  /** The paused pick: every tile grey, no tabs, no buttons. It wins over `onPick`. */
+  dimmed?: boolean;
+  /**
+   * Called with a pickable tile's position on pointer enter and focus, and with
+   * null on leave and blur. Also called with null when `dimmed` turns on: the
+   * tile stops being a button, so no leave or blur fires.
+   */
+  onPickHover?: (position: number | null) => void;
 } & (
   | {
       look: "stage";
@@ -47,18 +57,52 @@ const pickLabel = (number: number, prize: boolean) =>
     .filter(Boolean)
     .join(". ");
 
+/** What a pickable tile's button does. */
+interface TilePick {
+  onPick: () => void;
+  onEnter: () => void;
+  onLeave: () => void;
+}
+
+function PickButton({
+  pick,
+  label,
+  className,
+  children,
+}: {
+  pick: TilePick;
+  label: string;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={pick.onPick}
+      onPointerEnter={pick.onEnter}
+      onPointerLeave={pick.onLeave}
+      onFocus={pick.onEnter}
+      onBlur={pick.onLeave}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+}
+
 function StageTile({
   slot,
   prize,
   typed,
   caret,
-  onPick,
+  pick,
 }: {
   slot: Slot;
   prize: boolean;
   typed?: string;
   caret?: boolean;
-  onPick?: () => void;
+  pick?: TilePick;
 }) {
   const { letter, number } = slot;
 
@@ -90,8 +134,7 @@ function StageTile({
       : prize
         ? "prize"
         : "revealed";
-  const pickable = letter === null && onPick !== undefined;
-  const s = tile({ state, pickable });
+  const s = tile({ state, pickable: pick !== undefined });
   const label = [
     letter === null
       ? t("ui-word.hidden", { n: number })
@@ -100,17 +143,10 @@ function StageTile({
   ]
     .filter(Boolean)
     .join(". ");
-  const Root = pickable ? "button" : "div";
 
-  return (
-    <Root
-      {...(pickable
-        ? {
-            type: "button",
-            "aria-label": pickLabel(number, prize),
-            onClick: onPick,
-          }
-        : { role: "img", "aria-label": label })}
+  const body = (
+    <div
+      {...(!pick && { role: "img", "aria-label": label })}
       className={s.root()}
     >
       {letter === null ? (
@@ -141,7 +177,19 @@ function StageTile({
           </div>
         </>
       )}
-    </Root>
+    </div>
+  );
+
+  return pick ? (
+    <PickButton
+      pick={pick}
+      label={pickLabel(number, prize)}
+      className={s.button()}
+    >
+      {body}
+    </PickButton>
+  ) : (
+    body
   );
 }
 
@@ -151,17 +199,19 @@ function HostTile({
   slot,
   prize,
   chars,
-  onPick,
+  pick,
+  shading,
 }: {
   slot: Slot;
   prize: boolean;
   chars: string[];
-  onPick?: () => void;
+  pick?: TilePick;
+  /** `shade()`'s class, when the tile is darkened. */
+  shading?: string;
 }) {
   const hidden = slot.letter === null;
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
-  const pickable = hidden && onPick !== undefined;
-  const s = hostTile({ hidden, prize, pickable });
+  const s = hostTile({ hidden, prize, pickable: pick !== undefined });
   const label = [
     t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
     prize && t("ui-word.prize"),
@@ -169,31 +219,55 @@ function HostTile({
     .filter(Boolean)
     .join(". ");
 
-  const Root = pickable ? "button" : "div";
-
-  return (
-    <Root
-      {...(pickable
-        ? {
-            type: "button",
-            "aria-label": pickLabel(slot.number, prize),
-            onClick: onPick,
-          }
-        : { role: "img", "aria-label": label })}
-      className={s.root()}
+  const body = (
+    <div
+      {...(!pick && { role: "img", "aria-label": label })}
+      className={s.root({ className: shading })}
     >
-      <span className={s.number()}>{slot.number}</span>
+      <span className={pick ? s.tab() : s.number()}>{slot.number}</span>
       {prize && <Star className={s.star()} />}
       {letter}
-    </Root>
+    </div>
+  );
+
+  return pick ? (
+    <PickButton
+      pick={pick}
+      label={pickLabel(slot.number, prize)}
+      className={s.button()}
+    >
+      {body}
+    </PickButton>
+  ) : (
+    body
   );
 }
 
 export function WordBoard(props: WordBoardProps) {
-  const { tiles, prizePosition, onPick } = props;
-  const pick = (slot: Slot) =>
-    onPick && slot.letter === null ? () => onPick(slot.index) : undefined;
+  const { tiles, prizePosition, onPick, dimmed = false, onPickHover } = props;
+  const guessing = props.look === "stage" && props.guess !== undefined;
+  const picking = onPick !== undefined && !dimmed && !guessing;
+  const pick = (slot: Slot): TilePick | undefined =>
+    picking && slot.letter === null
+      ? {
+          onPick: () => onPick(slot.index),
+          onEnter: () => onPickHover?.(slot.index),
+          onLeave: () => onPickHover?.(null),
+        }
+      : undefined;
+  /** For a tile, or for a gap with a null slot. */
+  const shadeOf = (slot: Slot | null) =>
+    dimmed
+      ? shade({ by: "paused" })
+      : picking && slot?.letter !== null
+        ? shade({ by: "open" })
+        : undefined;
   const parts = split(tiles);
+
+  const endHover = useEffectEvent(() => onPickHover?.(null));
+  useEffect(() => {
+    if (dimmed) endHover();
+  }, [dimmed]);
 
   if (props.look === "host") {
     // Same characters as mask() in the engine, so indexes line up.
@@ -210,7 +284,12 @@ export function WordBoard(props: WordBoardProps) {
               <div
                 key={i}
                 aria-hidden="true"
-                className="-mx-5 font-letter text-[40px] leading-none text-brass-305"
+                className={[
+                  "-mx-5 font-letter text-[40px] leading-none text-brass-305",
+                  shadeOf(null),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
               >
                 -
               </div>
@@ -223,7 +302,8 @@ export function WordBoard(props: WordBoardProps) {
                   slot={slot}
                   prize={slot.index === prizePosition}
                   chars={chars}
-                  onPick={pick(slot)}
+                  pick={pick(slot)}
+                  shading={shadeOf(slot)}
                 />
               ))}
             </div>
@@ -255,7 +335,12 @@ export function WordBoard(props: WordBoardProps) {
               <div
                 key={i}
                 aria-hidden="true"
-                className="w-[70px] flex-none text-center font-letter text-[96px] leading-none text-brass-305"
+                className={[
+                  "w-[70px] flex-none text-center font-letter text-[96px] leading-none text-brass-305",
+                  shadeOf(null),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
               >
                 {part.hyphen && "-"}
               </div>
@@ -272,6 +357,7 @@ export function WordBoard(props: WordBoardProps) {
                           j > 0 && "-ml-[136px]",
                           lifted && up.lift(),
                           lifted && points !== undefined && up.glow(),
+                          shadeOf(slot),
                         ]
                           .filter(Boolean)
                           .join(" ") || undefined
@@ -284,7 +370,7 @@ export function WordBoard(props: WordBoardProps) {
                           guess !== undefined && k >= 0 ? guess[k] : undefined
                         }
                         caret={guess !== undefined && k === guess.length}
-                        onPick={guess === undefined ? pick(slot) : undefined}
+                        pick={pick(slot)}
                       />
                       {lifted && points !== undefined && (
                         // No role: anim-round-end counts tiles by role="img".
