@@ -1,0 +1,92 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { defenses } from "../../../engine/deck";
+import { reduce } from "../../../engine/reduce";
+import type { CardId, GameState, HeldCard } from "../../../engine/types";
+import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { TvScreen } from "../TvScreen";
+
+const up = (card: CardId): HeldCard => ({
+  card,
+  faceUp: true,
+  roundsLeft: null,
+});
+const down = (card: CardId): HeldCard => ({
+  card,
+  faceUp: false,
+  roundsLeft: null,
+});
+
+/** Nina plays `card`. Davi holds a face-down Shield, Leo is cursed, Rui is out. */
+function aiming(card: CardId): GameState {
+  const turn = makeState({
+    players: [
+      makePlayer("nina", { name: "Nina", score: 8, hand: [up(card)] }),
+      makePlayer("davi", {
+        name: "Davi",
+        score: 4,
+        hand: [down("shield"), up("double")],
+      }),
+      makePlayer("leo", { name: "Leo", score: 2 }),
+      makePlayer("bia", { name: "Bia", score: 6, hand: [up("x-ray")] }),
+      makePlayer("rui", { name: "Rui", score: 3, out: true }),
+    ],
+    round: makeRound({
+      revealed: [0, 1, 2, 4, 5, 9, 12],
+      called: ["P", "A", "O", "D", "E"],
+      startingPlayer: "nina",
+    }),
+    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    effects: [
+      {
+        id: 1,
+        card: "curse",
+        from: "bia",
+        on: "leo",
+        sinceRound: 1,
+        spent: false,
+      },
+    ],
+    nextId: 10,
+  });
+  return reduce(turn, {
+    type: "playCard",
+    player: "nina",
+    card,
+    now: Date.now(),
+    seed: 1,
+  });
+}
+
+const meta = {
+  title: "Screens/TV/Target",
+  component: TvScreen,
+  parameters: { layout: "fullscreen" },
+  args: { state: aiming("block") },
+} satisfies Meta<typeof TvScreen>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** tv-attack, top frame: the list is only for viewing, and Davi's Shield stays hidden. */
+export const ViewOnly: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Quem?")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
+    await expect(canvas.queryByText("Cancelar")).toBeNull();
+    for (const id of defenses)
+      await expect(canvasElement.innerHTML).not.toContain(`"${id}"`);
+  },
+};
+
+/** Rui can't be picked for Toll, but the TV has no "Não pode ser alvo": it only reads the public view. */
+export const TollOutPlayer: Story = {
+  args: { state: aiming("toll") },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText("Não pode ser alvo")).toBeNull();
+    await expect(canvas.getByText("Fora da rodada")).toBeVisible();
+  },
+};
