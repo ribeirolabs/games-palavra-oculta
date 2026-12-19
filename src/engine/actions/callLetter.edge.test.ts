@@ -15,7 +15,8 @@ import type {
 } from "../types";
 
 // Real cards, real getting and the real after-miss window, plus fake cards a
-// test can add (Double and Curse have no files yet).
+// test can add. The real Double and Curse run first and use up their effects,
+// so a fake of either changes nothing.
 const { extra } = vi.hoisted(() => ({ extra: [] as CardDefinition[] }));
 vi.mock("../cards", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../cards")>();
