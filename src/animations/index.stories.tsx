@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Stage } from "../components/Stage/Stage";
+import { StageFooter } from "../components/StageFooter/StageFooter";
+import { toHeldCard } from "../engine/hand";
 import type { PublicGameEvent, PublicView } from "../engine/types";
+import { publicView } from "../engine/view";
+import { makePlayer, makeRound, makeState } from "../fixtures";
+import { t } from "../i18n";
 import { AnimationLayer, AnimationQueue, type AnimationProps } from ".";
 import { home, partsRoot, place, timeline, toLayer } from "./motion";
 
@@ -248,3 +253,85 @@ export const Layer1440: LayerStory = layer(1440, 900, { y: 364, bottom: 1200 });
 export const Layer2560: LayerStory = layer(2560, 1080, { x: -220, w: 2360 });
 /** 4:3, the tallest the stage grows: the layer is 1440 tall, the word 180 px lower. */
 export const Layer4x3: LayerStory = layer(1440, 1080, { y: 484, bottom: 1440 });
+
+const streakView = (events: "before" | "after") =>
+  publicView(
+    makeState({
+      players: [
+        makePlayer("ana", {
+          hand: (events === "after"
+            ? (["block", "shield"] as const)
+            : (["block"] as const)
+          ).map((card) => toHeldCard(card)),
+        }),
+        makePlayer("bia"),
+      ],
+      round: makeRound({}),
+      turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      events:
+        events === "before"
+          ? []
+          : [
+              {
+                id: 1,
+                kind: "letterRevealed",
+                player: "ana",
+                letter: "O",
+                positions: [2, 12],
+                prize: false,
+                points: 2,
+              },
+              {
+                id: 2,
+                kind: "cardEarned",
+                player: "ana",
+                card: "shield",
+                source: "streak",
+                fullHand: false,
+              },
+            ],
+      nextId: 3,
+    }),
+  );
+
+function QueuedCardDemo() {
+  const [view, setView] = useState(() => streakView("before"));
+  useEffect(() => {
+    const timer = setTimeout(() => setView(streakView("after")), 100);
+    return () => clearTimeout(timer);
+  }, []);
+  const hand = view.players[0]!.hand;
+  return (
+    <main className="relative" style={{ width: 1920, height: 1080 }}>
+      <Stage
+        players={null}
+        word={null}
+        info={null}
+        footer={<StageFooter letters={view.letters} hand={hand} />}
+      />
+      <AnimationLayer>
+        <AnimationQueue view={view} files={files} />
+      </AnimationLayer>
+    </main>
+  );
+}
+
+/** A streak's card stays out of the hand while its letter plays; the held one stays. */
+export const QueuedCard: StoryObj<typeof QueuedCardDemo> = {
+  parameters: { layout: "fullscreen" },
+  render: () => <QueuedCardDemo />,
+  play: async ({ canvasElement }) => {
+    const card = (i: number) =>
+      canvasElement.querySelector(
+        `[aria-label="${t("ui-stage-footer.hand")}"]`,
+      )!.children[i]!.firstElementChild;
+    const playing = (text: string) =>
+      waitFor(() => expect(canvasElement.textContent).toContain(text));
+
+    await playing("letterRevealed");
+    await expect(card(0)).toBeVisible();
+    await expect(card(1)).not.toBeVisible();
+    await playing("cardEarned");
+    await expect(card(1)).toBeVisible();
+  },
+};
