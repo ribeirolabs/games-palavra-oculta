@@ -262,8 +262,15 @@ export default function LetterAnimation({
     if (before) {
       const shows =
         event.kind === "letterRevealed" ? RIGHT_SHOWS_AT : WRONG_SHOWS_AT;
-      for (const target of [...parts.early, part("tray")])
-        flash.play(target, [{ opacity: 0 }, { opacity: 0 }], 0, shows);
+      for (const target of [...parts.early, part("tray")]) {
+        // Not opacity: a click on a hidden card would open it and end the scene.
+        flash.play(
+          target,
+          [{ visibility: "hidden" }, { visibility: "hidden" }],
+          0,
+          shows,
+        );
+      }
       hold(part("before"), shows);
     }
 

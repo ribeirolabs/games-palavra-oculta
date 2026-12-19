@@ -264,7 +264,9 @@ async function call(canvasElement: HTMLElement, letter: string) {
         getComputedStyle(el.closest('[data-part="before"]')!).opacity === "1",
     );
   return () => {
-    const shown = row().filter((el) => getComputedStyle(el).opacity === "1");
+    const shown = row().filter(
+      (el) => getComputedStyle(el).visibility === "visible",
+    );
     const bar = shown[0]?.querySelector('[role="progressbar"]');
     return {
       rows: shown.length,
