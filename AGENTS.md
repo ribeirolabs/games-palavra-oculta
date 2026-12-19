@@ -54,7 +54,7 @@ In English, [Conventional Commits](https://www.conventionalcommits.org): `feat: 
 
 ## How a task runs
 
-Work starts from `docs/plans/roadmap.md`. Only the session in `main/` edits it, so parallel branches don't conflict. Each task runs in its own worktree, named after its id.
+Work starts from `docs/plans/roadmap.md`, which holds the shared rules and links to one file per wave in `docs/plans/roadmap/`. Open only the wave you need, and for one task only its own heading. Only the session in `main/` edits these files, so parallel branches don't conflict. Each task runs in its own worktree, named after its id.
 
 1. `task-planner` writes a plan in `docs/plans/<id>.md`.
 2. `plan-reviewer` and `product-manager` check it. The planner fixes what they find.

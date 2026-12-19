@@ -1,0 +1,275 @@
+# Wave 6
+
+Abbreviations and rules: [roadmap](../roadmap.md).
+
+## Order
+
+Beyond each task's own "Depends on": `wire-card-letter` merges before `wire-after-miss`.
+
+## To do
+
+### wire-round-end-split
+
+- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center.
+- **Covers:** rules.md (round end), owner decision 81
+- **Files owned:** `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`
+- **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
+- **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### wire-podium
+
+- **Goal:** Show the podium in all views, with play again and back to lobby, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
+- **Covers:** rules.md (game end), screens.md (round end and podium)
+- **Files owned:** `{3}/podium.tsx`
+- **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
+- **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### wire-card-letter
+
+- **Goal:** Wire choosing the letter for Banned Letter, played on the turn (owner decision 117): after the choice the turn goes on instead of passing.
+- **Covers:** cards.md (Banned Letter), design `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused`, `host-panel-banned-letter`
+- **Files owned:** `{3}/bannedLetter.tsx` and their stories, `C/Alphabet/` (`Alphabet.tsx`, `variants.ts`, stories; the pick look only), `C/StageFooter/variants.ts` (the new `place` slot only), `src/i18n/pt-BR/wire-card-letter.ts`
+- **Depends on:** screens, ui-alphabet, card-banned-letter, engine-card-choice, ui-stage-footer, ui-x-ray-pick, card-banned-letter-on-turn
+- **Done when:** From a sample state at the banned-letter step, the chosen letter shows dark with the prohibition sign and can't be called. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Each view matches its frame: `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused` and `host-panel-banned-letter`.
+
+### wire-card-steal
+
+- **Goal:** Wire choosing which card to steal, with a Cancelar that works like undo (owner decision 110).
+- **Covers:** cards.md (Card Steal, choosing a target), owner decisions 110 and 119
+- **Files owned:** `{3}/steal.tsx`, `src/screens/steal.ts` (new shared helper), `C/StealPicker/` (an optional turn clock only)
+- **Depends on:** screens, ui-target-picker, card-steal, engine-card-choice, ui-steal-picker, engine-duplicate-defenses
+- **Done when:** From sample states in both modes (the admin in split mode, the single screen otherwise), face-down cards and non-defense cards already held can't be chosen; a revealed defense always can. Live split-mode play waits for wire-admin-card-play. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### wire-after-miss
+
+- **Goal:** Wire the pause after a miss to play or decline the card, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
+- **Covers:** cards.md (Second Chance)
+- **Files owned:** `{3}/afterMiss.tsx`
+- **Depends on:** screens, ui-after-miss-prompt, engine-after-miss-window, card-second-chance, card-banned-letter-on-turn
+- **Done when:** After a real miss, the host can use Second Chance or decline in both modes. Only Second Chance is offered there (owner decision 117). Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### wire-incoming-card
+
+- **Goal:** Wire showing an earned card and choosing the discard with a full hand, replacing the single-screen fallback. The game waits and every countdown pauses until the choice is made, and the waiting card can open its details. On the single screen card details, the menu and an open word peek cover it, so one Esc doesn't close both.
+- **Covers:** cards.md (hand rules)
+- **Files owned:** `{3}/incomingCard.tsx`
+- **Depends on:** screens, ui-incoming-card, engine-incoming-card, getting-streak, engine-resume-after-choice, ui-admin-choice, wire-card-details
+- **Done when:** A fourth card from a streak asks for a discard in both modes. Its keys and `inert` check only the layers above it (card details, the menu and the peek), not `isCovered(view)`, which is also true while a card waits and would lock this choice for good. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Its Continuar under a carried pause is click-only, with no Space chip.
+
+### anim-deflect-fallback
+
+- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
+- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
+- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`
+- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
+- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
+
+### wire-admin-card-play
+
+- **Goal:** Give every card the acting player can play its Jogar on the admin turn screen, not only the ones that need no choice, so Block, Curse, Toll, X-Ray, Card Steal and Banned Letter open their pick live in split mode. Banned Letter is a turn card now (owner decision 117); only Second Chance is played from the pause after a miss (wire-after-miss). Jogar stays click-only: admin moments bind no new keys (admin-space-pause).
+- **Covers:** cards.md (choosing a target, X-Ray), screens.md (admin layout)
+- **Files owned:** `S/admin/moments/turn.tsx` (the `playable` filter only)
+- **Depends on:** screen-admin, engine-play-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-details (same file), admin-space-pause (same file), wire-card-letter, card-banned-letter-on-turn
+- **Done when:** In split mode, Jogar on the turn screen plays Block, Curse and Toll (each on a player with no defense: a defended target waits for wire-reaction), X-Ray and Card Steal, and each opens its pick on the admin and the TV. Cards that need no choice play as before. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### card-cut-in-limit
+
+- **Goal:** Prove with tests that Cut In stays playable for the whole turn of a player who reached the wrong-letter limit on an earlier turn, until her turn ends (a pass, or a wrong guess that Second Chance doesn't save). Test only: `playCard`'s `outOfTurn` timing already allows it, since she never calls a letter.
+- **Covers:** cards.md (Cut In), rules.md (Turns: the wrong-letter limit), owner decisions 64 and 71, wire-cut-in Q12 (`docs/plans/wire-cut-in.md`)
+- **Files owned:** `K/cut-in.limit.test.ts` (new)
+- **Depends on:** card-cut-in, engine-call-letter, engine-pass-turn, card-second-chance
+- **Done when:** With the turn player at the limit from an earlier turn, tests show Cut In accepted at her turn's start, after her turn timer reaches zero, after another holder's missed Cut In resumes her turn, and after her own wrong guess saved by Second Chance (she keeps the turn with `lettersCalled` 0), with `hostView(state).cutIn` listing the holders each time. After the host passes or her unsaved wrong guess, `hostView(state).cutIn` is computed for the new turn player and never lists them. New variant: when a wrong letter on this turn is what reaches the limit and Second Chance saves it, `lettersCalled` is 1, so Cut In is refused. Under owner decision 106, playing a card also closes it; card-cut-in-on-card owns that rule.
+
+### card-cut-in-on-card
+
+- **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it.
+- **Covers:** cards.md (Cut In), owner decision 106
+- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the line that marks the turn as committed only, if the rule needs one)
+- **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
+- **Done when:** Tests show a Cut In refused after the turn player plays any card, still allowed before her first letter or card, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
+
+### card-banned-letter-on-turn
+
+- **Goal:** Make Banned Letter a turn card like the others (owner decision 117): playable on the player's turn before any letter or word guess, with the turn going on after the letter is chosen, and no longer offered in the pause after a miss, which keeps only Second Chance.
+- **Covers:** cards.md (Banned Letter, hand rules), owner decision 117 (replaces the Banned Letter part of decision 23)
+- **Files owned:** `K/banned-letter.ts` and its tests, `E/afterMiss.ts` and its tests (the Banned Letter offer only), and any other engine test that plays Banned Letter after a miss
+- **Depends on:** card-banned-letter, engine-after-miss-window
+- **Done when:** Tests show Banned Letter played on the turn (refusing it after a guess is engine-turn-cards-first), the turn going on after the choice, the pause after a miss offering only Second Chance, and the ban still lasting until the player's next turn would start or the round ends.
+
+### engine-turn-cards-first
+
+- **Goal:** Make every turn card playable only before the turn's first letter or word guess (owner decision 120): `inTime("turn")` refuses once the turn has called any letter, even a correct one, or made a word guess. Second Chance and Cut In keep their own timing.
+- **Covers:** cards.md (hand rules), owner decision 120
+- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds)
+- **Depends on:** card-banned-letter-on-turn (same test file)
+- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one.
+
+### banned-letter-cleanup
+
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119).
+- **Covers:** cards.md (Banned Letter), owner decisions 117 and 119
+- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when` and `card-steal.limits` only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
+- **Depends on:** card-banned-letter-on-turn, engine-duplicate-defenses
+- **Done when:** Banned Letter's card text says it is played on your turn before a guess, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, and Card Steal's limits allow a revealed defense you already have.
+
+### engine-word-value
+
+- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). Its plan settles with the owner whose multipliers the Cut In screen uses (the cutter's) and whether Toll counts (probably not).
+- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
+- **Files owned:** `E/view.ts` (`wordValue` only) and its tests
+- **Depends on:** engine-display-details, card-double, card-all-or-nothing
+- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
+
+## Done
+
+### card-double
+
+- **Goal:** Implement Double: the next letter or word guess scores double. A wrong one uses it up too, and it lasts only for the turn it is played in (owner decision 107). Two waiting Doubles stack (decision 105).
+- **Covers:** cards.md
+- **Files owned:** `K/double.ts`, `src/i18n/pt-BR/i18n-cards.ts` (Double's entry only), `A/callLetter.edge.test.ts` (the stale "no files yet" comment only), `K/x-ray.ts` and `K/x-ray.test.ts` (one doubling per waiting Double only)
+- **Depends on:** engine-call-letter, engine-guess-word, card-curse
+- **Done when:** Tests cover a letter, a guess, a wrong letter using it up, a cursed letter staying at 0, being lost when the turn ends first, and an X-Ray scoring 0 leaving it.
+
+### admin-space-pause
+
+- **Goal:** The admin binds only Space, to pause and resume during the turn (not while the menu, the peek, card details or a waiting card covers it, and not in the shop). Key hints and `aria-keyshortcuts` show only for a key the caller binds, so the admin turn draws only the Space chip and the other admin moments draw none. The single screen's Cartas digit chips go until wire-card-play binds them. Owner decisions 2026-12-19: admin v1 keys are Space, card-details Esc, Ctrl/Cmd Z and the Cut In judging Shift keys; wave 6 admin moments bind no new keys.
+- **Covers:** screens.md (admin keyboard), later.md (Admin shortcuts)
+- **Files owned:** `docs/scope/screens.md` (the admin keyboard line only), `docs/scope/later.md` (the new "Admin shortcuts" entry only), `S/admin/shortcuts.ts`, `S/admin/AdminScreen.stories.tsx` (new Space stories only), `S/admin/moments/turn.tsx` (the `shortcuts` prop only), `C/AdminTurn/AdminTurn.tsx` and its stories, `C/AdminChoice/` (`AdminChoice.tsx`, `ChoiceOption.tsx`, `variants.ts`, `AdminChoice.stories.tsx`), `C/AfterMissPrompt/AfterMissPrompt.tsx` and its stories, `C/TargetPicker/` (`TargetPicker.tsx`, `variants.ts`, stories), `C/StealPicker/` (`StealPicker.tsx`, `variants.ts`, stories), `src/i18n/pt-BR/ui-admin-turn-controls.ts` (delete the unused `keyPass` only), `src/i18n/pt-BR/ui-after-miss-prompt.ts` (delete the unused `keyEsc` only), `S/single/moments/turn.tsx` (the Cartas action's `keys` only)
+- **Depends on:** screen-admin, app-shortcuts, wire-card-details, wire-cut-in (same files)
+- **Done when:** Space pauses and resumes the admin turn. No other key is bound by `useAdminShortcuts`; the already-shipped Esc (card details), Ctrl/Cmd Z and Cut In Shift keys stay. No component draws a key hint or `aria-keyshortcuts` for a key its caller doesn't bind. The single screen's Cartas action shows no digit chips, and `screens.md` and `later.md` say what the admin binds.
+
+### wire-peek-word
+
+- **Goal:** Show the word behind the warning, only while the button is held, in single-screen mode.
+- **Covers:** screens.md (seeing the word)
+- **Files owned:** `S/single/moments/peek.tsx`
+- **Depends on:** screen-single, ui-peek-word, engine-host-pause
+- **Done when:** With the see-the-word reason set, the word shows only while held and the timer stays paused.
+
+### wire-card-target
+
+- **Goal:** Wire choosing the target of an attack in all views. Clicking the attack card in the target picker opens its details.
+- **Covers:** cards.md (choosing a target)
+- **Files owned:** `{3}/target.tsx`, `C/TargetPicker/` (an optional click on the attack card only, after admin-space-pause)
+- **Depends on:** screens, ui-target-picker, engine-choose-target, card-block, card-curse, card-toll, wire-card-details, admin-space-pause (same files)
+- **Done when:** From sample states in both modes (the admin in split mode, the single screen otherwise), Block, Curse and Toll each pick a target, and the TV only shows the list. Live split-mode play waits for wire-admin-card-play. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### ui-x-ray-pick
+
+- **Goal:** Build the X-Ray pick's look, split out of wire-card-position: a new `XRayPick` component, the pick state on `WordBoard` tiles (gold tabs, dimmed open tiles, hover, `dimmed`, `onPickHover`), a `detailTone: "prize"` on `HostControls`, and the label "Posição {n}". It also builds, for any card, the stage pick block (veil with no `z-index`, the card with its ring, "{name} usa {card}", the question and the timer, the word lifted above the veil) and the admin pick head (ring, title, hint, Cancelar and Continuar, with the card and "Carta de {name}" beside a body passed as children). The card, the question, the admin title and the hint come in as props, so wire-card-letter reuses them; the names may become neutral, not `XRay*`.
+- **Covers:** design `*-x-ray-position*`, cards.md (X-Ray)
+- **Files owned:** new `C/XRayPick/` (component, variants, stories) and `src/i18n/pt-BR/ui-x-ray-pick.ts`, `C/WordBoard/WordBoard.tsx`, `variants.ts` and `WordBoard.stories.tsx` (the pick state only), `C/HostControls/HostControls.tsx` and `variants.ts` (`detailTone: "prize"` only), `src/i18n/pt-BR/ui-position-picker.ts` (the label only), `src/theme/colors.css` (`--color-prize-160: #d9c6ea`), `C/HostControls/HostControls.stories.tsx` (the `PrizeDetail` story only)
+- **Depends on:** ui-position-picker, ui-word, ui-host-controls, ui-round-end-raised (same files)
+- **Done when:** Stories show the pick on one-row and two-row words, hover, paused (dimmed) and the prize position, matching the `*-x-ray-position*` frames, and the existing WordBoard and HostControls stories look as before. A story shows the stage block and the admin head with Banned Letter through props.
+
+### wire-card-position
+
+- **Goal:** Wire choosing a position for X-Ray, with the pick look from ui-x-ray-pick. In the admin, clicking a card in a player row also opens its details, except during the pick: no card details open then (owner decision 111). Cancelar is undo, card back and time back (decision 110).
+- **Covers:** cards.md (X-Ray), owner decisions 110 and 111, design `*-x-ray-position*` (not `host-panel-x-ray-position-details`, which decision 111 rules out)
+- **Files owned:** `{3}/position.tsx`, `S/admin/AdminScreen.tsx` (`onPick` on the top word, `dimmed` while paused, and the player rows' card click only), `A/cardDetails.ts` and `A/cardDetails.test.ts` (refusing card details during the X-Ray pick only)
+- **Depends on:** screens, ui-word, card-x-ray, engine-card-choice, ui-position-picker, wire-card-details, ui-x-ray-pick
+- **Done when:** From a sample state at the X-Ray pick, clicking a hidden position reveals its letter, in the admin in split mode and on the single screen. Cancelar right after the play puts X-Ray back with its time. No card details open during the pick. Each view matches its `*-x-ray-position*` frame, active and paused. Live split-mode play waits for wire-admin-card-play. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+### wire-cut-in
+
+- **Goal:** Wire Cut In at the start of another player's turn.
+- **Covers:** cards.md (Cut In)
+- **Files owned:** `{3}/cutIn.tsx`, `src/components/CutInTab/`, `S/single/moments/turn.tsx` (hiding the Cut In tabs while the turn player types a word guess only), `C/AdminTurn/AdminTurn.tsx` and `src/i18n/pt-BR/ui-admin-turn-controls.ts` (removing the "não pode mais pedir letras" line only: the disabled alphabet and the HUD already say it)
+- **Depends on:** screens, ui-word-guess-input, card-cut-in, wire-undo
+- **Done when:** The Cut In offer shows until the first letter, closes on the single screen while the turn player types a word guess, and its guess works in both modes.
+
+### wire-card-details
+
+- **Goal:** Wire the card details modal: open from any card (hand, waiting or the countdown's attack card), mirrored on the TV, closed with Esc, the admin's "Fechar na TV" in the details header or the single screen's X at the top right of the stage, replacing the single-screen fallback. The admin and the single screen have the X; the read-only TV doesn't. `CardDetails` gets the X, and its admin "Fechar na TV" button moves into the header. The admin turn's hand opens details too, replacing the `onOpenCard={noop}` in `S/admin/moments/turn.tsx`. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
+- **Covers:** screens.md (card details)
+- **Files owned:** `{3}/cardDetails.tsx`, `C/CardDetails/` (the X at the top right), `S/admin/moments/turn.tsx` (the `onOpenCard` line only)
+- **Depends on:** screens, ui-card-details, engine-card-details, engine-choice-types
+- **Done when:** Clicking a card in the admin opens it on the TV, and the X or Esc closes both. The same works on the single screen. The TV never shows the X.
+
+### wire-undo
+
+- **Goal:** Wire the Undo button that names what it would undo from `lastAction`. Each press goes one action further back, across round ends, up to the start of the game; it is disabled with nothing to undo. On the single screen, "Desfazer" sits in the control line (the design puts it there): wire-undo adds it to the `actions` list that `S/single/moments/turn.tsx` passes to `HostControls`. In the admin it is its own moment.
+- **Covers:** screens.md (admin keyboard, undo)
+- **Files owned:** `S/single/moments/turn.tsx` (the Desfazer entry only), `S/admin/moments/undo.tsx`, `src/screens/undo.ts` (new shared helper), `src/storage/history.ts`, `src/storage/useGame.ts` and `useGame.stories.tsx` (a card play and its follow-up choice as one undo step; a screen switch never undone), `src/screens/single/moments/undo.tsx` (new), `src/screens/moment.ts` (the `"guess"` panel only)
+- **Depends on:** screen-single, screen-admin, storage-undo
+- **Done when:** Undo after a wrong letter names it and brings back the previous state in both tabs, and a second press goes one more action back.
+
+### shop-skip-broke
+
+- **Goal:** Give no shop turn to a player who can't afford the cheapest option: at their place in the order they get `shopSkipped` with `reason: "broke"` (an optional field, so a chosen skip is unchanged) and no timer. When nobody can pay, skip the whole shopping round with one `shopSkipped` event with `player: null` and `reason: "nobodyCanBuy"` (a variant, not a new kind, so `AN/index.tsx` keeps working) that the TV can show as a short notice (owner decision 88), then straight to the round start. Chained after engine-display-details, which also owns `E/types.ts`. The next timer is delayed by `BROKE_SCENE_MS` per broke skip and by `NOBODY_CAN_BUY_MS` after the notice, both exported from `G/shop.ts` as placeholders (owner decision 100).
+- **Covers:** getting-cards.md (card shop: when), owner decisions 82 and 86, owner decision 100
+- **Files owned:** `G/shop.ts` and its tests, `E/types.ts` (the `shopSkipped` reason and its `nobodyCanBuy` variant only), `A/nextRound.ts` (the `continueNextRound` lines only: start the round from the state `openShop` returns, so the notice isn't lost), and setup-only `score` bumps (plus one new test in `A/nextRound.test.ts`) in `A/shopSkip.test.ts`, `A/shopBuy.test.ts`, `A/shopBuy.edge.test.ts`, `A/nextRound.test.ts`, `A/nextRound.edge.test.ts`, `A/playerLeaves*.test.ts`, `A/timerExpired.test.ts`, `E/pauseGate.edge.test.ts` and `A/resume*.test.ts` (fixtures start at score 0, below the cheapest price 2), and type-only `player ?? ""` fixes in the test helpers of `G/index.test.ts` and `E/turn.test.ts`
+- **Depends on:** shop-round, shop-buy, engine-next-round, engine-display-details (same file)
+- **Done when:** Tests show a player below the cheapest price gets a `broke` skip, no turn and no timer, a player with exactly the cheapest price gets a turn, prices changed in the lobby set the cheapest, a chosen skip has no reason, and with nobody able to pay the last-place card is still given out first, then `nextRound` starts the round with no `shop` phase.
+
+### engine-star-word
+
+- **Goal:** Before each round starts, roll the seeded random generator: the word gets a prize star 1 time in 3, and otherwise none (`prizePosition: null`). The 1 in 3 is a Proposed value in `E/config.ts`.
+- **Covers:** getting-cards.md (prize position), owner decisions 34 and 84
+- **Files owned:** `A/startRound.ts` (`pickPrizePosition` and its caller), `E/config.ts` (the star chance only), and their tests
+- **Depends on:** engine-start-round, getting-prize
+- **Done when:** Tests show one seed gives a star and another gives none, the roll comes from the action's seed so a replay gets the same stars, a word without a star has `prizePosition: null` and its letters earn no prize card, a star is still never on a vowel, and the chance is read from `config.ts`.
+
+### fix-deflect-two-players
+
+- **Goal:** When no other player can legally take the attack (two players, or any count, owner decision 98), Deflect works like Reverse: the attack goes straight back to the attacker, with no target pick. Its chain link (`defense: "deflect"`, `to` the attacker) is what `anim-deflect-fallback` reads to play the fall-back. Chained after engine-display-details, which also changes `K/deflect.test.ts`. A leave that empties an open Deflect target pick also falls back on the attacker instead of decision 37's discard (owner decision 99).
+- **Covers:** cards.md (Deflect), owner decision 87, owner decisions 98 and 99
+- **Files owned:** `K/deflect.ts` and its tests, `A/playerLeaves.ts`, `A/playerLeaves.test.ts` and `A/playerLeaves.edge.test.ts` (the Deflect pick fall-back only), `A/playDefense.ts` (a doc comment only), `E/redirect.ts`, `K/reverse.ts` and `K/reverse.edge.test.ts` (canPlay without the played defense, owner-approved)
+- **Depends on:** card-deflect, card-reverse, engine-display-details (same test file)
+- **Done when:** Tests show with two players Deflect can be played, sends the attack back to the attacker (who gets a countdown if they hold a defense), reports `attackRedirected` with `defense: "deflect"` and a chain link to the attacker, and is refused where Reverse would be (a Toll sent back to an attacker who is out). With three players it still opens the target pick.
+
+### engine-display-details
+
+- **Goal:** Type change: two details the screens and animations need. An optional `revealed` on the `roundEnd` phase (the positions the round's end turned over, as in the `roundEnded` event), set by `closeRound` after a guess and on "nobody", and left out (not `[]`) on a completed word so the `callLetter`, `chooseCard` and X-Ray tests don't change; and the used defense's hand `index` on `attackDefended` and `attackRedirected`, set by `playDefense`. Merges before the other wave-6 task that owns `E/types.ts` (shop-skip-broke).
+- **Covers:** owner decisions 81 and 85, design `animations` (Ataque, Rodada)
+- **Files owned:** `E/types.ts`, `E/round.ts`, `A/playDefense.ts` and their tests, and the tests that compare those events or phases as a whole: `K/shield.test.ts`, `K/shield.edge.test.ts`, `K/capture.test.ts`, `K/deflect.test.ts`, `A/guessWord*.test.ts`, `K/all-or-nothing*.test.ts`, `K/extra-life.edge.test.ts` and `A/playerLeaves.test.ts`
+- **Depends on:** engine-round-state, engine-reaction-window, engine-guess-word, engine-event-details
+- **Done when:** Tests show a guessed round's phase names the positions the guess turned over, a "nobody" round names the positions the end turned over, a completed word's leaves `revealed` out, the public view passes it through unchanged, and each defense event names where the card sat in the hand.
+
+### fix-reverse-order
+
+- **Goal:** Put the used defense back where it sat in the hand in the duel copy, so with two face-up defenses the Reverse scene (and Deflect, Shield and Capture, which build the copy the same way) keeps the countdown's order instead of swapping them.
+- **Covers:** design `animations` (Ataque)
+- **Files owned:** `AN/anim-attack-redirect.tsx`, `AN/anim-attack-defend.tsx` and their stories, new `AN/anim-attack-redirect.timing.ts` and `AN/anim-attack-defend.timing.ts` (their existing timings, same values, owner choice)
+- **Depends on:** engine-display-details, anim-attack-redirect, anim-attack-defend
+- **Done when:** Stories with two face-up defenses play Reverse, Deflect, Shield and Capture with the cards in the order the countdown drew them, and the one-defense stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
+
+### ui-word-wrap
+
+- **Goal:** On the stage, a phrase too long for one row wraps between words onto a second row instead of shrinking.
+- **Covers:** screens.md (stage)
+- **Files owned:** `C/WordBoard/`, `C/Stage/variants.ts` (the word slot's height only, if two rows need it)
+- **Depends on:** ui-word, ui-position-picker, ui-word-guess-input, responsive-fit
+- **Done when:** Stories show the longest phrase in `src/words/` on two rows split between words, with larger tiles than the one-row shrink gave it, a phrase that fits staying on one row, and the guess input and clickable positions working on two rows. Tiles keep their order in the DOM, which `anim-letter` and `anim-round-end` count on.
+
+### ui-round-end-raised
+
+- **Goal:** Keep the letters the round's end turned over raised on the round-end screen, as the round-end animation leaves them, so the handover has no jump: with "+2" after a guess, and with no "+2" on "Ninguém acertou". On a word that wraps to two rows, the "+2" is a badge inside each raised tile (design `tv-round-end-two-rows`), and the wrapped word is drawn at the stage size (total zoom 0.548, top 200).
+- **Covers:** owner decisions 81 and 85, design `tv-round-end`, `animations` (Rodada), design `tv-round-end-two-rows`
+- **Files owned:** `C/RoundEnd/`, `C/WordBoard/` (a `raised` option on the stage look), `S/single/moments/roundEnd.tsx` (passes `phase.revealed`), `AN/anim-round-end.tsx` (the wrapped-word badge), new `AN/anim-round-end.timing.ts` (decision 101), `src/theme/colors.css` (the `--color-gold-890: #2a2010` token for the badge, owner-approved)
+- **Depends on:** engine-display-details, ui-word-wrap (same files), ui-round-end, anim-round-end, screen-single
+- **Done when:** Stories show a guessed round with its turned tiles raised and "+2" under each, "Ninguém acertou" raised with no "+2", and a completed word flat. On the screen side only, the raised tiles match the last frame of `anim-round-end`'s guessed and "nobody" stories. A wrapped guessed phrase shows the "+2" as a badge inside each raised tile, as `tv-round-end-two-rows` draws it (in tile px: left 16, top 244, 110×66, radius 16, `#2a2010` fill, inset 3 px `#9b8966` ring, "+2" in Share 700 52 px `#f0d48a`), in both `C/RoundEnd` and `anim-round-end`; one-row words keep the chip under the tile. `RoundEnd` draws a wrapped word at total zoom 0.548 (184 px tiles), starting at top 200, and `anim-round-end`'s last frame matches it in Storybook. Two-row "Ninguém acertou" and "Palavra completa" shrink to zoom 0.466 from top 246 (design's answer), clear of the pedestal names, and the two-row "+2" badge pops in place with the one-row chip's timing. The "+2" is one constant, `LETTER_POINTS = 2`, until the real points follow-up below. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
+
+### anim-cleanup
+
+- **Goal:** Move the `track` helper, duplicated in `anim-earn-card` and `anim-shop`, into `AN/motion.ts`, and give `IncomingCard` and `StreakTray` `data-part` names for the parts `anim-earn-card` moves, so it finds them by name instead of by position in the DOM.
+- **Covers:** design `animations`, the shared helpers from anim-kit
+- **Files owned:** `AN/motion.ts`, `AN/anim-earn-card.tsx`, `AN/anim-shop.tsx`, `C/IncomingCard/IncomingCard.tsx`, `C/StreakTray/StreakTray.tsx`
+- **Depends on:** anim-kit, anim-earn-card, anim-shop, ui-incoming-card, ui-streak-tray
+- **Done when:** One `track` exists, in `motion.ts`, used by both animations; `anim-earn-card` finds the incoming card's and the tray's parts by `data-part`; every `anim-earn-card` and `anim-shop` story plays as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
+
+### ui-control-line-fit
+
+- **Goal:** Make the single screen's bottom control line fit at about 1200 px wide: quiet commands (no button frame, such as "Continuar", a plain "Passar a vez", "Desfazer letra", "Não usar") put a smaller shortcut keycap under their label; framed buttons ("Chutar a palavra", the gold main button) keep it beside the label. The first step writes a design-change request to `inbox/design/ui-control-line-fit.md` for the keycap placement and size, and building waits for the answer.
+- **Covers:** screens.md (single screen)
+- **Files owned:** `C/HostControls/`, `src/i18n/pt-BR/ui-host-controls.ts` (the letter-limit status: "Sem mais letras", no hint), `S/single/moments/turn.tsx` and `S/single/moments/cutIn.tsx` (a short "Desfazer" undo label only)
+- **Depends on:** ui-host-controls, screen-single, wire-undo
+- **Done when:** At about 1200 px wide, no action covers the status text ("Cartas 2", the turn status) and the time-up status isn't cut short, in the single-screen stories, matching the design's answer.
+
+### engine-duplicate-defenses
+
+- **Goal:** Let a player hold more than one copy of a defense card (owner decision 119): draws and earns no longer skip a defense the player holds, and Card Steal can take any revealed defense whatever the thief holds hidden. Every other card keeps the one-copy rule. Check every place that finds a hand card by its id (a Reverse or Deflect played with two copies held) and every list keyed by card id.
+- **Covers:** cards.md (hand rules, Card Steal), owner decision 119
+- **Files owned:** `E/deck.ts`, `E/hand.ts`, `K/card-steal.ts` (`takeable`, `canTarget`, the steal ending), `E/redirect.ts`, `E/actions/resolveIncomingCard.ts` (it refused a second copy, leaking the face-down match) and their tests; `E/getting/starting-hand.test.ts`, `E/actions/createGame.replay.test.ts`, `E/actions/shopBuy.edge.test.ts`, `E/actions/playAgain.edge.test.ts`, `E/getting/streak.test.ts`; new `E/duplicate-defenses.test.ts`
+- **Depends on:** card-steal, fix-deflect-two-players
+- **Done when:** Tests named after the rule show two copies of a defense drawn, earned and stolen, a non-defense still left out, a steal never refused because of a hidden defense, and Reverse or Deflect played correctly with two copies held.
