@@ -128,14 +128,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screen-lobby, responsive-fit
 - **Done when:** `LobbyScreen` no longer calls `useFit`, and browser zoom changes the size of everything in it. Stories at 1024×768, 1440×900 and 2560×1080, with eight players, long names and More options open, reach every control, by scrolling if needed, with nothing cut or overlapping.
 
-### fix-early-controls
-
-- **Goal:** On the single screen, the control line doesn't tell a called letter's result before the letter shows it. Today a wrong letter swaps it at once: to the after-miss card's buttons, or to the next player's, whose "Cartas" button may come or go.
-- **Covers:** the same playtest as fix-early-letter-result
-- **Files owned:** `S/single/SingleScreen.tsx` and its stories, `S/single/moments/afterMiss.tsx`, `S/single/moments/turn.tsx`
-- **Depends on:** fix-early-letter-result
-- **Done when:** A story calls a wrong letter with an after-miss card in hand, and the line stays as it was until the letter shows as wrong.
-
 ### ui-decline-button
 
 - **Goal:** Draw "Não usar" on the single screen as the design does. In the pause after a miss, `single-screen` ("Pausa depois de um erro") draws it as a framed grey button with its Esc chip beside the label; today it is plain text with the chip under it, because `HostControls` has no grey framed tone.
@@ -145,6 +137,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** The story and the single screen's pause match the design frame, and the existing HostControls stories look as before.
 
 ## Done
+
+### fix-early-controls
+
+- **Goal:** On the single screen, the control line doesn't tell a called letter's result before the letter shows it. Today a wrong letter swaps it at once: to the after-miss card's buttons, or to the next player's, whose "Cartas" button may come or go.
+- **Covers:** the same playtest as fix-early-letter-result
+- **Files owned:** `S/single/SingleScreen.tsx` and its stories, `S/single/TurnControls.tsx`, `S/single/turnState.ts`, `S/single/moments/turn.tsx`, `src/hooks/useBeforeLetter.ts`
+- **Depends on:** fix-early-letter-result
+- **Done when:** A story calls a wrong letter with an after-miss card in hand, and the line stays as it was until the letter shows as wrong.
 
 ### fix-early-letter-result
 
