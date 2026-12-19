@@ -20,6 +20,7 @@ After Banned Letter is played, the stage goes dark the way it does for the X-Ray
   - 19: a removed letter can't be banned.
   - 41: the turn timer runs while a choice is made.
   - 46: the ban lifts when the banner's seat comes round, out or not.
+  - Owner (2026-12-19): a letter already banned by someone else can't be banned again. The engine already refuses it (`free` in `banned-letter.ts`), and the frames dim it.
   - **89:** a card play and its follow-up choice are one undo step. After the ban, one Desfazer goes back to before the play.
   - **97:** "Jogo pausado" is the line for every manual pause on the single screen.
   - **110:** Cancelar on any picker is undo, "card back, time back". The owner confirmed it for Banned Letter.
@@ -342,10 +343,7 @@ Intended differences from the frames, for `design-reviewer`:
 
 ## Decisions for the owner
 
-1. **Can a player ban a letter someone else already banned?** The scope doesn't say. The engine refuses it today: `free` in `banned-letter.ts` leaves banned letters out. The frames agree, with U banned by Bia and dimmed.
-   - (a) Refuse, as built. Recommended: one letter, one ban, easy to read.
-   - (b) Allow it. The letter then stays banned until the later of the two bans lifts, which needs a small engine task.
-2. **Proofreading.** Design supplied most of the wording, but AI wrote all of it, so please proofread:
+1. **Proofreading.** Design supplied most of the wording, but AI wrote all of it, so please proofread:
    - "Escolha uma letra"
    - "Clique na letra ou digite"
    - "Letra proibida: qual letra?"
