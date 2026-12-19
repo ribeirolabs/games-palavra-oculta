@@ -136,6 +136,14 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** fix-early-letter-result
 - **Done when:** A story calls a wrong letter with an after-miss card in hand, and the line stays as it was until the letter shows as wrong.
 
+### ui-decline-button
+
+- **Goal:** Draw "Não usar" on the single screen as the design does. In the pause after a miss, `single-screen` ("Pausa depois de um erro") draws it as a framed grey button with its Esc chip beside the label; today it is plain text with the chip under it, because `HostControls` has no grey framed tone.
+- **Covers:** design `single-screen` ("Pausa depois de um erro")
+- **Files owned:** `C/HostControls/` (one new framed tone in `variants.ts` and `HostAction`, with a story), `S/single/moments/afterMiss.tsx` (that one action's tone only)
+- **Depends on:** wire-after-miss. It comes before wave 7's ui-single-paused and single-guess-line (same `C/HostControls/`) and single-undo-everywhere (same `afterMiss.tsx`)
+- **Done when:** The story and the single screen's pause match the design frame, and the existing HostControls stories look as before.
+
 ## Done
 
 ### fix-early-letter-result
