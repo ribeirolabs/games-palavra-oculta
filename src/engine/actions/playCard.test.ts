@@ -55,7 +55,7 @@ const defs = vi.hoisted(() => {
     "card-steal": def("card-steal", "turn", "steal"),
     "extra-life": def("extra-life", "turn", "nothing", false),
     "second-chance": def("second-chance", "afterMiss", "nothing"),
-    "banned-letter": def("banned-letter", "afterMiss", "letter"),
+    "banned-letter": def("banned-letter", "turn", "letter"),
     "cut-in": def("cut-in", "outOfTurn", "nothing", true, (state, play) => ({
       ...state,
       phase: { kind: "cutInGuess", player: play.player },
@@ -201,6 +201,19 @@ describe("playCard on your own turn", () => {
     expect(next.phase).toEqual({
       kind: "choosingPosition",
       play: { player: "ana", card: "x-ray", roundsLeft: null },
+    });
+    expect(handOf(next, "ana")).toEqual([]);
+  });
+
+  it("Banned Letter waits for its letter", () => {
+    const next = play(
+      holding({ ana: ["banned-letter"] }),
+      "ana",
+      "banned-letter",
+    );
+    expect(next.phase).toEqual({
+      kind: "choosingLetter",
+      play: { player: "ana", card: "banned-letter", roundsLeft: null },
     });
     expect(handOf(next, "ana")).toEqual([]);
   });
@@ -394,25 +407,6 @@ describe("playCard after a miss and out of turn", () => {
     expect(next.turnTimer?.remainingMs).toBe(30000);
   });
 
-  it("Banned Letter waits for its letter", () => {
-    const state = afterMiss({ ana: ["banned-letter"] }, ["banned-letter"]);
-    const next = play(state, "ana", "banned-letter", 2000);
-    expect(next.phase).toEqual({
-      kind: "choosingLetter",
-      play: { player: "ana", card: "banned-letter", roundsLeft: null },
-    });
-    expect(next.countdown).toBeNull();
-    expect(next.pauseReasons).toEqual([]);
-    expect(handOf(next, "ana")).toEqual([]);
-  });
-
-  it("only the offered card", () => {
-    const state = afterMiss({ ana: ["second-chance", "banned-letter"] }, [
-      "second-chance",
-    ]);
-    expect(play(state, "ana", "banned-letter")).toBe(state);
-  });
-
   it("only the player who missed", () => {
     const state = afterMiss({ bruno: ["second-chance"] }, ["second-chance"]);
     expect(play(state, "bruno", "second-chance")).toBe(state);
@@ -492,16 +486,6 @@ describe("playCard edge cases", () => {
       kind: "cutInGuess",
       player: "bruno",
     });
-  });
-
-  it("after Second Chance, the other after-miss card waits for the next miss", () => {
-    const state = afterMiss({ ana: ["second-chance", "banned-letter"] }, [
-      "second-chance",
-      "banned-letter",
-    ]);
-    const kept = play(state, "ana", "second-chance", 2000);
-    expect(play(kept, "ana", "banned-letter", 3000)).toBe(kept);
-    expect(handOf(kept, "ana")).toEqual(["banned-letter"]);
   });
 
   it("a second player can Cut In after the first Cut In missed", () => {

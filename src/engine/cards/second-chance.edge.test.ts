@@ -13,7 +13,7 @@ import type {
 } from "../types";
 
 // The real Second Chance plus fakes that follow cards.md for the cards it
-// meets: Banned Letter, Cut In, Double and Curse.
+// meets: Cut In, Double and Curse.
 const { fakes } = vi.hoisted(() => {
   const base = {
     type: "advantage",
@@ -29,7 +29,6 @@ const { fakes } = vi.hoisted(() => {
   });
   return {
     fakes: [
-      { ...base, id: "banned-letter", timing: "afterMiss", needs: "letter" },
       {
         ...base,
         id: "cut-in",
@@ -155,18 +154,13 @@ describe("Second Chance edge cases", () => {
     expect(who(saved, "ana").wrongGuesses).toBe(1);
   });
 
-  it("a saved wrong guess still counts: the next wrong guess puts the player out and offers nothing, even holding Banned Letter", () => {
-    const state = game({
-      ana: {
-        hand: (["second-chance", "banned-letter"] as CardId[]).map(toHeldCard),
-      },
-    });
-    const saved = play(wrongGuess(state));
+  it("a saved wrong guess still counts: the next wrong guess puts the player out and offers nothing", () => {
+    const saved = play(wrongGuess(game()));
     const out = wrongGuess(saved, 13000);
     expect(who(out, "ana").out).toBe(true);
     expect(out.phase.kind).not.toBe("afterMiss");
     expect(out.turn?.player).toBe("bruno");
-    expect(hand(out)).toEqual(["banned-letter"]);
+    expect(hand(out)).toEqual([]);
   });
 
   it("the guess that puts the player out offers nothing, and the card can't be played at zero or by the host later", () => {

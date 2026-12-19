@@ -41,7 +41,6 @@ const fake = (
 
 beforeEach(() => {
   fakes["second-chance"] = fake("second-chance", "afterMiss", "nothing");
-  fakes["banned-letter"] = fake("banned-letter", "afterMiss", "letter");
   fakes.double = fake("double", "turn", "nothing");
   fakes["cut-in"] = fake("cut-in", "outOfTurn", "nothing");
 });
@@ -97,14 +96,9 @@ function offered(state: GameState, player: PlayerId = "ana"): GameState {
   return next;
 }
 
-const hand = (state: GameState, id: PlayerId) =>
-  state.players.find((p) => p.id === id)?.hand.map((h) => h.card);
-
 describe("after-miss window edge cases", () => {
-  it("a miss that puts a player holding both cards out opens nothing", () => {
-    const state = game(["second-chance", "banned-letter"], {
-      ana: { out: true },
-    });
+  it("a miss that puts the player out opens nothing", () => {
+    const state = game(["second-chance"], { ana: { out: true } });
     expect(offerAfterMiss(state, "ana", meta)).toBeNull();
   });
 
@@ -116,38 +110,6 @@ describe("after-miss window edge cases", () => {
 
   it("an unknown player gets no pause", () => {
     expect(offerAfterMiss(game(["second-chance"]), "zed", meta)).toBeNull();
-  });
-
-  it("holding both, playing Second Chance leaves Banned Letter unplayable", () => {
-    const next = play(
-      offered(game(["banned-letter", "second-chance"])),
-      "ana",
-      "second-chance",
-      12000,
-    );
-    expect(hand(next, "ana")).toEqual(["banned-letter"]);
-    expect(play(next, "ana", "banned-letter", 12500)).toBe(next);
-  });
-
-  it("holding both, playing Banned Letter leaves Second Chance unplayable", () => {
-    const next = play(
-      offered(game(["banned-letter", "second-chance"])),
-      "ana",
-      "banned-letter",
-      12000,
-    );
-    expect(next.phase.kind).toBe("choosingLetter");
-    expect(next.countdown).toBeNull();
-    expect(play(next, "ana", "second-chance", 12500)).toBe(next);
-  });
-
-  it("holding both and declining keeps both cards and passes the turn", () => {
-    const next = decline(
-      offered(game(["banned-letter", "second-chance"])),
-      11000,
-    );
-    expect(hand(next, "ana")).toEqual(["banned-letter", "second-chance"]);
-    expect(next.turn?.player).toBe("bruno");
   });
 
   it("playing Second Chance resumes the turn timer with the time it had", () => {
@@ -354,10 +316,10 @@ describe("after-miss window edge cases", () => {
 
   it("the same actions with the same values give the same game", () => {
     const run = () => {
-      let s = offered(game(["banned-letter", "second-chance"]));
+      let s = offered(game(["second-chance"]));
       s = act(
         s,
-        { type: "openCardDetails", details: { owner: "ana", index: 1 } },
+        { type: "openCardDetails", details: { owner: "ana", index: 0 } },
         11000,
         4,
       );

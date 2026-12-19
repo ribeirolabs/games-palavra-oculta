@@ -26,7 +26,6 @@ const fake = (id: CardId, needs: CardDefinition["needs"]) =>
 
 beforeEach(() => {
   fakes["second-chance"] = fake("second-chance", "nothing");
-  fakes["banned-letter"] = fake("banned-letter", "letter");
 });
 
 /** Ana missed at 10 s with a streak of 2, holding `cards`; the pause is open. */
@@ -113,8 +112,8 @@ describe("declineAfterMiss", () => {
     expect(next).toBe(state);
   });
 
-  it("closes the pause for both cards when one is played", () => {
-    const next = reduce(paused(["second-chance", "banned-letter"]), {
+  it("playing the card closes the pause", () => {
+    const next = reduce(paused(), {
       type: "playCard",
       player: "ana",
       card: "second-chance",
@@ -124,7 +123,7 @@ describe("declineAfterMiss", () => {
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).not.toContain("afterMiss");
-    expect(handOf(next, "ana")).toEqual(["banned-letter"]);
+    expect(handOf(next, "ana")).toEqual([]);
     expect(next.turn?.player).toBe("ana");
   });
 
