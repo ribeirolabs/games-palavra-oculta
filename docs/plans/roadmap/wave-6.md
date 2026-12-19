@@ -129,6 +129,14 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** wire-card-steal
 - **Done when:** Both pickers have an admin story with a long chooser name, and the whole line reads inside its column.
 
+### picker-space-resume-only
+
+- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter follows the rule in wire-card-letter.
+- **Covers:** screens.md (Space during a card pick), owner decision 127
+- **Files owned:** `S/single/moments/position.tsx`, `S/single/moments/target.tsx`, and their stories
+- **Depends on:** wire-card-steal (the pattern to copy)
+- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo.
+
 ## Done
 
 ### wire-card-steal
