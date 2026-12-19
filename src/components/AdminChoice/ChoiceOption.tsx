@@ -38,6 +38,8 @@ export function ChoiceOption({
         <span className={s.label()}>{label}</span>
         {detail && <span className={s.detail()}>{detail}</span>}
       </span>
+      {/* Where host-panel draws the key chip, so the label stays in place. */}
+      <span aria-hidden="true" className="h-6" />
     </button>
   );
 }
