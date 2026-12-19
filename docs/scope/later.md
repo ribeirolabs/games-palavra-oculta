@@ -18,4 +18,4 @@ A lobby option that turns the cards off, for a plain game of guessing letters an
 
 ## Admin shortcuts
 
-More keys for the admin, delayed by the owner (2026-12-19): typing a letter to call it, Shift + Enter for Acertou, Shift + ⌫ for Errou, Shift → to pass, digits for Jogar, and keys for the admin's choice moments (targets, positions, banned letters, steals, defenses, the shop, the discard and the pause after a miss). The parked plan is on branch `wire-admin-shortcuts`.
+More keys for the admin, delayed by the owner (2026-12-19): typing a letter to call it, Shift + Enter for the turn's Acertou and Shift + ⌫ for its Errou (they already work while a Cut In guess is judged), Shift → to pass, digits for Jogar, and keys for the admin's choice moments (targets, positions, banned letters, steals, defenses, the shop, the discard and the pause after a miss). The parked plan is on branch `wire-admin-shortcuts`.
