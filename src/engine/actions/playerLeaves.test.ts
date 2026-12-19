@@ -593,11 +593,15 @@ describe("playerLeaves leaving a choice with nothing to choose", () => {
     fakes.block = {
       canTarget: (_s: GameState, _f: string, t: string) => t !== "ana",
     } as unknown as CardDefinition;
-    const state = timed({
-      phase: { kind: "choosingRedirectTarget", attack: block },
-    });
-    const next = run(state, leave("carla"));
-    delete fakes.block;
+    let next: GameState;
+    try {
+      next = run(
+        timed({ phase: { kind: "choosingRedirectTarget", attack: block } }),
+        leave("carla"),
+      );
+    } finally {
+      delete fakes.block;
+    }
     expect(next.phase).toEqual({ kind: "turn" });
     expect(held(next)).toEqual([]);
     expect(hasAttackHit(next)).toBe(false);
