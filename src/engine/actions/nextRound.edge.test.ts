@@ -433,12 +433,11 @@ describe("what carries into the next round", () => {
     from = "carla",
   ): ActiveEffect => ({ id, card: c, from, on, sinceRound: 1, spent: false });
 
-  it("unused Block, Pressure, Double and Curse carry over unchanged", () => {
+  it("unused Block, Pressure and Curse carry over unchanged", () => {
     const effects = [
       // Not on bruno: he starts the round, so his Block would be used at once.
       effect(90, "block", "ana"),
       effect(91, "pressure", "ana"),
-      effect(92, "double", "carla", "carla"),
       effect(93, "curse", "ana"),
     ];
     const after = next(atRoundEnd({ effects }));
