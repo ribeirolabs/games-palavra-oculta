@@ -202,7 +202,14 @@ export default {
     const end = roundOver(removed);
     if (end) return closeRound(removed, end);
     if (state.turn?.player === player) {
-      return startTurnFrom(removed, after, now);
+      // Hooks read who played last: the seat before the leaver stands in, so
+      // the walk starts where the leaver sat (owner decision 46).
+      const before = players[(i - 1 + players.length) % players.length]?.id;
+      const turn = removed.turn && {
+        ...removed.turn,
+        player: before ?? removed.turn.player,
+      };
+      return startTurnFrom({ ...removed, turn }, after, now);
     }
     return removed;
   },

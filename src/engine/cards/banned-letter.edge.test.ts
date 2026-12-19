@@ -415,6 +415,21 @@ describe("banned letter edge cases", () => {
     expect(bannedBy(again)).toEqual([]);
   });
 
+  it("an out banner's ban stays when the player right after her leaves on their turn", () => {
+    // Ana bans, guesses wrong and is out. Bruno leaves on his turn: the turn
+    // goes to carla, and ana's seat hasn't come round (owner decision 46).
+    const state = withPlayer(
+      setup(undefined, { ids: ["ana", "bruno", "carla", "dave"] }),
+      "ana",
+      { wrongGuesses: 1 },
+    );
+    const bruno = act(ban(state, "B"), { type: "judgeGuess", correct: false });
+    expect(bruno.turn?.player).toBe("bruno");
+    const carla = act(bruno, { type: "playerLeaves", player: "bruno" });
+    expect(carla.turn?.player).toBe("carla");
+    expect(bannedBy(carla)).toEqual(["B:ana"]);
+  });
+
   it("another banner leaving while the letter is picked frees their letter for this pick", () => {
     const open = choosing(
       setup(undefined, { round: { banned: [{ letter: "Q", by: "carla" }] } }),

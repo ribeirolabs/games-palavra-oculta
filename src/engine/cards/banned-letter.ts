@@ -27,16 +27,8 @@ function seatsReached(state: GameState, player: PlayerId): PlayerId[] {
   const ids = players.map((p) => p.id);
   const to = ids.indexOf(player);
   if (to === -1) return [player];
-  let from = state.turn ? ids.indexOf(state.turn.player) : -1;
-  if (from === -1) {
-    // The last turn player left, or there was none: the walk came from the
-    // nearest seat in play before `player`, over out seats only.
-    // ponytail: an out seat just behind the leaver also counts as passed;
-    // exact if playerLeaves ever hands the hook the leaver's old seat.
-    from = to;
-    do from = (from - 1 + ids.length) % ids.length;
-    while (from !== to && players[from]?.out);
-  }
+  const from = state.turn ? ids.indexOf(state.turn.player) : -1;
+  if (from === -1) return [player];
   const reached: PlayerId[] = [];
   for (let i = 1; i <= ids.length; i++) {
     const id = ids[(from + i) % ids.length];
