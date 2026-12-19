@@ -7,8 +7,9 @@ import type { ActionHandlers, GameEvent, GameState } from "../types";
  * The target answers the attack, before or after the countdown's zero
  * ("Someone may answer just before the host clicks"). A defense reports what
  * it did through the phase its `play` returns: `turn` cancels the attack,
- * `reaction` with a new attack is Reverse, `choosingRedirectTarget` is
- * Deflect. Timers and events stay here, never in the card.
+ * `reaction` with a new attack is a Reverse or a Deflect that fell back on
+ * the attacker, `choosingRedirectTarget` is a Deflect with a pick. Timers
+ * and events stay here, never in the card.
  */
 export default {
   playDefense(state, { card, now, seed }) {

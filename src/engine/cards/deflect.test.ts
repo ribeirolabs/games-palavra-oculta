@@ -193,20 +193,133 @@ describe("deflect", () => {
     expect(reduce(state, choose("dora")).phase.kind).toBe("turn");
   });
 
-  it("can't be played when no player can receive the attack", () => {
+  it("falls back on the attacker when nobody else can take a Toll", () => {
     const state = open({
       attack: tollAttack,
       players: ["ana", "bruno", "carla"],
       out: ["carla"],
+    });
+    const next = reduce(state, deflect);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.events.find((e) => e.kind === "attackHit")).toMatchObject({
+      attack: {
+        card: "toll",
+        from: "bruno",
+        target: "ana",
+        chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
+      },
+    });
+  });
+
+  it("is refused when nobody can take the attack, the attacker included", () => {
+    const state = open({
+      attack: tollAttack,
+      players: ["ana", "bruno", "carla"],
+      out: ["ana", "carla"],
     });
     expect(getCard("deflect")!.canPlay(state, "bruno")).toBe(false);
     expect(reduce(state, deflect)).toBe(state);
     expect(hostView(state).playable).not.toContain("deflect");
   });
 
-  it("can't be played in a two-player game", () => {
+  it("with two players sends the attack straight back to the attacker", () => {
     const state = open({ players: ["ana", "bruno"] });
+    expect(getCard("deflect")!.canPlay(state, "bruno")).toBe(true);
+    expect(hostView(state).playable).toContain("deflect");
+    vi.mocked(block.play).mockClear();
+    const next = reduce(state, deflect);
+    const back: Attack = {
+      card: "block",
+      from: "bruno",
+      target: "ana",
+      chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
+    };
+    expect(next.events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "attackRedirected",
+        attack: blockAttack,
+        defense: "deflect",
+        index: 0,
+      },
+      { id: expect.any(Number), kind: "attackHit", attack: back },
+    ]);
+    expect(block.play).toHaveBeenCalledTimes(1);
+    const [, play, , choice] = vi.mocked(block.play).mock.calls[0]!;
+    expect(play).toEqual({ player: "bruno", card: "block" });
+    expect(choice).toEqual({ kind: "target", target: "ana" });
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.pauseReasons).not.toContain("reaction");
+    expect(hand(next, "bruno")).toEqual([]);
+  });
+
+  it("with two players the attacker with a defense gets a countdown", () => {
+    vi.mocked(block.play).mockClear();
+    const next = reduce(
+      open({
+        players: ["ana", "bruno"],
+        hands: { ana: [toHeldCard("shield")], bruno: [toHeldCard("deflect")] },
+      }),
+      deflect,
+    );
+    expect(next.phase).toEqual({
+      kind: "reaction",
+      attack: {
+        card: "block",
+        from: "bruno",
+        target: "ana",
+        chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
+      },
+    });
+    expect(next.countdown?.owner).toBe("ana");
+    expect(hand(next, "ana")).toEqual([
+      { ...toHeldCard("shield"), faceUp: true },
+    ]);
+    expect(block.play).not.toHaveBeenCalled();
+  });
+
+  it("with two players after a Reverse, sends the attack back to whoever sent it last", () => {
+    const reversed = redirectAttack(blockAttack, "reverse", "ana");
+    const next = reduce(
+      open({
+        attack: reversed,
+        players: ["ana", "bruno"],
+        hands: { ana: [toHeldCard("deflect")], bruno: [toHeldCard("shield")] },
+      }),
+      deflect,
+    );
+    expect(next.phase).toEqual({
+      kind: "reaction",
+      attack: {
+        card: "block",
+        from: "ana",
+        target: "bruno",
+        chain: [
+          ...reversed.chain,
+          { by: "ana", defense: "deflect", to: "bruno" },
+        ],
+      },
+    });
+    expect(next.countdown?.owner).toBe("bruno");
+  });
+
+  it("with two players is refused where Reverse would be: a Toll sent back to an attacker who is out", () => {
+    const state = open({
+      attack: tollAttack,
+      players: ["ana", "bruno"],
+      out: ["ana"],
+    });
     expect(getCard("deflect")!.canPlay(state, "bruno")).toBe(false);
+    expect(reduce(state, deflect)).toBe(state);
+    expect(hostView(state).playable).not.toContain("deflect");
+  });
+
+  it("with three players still opens the target pick", () => {
+    const next = reduce(open({ players: ["ana", "bruno", "carla"] }), deflect);
+    expect(next.phase).toEqual({
+      kind: "choosingRedirectTarget",
+      attack: blockAttack,
+    });
   });
 
   it("after a Reverse, avoids whoever sent the attack last", () => {

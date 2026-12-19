@@ -169,52 +169,117 @@ describe("deflect edge cases", () => {
     expect(redirect(s, "carla")).toBe(s);
   });
 
-  it("Deflect can't be played when the only other player just lost a turn to Block", () => {
+  it("a Block deflected when the only other player just lost a turn to Block falls back on the attacker", () => {
+    const s = deflect(
+      attack(
+        withDeflect(
+          "block",
+          { bruno: [toHeldCard("deflect"), toHeldCard("shield")] },
+          {
+            players: ["ana", "bruno", "carla"],
+            effects: [effect("block", "bruno", "carla", true)],
+          },
+        ),
+        "block",
+      ),
+    );
+    expect(s.phase).toEqual({ kind: "turn" });
+    expect(effectsOf(s)).toEqual([
+      { card: "block", from: "bruno", on: "carla" },
+      { card: "block", from: "bruno", on: "ana" },
+    ]);
+  });
+
+  it("a Toll deflected when everyone else is out falls back on the attacker", () => {
+    const s = deflect(
+      attack(
+        withDeflect(
+          "toll",
+          {},
+          { players: ["ana", "bruno", "carla"], out: ["carla"] },
+        ),
+        "toll",
+      ),
+    );
+    expect(effectsOf(s)).toEqual([{ card: "toll", from: "bruno", on: "ana" }]);
+    const hit = s.events.find((e) => e.kind === "attackHit");
+    expect(hit?.kind === "attackHit" && hit.attack.chain.at(-1)).toEqual({
+      by: "bruno",
+      defense: "deflect",
+      to: "ana",
+    });
+  });
+
+  it("in a two-player game a deflected Block lands on the attacker as if the deflector had played it", () => {
+    const s = deflect(
+      attack(withDeflect("block", {}, { players: ["ana", "bruno"] }), "block"),
+    );
+    expect(effectsOf(s)).toEqual([{ card: "block", from: "bruno", on: "ana" }]);
+    expect(s.phase).toEqual({ kind: "turn" });
+    expect(s.turn?.player).toBe("ana");
+    expect(s.pauseReasons).not.toContain("reaction");
+    expect(nobodyHolds(s, "block")).toBe(true);
+  });
+
+  it("in a two-player game the attacker can Shield the deflected attack and her turn timer resumes", () => {
+    const deflected = deflect(
+      attack(
+        withDeflect(
+          "block",
+          { ana: [up("block"), toHeldCard("shield")] },
+          { players: ["ana", "bruno"] },
+        ),
+        "block",
+      ),
+    );
+    expect(deflected.countdown?.owner).toBe("ana");
+    const s = defend(deflected, "shield", 3000);
+    expect(s.phase).toEqual({ kind: "turn" });
+    expect(s.effects).toEqual([]);
+    // 1 s used before the attack opened at 1000.
+    expect(s.turnTimer?.endsAt).toBe(3000 + 59000);
+  });
+
+  it("in a two-player game a deflected Toll pays the deflector when the attacker guesses the word", () => {
+    const hit = deflect(
+      attack(withDeflect("toll", {}, { players: ["ana", "bruno"] }), "toll"),
+    );
+    expect(hit.turn?.player).toBe("ana");
+    const s = act(hit, { type: "guessWord", guess: "pão de queijo" }, 3000);
+    // 11 hidden letters: 22 points, half to the Toll player.
+    const score = (id: PlayerId) => s.players.find((p) => p.id === id)!.score;
+    expect([score("ana"), score("bruno")]).toEqual([11, 11]);
+  });
+
+  it("Deflect is refused when the attacker can't take the attack either", () => {
     const s = attack(
       withDeflect(
         "block",
         { bruno: [toHeldCard("deflect"), toHeldCard("shield")] },
         {
           players: ["ana", "bruno", "carla"],
-          effects: [effect("block", "bruno", "carla", true)],
+          effects: [
+            effect("block", "bruno", "carla", true),
+            effect("block", "carla", "ana"),
+          ],
         },
       ),
       "block",
     );
+    expect(s.phase.kind).toBe("reaction");
     expect(getCard("deflect")!.canPlay(s, "bruno")).toBe(false);
     expect(hostView(s).playable).toEqual(["shield"]);
     expect(deflect(s)).toBe(s);
+    const through = act(s, { type: "letAttackThrough" });
+    expect(effectsOf(through)).toContainEqual({
+      card: "block",
+      from: "ana",
+      on: "bruno",
+    });
   });
 
-  it("Deflect can't be played on a Toll when everyone else is out", () => {
-    const s = attack(
-      withDeflect(
-        "toll",
-        {},
-        { players: ["ana", "bruno", "carla"], out: ["carla"] },
-      ),
-      "toll",
-    );
-    expect(hostView(s).playable).toEqual([]);
-    expect(deflect(s)).toBe(s);
-  });
-
-  it("in a two-player game Deflect is never playable, and the host can still let the attack through", () => {
-    const s = attack(
-      withDeflect("block", {}, { players: ["ana", "bruno"] }),
-      "block",
-    );
-    expect(s.phase.kind).toBe("reaction");
-    expect(hostView(s).playable).toEqual([]);
-    expect(deflect(s)).toBe(s);
-    const hit = act(s, { type: "letAttackThrough" });
-    expect(effectsOf(hit)).toEqual([
-      { card: "block", from: "ana", on: "bruno" },
-    ]);
-  });
-
-  it("a new target whose Deflect has nobody to go to gets a countdown but can't play it", () => {
-    const s = redirect(
+  it("a new target whose Deflect has nobody else to go to sends it back to the deflector", () => {
+    const picked = redirect(
       deflect(
         attack(
           withDeflect(
@@ -230,10 +295,20 @@ describe("deflect edge cases", () => {
       ),
       "carla",
     );
-    expect(s.phase.kind).toBe("reaction");
-    expect(s.countdown?.owner).toBe("carla");
-    expect(hostView(s).playable).toEqual([]);
-    expect(deflect(s, 4000)).toBe(s);
+    expect(picked.countdown?.owner).toBe("carla");
+    expect(hostView(picked).playable).toEqual(["deflect"]);
+    const s = deflect(picked, 4000);
+    expect(effectsOf(s)).toContainEqual({
+      card: "block",
+      from: "carla",
+      on: "bruno",
+    });
+    const hit = s.events.find((e) => e.kind === "attackHit");
+    expect(hit?.kind === "attackHit" && hit.attack.chain.at(-1)).toEqual({
+      by: "carla",
+      defense: "deflect",
+      to: "bruno",
+    });
   });
 
   it("a deflected attack can be deflected again, to anyone but the player who deflected it, the original attacker included", () => {
