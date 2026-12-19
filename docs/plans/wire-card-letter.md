@@ -158,8 +158,8 @@ Reused strings:
   - `overlay`: the stage pick block, then the alphabet copy placed as described above.
 - The stage pick block gets:
   - `card={play.card}`, `question`, `playerName`, `turnTimer={view.turnTimer}`, `now`
-  - `word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} dimmed={paused} />}`.
-- The alphabet copy is `<Alphabet letters={view.letters} pick={paused ? "paused" : "open"} onLetter={open ? choose : undefined} buttonLabel={banLabel} />`.
+  - `word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} dimmed={held} />}`.
+- The alphabet copy is `<Alphabet letters={view.letters} pick={held ? "paused" : "open"} onLetter={open ? choose : undefined} buttonLabel={banLabel} />`.
 - Control line while choosing: `HostControls` with `status={{ text: choose, detail: hint }}`. Its actions are the quiet Cancelar (✕ icon, `keys: [Esc]`, `shortcut: "Escape"`) when `canCancel`, plus `onMenu`. This is wire-card-position's line.
 - Control line while paused: `status={{ text: t("wire-card-position.gamePaused") }}`. Its only action is the gold Continuar (`keys: [Espaço]`, `shortcut: "Space"`), plus `onMenu`.
 - The hand in the footer already shows the played card's slot empty. The engine took the card out.

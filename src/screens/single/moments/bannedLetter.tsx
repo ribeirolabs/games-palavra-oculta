@@ -106,7 +106,7 @@ function BannedLetterMoment({
                 look="stage"
                 tiles={view.tiles}
                 prizePosition={view.prizePosition}
-                dimmed={paused}
+                dimmed={held}
               />
             }
           />
@@ -116,7 +116,7 @@ function BannedLetterMoment({
               <div className={footer().alphabet()}>
                 <Alphabet
                   letters={view.letters}
-                  pick={paused ? "paused" : "open"}
+                  pick={held ? "paused" : "open"}
                   onLetter={open ? choose : undefined}
                   buttonLabel={(letter) =>
                     t("wire-card-letter.ban", { letter })

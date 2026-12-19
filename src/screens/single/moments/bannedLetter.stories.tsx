@@ -371,6 +371,13 @@ export const MenuOpen: Story = {
     await expect(
       canvasElement.querySelector("[inert] [aria-label='Letras']"),
     ).not.toBeNull();
+    // The menu sits over the paused frame: no letter keeps the open pick's look.
+    await expect(
+      canvasElement.querySelector('[class*="brightness-45"]'),
+    ).toBeNull();
+    await expect(
+      canvasElement.querySelector('[class*="grayscale"]'),
+    ).not.toBeNull();
     // The menu's focused button would take Space itself.
     (document.activeElement as HTMLElement).blur();
     await userEvent.keyboard("b ");
