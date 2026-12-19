@@ -78,7 +78,7 @@ Check: the story beside "Escolhendo o alvo de um ataque" in `single-screen.html`
 - **`TargetMoment`** (all hooks here): the same `pick`, `cancel`, `canCancel` and number/Escape shortcuts as step 2 (`{ capture: true }`), and `useNow()`. They are a few lines, so they are written twice rather than shared through a file nobody owns.
 - `<AdminCenter>` holding a `relative` box with `<TargetPicker layout="admin" card chooser players nextPlayer pickable={view.targets} onPick={pick} onCancel={canCancel ? cancel : undefined} />` and, over its top left, the header from the `host-panel` frame: `CountdownRing` (`size="xs"`) on `view.turnTimer` when there is one, the title `t("wire-card-target.title", { card: t(`i18n-cards.${card}.name`) })` ("Bloqueio em quem?"), and the card's `short` text under it. It uses the `head`, `title` and `subtitle` slots of `choice` from `C/AdminChoice/variants`, so it matches the other admin centers, and leaves room on the right for the picker's Cancelar.
 
-`wire-card-target.ts` adds `title: "{card} em quem?"`. See question 1 for Card Steal.
+`wire-card-target.ts` adds `title: "{card} em quem?"`, the same template for every card (question 1).
 
 `target.stories.tsx` (`Screens/Admin/Target`) renders the full `AdminScreen` from a sample state, the same way as step 2. Play functions check the "Done when":
 
@@ -122,6 +122,6 @@ TV (`Screens/TV/Target`): `ViewOnly` (the same cast: Davi's face-down defense, R
 
 ## Risks and questions
 
-1. **Admin title for other cards (owner).** The design writes only "Bloqueio em quem?". The plan uses "{card} em quem?": "Maldição em quem?", "Pedágio em quem?". For Card Steal, "Roubo de carta em quem?" reads badly. Proposed: a per-card override for Card Steal, `titleSteal: "Roubar carta de quem?"`, used when `card === "card-steal"`. The owner should approve the wording.
+1. **Admin title (answered by the owner, 2026-12-19: "go with whatever is easier").** One template, "{card} em quem?", for every card, Card Steal included. No per-card override.
 2. **Cancelar is undo (owner decision 110: "Card back, time back").** It restores the state from before `playCard`: the card goes back to the hand and the turn timer gets back the seconds spent picking (decision 18). Left for `wire-undo`: during the pick its Desfazer would read "Desfazer Bloqueio", while the design frames show it naming the letter ("Desfazer letra N").
 3. **Moments call `useShortcuts` themselves.** `useAdminShortcuts` belongs to wire-admin-shortcuts and only handles the turn. This moment's keys use `{ capture: true }`, as `afterMiss.tsx` does, so they win if a screen-level key ever overlaps.
