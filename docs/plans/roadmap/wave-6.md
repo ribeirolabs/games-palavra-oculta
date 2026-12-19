@@ -57,14 +57,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-alphabet, card-banned-letter, engine-card-choice, ui-stage-footer, ui-x-ray-pick, card-banned-letter-on-turn
 - **Done when:** From a sample state at the banned-letter step, the chosen letter shows dark with the prohibition sign and can't be called. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Each view matches its frame: `tv-banned-letter`, `single-screen-banned-letter`, `single-screen-banned-letter-paused` and `host-panel-banned-letter`.
 
-### wire-card-steal
-
-- **Goal:** Wire choosing which card to steal, with a Cancelar that works like undo (owner decision 110).
-- **Covers:** cards.md (Card Steal, choosing a target), owner decisions 110 and 119
-- **Files owned:** `{3}/steal.tsx`, `src/screens/steal.ts` (new shared helper), `C/StealPicker/` (an optional turn clock only)
-- **Depends on:** screens, ui-target-picker, card-steal, engine-card-choice, ui-steal-picker, engine-duplicate-defenses
-- **Done when:** From sample states in both modes (the admin in split mode, the single screen otherwise), face-down cards and non-defense cards already held can't be chosen; a revealed defense always can. Live split-mode play waits for wire-admin-card-play. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### wire-after-miss
 
 - **Goal:** Wire the pause after a miss to play or decline the card, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
@@ -129,7 +121,23 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** engine-display-details, card-double, card-all-or-nothing
 - **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
+### fix-long-owner-name
+
+- **Goal:** In the admin, a long name under the played card ("Carta de Maria Eduarda Albuquerque") stays inside its 186 px column instead of being cut off on the left, in both the target picker and the Card Steal picker.
+- **Covers:** screens.md (admin panel)
+- **Files owned:** `C/TargetPicker/` (the `owner` slot of `admin()` in `variants.ts`, and its stories), `C/StealPicker/StealPicker.stories.tsx`
+- **Depends on:** wire-card-steal
+- **Done when:** Both pickers have an admin story with a long chooser name, and the whole line reads inside its column.
+
 ## Done
+
+### wire-card-steal
+
+- **Goal:** Wire choosing which card to steal, with a Cancelar that works like undo (owner decision 110).
+- **Covers:** cards.md (Card Steal, choosing a target), owner decisions 110 and 119
+- **Files owned:** `{3}/steal.tsx`, `src/screens/steal.ts` (new shared helper), `C/StealPicker/` (an optional turn clock only)
+- **Depends on:** screens, ui-target-picker, card-steal, engine-card-choice, ui-steal-picker, engine-duplicate-defenses
+- **Done when:** From sample states in both modes (the admin in split mode, the single screen otherwise), face-down cards and non-defense cards already held can't be chosen; a revealed defense always can. Live split-mode play waits for wire-admin-card-play. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### wire-incoming-card
 
