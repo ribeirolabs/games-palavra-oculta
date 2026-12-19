@@ -152,7 +152,7 @@ export default {
   "double.ifMiss": "Letra ou chute errado também gasta o Dobro.",
   "double.points": "",
   "double.limits":
-    "Se a rodada acabar antes, vale na próxima. Dois Dobros juntos valem ×4. Um Raio-X que pontua também gasta.",
+    "Se a vez acabar antes, o Dobro é perdido. Dois Dobros juntos valem ×4. Um Raio-X que pontua também gasta.",
 
   "x-ray.name": "Raio-X",
   "x-ray.short":
