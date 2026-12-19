@@ -343,7 +343,9 @@ Intended differences from the frames, for `design-reviewer`:
 
 ## Decisions for the owner
 
-1. **Proofreading.** Design supplied most of the wording, but AI wrote all of it, so please proofread:
+The owner approved this plan on 2026-12-19.
+
+1. **Proofreading.** Owner approved all of it as written (2026-12-19):
    - "Escolha uma letra"
    - "Clique na letra ou digite"
    - "Letra proibida: qual letra?"
