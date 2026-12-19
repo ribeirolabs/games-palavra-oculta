@@ -135,6 +135,7 @@ export const SecondChance: Story = {
 export const UseKey: Story = {
   args: { dispatch: fn() },
   play: async ({ args }) => {
+    await expect(args.dispatch).not.toHaveBeenCalledWith(use);
     await userEvent.keyboard("1");
     await expect(args.dispatch).toHaveBeenCalledWith(use);
   },
@@ -146,6 +147,7 @@ export const WrongGuess: Story = {
     await expect(
       within(canvasElement).getByText("Nina errou o chute"),
     ).toBeVisible();
+    await expect(args.dispatch).not.toHaveBeenCalledWith(decline);
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).toHaveBeenCalledWith(decline);
   },
@@ -155,9 +157,11 @@ export const WrongGuess: Story = {
 export const AtZero: Story = {
   args: { agoMs: 6_000, dispatch: fn() },
   play: async ({ args, canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("Nina errou a letra B"),
-    ).toBeVisible();
+    const prompt = within(canvasElement).getByRole("region", {
+      name: "Pausa depois de um erro",
+    });
+    await expect(within(prompt).getByRole("timer")).toHaveTextContent(/^0$/);
+    await expect(args.dispatch).not.toHaveBeenCalledWith(decline);
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).toHaveBeenCalledWith(decline);
   },

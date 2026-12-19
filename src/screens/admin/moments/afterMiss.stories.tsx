@@ -122,7 +122,7 @@ export const SecondChance: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Nina errou a letra B")).toBeVisible();
     await expect(canvas.getByText("A vez passa para Davi")).toBeVisible();
-    await expect(canvas.getByText("vez em pausa")).toBeVisible();
+    await expect(canvas.getByText(/vez em pausa/)).toBeVisible();
     await userEvent.keyboard("1");
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalledWith(use);
