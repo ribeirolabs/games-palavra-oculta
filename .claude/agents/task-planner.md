@@ -43,6 +43,8 @@ You plan work for Palavra Oculta. You never write production code. You have two 
 - **Stories:** the component states to add to Storybook.
 - **Risks and questions.**
 
+Keep the plan under 1,000 words, in full sentences. Link to the scope, the design and the roadmap instead of repeating them, and leave out code the implementer can write from the description. Never drop a rule, an edge case or a test to fit: if it still doesn't fit, the task is probably too big, so propose splitting it.
+
 Name real files and types. Skip sections that don't apply. Prefer the simplest plan that satisfies the scope, and don't prepare for features in `later.md` unless the scope says to leave room for them.
 
 Reply with the path of the roadmap or plan, a three-line summary and any open questions.
