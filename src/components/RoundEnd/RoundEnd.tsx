@@ -1,6 +1,7 @@
 import type { PlayerId, RoundEnd as RoundEndKind } from "../../engine/types";
 import { t } from "../../i18n";
 import { Pedestal } from "../Pedestal/Pedestal";
+import { LETTER_POINTS, TWO_ROW_ZOOM, wraps } from "../WordBoard/rows";
 import { WordBoard } from "../WordBoard/WordBoard";
 import { roundEnd } from "./variants";
 
@@ -19,6 +20,8 @@ export interface RoundEndProps {
   end: RoundEndKind;
   /** `view.tiles`: every letter is shown at round end. */
   tiles: (string | null)[];
+  /** `phase.revealed`: turned over by the round's end, drawn raised. Missing draws the word flat. */
+  revealed?: number[];
   prizePosition: number | null;
   /** In turn order (`view.players`). */
   players: RoundEndPlayer[];
@@ -32,6 +35,10 @@ const COLUMN = 252;
 const GAP = 20;
 const MAX_WIDTH = 1720;
 const WORD_ZOOM = 0.74;
+// Two rows: the board zooms itself to the stage's size. After a guess it
+// keeps that size; the kinds with a detail line take 0.466 in all to fit
+// above the pedestal names (design's answer to ui-round-end-raised).
+const WRAPPED_ZOOM = 0.466 / TWO_ROW_ZOOM;
 
 // ponytail: scattered diamonds like Podium's, copied because the two tasks ran
 // in parallel; share them in a later cleanup.
@@ -107,6 +114,7 @@ export function RoundEnd({
   round,
   end,
   tiles,
+  revealed,
   prizePosition,
   players,
   lastPlace,
@@ -125,7 +133,13 @@ export function RoundEnd({
         : t("ui-round-end.guessed", { name: byName })
       : t(`ui-round-end.${end.kind}`);
   // ponytail: a character count stands in for measuring the text; 32 fits at 96 px.
-  const s = roundEnd({ kind: end.kind, long: title.length > 32 });
+  const wrapped = wraps(tiles);
+  const s = roundEnd({ kind: end.kind, long: title.length > 32, wrapped });
+  const wordZoom = !wrapped
+    ? WORD_ZOOM
+    : end.kind === "guessed"
+      ? 1
+      : WRAPPED_ZOOM;
   const detail =
     end.kind === "nobody"
       ? t("ui-round-end.nobodyDetail")
@@ -186,12 +200,15 @@ export function RoundEnd({
         {detail && <div className={s.detail()}>{detail}</div>}
       </div>
       <div className={s.word()}>
-        <div style={{ zoom: WORD_ZOOM }}>
+        {/* Kept even at zoom 1: anim-round-end finds the word's box through it. */}
+        <div style={{ zoom: wordZoom }}>
           <WordBoard
             look="stage"
             tiles={tiles}
             prizePosition={prizePosition}
-            maxWidth={MAX_WIDTH / WORD_ZOOM}
+            maxWidth={MAX_WIDTH / wordZoom}
+            raised={revealed}
+            points={end.kind === "guessed" ? LETTER_POINTS : undefined}
           />
         </div>
       </div>

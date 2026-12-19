@@ -12,7 +12,7 @@ export const TILE_HEIGHT = 336;
 const ROW_GAP = 40; // clears a tile lifted 34 px by anim-letter, plus outlines
 const SLOT_WIDTH = 1720;
 const SLOT_HEIGHT = 390; // Stage's word slot (`C/Stage/variants.ts`)
-const TWO_ROW_ZOOM = SLOT_HEIGHT / (2 * TILE_HEIGHT + ROW_GAP);
+export const TWO_ROW_ZOOM = SLOT_HEIGHT / (2 * TILE_HEIGHT + ROW_GAP);
 
 /** What each hidden letter earns on a guess (rules.md, Scoring), shown as "+2". */
 export const LETTER_POINTS = 2;

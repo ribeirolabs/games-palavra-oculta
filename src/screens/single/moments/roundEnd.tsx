@@ -29,6 +29,7 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
           round={view.roundNumber}
           end={view.phase.end}
           tiles={view.tiles}
+          revealed={view.phase.revealed}
           prizePosition={view.prizePosition}
           players={view.players.map(({ id, name, score, roundPoints }) => ({
             id,

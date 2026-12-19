@@ -38,10 +38,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The design's main board. */
+/** The design's main board: E, R, P, R raised with "+2". */
 export const Guessed: Story = {
   args: {
     end: { kind: "guessed", by: "Nina" },
+    revealed: [1, 2, 4, 6],
     players: players(
       ["Bia", 14],
       ["Nina", 25, 8],
@@ -51,6 +52,26 @@ export const Guessed: Story = {
     ),
     lastPlace: ["Davi"],
   },
+};
+
+/** The star tile was hidden too: raised with "+2" like the others. */
+export const GuessedPrizeRaised: Story = {
+  args: {
+    ...Guessed.args,
+    revealed: [1, 4, 7],
+    players: players(
+      ["Bia", 14],
+      ["Nina", 23, 6],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** A save from before `phase.revealed`: the word draws flat. */
+export const RevealedMissing: Story = {
+  args: { ...Guessed.args, revealed: undefined },
 };
 
 /** "Palavra completada por letras": Bia went up a place, Nina down one. */
@@ -68,10 +89,11 @@ export const Completed: Story = {
   },
 };
 
-/** "Todos ficaram de fora". */
+/** "Todos ficaram de fora": raised, no "+2". */
 export const Nobody: Story = {
   args: {
     end: { kind: "nobody" },
+    revealed: [1, 2, 4, 6],
     players: players(
       ["Nina", 17],
       ["Bia", 14],
@@ -86,6 +108,7 @@ export const Nobody: Story = {
 export const TiedLast: Story = {
   args: {
     end: { kind: "guessed", by: "Nina" },
+    revealed: [1, 2, 4, 6],
     players: players(
       ["Nina", 25, 8],
       ["Bia", 14],
@@ -129,15 +152,71 @@ export const EightPlayers: Story = {
       ["Teca", 4],
       ["Gui", 2],
     ),
+    revealed: [1, 2, 3, 4, 6, 8],
     lastPlace: ["Gui"],
   },
 };
 
+const wrapped = {
+  tiles: tiles("custar os olhos da cara"),
+  revealed: [1, 3, 8, 10, 14, 17, 20, 22],
+  prizePosition: null,
+};
+
+/** `tv-round-end-two-rows`: the stage's size from top 200, badges inside. Nina's +16 is 8 letters × 2. */
+export const WrappedGuessed: Story = {
+  args: {
+    ...Guessed.args,
+    ...wrapped,
+    players: players(
+      ["Bia", 14],
+      ["Nina", 33, 16],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** Two rows under the detail line: 0.466 from top 246, raised, no badge. */
+export const WrappedNobody: Story = {
+  args: { ...Nobody.args, ...wrapped },
+};
+
+/** Two rows under the detail line, flat. */
+export const WrappedCompleted: Story = {
+  args: { ...Completed.args, ...wrapped, revealed: undefined },
+};
+
+/** The two pedestal rows' zoom under a wrapped word. */
+export const EightPlayersWrapped: Story = {
+  args: { ...EightPlayers.args, ...wrapped },
+};
+
+/** Twelve letters turned over on two rows: badges on both. */
 export const LongPhrase: Story = {
   args: {
     ...Guessed.args,
     tiles: tiles("quem não tem cão caça com gato"),
     prizePosition: 2,
+    revealed: [1, 2, 6, 9, 10, 14, 18, 19, 20, 23, 27, 28],
+    players: players(
+      ["Bia", 14],
+      ["Nina", 41, 24],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** The widest one-row phrase: chips under a shrunk row. */
+export const LongOneRow: Story = {
+  args: {
+    ...Guessed.args,
+    tiles: tiles("meu malvado favorito"),
+    prizePosition: 8,
+    revealed: [1, 5, 9, 14, 18],
   },
 };
 

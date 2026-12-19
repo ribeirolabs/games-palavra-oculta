@@ -40,21 +40,36 @@ export const roundEnd = tv(
           light: "top-[-540px] size-[1800px] opacity-30",
           title:
             "bg-linear-to-b from-gold-145 from-12% via-gold-260 via-45% to-gold-510 to-88% bg-clip-text text-transparent drop-shadow-gold",
-          word: "top-[218px]",
         },
         completed: {
           light: "top-[-400px] size-[1600px] opacity-15",
           title:
             "bg-linear-to-b from-gold-145 from-12% via-gold-260 via-45% to-gold-510 to-88% bg-clip-text text-transparent drop-shadow-gold",
-          word: "top-[286px]",
         },
         nobody: {
           light: "hidden",
           title: "text-cream-130 text-shadow-engraved",
-          word: "top-[286px]",
         },
       },
+      // The word on two rows (`tv-round-end-two-rows`).
+      wrapped: { true: {}, false: {} },
     },
+    // The word's top, per kind and rows; merging is off, so one class each.
+    compoundVariants: [
+      { kind: "guessed", wrapped: false, class: { word: "top-[218px]" } },
+      { kind: "guessed", wrapped: true, class: { word: "top-[200px]" } },
+      {
+        kind: ["completed", "nobody"],
+        wrapped: false,
+        class: { word: "top-[286px]" },
+      },
+      // Under the detail line and clear of the pedestal names: design's answer
+      {
+        kind: ["completed", "nobody"],
+        wrapped: true,
+        class: { word: "top-[246px]" },
+      },
+    ],
   },
   { twMerge: false },
 );
