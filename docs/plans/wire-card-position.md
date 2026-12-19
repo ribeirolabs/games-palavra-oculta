@@ -53,7 +53,7 @@ None.
 
 ## Not included
 
-- **The pick's look.** `ui-x-ray-pick` builds it: `XRayStagePick`, `XRayAdminPick`, the pick state on `WordBoard` (`onPick`, `dimmed`, `onPickHover`), `detailTone: "prize"` and the "Posição {n}" label. This task only passes props.
+- **The pick's look.** `ui-x-ray-pick` builds it, in `src/components/XRayPick/XRayPick.tsx`: `StagePick`, `AdminPick` and `XRayRules`, the pick state on `WordBoard` (`onPick`, `dimmed`, `onPickHover`), `detailTone: "prize"` and the "Posição {n}" label. This task only passes props.
 - **Jogar for X-Ray in the admin.** It comes from `wire-admin-card-play`. Live split-mode play waits for it.
 - **Playing X-Ray from the single screen.** That is `wire-card-play` (wave 7).
 - **Typed position numbers** (Open question 1), and any admin key (`admin-space-pause`).
@@ -75,7 +75,7 @@ None.
   - `useGame` keeps the earlier `lastAction` across `noHistory` actions (`setPause`, card details), so pausing doesn't hide Cancelar. Plain `reduce` doesn't keep it, which matters only in stories.
 - **Keys:**
   - **Single screen:** `useShortcuts(covered ? {} : { ...(canCancel && { Escape: cancel }), Space: togglePause }, { capture: true })`. Space follows `admin-space-pause`'s rule, so it never works while `covered`. The single screen's chips are bound: Cancelar Esc, and Continuar Espaço when paused.
-  - **Admin:** no keys and no chips (`admin-space-pause`, decision 1). Cancelar and Continuar are clicked, and `XRayAdminPick` draws no chips.
+  - **Admin:** no keys and no chips (`admin-space-pause`, decision 1). Cancelar and Continuar are clicked, and `AdminPick` draws no chips.
 - **No other guards in the moments.** Details can't be open during the pick, because both `playCard` and `openCardDetails` refuse then. No card can be waiting either: `playCard` refuses then too, and nothing earns a card during the pick.
 - **Card clicks.** No moment passes `onCardClick` during the pick, and the engine guard backs that up.
 
@@ -100,7 +100,7 @@ None.
   - It renders `SingleStage` with:
     - `inert={covered}`, no `onCardClick`, no `onLetter`;
     - `word={<></>}`, so the stage's own word slot is empty under the veil;
-    - `overlay={<XRayStagePick playerName turnTimer={view.turnTimer} now word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} onPick={paused ? undefined : pick} dimmed={paused} onPickHover={setHover} />} />}`.
+    - `overlay={<StagePick card="x-ray" question={t("ui-x-ray-pick.question")} playerName turnTimer={view.turnTimer} now word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} onPick={paused ? undefined : pick} dimmed={paused} onPickHover={setHover} />} />}`.
   - Control line while picking: `HostControls` with:
     - `status={{ text: choose, detail: star ? starRule : hint, detailTone: star ? "prize" : "plain" }}`, where `star = hover !== null && hover === view.prizePosition`;
     - actions: the quiet Cancelar (✕ icon, `keys: [Esc]`) when `canCancel`;
@@ -121,14 +121,14 @@ None.
   - The word's area (`wordAreaRef`) is `overflow-hidden`, which would cut off the top of a pickable tile when it lifts 10 px on hover or focus. Add `-mt-2.5 pt-2.5` to it: the clip edge moves up 10 px into the 14 px gap under the category, and the word stays where it is. Keep `overflow-hidden`, since a very long phrase still has to clip at the bottom. The area now measures 130 px instead of 120 px, which picks the same `WORD_ZOOMS` step for one row (112 px at 1) and two rows (118 px at 0.5, 156 px at 0.66). Update the comment above `WORD_ZOOMS` to say so.
 
   - Each `PlayerPanel` gets `onCardClick={phase.kind === "choosingPosition" ? undefined : (index) => dispatch({ type: "openCardDetails", details: { kind: "hand", owner: player.id, index } })}`. A face-down defense still opens only its "one of the defenses" text (engine).
-- `src/screens/admin/moments/position.tsx`: `<AdminCenter><XRayAdminPick playerName turnTimer={view.turnTimer} now paused={paused} onCancel={canCancel ? cancel : undefined} onResume={togglePause} /></AdminCenter>`.
+- `src/screens/admin/moments/position.tsx`: `<AdminCenter><AdminPick card="x-ray" title={t("ui-x-ray-pick.title", { card: t("i18n-cards.x-ray.name") })} hint={t("ui-x-ray-pick.hint")} playerName turnTimer={view.turnTimer} now paused={paused} onCancel={canCancel ? cancel : undefined} onResume={togglePause}><XRayRules /></AdminPick></AdminCenter>`.
   - In split mode the admin can't pause during the pick (Space works only in the turn). It shows the paused state only when a pause is carried in. That happens when the host pauses on the single screen and then switches to split from the menu.
 - `src/screens/admin/moments/position.stories.tsx`: the admin stories below.
 - Check: all four commands. The stories match `host-panel-x-ray-position`. In `pnpm dev`, clicking a hand card in a player row during the turn opens its details on both tabs.
 
 ### 4. The TV moment
 
-- `src/screens/tv/moments/position.tsx`: `<XRayStagePick playerName turnTimer={view.turnTimer} now word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} />} />`. It passes no `onPick`, `dimmed` or `onPickHover`, so the word is drawn as on the stage. A pause shows only in the timer line ("· parado").
+- `src/screens/tv/moments/position.tsx`: `<StagePick card="x-ray" question={t("ui-x-ray-pick.question")} playerName turnTimer={view.turnTimer} now word={<WordBoard look="stage" tiles={view.tiles} prizePosition={view.prizePosition} />} />`. It passes no `onPick`, `dimmed` or `onPickHover`, so the word is drawn as on the stage. A pause shows only in the timer line ("· parado").
 - `src/screens/tv/moments/position.stories.tsx`: the TV stories below.
 - Check: all four commands. The stories match `tv-x-ray-position`.
 
