@@ -5,9 +5,12 @@ import {
   useState,
   type ComponentType,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
 import { useFit } from "../hooks/useFit";
+import { t } from "../i18n";
+import { partsRoot } from "./motion";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
 export interface AnimationProps {
@@ -34,6 +37,44 @@ const fileFor: Record<GameEvent["kind"], string> = {
 };
 
 /**
+ * The state already holds cards whose reveal is still queued, so the hand would
+ * give them away. Hides them in the footer, leaving their wells empty, until
+ * their own animation starts and takes over.
+ */
+function useHiddenCards(
+  marker: RefObject<HTMLElement | null>,
+  view: PublicView,
+  playing: number | undefined,
+) {
+  useLayoutEffect(() => {
+    if (playing === undefined) return;
+    const queued = view.events.filter(
+      (event) =>
+        event.id > playing &&
+        event.kind === "cardEarned" &&
+        !event.fullHand &&
+        event.player === view.turn?.player,
+    ).length;
+    if (queued === 0) return;
+    const parts = partsRoot(marker.current);
+    const hand = [...(parts?.querySelectorAll('[role="group"]') ?? [])].find(
+      (el) => el.getAttribute("aria-label") === t("ui-stage-footer.hand"),
+    );
+    const held =
+      view.players.find((p) => p.id === view.turn?.player)?.hand.length ?? 0;
+    // Earned cards are appended, so the queued ones are the last in the hand.
+    const cards = [...(hand?.children ?? [])]
+      .slice(Math.max(0, held - queued), held)
+      .map((well) => well.firstElementChild)
+      .filter((card) => card instanceof HTMLElement);
+    for (const card of cards) card.style.visibility = "hidden";
+    return () => {
+      for (const card of cards) card.style.visibility = "";
+    };
+  }, [marker, view, playing]);
+}
+
+/**
  * Plays the events of the last action, one at a time, in order. Events seen
  * on mount don't play, and an empty list (after an undo) resets the ids seen,
  * because ids restart from the restored `nextId`.
@@ -58,9 +99,16 @@ export function AnimationQueue({
   const onDone = useCallback(() => {
     if (id !== undefined) setLastId(id);
   }, [id]);
+  const marker = useRef<HTMLSpanElement>(null);
+  useHiddenCards(marker, view, id);
   if (!event) return null;
   const Animation = files[fileFor[event.kind]]!;
-  return <Animation key={event.id} event={event} view={view} onDone={onDone} />;
+  return (
+    <>
+      <span ref={marker} hidden />
+      <Animation key={event.id} event={event} view={view} onDone={onDone} />
+    </>
+  );
 }
 
 const modules = import.meta.glob<ComponentType<AnimationProps>>(
