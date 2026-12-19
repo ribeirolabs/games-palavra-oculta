@@ -141,10 +141,11 @@ describe("a correct word guess", () => {
     });
   });
 
-  it("getting gets the guess reveal after the streak", () => {
+  it("getting gets the guess reveal after the streak and the round end, so its cards play after the word", () => {
     vi.mocked(afterReveal).mockImplementation((state) => {
       expect(player(state, "ana")?.streak).toBe(1);
-      expect(state.phase.kind).toBe("turn");
+      expect(state.phase.kind).toBe("roundEnd");
+      expect(state.events.at(-1)?.kind).toBe("roundEnded");
       return state;
     });
     reduce(turn(), judge(true));

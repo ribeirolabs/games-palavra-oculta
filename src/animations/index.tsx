@@ -74,6 +74,29 @@ function useHiddenCards(
   }, [marker, view, playing]);
 }
 
+/** The round's results are already up: hides them until their own scene starts. */
+function useHiddenResults(
+  marker: RefObject<HTMLElement | null>,
+  view: PublicView,
+  playing: number | undefined,
+) {
+  useLayoutEffect(() => {
+    if (
+      playing === undefined ||
+      !view.events.some((e) => e.kind === "roundEnded" && e.id > playing)
+    )
+      return;
+    const results = partsRoot(marker.current)?.querySelector<HTMLElement>(
+      '[data-part="round-end"]',
+    );
+    if (!results) return;
+    results.style.visibility = "hidden";
+    return () => {
+      results.style.visibility = "";
+    };
+  }, [marker, view, playing]);
+}
+
 /**
  * Plays the events of the last action, one at a time, in order. Events seen
  * on mount don't play, and an empty list (after an undo) resets the ids seen,
@@ -101,6 +124,7 @@ export function AnimationQueue({
   }, [id]);
   const marker = useRef<HTMLSpanElement>(null);
   useHiddenCards(marker, view, id);
+  useHiddenResults(marker, view, id);
   if (!event) return null;
   const Animation = files[fileFor[event.kind]]!;
   return (
