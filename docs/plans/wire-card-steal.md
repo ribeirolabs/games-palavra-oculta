@@ -2,16 +2,20 @@
 
 ## Goal
 
-When Card Steal gets through, the TV shows the robbed player's hand next to Card Steal, and the host picks the card to take: by click or by its number key, on the single screen and in the admin center. Cards the thief already holds ("Nina já tem") can't be picked, and neither can face-down cards ("Virada").
+When Card Steal gets through, the TV shows the robbed player's hand next to Card Steal, and the host picks the card to take: by click or by its number key, on the single screen and in the admin center. Non-defense cards the thief already holds ("Nina já tem") can't be picked, and neither can face-down cards ("Virada"). A face-up defense can always be picked, even when the thief holds the same one.
 
 ## Scope
 
 - [cards.md, Card list](../scope/cards.md#card-list), Card Steal: "Take one face-up card from another player, as long as you don't already have it. Face-down defenses can't be stolen until they are revealed."
 - [cards.md, Hidden defense cards](../scope/cards.md#hidden-defense-cards): an attack turns the target's defenses face up, the TV list is for viewing only, and the host picks in the admin. Nobody, the host included, learns which defense a face-down card is.
-- [cards.md, Hand rules](../scope/cards.md#hand-rules): "A player can't hold two copies of the same card."
+- [cards.md, Hand rules](../scope/cards.md#hand-rules): "A player can't hold two copies of the same card", except defenses (owner, 2026-12-19: defenses may be held twice, in draws too; recorded by main with the new engine task).
 - [screens.md, Corrections during a game](../scope/screens.md#corrections-during-a-game): Undo fixes mistakes.
 - Owner decisions 15 (pauses refuse player moves), 41 (the turn timer runs while picking a target), 55 and 72 (the picker's look, built by `ui-steal-picker`) in [owner-decisions.md](owner-decisions.md).
 - Roadmap note 3 under Critical path: `wire-card-play` checks Card Steal from a sample state, so this task can't wait for the Cartas panel either.
+
+## Depends on
+
+The new wave 6 engine task that lets a player hold two copies of a defense (main adds the row). It changes `takeable` in `card-steal.ts` to match this plan's `pickable`. Implementation waits for it to merge.
 
 ## Files owned
 
@@ -35,7 +39,7 @@ There are no new translations: every string comes from `ui-steal-picker` and `ui
 `src/screens/single/moments/steal.tsx` is split the way `afterMiss.tsx` is. The default `Moment` returns `null` unless `view.phase.kind === "choosingSteal"`, then renders an inner component, so no hook runs after an early return.
 
 - `thief = phase.play.player`. `target = view.effects.find((e) => e.card === "card-steal" && e.from === thief)?.on`: the marker that `card-steal` sets, found the same way as the engine's `stealVictim`. With no marker, render `null`.
-- `pickable` holds the target's face-up cards whose id isn't among the thief's face-up cards, in hand order, so the chip numbers match the picker's.
+- `pickable` holds the target's face-up cards that are a defense (`defenses` from `engine/deck`) or whose id isn't in the thief's hand, in hand order, so the chip numbers match the picker's. The thief's face-down cards are always defenses, so the masked view is enough.
 - `covered = isCovered(view)`, `locked = view.pauseReasons.some((r) => heldByHost.includes(r))` and `paused = view.pauseReasons.includes("manual")`, all as `turn.tsx` computes them.
 - `pick(card)` dispatches `{ type: "chooseSteal", from: target, card }`.
 - Shortcuts (`useShortcuts`), none while `covered`: `Space` toggles the manual pause and blurs a focused button, as in `turn.tsx`. Unless `locked`, the keys `"1"`…`"n"` pick `pickable[n - 1]`.
@@ -66,11 +70,11 @@ Check: as in step 1, for the TV story.
 
 ## State
 
-No engine change. The moments read `phase.play.player`, the `card-steal` marker in `view.effects` and the hands in `view.players`, and dispatch the existing `chooseSteal { from, card }`.
+No engine change in this task (the rule change is in the engine task above). The moments read `phase.play.player`, the `card-steal` marker in `view.effects` and the hands in `view.players`, and dispatch the existing `chooseSteal { from, card }`.
 
 ## Tests
 
-No new engine tests. The rules behind this task's done-when are already covered in `src/engine/cards/card-steal.test.ts`: "A face-down defense can't be taken", "A card the thief already holds can't be taken" and "A defense revealed by the steal can be taken".
+No new engine tests here. "A face-down defense can't be taken" and "A defense revealed by the steal can be taken" are in `src/engine/cards/card-steal.test.ts`; the engine task adds the tests for taking a defense the thief already holds.
 
 ## Stories
 
@@ -79,12 +83,12 @@ All are in `src/screens/single/moments/steal.stories.tsx`, titled `Screens/Card 
 The sample states have to be reachable. The reaction step turns all of the target's defenses face up, so by `choosingSteal` the victim has no face-down cards. The "Virada" case stays only in the `StealPicker` component stories.
 
 - Base state: `makeState`, Nina's turn, phase `choosingSteal { play: { player: "nina", card: "card-steal" } }`, effect `{ id: 1, card: "card-steal", from: "nina", on: "davi", sinceRound: 1, spent: false }`. Davi holds `block`, `reverse` and `x-ray`, all face up. Bia holds `double` face up and `shield` face down. `screenMode` is `single` or `split` to match the screen.
-- `held`: Nina holds `x-ray` face up.
+- `held`: Nina holds `x-ray` face up and `reverse` face down.
 - `open`: Nina holds nothing.
 
 The stories:
 
-- `SingleHeld` (`held`): X-Ray reads "Nina já tem" and isn't a button. Pegar Bloqueio and Pegar Reverso are the only "Pegar" buttons. Clicking Pegar Reverso closes the picker (the region "Escolha da carta roubada" is gone), and Nina's hand shows Reverso. The DOM never contains `shield` or "Escudo" (Bia's face-down card).
+- `SingleHeld` (`held`): X-Ray reads "Nina já tem" and isn't a button. Pegar Bloqueio and Pegar Reverso are the only "Pegar" buttons: Reverso stays pickable though Nina holds one face down. Clicking Pegar Reverso closes the picker (the region "Escolha da carta roubada" is gone), and Nina's hand shows a face-up Reverso. The DOM never contains `shield` or "Escudo" (Bia's face-down card).
 - `SingleKeys` (`open`): pressing `3` takes X-Ray, the third chip.
 - `SingleReversed`: still Nina's turn, but the phase's `play.player` is `"davi"` and the marker is `{ id: 1, card: "card-steal", from: "davi", on: "nina", sinceRound: 1, spent: false }`. Nina holds `block` and `x-ray` face up; Davi holds `x-ray` face up. The picker shows "Davi rouba" and "Qual carta de Nina?", and Nina's X-Ray reads "Davi já tem". Pegar Bloqueio moves Block into Davi's hand.
 - `SingleFromAttack`: a real attack. Start in phase `turn` with Nina holding `card-steal`, and Davi holding `block` and `x-ray` face up and `reverse` face down. Reduce `playCard { player: "nina", card: "card-steal" }`, then `chooseTarget { target: "davi" }`, then `letAttackThrough`. The picker opens with Reverso face up, Pegar Reverso is offered, and nothing reads "Virada".
@@ -102,10 +106,14 @@ The stories:
 
 ## Decisions for the owner
 
-1. **A thief's face-down defense is told apart by Card Steal.** cards.md says "a player can't hold two copies of the same card", but also that nobody knows which defense a face-down card is, the admin included. The engine counts the thief's face-down cards as "already have it". Say Nina holds a hidden Shield and Davi a revealed Shield: Davi's Shield shows as pickable (the view can't see Nina's card), the engine refuses it, and the room learns what Nina is hiding. It leaks before the picker too. A target whose face-up cards all match the thief's hidden ones is greyed in the target list (`canTarget`). A steal whose revealed cards all match the thief's hidden ones ends with no card.
-   - **A (recommended):** for Card Steal, "already have it" counts only the thief's face-up cards. This needs a separate small engine task, a scope edit in cards.md and a test. This plan's `pickable` stays as it is.
-   - **B:** keep the rule and accept the leak.
-   - **C:** the steal goes through and the duplicate is discarded, as Capture does. This still leaks.
-2. **The turn timer runs during the steal pick.** This extends decision 41, which covers only picking a target. Recommended: (a) the same as 41, so the timer runs. Note that `passTurn` is refused outside phase `turn`, so at zero the host must pick before passing. The other option is (b): the timer pauses while the card is picked.
-3. **No Cancelar on the steal choice.** cards.md: Card Steal is "Take one face-up card", and once the attack has landed there is nothing left to aim. A steal with no card to take already ends before the choice opens. Mistakes are fixed with Undo (screens.md). On the single screen, `wire-undo` adds Desfazer only to the turn moment, so no Undo is reachable while the steal picker is open.
-4. **While the host pause, the menu or the peek is on, the cards show but can't be picked.** Why: player moves are refused then (owner decision 15).
+Answered:
+
+- **The thief's hidden defense no longer blocks a steal.** Owner, 2026-12-19: a player may hold two copies of a defense, everywhere, draws included. A face-up defense can always be stolen, so nothing leaks. The engine change is a separate wave 6 task.
+- **The turn timer runs during the steal pick, and nothing happens on its own at zero.** This follows decisions 112 and 113: the host picks, then passes.
+- **While the host pause, the menu or the peek is on, the cards show but can't be picked.** Follows decision 15.
+
+Open:
+
+1. **Cancelar on the steal picker?** Decision 110 gives the target picker a Cancelar that works like undo (the card goes back). This plan has none: Card Steal says "Take one face-up card", the attack has already landed, and a steal with no card to take ends before the choice opens. On the single screen `wire-undo` adds Desfazer only to the turn moment, so no Undo is reachable while the steal picker is open.
+   - **A (recommended):** no Cancelar; the host uses Undo after picking.
+   - **B:** a Cancelar like decision 110 that undoes back to before Card Steal was played.
