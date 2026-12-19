@@ -190,7 +190,21 @@ export const WrappedCompleted: Story = {
 
 /** The two pedestal rows' zoom under a wrapped word. */
 export const EightPlayersWrapped: Story = {
-  args: { ...EightPlayers.args, ...wrapped },
+  args: {
+    ...EightPlayers.args,
+    ...wrapped,
+    // 8 letters × 2
+    players: players(
+      ["Nina", 25],
+      ["Bia", 14],
+      ["Maria Eduarda Albuquerque", 24, 16],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+      ["Teca", 4],
+      ["Gui", 2],
+    ),
+  },
 };
 
 /** Twelve letters turned over on two rows: badges on both. */
@@ -217,6 +231,14 @@ export const LongOneRow: Story = {
     tiles: tiles("meu malvado favorito"),
     prizePosition: 8,
     revealed: [1, 5, 9, 14, 18],
+    // 5 letters × 2
+    players: players(
+      ["Bia", 14],
+      ["Nina", 27, 10],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
   },
 };
 
