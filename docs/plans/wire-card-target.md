@@ -123,7 +123,5 @@ TV (`Screens/TV/Target`): `ViewOnly` (the same cast: Davi's face-down defense, R
 ## Risks and questions
 
 1. **Admin title for other cards (owner).** The design writes only "Bloqueio em quem?". The plan uses "{card} em quem?": "Maldição em quem?", "Pedágio em quem?". For Card Steal, "Roubo de carta em quem?" reads badly. Proposed: a per-card override for Card Steal, `titleSteal: "Roubar carta de quem?"`, used when `card === "card-steal"`. The owner should approve the wording.
-2. **Cancelar is undo (owner).** Kept as written, as the ui-target-picker plan assumed: it restores the state from before `playCard`, and the card goes back to the hand. Two side effects for the owner to accept, or to pick another option:
-   - The turn timer comes back with the time it had then, so the seconds spent picking are given back (decision 18).
-   - During the pick, `wire-undo`'s Desfazer would read "Desfazer Bloqueio". The design frames show Desfazer naming the letter called before the card ("Desfazer letra N").
+2. **Cancelar is undo (answered by the owner, 2026-12-19: "Card back, time back").** It restores the state from before `playCard`: the card goes back to the hand and the turn timer gets back the seconds spent picking (decision 18). Left for `wire-undo`: during the pick its Desfazer would read "Desfazer Bloqueio", while the design frames show it naming the letter ("Desfazer letra N").
 3. **Moments call `useShortcuts` themselves.** `useAdminShortcuts` belongs to wire-admin-shortcuts and only handles the turn. This moment's keys use `{ capture: true }`, as `afterMiss.tsx` does, so they win if a screen-level key ever overlaps.
