@@ -9,7 +9,7 @@ Each screen is in `screens/` twice:
 - **`.html`** is the exact version. Read it for colors, sizes, gradients and SVG icons, and open it in a browser to see the real fonts.
 - **`.jpg`** is a quick look. It was rendered without the web fonts, so the lettering and text widths are not final.
 
-Take the values from the HTML, not its structure: it was written by a design tool, with inline styles, and is not production code. Names, scores and words are samples.
+Take the look from the HTML (colors, type, proportions, spacing), not its structure or its fixed widths, heights and positions: it was written by a design tool for one window size, with inline styles, and is not production code. Outside the stage, the built layout must adapt to the window, as AGENTS.md says ("Layouts are flexible"). Names, scores and words are samples.
 
 | Screen                                 | What it shows                                                                              |
 | -------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -50,7 +50,7 @@ Take the values from the HTML, not its structure: it was written by a design too
 | `cards-table`                          | Every card as it looks in a hand                                                           |
 | `brand`                                | App icon, favicon and link preview image                                                   |
 
-The TV screens are drawn at 1920x1080; in the game the boards stretch to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
+The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 
 ## Animations
 

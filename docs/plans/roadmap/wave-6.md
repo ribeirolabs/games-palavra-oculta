@@ -112,6 +112,40 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** none
 - **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
 
+### ui-admin-smaller
+
+- **Goal:** Make everything in the admin panel smaller, give it a responsive layout that obeys the browser's zoom, and never cut the word. The owner's playtest showed "computador" as "COMPUTADO": `AdminScreen`'s word fit checks only the height, and a word's tiles don't wrap, so a word with 10 letters or more in a row (43 of the 320 in `src/words/`) runs past the 1000 px area and is clipped. Fix that first, by checking the width too; it needs no design answer. For the sizes, write to `inbox/design/ui-admin-smaller.md` asking for a smaller `host-panel`: player rows, word tiles, header, timer, turn title, alphabet, Acertou and Errou, hand cards and Desfazer, plus the other center moments. The panel also stops being a 1440×900 board zoomed to the window (owner request): `useFit` scales it back up whenever the browser zooms out, so Cmd − changes nothing. It becomes a normal page layout that fills the window, with columns that flex and text and controls at their own CSS size, instead of fixed widths, heights and positions (`AdminCenter`, the 372 px column, the 1000 px center). The design request asks how it rearranges in narrow and short windows and what it does with the extra room in wide ones.
+- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel`, owner request of 2026-12-19
+- **Files owned:** `S/admin/AdminScreen.tsx` and its stories, `C/AdminHeader/`, `C/AdminTurn/`, the admin sizes only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/variants.ts` (`hostTile`), and `S/admin/moments/` (layout and sizes only). Its plan adds the components of the other center moments once design answers. Not `src/hooks/useFit.ts`: the stage keeps it, and ui-lobby-responsive handles the lobby
+- **Depends on:** fix-early-panel-cards (same file), fix-long-owner-name (same files), banned-letter-cleanup (same files), wire-admin-card-play
+- **Done when:** Stories show "computador", "liquidificador" (the longest single word) and the longest phrase in `src/words/` whole in the admin, with every tile inside the word area, at 1024×768, 1440×900 and 2560×1080. In the browser, Cmd − makes everything in the panel smaller and Cmd + makes it bigger, and at 50% to 150% on a 1440×900 window every control can still be reached, by scrolling if needed, with nothing cut or overlapping. `AdminScreen` no longer calls `useFit`. The turn screen and every other admin moment match design's smaller sizes, with eight players, a full hand and long names still fitting. The TV and the single screen look as before.
+
+### ui-lobby-responsive
+
+- **Goal:** Make the lobby a normal responsive page instead of a 1440×900 board zoomed to the window (`useFit`), with columns that flex instead of fixed widths, heights and positions. Write to `inbox/design/ui-lobby-responsive.md` asking how it rearranges in narrow and short windows and what it does with the extra room in wide ones.
+- **Covers:** technical.md (Screen sizes), screens.md (lobby layout), design `lobby`, owner request of 2026-12-19
+- **Files owned:** `S/lobby/LobbyScreen.tsx` and its stories, `C/LobbyPlayers/`, `C/LobbySettings/`, `C/LobbyMoreOptions/`
+- **Depends on:** screen-lobby, responsive-fit
+- **Done when:** `LobbyScreen` no longer calls `useFit`, and browser zoom changes the size of everything in it. Stories at 1024×768, 1440×900 and 2560×1080, with eight players, long names and More options open, reach every control, by scrolling if needed, with nothing cut or overlapping.
+
+### fix-early-controls
+
+- **Goal:** On the single screen, the control line doesn't tell a called letter's result before the letter shows it. Today a wrong letter swaps it at once: to the after-miss card's buttons, or to the next player's, whose "Cartas" button may come or go.
+- **Covers:** the same playtest as fix-early-letter-result
+- **Files owned:** `S/single/SingleScreen.tsx` and its stories, `S/single/moments/afterMiss.tsx`, `S/single/moments/turn.tsx`
+- **Depends on:** fix-early-letter-result
+- **Done when:** A story calls a wrong letter with an after-miss card in hand, and the line stays as it was until the letter shows as wrong.
+
+## Done
+
+### fix-early-letter-result
+
+- **Goal:** The panels, the line under the word and the hand wait for a called letter to show its result: the 10 seconds back for a right one, the next player's turn for a wrong one. The after-miss prompt and the Cut In tabs wait too.
+- **Covers:** the owner's playtest
+- **Files owned:** `AN/index.tsx`, `AN/anim-letter.tsx` and its timing, `C/StageView/`, `C/StageFooter/StageFooter.tsx`, `S/single/SingleScreen.tsx`, `S/tv/TvScreen.tsx`
+- **Depends on:** engine-letter-time
+- **Done when:** Stories call a right and a wrong letter, and the panels change only once the letter shows its result.
+
 ### fix-early-panel-cards
 
 - **Goal:** An earned card stays out of every player's small hand in the top panels until its own reveal plays. Seen in the playtest: with three players tied for last, the first reveal played while the other two already held their cards.
@@ -119,8 +153,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `AN/index.tsx` and its stories, `C/PlayerPanel/PlayerPanel.tsx` (markers to find a player's hand), `S/single/moments/roundEnd.tsx` (its own workaround goes away)
 - **Depends on:** fix-early-card, fix-early-round-end
 - **Done when:** A story gives three players a last-place card, and each card shows in its panel only after its own reveal, on the single screen and the TV.
-
-## Done
 
 ### guess-by-click
 

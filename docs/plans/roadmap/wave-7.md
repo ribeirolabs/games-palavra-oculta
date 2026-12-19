@@ -66,7 +66,7 @@ These share files, so they run one after another:
 - **Goal:** Wire the Partida menu: remove a player (not when only two are left), add one, switch mode (to split behind a warning like the peek's), see the word and end the game, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
 - **Covers:** screens.md (corrections, mode switch, seeing the word)
 - **Files owned:** `S/single/moments/menu.tsx`, `S/admin/moments/menu.tsx`, `S/admin/AdminScreen.tsx` (the `onOpenMenu` line only), `C/GameMenu/` (hiding the Esc chip on the admin only), `S/admin/moments/cardDetails.tsx` (hiding the close button's Esc chip under the menu only)
-- **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file)
+- **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file), ui-admin-smaller (same file)
 - **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound.
 
 ### ui-single-paused
@@ -82,7 +82,7 @@ These share files, so they run one after another:
 - **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring becomes a real 52 px `CountdownRing` size with a grey (`iron-480`) arc and a brass (`brass-305`) number at 23 px, replacing `size="xs"` shrunk with `[zoom:0.53]`.
 - **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
 - **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the new size), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
-- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring
+- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files)
 - **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 52 px with a grey arc and a brass 23 px number, with no `zoom`. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new size; the other rows and the `xs` ring look as before.
 
 ### single-guess-line

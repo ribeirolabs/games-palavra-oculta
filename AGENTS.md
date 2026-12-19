@@ -29,6 +29,7 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 - **Components get everything through props.** Only `App.tsx` reads the game, through `useGame()`, and passes the state and `dispatch` to the screen it shows. Everything below gets them through props. This is what lets Storybook show any state.
 - **Every shared component has stories** for each of its states, including the hard ones: full hand, cursed, blocked, out of the round, eight players, long phrases.
 - **Styling** uses Tailwind, with variants in Tailwind Variants. Colors, fonts and shadows go in the theme, not in repeated arbitrary values.
+- **Layouts are flexible.** This is a web game, and we don't control where it opens: a small notebook, a big monitor, a TV. The design gives the look and proportions at one size, not pixels to copy. Build with flex, grid, wrapping, `min`/`max`/`clamp` and container sizes, so content rearranges and never gets cut. Fixed sizes are for things that need one, such as icons, borders and minimum click targets. Only the stage (the TV and the single screen) and the startup screen are boards scaled to the window.
 - **The TV never leaks.** It must not show the hidden word or which defense a face-down card is, and neither may the admin panel for the defense.
 - **Text** shown in the game is Brazilian Portuguese and lives in the translation files. Code, comments, docs and commits are in English.
 - **No new dependency** without asking the owner.

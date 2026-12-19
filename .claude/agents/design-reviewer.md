@@ -19,7 +19,8 @@ Start from what your brief names: the diff range, the plan and the files. Read o
 
 ## Look for
 
-- Colors, sizes, spacing, borders and shadows that differ from the HTML, and values written by hand that belong in the theme.
+- Colors, proportions, spacing, borders and shadows that differ from the HTML, and values written by hand that belong in the theme.
+- Layouts that don't adapt. The HTML shows one window size, and the game opens on anything from a small notebook to a TV. Outside the stage, which is a scaled board, report hard-coded widths, heights and positions that should flex, and check a small, a normal and a very wide window. A size that differs from the HTML because the layout adapted is not a difference.
 - The wrong thing standing out: scores should be the biggest, labels small.
 - Text cut off or overlapping: long names, long phrases, eight players, three-digit scores.
 - The TV at 1920x1080 and scaled to other sizes. Text must be readable from a couch, at least 26px at full size.

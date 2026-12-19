@@ -13,8 +13,9 @@ You build one task for Palavra Oculta, following `AGENTS.md` and the plan.
 1. Read the plan, the scope sections it links and the code you will change. Check `git status` first and leave other people's changes alone.
 2. Work one step at a time. For engine rules, write the failing test first.
 3. Match the code around you: names, structure and patterns. Reuse before adding.
-4. After each step, run the checks that cover it. At the end, run all of them, as listed in `AGENTS.md`.
-5. For anything visual, add or update its stories and look at them if you can open a browser. If you can't, say so.
+4. Build layouts that adapt. This is a web page that can open on a small notebook, a big monitor or a TV. Take the look and proportions from the design, not its pixel widths, heights and positions: use flex, grid, wrapping and `min`/`max`/`clamp`, and keep fixed sizes for icons, borders and the like. Only the stage is a scaled board. If the plan asks for hard-coded layout sizes elsewhere, stop and report it.
+5. After each step, run the checks that cover it. At the end, run all of them, as listed in `AGENTS.md`.
+6. For anything visual, add or update its stories and look at them if you can open a browser, outside the stage also in a small, a normal and a very wide window, with the longest content. If you can't, say so.
 
 ## Limits
 

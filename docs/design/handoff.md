@@ -15,13 +15,14 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
 ## Principles, and why
 
-- **It's read from a couch, across a room.** Everything follows from that: big type, one focus per moment, high contrast, and nothing that needs leaning in to read.
+- **The stage is read from a couch, across a room.** Everything there follows from that: big type, one focus per moment, high contrast, and nothing that needs leaning in to read.
 - **Simple wins.** The owner cut every decorative layer he was shown: brick texture, cracks, light streaks, loud rays, strong glows, wreaths, initials in circles, diamond-shaped timers. What stayed is dark carved stone, plain panels, straight gold lines as dividers, round timers, and a few soft rays reserved for rare cards and the podium.
 - **The number that matters is the biggest thing.** Scores, points won and the countdown are large. Positions, labels and round info stay small.
 - **One clear focus.** When one thing needs attention, such as an attack, a card's details or a choice, the rest of the screen goes under a dark backdrop, `rgba(9,10,10,.96)`, and only what the room must read stays above it.
 - **Things are objects.** Cards and tiles lift, turn, hit and settle. The same object travels between screens, rather than one fading out while another fades in. Beats are short (0.2 to 0.6 s), and results hold long enough to read (1.5 to 2.5 s). No particles, confetti, long fades or camera tricks, beyond a small shake on a hit.
 - **Short labels, not sentences.** Buttons say "Pular", "Jogar", "Fechar na TV". A sentence goes in a subtitle only when the host needs it to decide.
 - **Easy to build in React and Tailwind.** Prefer layouts that are flex rows and stacks, with theme colors, over hand-placed art.
+- **It's a web page, so design for any window.** We don't control where the game opens: a small notebook, a big monitor, a TV. The stage is a board scaled to the window, but the admin panel and the lobby are responsive pages. For those, don't hand over one fixed board: show or describe a small, a normal and a very wide window, and say what flexes, what wraps or scrolls, and what keeps its size. Keep their controls at normal notebook sizes; the couch rules are for the stage.
 - **Type:** Frank Ruhl Libre for titles and player names, Share for the interface, Work Sans 800 for word letters and the alphabet.
 
 ## Rules followed but not written down
