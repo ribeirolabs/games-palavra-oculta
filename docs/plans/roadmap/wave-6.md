@@ -18,7 +18,7 @@ Nothing beyond each task's own "Depends on".
 
 ### wire-round-end-split
 
-- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center.
+- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
 - **Covers:** rules.md (round end), owner decision 81
 - **Files owned:** `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`
 - **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
