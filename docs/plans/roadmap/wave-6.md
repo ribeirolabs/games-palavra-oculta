@@ -88,14 +88,6 @@ Beyond each task's own "Depends on": `wire-card-letter` merges before `wire-afte
 - **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
 - **Done when:** Tests show a Cut In refused after the turn player plays any card, still allowed before her first letter or card, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
 
-### card-banned-letter-on-turn
-
-- **Goal:** Make Banned Letter a turn card like the others (owner decision 117): playable on the player's turn before any letter or word guess, with the turn going on after the letter is chosen, and no longer offered in the pause after a miss, which keeps only Second Chance.
-- **Covers:** cards.md (Banned Letter, hand rules), owner decision 117 (replaces the Banned Letter part of decision 23)
-- **Files owned:** `K/banned-letter.ts` and its tests, `E/afterMiss.ts` and its tests (the Banned Letter offer only), and any other engine test that plays Banned Letter after a miss
-- **Depends on:** card-banned-letter, engine-after-miss-window
-- **Done when:** Tests show Banned Letter played on the turn (refusing it after a guess is engine-turn-cards-first), the turn going on after the choice, the pause after a miss offering only Second Chance, and the ban still lasting until the player's next turn would start or the round ends.
-
 ### engine-turn-cards-first
 
 - **Goal:** Make every turn card playable only before the turn's first letter or word guess (owner decision 120): `inTime("turn")` refuses once the turn has called any letter, even a correct one, or made a word guess. Second Chance and Cut In keep their own timing.
@@ -121,6 +113,14 @@ Beyond each task's own "Depends on": `wire-card-letter` merges before `wire-afte
 - **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
 ## Done
+
+### card-banned-letter-on-turn
+
+- **Goal:** Make Banned Letter a turn card like the others (owner decision 117): playable on the player's turn before any letter or word guess, with the turn going on after the letter is chosen, and no longer offered in the pause after a miss, which keeps only Second Chance.
+- **Covers:** cards.md (Banned Letter, hand rules), owner decision 117 (replaces the Banned Letter part of decision 23)
+- **Files owned:** `K/banned-letter.ts` and its tests, `E/afterMiss.ts` and its tests (the Banned Letter offer only), and any other engine test that plays Banned Letter after a miss; also `A/playerLeaves.ts` and its test (a fix the owner approved: an out banner's ban no longer lifts early when the player after them leaves on their turn)
+- **Depends on:** card-banned-letter, engine-after-miss-window
+- **Done when:** Tests show Banned Letter played on the turn (refusing it after a guess is engine-turn-cards-first), the turn going on after the choice, the pause after a miss offering only Second Chance, and the ban still lasting until the player's next turn would start or the round ends.
 
 ### card-double
 
