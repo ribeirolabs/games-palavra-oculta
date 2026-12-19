@@ -8,14 +8,6 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
-### guess-by-click
-
-- **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, a banned one included; a click puts the focus back on the input, so Enter still checks the guess.
-- **Covers:** screens.md (single-screen word guess), owner decision 124, design `single-screen` (word guess)
-- **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` part only), `S/single/SingleScreen.tsx` (a label prop to the footer only), `C/StageFooter/StageFooter.tsx`, `C/Alphabet/`, and their stories
-- **Depends on:** wire-cut-in, wire-card-letter (same files: it changes `C/Alphabet/`)
-- **Done when:** Stories fill in and check a guess by clicks only, mix clicks and keys, click a banned letter, and do the same in a Cut In guess. Each button's label says it adds the letter to the guess, not that it calls it.
-
 ### wire-round-end-split
 
 - **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
@@ -120,7 +112,23 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** none
 - **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
 
+### fix-early-panel-cards
+
+- **Goal:** An earned card stays out of every player's small hand in the top panels until its own reveal plays. Seen in the playtest: with three players tied for last, the first reveal played while the other two already held their cards.
+- **Covers:** getting-cards.md (last place), the same playtest as fix-early-card
+- **Files owned:** `AN/index.tsx` and its stories, `C/PlayerPanel/PlayerPanel.tsx` (markers to find a player's hand), `S/single/moments/roundEnd.tsx` (its own workaround goes away)
+- **Depends on:** fix-early-card, fix-early-round-end
+- **Done when:** A story gives three players a last-place card, and each card shows in its panel only after its own reveal, on the single screen and the TV.
+
 ## Done
+
+### guess-by-click
+
+- **Goal:** Let the host fill in a word guess on the single screen by clicking the alphabet's letters, besides typing them, in the turn's guess and the Cut In guess (owner decision 124). Letters that can still be in the word are buttons, a banned one included; a click puts the focus back on the input, so Enter still checks the guess.
+- **Covers:** screens.md (single-screen word guess), owner decision 124, design `single-screen` (word guess)
+- **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` part only), `S/single/SingleScreen.tsx` (a label prop to the footer only), `C/StageFooter/StageFooter.tsx`, `C/Alphabet/`, and their stories
+- **Depends on:** wire-cut-in, wire-card-letter (same files: it changes `C/Alphabet/`)
+- **Done when:** Stories fill in and check a guess by clicks only, mix clicks and keys, click a banned letter, and do the same in a Cut In guess. Each button's label says it adds the letter to the guess, not that it calls it.
 
 ### wire-after-miss
 
