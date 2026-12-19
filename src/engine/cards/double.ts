@@ -19,10 +19,19 @@ export function spend(state: GameState, player: PlayerId, points: number) {
   };
 }
 
+/** Ends every Double; the same state when there is none. */
+function dropAll(state: GameState): GameState {
+  const effects = state.effects.filter((e) => e.card !== "double");
+  return effects.length === state.effects.length
+    ? state
+    : { ...state, effects };
+}
+
 /**
  * The player's next letter or word guess scores double, and a wrong one
- * uses it up too. Doubles stack: two make ×4. Unused, it carries into the
- * next round. An X-Ray that scores uses them up too (see `x-ray.ts`).
+ * uses it up too. Doubles stack: two make ×4. An X-Ray that scores uses them
+ * up too (see `x-ray.ts`). Unused, they are lost when the turn or the round
+ * ends (owner, 2026-12-19).
  */
 const double: CardDefinition = {
   id: "double",
@@ -55,6 +64,11 @@ const double: CardDefinition = {
   scoreGuess: spend,
 
   guessMissed: (state, player) => spend(state, player, 0).state,
+
+  // Only the turn player plays one, and any turn starting means theirs ended.
+  turnStart: (state) => ({ state: dropAll(state), skip: false }),
+
+  roundEnd: dropAll,
 };
 
 export default double;

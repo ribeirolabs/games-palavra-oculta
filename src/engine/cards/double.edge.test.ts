@@ -182,13 +182,12 @@ describe("double edge cases", () => {
       expect(player(next, "ana").score).toBe(1 + 66);
     });
 
-    it("the Toll taker's own Double neither doubles nor is spent by the Toll income", () => {
+    it("the Toll taker's own Double doesn't double the Toll income", () => {
       const state = makeState({
         effects: [effect("toll", "ana", "bruno"), ...waiting(1, "bruno")],
       });
       const next = judge(state, true);
       expect(player(next, "bruno").score).toBe(11);
-      expect(doubles(next, "bruno")).toHaveLength(1);
     });
   });
 
@@ -211,11 +210,11 @@ describe("double edge cases", () => {
       expect(player(call(missed, "E"), "ana").score).toBe(4);
     });
 
-    it("a correct Cut In guess with two Doubles scores ×4, and the turn player's Double carries", () => {
+    it("a correct Cut In guess with two Doubles scores ×4, and the round end clears the turn player's Double", () => {
       const next = judge(cutIn([...waiting(1), ...waiting(2, "bruno")]), true);
       expect(player(next, "bruno").score).toBe(88);
       expect(next.phase.kind).toBe("roundEnd");
-      expect(doubles(next)).toEqual([expect.objectContaining({ on: "ana" })]);
+      expect(doubles(next)).toEqual([]);
     });
   });
 
@@ -267,28 +266,21 @@ describe("double edge cases", () => {
       expect(player(call(state, "E"), "ana").score).toBe(4);
     });
 
-    it("running out of time passes the turn without spending Double", () => {
+    it("running out of time passes the turn and loses Double", () => {
       const next = act(makeState({ effects: waiting(1) }), {
         type: "passTurn",
       });
       expect(next.turn?.player).toBe("bruno");
-      expect(doubles(next, "ana")).toHaveLength(1);
+      expect(doubles(next, "ana")).toEqual([]);
     });
 
-    it("a turn lost to Block keeps Double for the blocked player's next turn", () => {
+    it("a passed turn loses Double even when Block skips the next player", () => {
       const state = makeState({
-        turn: { player: "carla", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
-        effects: [effect("block", "ana", "carla"), ...waiting(1)],
+        effects: [effect("block", "bruno", "carla"), ...waiting(1)],
       });
       const skipped = act(state, { type: "passTurn" });
-      expect(skipped.turn?.player).toBe("bruno");
-      expect(doubles(skipped, "ana")).toHaveLength(1);
-      // The turn timer at zero each time, so the host can pass.
-      const pass = (s: GameState) =>
-        act({ ...s, turnTimer: null }, { type: "passTurn" });
-      const back = pass(pass(skipped));
-      expect(back.turn?.player).toBe("ana");
-      expect(player(call(back, "E"), "ana").score).toBe(4);
+      expect(skipped.turn?.player).toBe("carla");
+      expect(doubles(skipped, "ana")).toEqual([]);
     });
   });
 
@@ -312,7 +304,7 @@ describe("double edge cases", () => {
       expect(doubles(next)).toEqual([]);
     });
 
-    it("an X-Ray at 0 points that completes the word leaves both Doubles for the next round", () => {
+    it("an X-Ray at 0 points that completes the word ends the round and both Doubles with it", () => {
       const state = withAna(["x-ray"], {
         round: makeRound({
           revealed: [1, 2, 4, 5, 7, 8, 9, 10, 11, 12],
@@ -323,14 +315,12 @@ describe("double edge cases", () => {
       const ended = xRay(state, 0);
       expect(ended.phase.kind).toBe("roundEnd");
       expect(player(ended, "ana").score).toBe(0);
-      const after = act(ended, { type: "nextRound" });
-      expect(after.turn?.player).toBe("ana");
-      expect(doubles(after, "ana")).toHaveLength(2);
+      expect(doubles(ended, "ana")).toEqual([]);
     });
   });
 
   describe("across rounds and games", () => {
-    it("two Doubles carry over a round nobody won and quadruple the first letter of the next", () => {
+    it("two Doubles are lost when a round nobody won ends, so the next round's first letter is plain", () => {
       const state = makeState({
         round: makeRound({ startingPlayer: "carla" }),
         effects: waiting(2),
@@ -344,7 +334,7 @@ describe("double edge cases", () => {
       const before = player(after, "ana").score;
       const next = call(after, letter);
       expect(player(next, "ana").score).toBe(
-        before + 4 * positionsOf(word, letter).length,
+        before + positionsOf(word, letter).length,
       );
       expect(doubles(next)).toEqual([]);
     });

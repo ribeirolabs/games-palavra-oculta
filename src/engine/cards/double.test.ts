@@ -186,23 +186,27 @@ describe("double", () => {
     ]);
   });
 
-  it("carries into the next round", () => {
+  // Owner decision, 2026-12-19: Double lasts only for its turn.
+  it("a passed turn loses the Double", () => {
+    const next = act(doubled(), { type: "passTurn" });
+    expect(next.turn?.player).toBe("bruno");
+    expect(doubles(next)).toEqual([]);
+  });
+
+  it("the round end clears it", () => {
     const state = doubled([], {
       round: makeRound({ startingPlayer: "carla" }),
     });
-    const after = act(closeRound(state, { kind: "nobody" }), {
-      type: "nextRound",
-    });
-    expect(after.turn?.player).toBe("ana");
-    expect(doubles(after)).toEqual([
-      expect.objectContaining({ from: "ana", on: "ana" }),
-    ]);
+    const closed = closeRound(state, { kind: "nobody" });
+    expect(doubles(closed)).toEqual([]);
 
+    const after = act(closed, { type: "nextRound" });
+    expect(after.turn?.player).toBe("ana");
     const word = after.round!.word;
     const letter = letterAt(word, 0)!;
     const before = player(after, "ana").score;
     const next = call(after, letter);
-    const points = 2 * positionsOf(word, letter).length;
+    const points = positionsOf(word, letter).length;
     expect(player(next, "ana").score).toBe(before + points);
     expect(lastReveal(next)).toMatchObject({ points });
   });
@@ -223,7 +227,8 @@ describe("double", () => {
   it("only its owner's score is doubled", () => {
     const next = judge(cutIn([effect("double", "ana")]), true);
     expect(player(next, "bruno").score).toBe(22);
-    expect(doubles(next)).toEqual([expect.objectContaining({ on: "ana" })]);
+    // The guess ends the round, which clears ana's.
+    expect(doubles(next)).toEqual([]);
   });
 
   it("a Cut In player's own Double doubles their guess", () => {
@@ -232,7 +237,7 @@ describe("double", () => {
       true,
     );
     expect(player(next, "bruno").score).toBe(44);
-    expect(doubles(next)).toEqual([expect.objectContaining({ on: "ana" })]);
+    expect(doubles(next)).toEqual([]);
   });
 
   it("a Cut In player's own Double is used up by a miss", () => {
