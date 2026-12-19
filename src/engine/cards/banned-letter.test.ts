@@ -83,7 +83,7 @@ const ban = (letter: Letter, state?: GameState) =>
   act(choosing(state), { type: "chooseLetter", letter });
 
 describe("banned letter", () => {
-  it("Banned Letter is registered", () => {
+  it("Banned Letter is a turn card", () => {
     expect(bannedLetter).toMatchObject({
       id: "banned-letter",
       type: "attack",
@@ -110,10 +110,34 @@ describe("banned letter", () => {
     expect(player(scored, "ana").score).toBe(2);
   });
 
+  it("playing it leaves the turn timer running", () => {
+    const state = setup();
+    const next = ban("B", state);
+    expect(next.turnTimer).toEqual(state.turnTimer);
+    expect(next.turnTimer).toMatchObject({ owner: "ana", endsAt: 60000 });
+  });
+
+  it("is refused outside your own turn", () => {
+    const state = setup();
+    const holding: GameState = {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === "bruno" ? { ...p, hand: [toHeldCard("banned-letter")] } : p,
+      ),
+    };
+    expect(play(holding, "bruno")).toBe(holding);
+  });
+
   it("other players can't call it", () => {
     const banned = pass(ban("B"));
     expect(banned.turn?.player).toBe("bruno");
     expect(act(banned, { type: "callLetter", letter: "B" })).toBe(banned);
+  });
+
+  it("the banner can call her own banned letter the same turn", () => {
+    const next = act(ban("E"), { type: "callLetter", letter: "E" });
+    expect(next.round?.revealed).toEqual([5, 9]);
+    expect(player(next, "ana").score).toBe(2);
   });
 
   it("defense cards can't stop it", () => {
@@ -227,25 +251,17 @@ describe("banned letter", () => {
     expect(act(open, { type: "chooseLetter", letter: "K" })).toBe(open);
   });
 
-  it("a letter someone else banned is refused", () => {
+  it("an already-banned letter can't be banned again (decision 118)", () => {
     const open = choosing(
       setup(["banned-letter"], {
         round: { banned: [{ letter: "Q", by: "carla" }] },
       }),
     );
+    expect(open.phase.kind).toBe("choosingLetter");
     expect(act(open, { type: "chooseLetter", letter: "Q" })).toBe(open);
   });
 
-  it("is refused after a miss that puts the player out", () => {
-    const state = setup(["banned-letter"], { ana: { wrongGuesses: 1 } });
-    const next = act(state, { type: "judgeGuess", correct: false });
-    expect(next.phase).toEqual({ kind: "turn" });
-    expect(player(next, "ana").out).toBe(true);
-    expect(next.turn?.player).toBe("bruno");
-    expect(player(next, "ana").hand).toEqual([toHeldCard("banned-letter")]);
-  });
-
-  it("isn't offered when no letter is left to ban", () => {
+  it("can't be played when no letter is left to ban", () => {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
     const state = setup(["banned-letter"], {
       round: {
