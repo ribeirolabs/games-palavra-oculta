@@ -7,9 +7,11 @@ import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { singleView } from "../../engine/view";
+import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useNow, useTicker } from "../../hooks/useTicker";
 import type { Dispatch } from "../../storage/useGame";
 import type { Moment, Panel } from "../moment";
+import { TurnControls } from "./TurnControls";
 
 export interface SingleScreenProps {
   state: GameState;
@@ -27,6 +29,7 @@ const moments = Object.entries(
 export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   const view = useMemo(() => singleView(state), [state]);
   useTicker(view, dispatch);
+  const before = useBeforeLetter(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, index: number) =>
     dispatch({
@@ -50,7 +53,35 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-40">
         <Animations view={view} />
       </div>
+      {before?.phase.kind === "turn" && <HeldControls view={before} />}
     </main>
+  );
+}
+
+const noop = () => {};
+
+/**
+ * The line as it was, over the real one, whose buttons already tell the
+ * letter's result. The outer box takes the clicks, so none reach it.
+ */
+function HeldControls({ view }: { view: HostView }) {
+  const now = useNow();
+  return (
+    <div
+      aria-hidden="true"
+      data-part="held-controls"
+      className="absolute inset-x-0 bottom-0 z-40"
+    >
+      <div inert>
+        <TurnControls
+          view={view}
+          now={now}
+          dispatch={noop}
+          onGuess={noop}
+          onCards={noop}
+        />
+      </div>
+    </div>
   );
 }
 
