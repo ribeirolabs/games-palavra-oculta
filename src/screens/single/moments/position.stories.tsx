@@ -286,7 +286,7 @@ export const Cancel: Story = {
 export const NoCancelAfterOtherAction: Story = {
   args: {
     setup: {
-      after: { lastAction: { type: "setScreenMode", mode: "single" } },
+      after: { lastAction: { type: "playerLeaves", player: "rui" } },
     },
     dispatch: fn(),
   },
