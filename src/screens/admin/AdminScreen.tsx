@@ -10,6 +10,7 @@ import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
 import { PlayerPanel } from "../../components/PlayerPanel/PlayerPanel";
 import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
+import { heldByHost } from "../../engine/reduce";
 import type { GameState, MessageKey } from "../../engine/types";
 import { hostView } from "../../engine/view";
 import { useFit } from "../../hooks/useFit";
@@ -29,8 +30,9 @@ export interface AdminScreenProps {
 const WIDTH = 1440;
 const HEIGHT = 900;
 /** Tried in order until the word fits; the last one is used anyway. */
-// The box under the category is 120 px: one row of 112 px tiles at 1, two rows
-// (236 px) at 0.5 or below. Below 0.45 the area clips.
+// The box under the category is 130 px, 10 px of it above the word for a
+// pickable tile's lift: one row of 112 px tiles at 1, two rows (236 px) at 0.5
+// or below. Below 0.45 the area clips.
 const WORD_ZOOMS = [1, 0.8, 0.66, 0.5, 0.45];
 
 const moments = Object.values(
@@ -98,6 +100,8 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
     phase.kind === "reaction" || phase.kind === "choosingRedirectTarget"
       ? phase.attack.target
       : null;
+  const picking = phase.kind === "choosingPosition";
+  const held = view.pauseReasons.some((r) => heldByHost.includes(r));
   const { maxWrongLetters, streakLength } = view.settings;
 
   return (
@@ -148,6 +152,16 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                   }
                   answering={player.id === answering}
                   note={rowNote(view, player.id)}
+                  // Decision 111: no card details during the X-Ray pick.
+                  onCardClick={
+                    picking
+                      ? undefined
+                      : (index) =>
+                          dispatch({
+                            type: "openCardDetails",
+                            details: { kind: "hand", owner: player.id, index },
+                          })
+                  }
                 />
               </div>
             ))}
@@ -180,13 +194,23 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
               {t("screen-admin.onlyYou")}
             </div>
           </div>
-          <div ref={wordAreaRef} className="min-h-0 flex-1 overflow-hidden">
+          <div
+            ref={wordAreaRef}
+            className="-mt-2.5 min-h-0 flex-1 overflow-hidden pt-2.5"
+          >
             <div ref={wordRef}>
               <WordBoard
                 look="host"
                 word={view.word}
                 tiles={view.tiles}
                 prizePosition={view.prizePosition}
+                onPick={
+                  picking && !held
+                    ? (position) =>
+                        dispatch({ type: "choosePosition", position })
+                    : undefined
+                }
+                dimmed={picking && held}
               />
             </div>
           </div>
