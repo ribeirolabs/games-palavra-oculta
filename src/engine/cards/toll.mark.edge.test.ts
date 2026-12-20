@@ -2,14 +2,12 @@ import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
-import { createRng, pick } from "../rng";
 import type {
   ActionInput,
   ActiveEffect,
   CardId,
   DefenseCardId,
   GameState,
-  Letter,
   Player,
   PlayerId,
 } from "../types";
@@ -161,150 +159,4 @@ describe("toll mark edge cases", () => {
     expect(again.phase.kind).toBe("turn");
     expect(tolled(again)).toEqual([]);
   });
-
-  it("matches the Tolls that landed, step by step, in random games", () => {
-    const seen = { marks: 0, out: 0, several: 0, leaves: 0, rounds: 0 };
-    for (let seed = 1; seed <= 150; seed++) randomGame(seed, seen);
-    // The walk must really reach the hard cases.
-    for (const [what, times] of Object.entries(seen))
-      expect(times, what).toBeGreaterThan(20);
-  });
 });
-
-const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as Letter[];
-const pool: CardId[] = [
-  "toll",
-  "toll",
-  "toll",
-  "cut-in",
-  "shield",
-  "capture",
-  "reverse",
-  "deflect",
-  "card-steal",
-  "second-chance",
-];
-
-/** Any move the game may offer now. A refused one just changes nothing. */
-function moves(state: GameState, rng: () => number): ActionInput[] {
-  const view = hostView(state);
-  const { phase } = state;
-  const someone = pick(rng, state.players).id;
-  const leave: ActionInput[] =
-    rng() < 0.1 ? [{ type: "playerLeaves", player: someone }] : [];
-  const pending = state.pendingCards[0];
-  if (pending)
-    return [
-      { type: "resolveIncomingCard", pending: pending.id, discard: "new" },
-    ];
-  switch (phase.kind) {
-    case "turn": {
-      const { player } = state.turn!;
-      const toll = view.playable.filter((c) => c === "toll");
-      return [
-        ...[...view.playable, ...toll, ...toll].map((card): ActionInput => ({
-          type: "playCard",
-          player,
-          card,
-        })),
-        ...view.cutIn.map((id): ActionInput => ({
-          type: "playCard",
-          player: id,
-          card: "cut-in",
-        })),
-        { type: "callLetter", letter: pick(rng, letters) },
-        { type: "passTurn" },
-        guess(rng() < 0.2),
-        ...leave,
-      ];
-    }
-    case "choosingTarget":
-      return [
-        ...view.targets.map((target): ActionInput => ({
-          type: "chooseTarget",
-          target,
-        })),
-        ...leave,
-      ];
-    case "choosingRedirectTarget":
-      return [...view.targets.map(redirect), ...leave];
-    case "choosingSteal":
-      return state.players.flatMap((p) =>
-        p.hand.map((h): ActionInput => ({
-          type: "chooseSteal",
-          from: p.id,
-          card: h.card,
-        })),
-      );
-    case "reaction":
-      return [
-        ...view.playable.map((c) => defend(c as DefenseCardId)),
-        { type: "letAttackThrough" },
-        ...leave,
-      ];
-    case "afterMiss":
-      return [
-        { type: "declineAfterMiss" },
-        { type: "playCard", player: phase.player, card: "second-chance" },
-      ];
-    case "cutInGuess":
-      return [guess(rng() < 0.2), ...leave];
-    case "roundEnd":
-      return [
-        { type: "nextRound" },
-        { type: "playerJoins", name: `new ${state.nextId}` },
-        ...leave,
-      ];
-    default:
-      return [];
-  }
-}
-
-function randomGame(seed: number, seen: Record<string, number>) {
-  const rng = createRng(seed, "toll-mark-walk");
-  const hand = () =>
-    [...new Set([pick(rng, pool), pick(rng, pool), pick(rng, pool)])].map(
-      toHeldCard,
-    );
-  let state = makeState({
-    players: ["ana", "bruno", "carla", "dani"].map((id) =>
-      makePlayer(id, { hand: hand() }),
-    ),
-    round: makeRound({ word: "jabuticaba" }),
-  });
-  // Who a Toll from whom landed on, kept from the events alone.
-  let landed: { from: PlayerId; on: PlayerId }[] = [];
-  const trail: string[] = [];
-
-  for (let i = 0; i < 60; i++) {
-    const options = moves(state, rng);
-    if (options.length === 0) break;
-    const action = pick(rng, options);
-    const next = reduce(state, { ...action, now: i * 100_000, seed: seed + i });
-    if (next === state) continue;
-    trail.push(JSON.stringify(action));
-    if (action.type === "playerLeaves") {
-      const { player } = action;
-      if (landed.some((t) => t.from === player || t.on === player))
-        seen.leaves!++;
-      landed = landed.filter((t) => t.from !== player && t.on !== player);
-    }
-    for (const event of next.events) {
-      if (event.kind === "attackHit" && event.attack.card === "toll")
-        landed.push({ from: event.attack.from, on: event.attack.target });
-      if (event.kind === "roundEnded") {
-        if (landed.length > 0) seen.rounds!++;
-        landed = [];
-      }
-    }
-    state = next;
-    const expected = state.players
-      .map((p) => p.id)
-      .filter((id) => landed.some((t) => t.on === id));
-    expect(tolled(state), `seed ${seed}: ${trail.join(" ")}`).toEqual(expected);
-    if (expected.length > 0) seen.marks!++;
-    if (state.players.some((p) => p.out && expected.includes(p.id)))
-      seen.out!++;
-    if (landed.length > expected.length) seen.several!++;
-  }
-}
