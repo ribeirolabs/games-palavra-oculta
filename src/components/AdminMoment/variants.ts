@@ -11,17 +11,26 @@ export const thinScrollbar =
 export const keyChip =
   "flex-none rounded-sm border border-current px-[5px] font-ui text-sm/[18px] font-normal whitespace-nowrap opacity-80";
 
+/** The card a moment is about: a hand card at 134×181, or 96×130 in a narrow center. */
+export const leadCard = "[zoom:0.72] @max-[680px]:[zoom:0.516]";
+
+/** A hand card inside an option: 104×141. */
+export const optionCard = "[zoom:0.56]";
+
+/** A moment's body: the lead card, and the rest beside it. */
+export const pick = "flex gap-7 pt-2.5 @max-[680px]:gap-4";
+
 /** A moment's layout, from `host-panel-responsive`. */
 export const adminMoment = tv({
   slots: {
     // In the center, every moment takes the same cell of the grid.
     root: "@container col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col font-ui",
+    banner: "flex-none",
     head: [
       measure,
       "flex flex-none flex-wrap items-center gap-x-3.5 gap-y-2 py-3 [@media(max-height:700px)]:py-2",
     ],
-    // The shared `xs` ring, drawn 92 px wide: 66 here, 52 in a short window.
-    ring: "[zoom:0.72] [@media(max-height:700px)]:[zoom:0.565]",
+    ring: "[@media(max-height:700px)]:[--ring:52px]",
     text: "min-w-0 flex-[1_1_200px]",
     title:
       "font-title text-[30px]/[34px] font-medium text-cream-130 [@media(max-height:700px)]:text-[26px]/7",
@@ -34,13 +43,16 @@ export const adminMoment = tv({
     body: [measure, "pt-1.5 pb-5"],
   },
   variants: {
-    late: {
-      true: { subtitle: "text-wrong-200" },
-      false: { subtitle: "text-brass-305" },
+    tone: {
+      normal: { subtitle: "text-brass-305" },
+      paused: { subtitle: "text-iron-440" },
+      late: { subtitle: "text-wrong-200" },
     },
+    // So a center moment that fails to hide can't show through.
+    opaque: { true: { root: "relative z-10 bg-stone" }, false: {} },
     oneLine: { true: { sentence: "flex whitespace-pre" }, false: {} },
   },
-  defaultVariants: { late: false, oneLine: false },
+  defaultVariants: { tone: "normal", opaque: false, oneLine: false },
 });
 
 /** The center's buttons. */
@@ -54,8 +66,10 @@ export const adminButton = tv({
       md: "h-10 flex-none gap-2 px-3 text-[17px] [&>svg]:size-[17px]",
       /** Acertou and Errou. */
       lg: "h-13.5 w-full gap-2 px-2 text-[21px] [&>svg]:size-5",
+      /** The one button of the round's end. */
+      wide: "h-13.5 w-fit min-w-60 gap-2 px-6 text-[21px] [&>svg]:size-[17px]",
     },
-    tone: { plain: "", correct: "", danger: "" },
+    tone: { plain: "", correct: "", danger: "", gold: "" },
     disabled: {
       true: "cursor-default border-iron-800 bg-iron-910 text-iron-440",
       false: "cursor-pointer shadow-drop-3",
@@ -81,8 +95,14 @@ export const adminButton = tv({
       class:
         "border-wrong-375 bg-linear-to-b from-wrong-585 to-wrong-690 text-white",
     },
-    // Opacity too, so a disabled button in the head reads off without its color.
-    { size: "md", disabled: true, class: "opacity-60" },
+    {
+      tone: "gold",
+      disabled: false,
+      class:
+        "border-gold-175 bg-linear-to-b from-gold-260 to-gold-465 text-wood-900",
+    },
+    // Opacity too, so a disabled button that stands alone reads off without its color.
+    { size: ["md", "wide"], disabled: true, class: "opacity-60" },
   ],
   defaultVariants: { size: "md", tone: "plain", disabled: false },
 });

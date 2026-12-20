@@ -93,9 +93,37 @@ export const Late: Story = {
   },
 };
 
-/** A moment without a clock or buttons. */
+/** The host's pause: the subtitle is grey. */
+export const Paused: Story = { args: { paused: true } };
+
+/** A moment without a clock, a subtitle or buttons. */
 export const HeadOnly: Story = {
-  args: { timer: null, actions: undefined },
+  args: { timer: null, subtitle: null, actions: undefined },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading").nextElementSibling).toBeNull();
+  },
+};
+
+/** A named region with a line above its head, over a moment that failed to hide. */
+export const BannerOverAnother: Story = {
+  args: {
+    label: "Loja",
+    opaque: true,
+    banner: <div className="h-20 border-b-2 border-brass-470" />,
+  },
+  render: (args) => (
+    <>
+      <AdminMoment {...args} label={undefined} opaque={false} banner={null} />
+      <AdminMoment {...args} />
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const region = canvas.getByRole("region", { name: "Loja" });
+    const { left, top } = region.getBoundingClientRect();
+    await expect(region).toContainElement(
+      document.elementFromPoint(left + 40, top + 40) as HTMLElement,
+    );
+  },
 };
 
 /** Only the name is cut, and the buttons go under the title. */
@@ -113,9 +141,12 @@ export const Buttons: Story = {
       <div className="flex flex-col gap-3">
         {[false, true].map((disabled) => (
           <div key={String(disabled)} className={row}>
-            {(["sm", "md", "lg"] as const).map((size) =>
-              (["plain", "correct", "danger"] as const).map((tone) => (
-                <div key={size + tone} className="w-30">
+            {(["sm", "md", "lg", "wide"] as const).map((size) =>
+              (["plain", "correct", "danger", "gold"] as const).map((tone) => (
+                <div
+                  key={size + tone}
+                  className={size === "wide" ? "flex-none" : "w-30"}
+                >
                   <button
                     type="button"
                     disabled={disabled}

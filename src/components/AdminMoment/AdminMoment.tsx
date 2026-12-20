@@ -11,11 +11,20 @@ export interface AdminMomentProps {
   /** The ring turns red at this many seconds or fewer. */
   warnSeconds?: number;
   title: ReactNode;
+  /** No line when null. */
   subtitle: ReactNode;
   /** The subtitle warns, in red. */
   late?: boolean;
+  /** The subtitle is grey. */
+  paused?: boolean;
   /** The buttons at the right of the head. */
   actions?: ReactNode;
+  /** Above the head, as the shop's round title. */
+  banner?: ReactNode;
+  /** Makes the moment a region with this name. */
+  label?: string;
+  /** Hides whatever is behind it. */
+  opaque?: boolean;
   /** It scrolls under the head. */
   children: ReactNode;
 }
@@ -33,11 +42,18 @@ export function AdminMoment({
   title,
   subtitle,
   late = false,
+  paused = false,
   actions,
+  banner,
+  label,
+  opaque = false,
   children,
 }: AdminMomentProps) {
+  const Root = label === undefined ? "div" : "section";
+  const tone = late ? "late" : paused ? "paused" : "normal";
   return (
-    <div className={s.root()}>
+    <Root aria-label={label} className={s.root({ opaque })}>
+      {banner && <div className={s.banner()}>{banner}</div>}
       <div className={s.head()}>
         {timer && (
           <CountdownRing
@@ -49,15 +65,17 @@ export function AdminMoment({
           />
         )}
         <div className={s.text()}>
-          <div className={s.title()}>{title}</div>
-          <div className={s.subtitle({ late })}>{subtitle}</div>
+          <h2 className={s.title()}>{title}</h2>
+          {subtitle !== null && (
+            <p className={s.subtitle({ tone })}>{subtitle}</p>
+          )}
         </div>
         {actions && <div className={s.actions()}>{actions}</div>}
       </div>
       <div className={s.scroll()}>
         <div className={s.body()}>{children}</div>
       </div>
-    </div>
+    </Root>
   );
 }
 

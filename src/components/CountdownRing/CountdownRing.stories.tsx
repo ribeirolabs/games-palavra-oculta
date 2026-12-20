@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
+import { expect } from "storybook/test";
 
 import type { PublicTimer, TimerKind } from "../../engine/types";
 import { CountdownRing } from "./CountdownRing";
@@ -89,6 +90,38 @@ export const Sizes: Story = {
       ))}
     </div>
   ),
+};
+
+/** The admin's ring: 66 px, 52 in a short window and 37 beside a Cut In guess. */
+export const AdminSizes: Story = {
+  render: () => (
+    <div className="flex items-center gap-8">
+      <CountdownRing timer={timer(45, 60, "turn")} now={now} size="xs" />
+      <CountdownRing
+        timer={timer(45, 60, "turn")}
+        now={now}
+        size="xs"
+        className="[--ring:52px]"
+      />
+      <CountdownRing
+        timer={timer(58, 60, "turn", true)}
+        now={now}
+        size="xs"
+        className="[--ring:37px]"
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const rings = canvas.getAllByRole("timer");
+    await expect(rings.map((ring) => ring.offsetWidth)).toEqual([66, 52, 37]);
+    await expect(
+      rings.map((ring) =>
+        Math.round(
+          parseFloat(getComputedStyle(ring.lastElementChild!).fontSize),
+        ),
+      ),
+    ).toEqual([29, 23, 16]);
+  },
 };
 
 function LiveRing() {

@@ -238,12 +238,11 @@ function Judge({
             </div>
             <div className={s.aside()}>
               {view.turnTimer && (
-                // The design draws the stopped turn ring at 52 px.
                 <CountdownRing
                   timer={view.turnTimer}
                   now={now}
                   size="xs"
-                  className="[zoom:0.53]"
+                  className="[--ring:37px]"
                 />
               )}
               <div className="flex flex-col whitespace-nowrap">

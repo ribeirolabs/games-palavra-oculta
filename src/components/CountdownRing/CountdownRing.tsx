@@ -6,7 +6,7 @@ import { geometry, ring, ringTone, type RingSize } from "./variants";
 interface CountdownRingProps {
   timer: PublicTimer;
   now: number;
-  /** lg 416 (defense), md 250 (after a miss), sm 120 (shop), xs 92 (admin). */
+  /** lg 416 (defense), md 250 (after a miss), sm 120 (shop), xs 66 (admin), or what `--ring` says. */
   size: RingSize;
   /** Red at this many seconds or fewer. Default 4. */
   warnSeconds?: number;
@@ -26,7 +26,6 @@ export function CountdownRing({
   const slots = ring({ tone: ringTone(timer, now, warnSeconds), size });
 
   const g = geometry[size];
-  const box = g.outer * 2;
   const circumference = 2 * Math.PI * g.ring;
   const fraction = timer.durationMs > 0 ? ms / timer.durationMs : 0;
 
@@ -43,15 +42,12 @@ export function CountdownRing({
             : "ui-countdown-ring.label",
         { n: seconds },
       )}
-      className={`relative shrink-0 ${className ?? ""}`}
-      style={{ width: box, height: box }}
+      className={`${slots.root()} ${className ?? ""}`}
     >
       <svg
         aria-hidden="true"
-        width={box}
-        height={box}
-        viewBox={`${-g.outer} ${-g.outer} ${box} ${box}`}
-        className="block"
+        viewBox={`${-g.box / 2} ${-g.box / 2} ${g.box} ${g.box}`}
+        className="block size-full overflow-visible"
       >
         <circle r={g.outer} className={slots.outer()} />
         <circle
