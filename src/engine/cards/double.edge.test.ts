@@ -197,7 +197,7 @@ describe("double edge cases", () => {
   });
 
   describe("letters that are refused or not called", () => {
-    it("a banned letter is refused and doesn't spend Double", () => {
+    it("a banned letter is refused, and the next letter still scores double", () => {
       const state = makeState({
         round: makeRound({ banned: [{ letter: "E", by: "bruno" }] }),
         effects: waiting(1),
@@ -206,7 +206,7 @@ describe("double edge cases", () => {
       expect(player(call(state, "O"), "ana").score).toBe(4);
     });
 
-    it("at the wrong-letter limit the letter is refused and the guess takes the Double", () => {
+    it("at the wrong-letter limit the letter is refused, and the guess still scores double", () => {
       const state = makeState({
         settings: { ...sampleSettings, maxWrongLetters: 1 },
         players: [
@@ -220,7 +220,7 @@ describe("double edge cases", () => {
       expect(player(judge(state, true), "ana").score).toBe(44);
     });
 
-    it("a letter refused during the host's pause doesn't spend Double", () => {
+    it("a letter refused during the host's pause still scores double once resumed", () => {
       const state = makeState({
         pauseReasons: ["manual"],
         effects: waiting(1),
@@ -234,7 +234,7 @@ describe("double edge cases", () => {
       expect(player(call(resumed, "E"), "ana").score).toBe(4);
     });
 
-    it("Remove 1 Letter doesn't spend Double", () => {
+    it("Remove 1 Letter doesn't end Double", () => {
       const state = play(
         play(withAna(["double", "remove-1-letter"]), "double"),
         "remove-1-letter",
@@ -317,7 +317,7 @@ describe("double edge cases", () => {
       expect(doubles(next)).toEqual([]);
     });
 
-    it("Play Again starts the new game with no Double waiting", () => {
+    it("Play Again starts the new game with no active Double", () => {
       const state = makeState({
         phase: { kind: "podium", winners: ["ana"] },
         turn: null,
@@ -341,7 +341,7 @@ describe("double edge cases", () => {
       expect(player(call(left, "E"), "bruno").score).toBe(2);
     });
 
-    it("another player leaving keeps the waiting Double", () => {
+    it("another player leaving keeps the active Double", () => {
       const left = act(makeState({ effects: waiting(1) }), {
         type: "playerLeaves",
         player: "carla",
@@ -357,7 +357,7 @@ describe("double edge cases", () => {
       roundsLeft: null,
     });
 
-    it("a Double stolen while one waits stacks on it", () => {
+    it("a Double stolen and played while one is active makes ×4", () => {
       const state = makeState({
         players: [
           makePlayer("ana", { hand: [up("card-steal")] }),

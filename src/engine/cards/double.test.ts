@@ -281,7 +281,7 @@ describe("double", () => {
     expect(player(judge(second, true), "ana").score).toBe(8 + 28);
   });
 
-  it("an X-Ray that scores 0 leaves it", () => {
+  it("an X-Ray that scores 0 doesn't end Double", () => {
     const next = xRay(doubled(["x-ray"]), 0);
     expect(player(next, "ana").score).toBe(0);
     expect(doubles(next)).toHaveLength(1);
@@ -300,17 +300,6 @@ describe("double", () => {
     const next = judge(cutIn([effect("double", "ana")]), false);
     expect(next.turn?.player).toBe("ana");
     expect(player(call(next, "E"), "ana").score).toBe(4);
-  });
-
-  it("a Cut In player's own Double doubles their guess", () => {
-    const next = judge(
-      // Unreachable now that each turn start clears Doubles; guards that
-      // only the guesser's own Doubles count.
-      cutIn([effect("double", "ana", 50), effect("double", "bruno", 51)]),
-      true,
-    );
-    expect(player(next, "bruno").score).toBe(44);
-    expect(doubles(next)).toEqual([]);
   });
 
   // Owner decision 59, still "Assumed".
