@@ -29,6 +29,7 @@ export const panel = tv({
     curse: "",
     block: "text-wrong-255",
     toll: "",
+    pressure: "",
   },
   variants: {
     layout: { tv: {}, admin: {} },
@@ -135,6 +136,7 @@ export const panel = tv({
         curse: "-m-[0.5px] size-[18px]",
         block: "size-[17px]",
         toll: "size-[17px]",
+        pressure: "size-[17px]",
       },
     },
     {
@@ -218,6 +220,7 @@ export const panel = tv({
         curse: "-m-[1.5px] size-[39px]",
         block: "size-9",
         toll: "size-9",
+        pressure: "size-9",
       },
     },
     {
@@ -229,6 +232,7 @@ export const panel = tv({
         curse: "-m-[1.25px] size-[32.5px]",
         block: "size-7.5",
         toll: "size-7.5",
+        pressure: "size-7.5",
       },
     },
     {
@@ -240,6 +244,7 @@ export const panel = tv({
         curse: "-m-[2px] size-[50px]",
         block: "size-[46px]",
         toll: "size-[46px]",
+        pressure: "size-[46px]",
       },
     },
     {
@@ -251,6 +256,7 @@ export const panel = tv({
         curse: "-m-[1.5px] size-[41px]",
         block: "size-9.5",
         toll: "size-9.5",
+        pressure: "size-9.5",
       },
     },
     {

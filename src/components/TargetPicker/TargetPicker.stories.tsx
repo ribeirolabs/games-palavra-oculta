@@ -48,6 +48,7 @@ interface Setup {
   cursed?: PlayerId[];
   blocked?: PlayerId[];
   tolled?: PlayerId[];
+  pressured?: PlayerId[];
 }
 
 /** Props from the engine's own public view, so face-down cards are masked for real. */
@@ -58,6 +59,7 @@ function setup({
   cursed = ["leo"],
   blocked = [],
   tolled = [],
+  pressured = [],
 }: Setup = {}): TargetPickerProps {
   const view = publicView(
     makeState({
@@ -73,6 +75,7 @@ function setup({
       cursed: p.cursed || cursed.includes(p.id),
       blocked: p.blocked || blocked.includes(p.id),
       tolled: p.tolled || tolled.includes(p.id),
+      pressured: p.pressured || pressured.includes(p.id),
     })),
     nextPlayer: "davi",
     tiles: view.tiles,
@@ -182,10 +185,20 @@ export const Tolled: Story = {
   },
 };
 
+/** Who is under Pressure can't be picked for another one, the next player and Rui, who is out, included. */
+export const Pressured: Story = {
+  args: {
+    ...setup({ pressured: ["davi", "rui"] }),
+    ...host,
+    card: "pressure",
+    pickable: ["bia", "leo"],
+  },
+};
+
 const longName = "Maria Eduarda Albuquerque";
 const everyone = ["bia", "leo", "davi", "rui"];
 
-/** Three marks are smaller and closer, and all grey on a dimmed row. */
+/** Four marks, smaller and closer, and all grey on a dimmed row. */
 export const AllMarks: Story = {
   args: {
     ...setup({
@@ -195,6 +208,7 @@ export const AllMarks: Story = {
       cursed: everyone,
       blocked: everyone,
       tolled: everyone,
+      pressured: everyone,
     }),
     ...host,
     pickable: ["bia", "leo", "davi"],
@@ -225,10 +239,15 @@ export const NextGivesWay: Story = {
   },
 };
 
-/** "Fora da rodada" gives way too, so Rui's name stays whole beside three marks. */
+/** "Fora da rodada" gives way too, so Rui's name stays whole beside four marks. */
 export const OutGivesWay: Story = {
   args: {
-    ...setup({ cursed: ["rui"], blocked: ["rui"], tolled: ["rui"] }),
+    ...setup({
+      cursed: ["rui"],
+      blocked: ["rui"],
+      tolled: ["rui"],
+      pressured: ["rui"],
+    }),
     ...host,
     pickable: everyone,
   },
@@ -324,6 +343,7 @@ const eightMarked: Setup = {
   cursed: ["p3", "p6"],
   blocked: ["p6"],
   tolled: ["p1", "p3", "p5", "p6"],
+  pressured: ["p1", "p2", "p6"],
 };
 
 export const EightPlayers: Story = {
@@ -396,15 +416,16 @@ export const AdminRedirect: Story = {
   play: ({ canvasElement }) => reasons(canvasElement),
 };
 
-/** One label: Block, then Curse, then Toll, then the next player. */
-export const AdminTolled: Story = {
+/** One label: Block, then Curse, then Toll, then Pressure, then the next player. */
+export const AdminOneMark: Story = {
   ...adminMeta,
   args: {
     ...setup({
       players: eight,
       cursed: ["p3", "p4"],
       blocked: ["p4"],
-      tolled: ["p1", "p2", "p3", "p4"],
+      tolled: ["p1", "p3", "p4"],
+      pressured: ["p1", "p2", "p3", "p4", "p6"],
     }),
     ...host,
     layout: "admin",
@@ -417,10 +438,10 @@ export const AdminTolled: Story = {
       .map((tile) => tile.lastElementChild!.textContent);
     await expect(labels).toEqual([
       "Pedágio",
-      "Pedágio",
+      "Pressão",
       "Maldição",
       "Bloqueio",
-      "",
+      "Pressão",
       "",
     ]);
   },
