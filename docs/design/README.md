@@ -39,7 +39,8 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-menu`           | The Partida menu in the smaller panel, with 8 players and the game paused                    |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `host-panel-round-end`                 | The end of a round, with the button to the next one                                          |
-| `next-word-ideas`                      | Two ways to check the words before they are played: waiting for the owner's pick             |
+| `next-word-ideas`                      | Two ways to check the words before they are played: the owner picked 1                       |
+| `host-panel-words`                     | Every word before the game, with Sortear and Editar on each                                  |
 | `host-panel-last-place-card`           | Last-place card held until Continuar                                                         |
 | `host-panel-podium`                    | The end of the game, with play again and back to lobby                                       |
 | `host-panel-podium-tie`                | The same with eight winners and long names                                                   |
@@ -76,7 +77,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
 
-The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end` and the two `host-panel-podium` pages are live pages (approved by the owner): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
+The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end`, `host-panel-words` and the two `host-panel-podium` pages are live pages (approved by the owner): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
 
 The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 

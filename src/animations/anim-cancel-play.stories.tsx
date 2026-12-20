@@ -1,136 +1,44 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StrictMode, useState } from "react";
+import { StrictMode } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { reduce } from "../engine/reduce";
-import type {
-  ActionInput,
-  CardId,
-  GameState,
-  HeldCard,
-  PlayerId,
-} from "../engine/types";
+import type { CardId } from "../engine/types";
+import {
+  aim,
+  boardNow,
+  cardsShown,
+  centre,
+  fakeReducedMotion,
+  heldCard,
+  near,
+  pause,
+  pickCard,
+  playCard,
+  seek,
+  wordsShown,
+} from "../fixtures/anim-attack-open";
 import {
   act,
-  doubleGame,
   eventually,
   moves,
   realHand,
   record,
   shown,
-  stageWord,
   undo,
-  type DoubleSetup,
 } from "../fixtures/anim-double";
+import { UndoGame } from "../fixtures/UndoGame";
 import { down, up } from "../fixtures/wire-reaction";
 import { t } from "../i18n";
-import { SingleScreen } from "../screens/single/SingleScreen";
-import { TvScreen } from "../screens/tv/TvScreen";
-import { followUp, noHistory, restore } from "../storage/history";
 import { BACKDROP, CARD, FADE, HAND_AT, WORD } from "./anim-cancel-play.timing";
+import { wordIn } from "./attack-board";
 import { cardFlight } from "./motion";
 
 // Developer text, not game text. "Host" plays the story's next action, "Back"
 // is Cancelar: the real undo.
 
-interface Game {
-  state: GameState;
-  history: { state: GameState; at: number }[];
-}
-
-/** As useGame keeps the game and its history. */
-function step({ state, history }: Game, input: ActionInput): Game {
-  const now = Date.now();
-  if (input.type === "undo") {
-    const entry = history.at(-1);
-    return entry
-      ? { state: restore(entry, state, now), history: history.slice(0, -1) }
-      : { state, history };
-  }
-  const next = reduce(state, { ...input, now, seed: 1 });
-  if (next === state) return { state, history };
-  if (noHistory.has(input.type))
-    return { state: { ...next, lastAction: state.lastAction }, history };
-  return {
-    state: next,
-    history: followUp.has(input.type)
-      ? history
-      : [...history, { state, at: now }],
-  };
-}
-
-interface CancelGameProps {
-  setup?: DoubleSetup;
-  /** Hands that replace the setup's. */
-  hands?: Record<PlayerId, HeldCard[]>;
-  /** Played before the story opens, up to the pick. */
-  opened: ActionInput[];
-  /** Hands changed once the pick is open. */
-  late?: Record<PlayerId, HeldCard[]>;
-  /** Played one by one by "Host". */
-  then?: ActionInput[];
-  single?: boolean;
-}
-
-const deal = (state: GameState, hands: Record<PlayerId, HeldCard[]> = {}) => ({
-  ...state,
-  players: state.players.map((p) => ({ ...p, hand: hands[p.id] ?? p.hand })),
-});
-
-/** The real screen on an open pick, acted on from outside it. */
-function CancelGame({
-  setup,
-  hands,
-  opened,
-  late,
-  then = [],
-  single = false,
-}: CancelGameProps) {
-  const [game, setGame] = useState<Game>(() => {
-    const start = doubleGame(
-      { doubles: 0, ...setup },
-      single ? "single" : "split",
-      Date.now(),
-    );
-    const open = opened.reduce(step, {
-      state: deal(start, hands),
-      history: [],
-    });
-    return { ...open, state: deal(open.state, late) };
-  });
-  const dispatch = (action: ActionInput) => setGame((g) => step(g, action));
-  const [played, setPlayed] = useState(0);
-  const next = then[played];
-
-  return (
-    <>
-      {single ? (
-        <SingleScreen state={game.state} dispatch={dispatch} />
-      ) : (
-        <TvScreen state={game.state} />
-      )}
-      <div className="fixed top-0 left-0 z-50 flex gap-2 bg-iron-975 px-2 text-brass-300">
-        <button
-          type="button"
-          onClick={() => {
-            if (!next) return;
-            setPlayed(played + 1);
-            dispatch(next);
-          }}
-        >
-          Host
-        </button>
-        <button type="button" onClick={() => dispatch({ type: "undo" })}>
-          Back
-        </button>
-      </div>
-    </>
-  );
-}
-
 const meta = {
   title: "Animations/CancelPlay",
-  component: CancelGame,
+  component: UndoGame,
   // As main.tsx runs the app: effects run twice on mount
   decorators: (Story) => (
     <StrictMode>
@@ -138,7 +46,7 @@ const meta = {
     </StrictMode>
   ),
   parameters: { layout: "fullscreen" },
-} satisfies Meta<typeof CancelGame>;
+} satisfies Meta<typeof UndoGame>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -152,56 +60,10 @@ const at = (size: string, story: Story): Story => ({
   globals: { viewport: { value: size, isRotated: false } },
 });
 
-const playCard = (card: CardId): ActionInput => ({
-  type: "playCard",
-  player: "nina",
-  card,
-});
-const aim = (target: PlayerId): ActionInput => ({
-  type: "chooseTarget",
-  target,
-});
-const pause = (reason: "manual" | "menu"): ActionInput => ({
-  type: "setPause",
-  reason,
-  paused: true,
-});
 const steal = [playCard("card-steal"), aim("davi")];
 
 const scene = (root: HTMLElement) =>
   root.querySelector('[data-part="cancel-play"]');
-const heldCard = (root: HTMLElement, card: CardId) =>
-  realHand(root)?.querySelector<HTMLElement>(
-    `[aria-label="${t(`i18n-cards.${card}.name`)}"]`,
-  );
-const pickCard = '[data-part="picker-card"], [data-part="pick-card"]';
-/** Every place the played card shows in: the pick, the flight, the hand. */
-const cardsShown = (root: HTMLElement, card: CardId) =>
-  [
-    ...root.querySelectorAll(`${pickCard}, [data-part="flying-card"]`),
-    heldCard(root, card),
-  ].filter(shown).length;
-const wordsShown = (root: HTMLElement) => stageWord(root).split("+").length;
-const centre = (el: Element) => {
-  const { x, y, width, height } = el.getBoundingClientRect();
-  return { x: x + width / 2, y: y + height / 2, width, height };
-};
-/** Within a pixel, in place and size. */
-const near = (
-  a: ReturnType<typeof centre>,
-  b: ReturnType<typeof centre>,
-): boolean =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.width - b.width, a.height - b.height) <
-  1.5;
-
-/** Moves the running scene to `seconds`, to measure it in one go. */
-const seek = (root: HTMLElement, seconds: number) =>
-  root
-    .querySelector("main")!
-    .getAnimations({ subtree: true })
-    .filter((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))
-    .forEach((a) => (a.currentTime = seconds * 1000));
-
 /** The hand after its animations are dropped: nothing may stay moved or hidden. */
 const settled = async (root: HTMLElement, card: CardId) => {
   await eventually(() => expect(scene(root)).toBeNull());
@@ -588,23 +450,23 @@ export const XRayFinishedUndone: Story = {
     await snaps(inHand("x-ray"))!(context);
   },
 };
-/** Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
   args: Target.args!,
-  beforeEach: () => {
-    const real = window.matchMedia;
-    window.matchMedia = (query) =>
-      query === "(prefers-reduced-motion: reduce)"
-        ? ({ matches: true } as MediaQueryList)
-        : real.call(window, query);
-    return () => {
-      window.matchMedia = real;
-    };
-  },
+  beforeEach: fakeReducedMotion,
   play: snaps(inHand("block")),
 };
 
 // ---------- Cancelar during the flight up
+
+/** Until the played card has flown for `seconds`. */
+const until = (seconds: number) =>
+  new Promise<void>((resolve) => {
+    const wait = () =>
+      (cardFlight()?.elapsed ?? 0) >= seconds
+        ? resolve()
+        : requestAnimationFrame(wait);
+    wait();
+  });
 
 /** Cancelled `seconds` into the flight: nothing jumps, and the hand waits before it goes home. */
 const early = (card: CardId, seconds: number): Story["play"] => {
@@ -617,13 +479,7 @@ const early = (card: CardId, seconds: number): Story["play"] => {
     const home = block();
     const cards = record(() => cardsShown(root, card));
     await act(root);
-    await new Promise<void>((resolve) => {
-      const wait = () =>
-        (cardFlight()?.elapsed ?? 0) >= seconds
-          ? resolve()
-          : requestAnimationFrame(wait);
-      wait();
-    });
+    await until(seconds);
     const last = {
       card: centre(root.querySelector(pickCard)!),
       veil: opacity(root.querySelector('[data-part="pick-veil"]')),
@@ -716,6 +572,116 @@ export const LateBannedLetterSingle: Story = {
   play: early("banned-letter", 0.35),
 };
 
+/**
+ * Cancelled `seconds` into an attack board's opening: the card, the halves, the
+ * word, the rows and the rest go back from where they were, with one card and
+ * one word in every frame.
+ */
+const earlyBoard = (card: CardId, seconds: number): Story["play"] => {
+  return async ({ canvasElement: root }) => {
+    const back = within(root).getByRole("button", { name: "Back" });
+    const well = centre(heldCard(root, card)!);
+    const stage = centre(wordIn(root)!);
+    const cards = record(() => cardsShown(root, card));
+    const words = record(() =>
+      scene(root) ||
+      root.querySelector('[data-part="picker-card"]')?.getAnimations().length
+        ? wordsShown(root)
+        : 1,
+    );
+    await act(root);
+    await until(seconds);
+    const last = {
+      ...boardNow(root),
+      card: centre(root.querySelector(pickCard)!),
+      time: cardFlight()!.elapsed,
+    };
+    // Where everything will have got to by the next frames
+    seek(root, last.time + 0.06);
+    const soon = {
+      ...boardNow(root),
+      card: centre(root.querySelector(pickCard)!),
+    };
+    seek(root, last.time);
+    back.click();
+    await eventually(() => expect(scene(root)).not.toBeNull());
+    const copy = scene(root)!;
+    const flying = root.querySelector('[data-part="flying-card"]')!;
+    seek(root, 0);
+    const next = { ...boardNow(copy), card: centre(flying) };
+    seek(root, WORD - 0.001);
+    const end = {
+      card: centre(flying),
+      word: centre(copy.querySelector(`[aria-label="${t("ui-word.board")}"]`)!),
+      attack: boardNow(copy).attack,
+    };
+    seek(root, 0.05);
+
+    // Between where it was and where it was going, give or take 2% of the stage
+    const between = (a: number, b: number, c: number, slack: number) =>
+      c > Math.min(a, b) - slack && c < Math.max(a, b) + slack;
+    for (const key of Object.keys(boardNow(copy)) as (keyof ReturnType<
+      typeof boardNow
+    >)[])
+      await expect([
+        key,
+        between(last[key], soon[key], next[key], 0.02),
+      ]).toEqual([key, true]);
+    for (const key of ["x", "y", "width"] as const)
+      await expect([
+        key,
+        between(last.card[key], soon.card[key], next.card[key], 20),
+      ]).toEqual([key, true]);
+    await expect(near(end.card, well)).toBe(true);
+    await expect(near(end.word, stage)).toBe(true);
+    await expect(end.attack).toBeLessThan(0);
+    await settled(root, card);
+    await expect(cards.stop()).toEqual([1]);
+    await expect(words.stop()).toEqual([1]);
+  };
+};
+
+const opensEarly: Story = {
+  args: { ...Target.args!, opened: [], then: [playCard("block")] },
+};
+/** While the card rises. */
+export const EarlyTarget: Story = {
+  ...opensEarly,
+  play: earlyBoard("block", 0.2),
+};
+export const EarlyTargetSingle = single(EarlyTarget);
+export const EarlyTargetTall = at("1440x1080", EarlyTarget);
+/** While the halves and the word move. */
+export const HalvesTarget: Story = {
+  ...opensEarly,
+  play: earlyBoard("block", 1),
+};
+export const HalvesTargetSingle = single(HalvesTarget);
+export const HalvesTargetTall = at("1440x1080", HalvesTarget);
+/** While the rows come in. */
+export const RowsTarget: Story = {
+  ...opensEarly,
+  play: earlyBoard("block", 1.45),
+};
+export const RowsTargetSingle = single(RowsTarget);
+/** The target list of Card Steal, with Rui's Shield face down in both lists. */
+export const RowsSteal: Story = {
+  args: {
+    setup: Steal.args!.setup,
+    opened: [],
+    then: [playCard("card-steal")],
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    const named = record(
+      () =>
+        !!root.querySelector(`[aria-label="${t("i18n-cards.shield.name")}"]`),
+    );
+    await earlyBoard("card-steal", 1.5)!(context);
+    await expect(named.stop()).toEqual([false]);
+  },
+};
+
 // ---------- The host acts mid-scene
 
 /** Cancels, then plays the next action under the running scene, which goes at once. */
@@ -782,6 +748,8 @@ export const ReplayedMidScene: Story = {
   play: async (context) => {
     await interrupted(async (root) => {
       await expect(cardsShown(root, "block")).toBe(1);
+      // Its opening
+      await settledPick(root);
     })!(context);
     await flies("block")!(context);
   },

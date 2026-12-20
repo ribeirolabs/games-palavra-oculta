@@ -19,6 +19,7 @@ Once played, Double doubles every point the player makes until that turn ends. P
 - `src/animations/`: `anim-letter.tsx`, `anim-earn-card.tsx`, `anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-cancel-play.tsx`, `motion.ts`, `anim-double.tsx`, and their stories
 - `src/animations/anim-remove-letters.tsx` and its story. It merged after this plan was written and, like the other played cards, has to take off from the old place. `anim-double.tsx` was comments only, but the scene of another Double played from a hand of four runs there.
 - `src/screens/admin/AdminScreen.stories.tsx`: its Double story opened the card from the player's row, which no longer shows it.
+- `src/animations/anim-attack-open.stories.tsx`: a story for an attack played from four places. That scene merged after this plan was written and runs in `anim-card-play.tsx`.
 - `src/hooks/useBeforeLetter.ts`, `src/fixtures/anim-double.ts`
 - `src/i18n/pt-BR/i18n-cards.ts` (Double only), `ui-double-waiting.ts`
 - `docs/scope/cards.md`, `docs/scope/screens.md`

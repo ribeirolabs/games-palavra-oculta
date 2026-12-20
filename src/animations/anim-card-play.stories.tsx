@@ -11,7 +11,6 @@ import {
   moves,
   near,
   part,
-  record,
   realHand,
   realPile,
   settled,
@@ -153,22 +152,6 @@ export const XRay: Story = {
   play: ({ canvasElement }) => goesUp(canvasElement, "x-ray"),
 };
 export const XRaySingle = single(XRay);
-
-/** Its picker opens with no flight. */
-export const TargetCard: Story = {
-  args: {
-    setup: { doubles: 0, hand: ["block", "x-ray"] },
-    actions: [play("block")],
-  },
-  play: async ({ canvasElement }) => {
-    const played = record(() => moves(canvasElement).length);
-    await act(canvasElement);
-    await eventually(() => expect(handCards(canvasElement).size).toBe(1));
-    await new Promise((r) => requestAnimationFrame(r));
-    await expect(played.stop()).toEqual([0]);
-  },
-};
-export const TargetCardSingle = single(TargetCard);
 
 /** Undone in the air: anim-cancel-play flies the card home, and then it leaves its well again. */
 export const Undone: Story = {

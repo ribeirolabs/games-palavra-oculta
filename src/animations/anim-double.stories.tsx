@@ -117,8 +117,8 @@ const pedestal = (root: HTMLElement) => {
     (el) => !el.children.length && el.textContent === "Nina",
   );
   return (
-    name?.parentElement?.parentElement?.children[2]?.children[1]?.textContent ??
-    ""
+    name?.parentElement?.parentElement?.children[2]?.lastElementChild
+      ?.textContent ?? ""
   );
 };
 
@@ -141,7 +141,7 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
   await act(canvasElement);
   await doubleLeaves(canvasElement);
   await eventually(() => expect(shown(results(canvasElement))).toBe(true));
-  // The round end counts this round's points, from 17 - 4
+  // The round end counts up from 17, which already has the letter points
   await eventually(() => expect(pedestals.seen.length).toBeGreaterThan(4));
   await expect(scores.stop()).toEqual(["17"]);
   await expect(words.stop()).toEqual([before]);
@@ -152,7 +152,7 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
     expect(canvasElement.querySelector('[aria-hidden="true"] h2')).toBeNull(),
   );
   const counted = pedestals.stop().filter(Boolean).map(parseFloat);
-  await expect(counted[0]).toBe(13);
+  await expect(counted[0]).toBe(17);
   await expect(counted).toEqual([...counted].sort((a, b) => a - b));
 };
 

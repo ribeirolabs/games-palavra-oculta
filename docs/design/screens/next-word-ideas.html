@@ -737,5 +737,21 @@ new ResizeObserver(fit).observe(document.body);fit();
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe></div></div></div></section>
+<style>html{overflow-x:hidden}.f{position:relative;cursor:zoom-in}.f::after{content:"";position:absolute;inset:0}
+.open{overflow:hidden}.open .f.on{position:fixed;inset:0;z-index:9;width:auto!important;height:auto!important;background:#121414;cursor:auto}.open .f.on::after{display:none}
+#back{display:none;position:fixed;z-index:10;left:50%;bottom:16px;translate:-50%;padding:10px 18px;border:2px solid #f7e4ae;border-radius:8px;background:#f0d48a;color:#1f1b14;font:700 17px/20px Share,sans-serif;cursor:pointer}.open #back{display:block}</style>
+<button id="back" type="button">Voltar para as opções (Esc)</button>
+<script>
+// The board fits the window. A click opens one screen at the window's real size; Esc or the button goes back.
+const B=document.body,back=document.getElementById('back');let on=null,y=0;
+function fit(){B.style.zoom=on?1:document.documentElement.clientWidth/4064;if(!on)return;
+const i=on.firstElementChild;if(on.dataset.tv){const k=Math.min(innerWidth/1920,innerHeight/1080);i.style.cssText=`width:1920px;height:1080px;transform:translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+else i.style.cssText='width:100vw;height:100vh'}
+function close(){if(!on)return;on.firstElementChild.style.cssText=on.dataset.was;on.classList.remove('on');B.classList.remove('open');on=null;fit();scrollTo(0,y)}
+for(const f of document.querySelectorAll('.f')){const i=f.firstElementChild;f.dataset.was=i.style.cssText;if(i.style.width==='1920px')f.dataset.tv=1;
+f.onclick=()=>{if(on)return;y=scrollY;on=f;f.classList.add('on');B.classList.add('open');fit()};
+const key=d=>d.addEventListener('keydown',e=>e.key==='Escape'&&close());key(i.contentDocument);i.addEventListener('load',()=>key(i.contentDocument))}
+back.onclick=close;addEventListener('keydown',e=>e.key==='Escape'&&close());addEventListener('resize',fit);fit();
+</script>
 </body>
 </html>

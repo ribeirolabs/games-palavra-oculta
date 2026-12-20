@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter
 - **Done when:** Set by its plan, once the owner settles the window.
 
-### anim-attack-open
-
-- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
-- **Covers:** design `animations` (`opening`)
-- **Files owned:** Set by its plan
-- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
-- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
-
 ### drop-turn-counters
 
 - **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
@@ -51,6 +43,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** double-whole-turn. Waits for the owner's pick in `inbox/design/round-end-double.md`
 - **Done when:** The three round ends show Double's points, with tests and stories.
+
+### check-words
+
+- **Goal:** The words page: in split mode, the host sees the game's words before round 1 and can redraw or edit any of them.
+- **Covers:** screens.md (Words page), rules.md (Word list), owner decisions of 2026-12-20, `docs/design/screens/host-panel-words.html`, design's answer in `inbox/dev/next-word-swap.md`
+- **Files owned:** Set by its plan
+- **Depends on:** Set by its plan
+- **Done when:** The page works as the scope says, with tests and stories.
 
 ## Done
 
@@ -85,3 +85,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
 - **Done when:** Stories play one letter and three letters, with timings from exported constants (owner decision 101).
+
+### anim-attack-open
+
+- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
+- **Covers:** design `animations` (`opening`)
+- **Files owned:** Set by its plan
+- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
+- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
