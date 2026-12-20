@@ -18,7 +18,8 @@ export type CardFace =
 
 export interface CardProps {
   card: CardFace;
-  size?: "mini" | "hand" | "detail";
+  /** "row" is a card in the admin's player rows. */
+  size?: "mini" | "hand" | "detail" | "row";
   disabled?: boolean;
   /** When given, the card is a button (open the card details). */
   onClick?: () => void;
@@ -85,7 +86,7 @@ export function Card({
   const body = (
     <>
       <div className={s.frame()}>
-        {size === "mini" ? (
+        {size === "mini" || size === "row" ? (
           icon
         ) : (
           <div className={s.content()}>

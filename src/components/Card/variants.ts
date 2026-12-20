@@ -79,6 +79,13 @@ export const card = tv({
         pips: "gap-0.5",
         pip: "h-1 w-2.25 ring-1",
       },
+      row: {
+        root: "h-8.5 w-5.5 rounded-[5px]",
+        frame: "flex items-center justify-center rounded-[5px] ring-1 ring-ink",
+        icon: "size-[15px]",
+        pips: "gap-0.5",
+        pip: "h-[3px] w-[5px] ring-1",
+      },
       hand: {
         root: "h-63 w-46.5 rounded-[22px]",
         frame: "rounded-[22px] shadow-card outline-3 outline-ink",
@@ -155,6 +162,19 @@ export const card = tv({
       class: { frame: "border-3 border-brass-700" },
     },
     { size: "mini", rare: true, class: { frame: "border-5" } },
+    {
+      size: "row",
+      rare: false,
+      disabled: false,
+      class: { frame: "border-2 border-brass-305" },
+    },
+    {
+      size: "row",
+      rare: false,
+      disabled: true,
+      class: { frame: "border-2 border-brass-700" },
+    },
+    { size: "row", rare: true, class: { frame: "border-2" } },
     {
       size: "hand",
       rare: false,

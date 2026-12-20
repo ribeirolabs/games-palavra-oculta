@@ -39,7 +39,7 @@ const rows: { title: string; cards: CardId[] }[] = [
   },
 ];
 
-const sizes = ["mini", "hand", "detail"] as const;
+const sizes = ["row", "mini", "hand", "detail"] as const;
 
 function Labeled({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -178,6 +178,32 @@ export const Disabled: Story = {
 
 export const Clickable: Story = {
   args: { card: up("double"), onClick: fn() },
+};
+
+/** The admin's player rows: every card, the backs, rare with pips, and out of the round. */
+export const Row: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4 bg-iron-910 p-8">
+      {rows.map((row) => (
+        <div key={row.title} className="flex gap-2">
+          {row.cards.map((id) => (
+            <Card key={id} card={up(id)} size="row" />
+          ))}
+        </div>
+      ))}
+      <div className="flex gap-2">
+        <Card card={{ faceDown: true }} size="row" />
+        <Card card={up("toll", 3)} size="row" />
+        <Card card={up("x-ray", 2)} size="row" />
+        <Card card={up("cut-in", 1)} size="row" onClick={fn()} />
+      </div>
+      <div className="flex gap-2">
+        <Card card={{ faceDown: true }} size="row" disabled />
+        <Card card={up("toll", 1)} size="row" disabled />
+        <Card card={up("double")} size="row" disabled />
+      </div>
+    </div>
+  ),
 };
 
 export const FullHandMini: Story = {
