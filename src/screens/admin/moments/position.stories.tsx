@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 import { startTimer } from "../../../engine/timer";
@@ -298,19 +298,24 @@ export const RowCardOpensDetails: Story = {
   },
 };
 
-/** A tile lifts 10 px, and the word's box leaves it that room. */
+/**
+ * A tile lifts 10 px, and the word's box leaves it that room. Measured at rest:
+ * an unfocused window, as a test run's, draws no focus styles.
+ */
 export const LiftNotClipped: Story = {
   play: async ({ canvasElement }) => {
     const button = tile(canvasElement, 2);
     const body = button.firstElementChild!;
-    const rest = button.getBoundingClientRect().top;
     for (let i = 0; i < 40 && document.activeElement !== button; i++)
       await userEvent.tab();
     await expect(button).toHaveFocus();
-    await waitFor(() =>
-      expect(body.getBoundingClientRect().top).toBeLessThan(rest - 1),
+    await expect(body).toHaveClass(
+      "group-focus-visible/pick:-translate-y-[10px]",
     );
-    await expect(body.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    const { top, height } = button.getBoundingClientRect();
+    // The lift on screen, under the board's zoom.
+    const lift = (10 * height) / button.offsetHeight;
+    await expect(top - lift).toBeGreaterThanOrEqual(
       wordArea(canvasElement).getBoundingClientRect().top - 0.5,
     );
   },

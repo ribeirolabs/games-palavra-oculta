@@ -313,16 +313,18 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** The 10 seconds back wait for the letter to land as right. */
 export const RightLetterKeepsTheSecret: Story = {
-  args: { state: game({ seconds: 30 }) },
-  render: (args) => <Playing {...args} />,
+  // Built at render: in `args` the clock would run from the file's load.
+  render: () => <Playing state={game({ seconds: 30 })} />,
   play: async ({ canvasElement }) => {
     const panels = await call(canvasElement, "Q");
     await wait(250);
     await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
     await expect(panels().seconds).toBeLessThanOrEqual(30);
-    await wait(800);
+    // Not a fixed wait: the scene runs on frames, which a background window slows.
+    await waitFor(() => expect(panels().seconds).toBeGreaterThan(30), {
+      timeout: 4000,
+    });
     await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
-    await expect(panels().seconds).toBeGreaterThan(30);
   },
 };
 
