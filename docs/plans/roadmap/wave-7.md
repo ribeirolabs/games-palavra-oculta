@@ -23,17 +23,17 @@ These share files, so they run one after another:
 
 - **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
 - **Covers:** cards.md (Toll), owner decision 160
-- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories
+- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
 - **Depends on:** fix-word-points-inside (merged; same files)
 - **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
 
 ### cards-mid-turn
 
-- **Goal:** Advantages can be played at any point of the player's turn, and Cut In at any point of another player's turn. Attacks stay before the first guess.
-- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159
+- **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
+- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159 and 172
 - **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
 - **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
-- **Done when:** Tests named after each rule pass, both screens offer advantages and Cut In after a letter, attacks are greyed out then, and no text still says "antes da primeira letra ou carta". rules-tester joins.
+- **Done when:** Tests named after each rule pass, both screens offer advantages, attacks and Cut In after a letter, and no text still says "antes da primeira letra ou carta". rules-tester joins.
 
 ### card-pressure-anytime
 
@@ -58,6 +58,14 @@ These share files, so they run one after another:
 - **Files owned:** `K/deflect.ts` and its tests, `E/view.ts` (the pick's list), the Deflect texts in `src/i18n/pt-BR/i18n-cards.ts`, the Deflect pick moments and their stories, and the Deflect row and lines of `docs/scope/cards.md`
 - **Depends on:** nothing
 - **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
+
+### fix-last-place-card-wait
+
+- **Goal:** When the last-place card is given at the start of a round, the reveal stays on screen until the host presses Continuar, so the player can read what they got. Today it shows and the round carries on by itself. Owner decision 173.
+- **Covers:** getting-cards.md (Last place), owner decision 173
+- **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
+- **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
+- **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
 
 ## Done
 
