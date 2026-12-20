@@ -114,16 +114,15 @@ export default {
         now,
       );
     }
-    const held = state.players
-      .find((p) => p.id === player)
-      ?.hand.find((h) => h.card === card);
+    const hand = state.players.find((p) => p.id === player)?.hand ?? [];
+    const index = hand.findIndex((h) => h.card === card);
     const play: CardPlay = {
       player,
       card,
-      roundsLeft: held?.roundsLeft ?? null,
+      roundsLeft: hand[index]?.roundsLeft ?? null,
     };
     if (definition.needs === "nothing")
-      return definition.play(removed, play, { now, seed });
+      return definition.play(removed, { ...play, index }, { now, seed });
     return {
       ...removed,
       phase: { kind: choosing[definition.needs], play },

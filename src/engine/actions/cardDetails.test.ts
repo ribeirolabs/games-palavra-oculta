@@ -3,6 +3,7 @@ import { makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { setPauseReason, startTimer } from "../timer";
 import type { CardDetails, CardId, GameState, TimerKind } from "../types";
+import { publicView } from "../view";
 import handlers from "./cardDetails";
 
 const open = (state: GameState, owner: string, index: number, now = 0) =>
@@ -307,5 +308,36 @@ describe("card details", () => {
     const next = open(state, "ana", 1);
     expect(next.cardDetails).toEqual({ kind: "hand", owner: "ana", index: 1 });
     expect(next.pauseReasons).toEqual(["cardDetails"]);
+  });
+
+  it("a waiting Double opens as a face-up card", () => {
+    const state = game({
+      effects: [
+        {
+          id: 1,
+          card: "double",
+          from: "ana",
+          on: "ana",
+          sinceRound: 1,
+          spent: false,
+          slot: 1,
+        },
+      ],
+    });
+    const at: CardDetails = { kind: "waiting", owner: "ana" };
+    const next = openAt(state, at);
+    expect(next.pauseReasons).toEqual(["cardDetails"]);
+    expect(publicView(next).cardDetails).toEqual({
+      at,
+      owner: "ana",
+      card: { faceDown: false, card: "double", roundsLeft: null },
+    });
+    expect(openAt(next, at)).toBe(next);
+    expect(openAt(state, { kind: "waiting", owner: "bruno" })).toBe(state);
+  });
+
+  it("a waiting Double can't open when none waits", () => {
+    const state = game();
+    expect(openAt(state, { kind: "waiting", owner: "ana" })).toBe(state);
   });
 });

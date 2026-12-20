@@ -931,6 +931,43 @@ describe("cursed and blocked marks", () => {
   });
 });
 
+describe("the waiting Double", () => {
+  const double = (id: number, slot?: number): ActiveEffect => ({
+    id,
+    card: "double",
+    from: "ana",
+    on: "ana",
+    sinceRound: 1,
+    spent: false,
+    ...(slot !== undefined && { slot }),
+  });
+  const waiting = (...effects: ActiveEffect[]) =>
+    publicView(makeState({ effects })).players.map((p) => p.waitingDouble);
+
+  it("only its owner has a waiting Double, with its slot and ×2", () => {
+    expect(waiting(double(50, 1))).toEqual([{ slot: 1, times: 2 }, null, null]);
+  });
+
+  it("two waiting Doubles are ×4 and three ×8, in the first one's slot", () => {
+    expect(waiting(double(50, 2), double(51, 0))[0]).toEqual({
+      slot: 2,
+      times: 4,
+    });
+    expect(waiting(double(50, 2), double(51, 0), double(52, 1))[0]).toEqual({
+      slot: 2,
+      times: 8,
+    });
+  });
+
+  it("nobody has a waiting Double when none was played", () => {
+    expect(waiting()).toEqual([null, null, null]);
+  });
+
+  it("a Double saved without its slot counts as slot 0", () => {
+    expect(waiting(double(50))[0]).toEqual({ slot: 0, times: 2 });
+  });
+});
+
 describe("after the round", () => {
   it("the round end names who gets the last-place card", () => {
     const state = makeState({

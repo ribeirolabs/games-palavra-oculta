@@ -34,6 +34,8 @@ const fileFor: Record<GameEvent["kind"], string> = {
   attackRedirected: "anim-attack-redirect",
   roundEnded: "anim-round-end",
   podium: "anim-podium",
+  doublePlayed: "anim-double",
+  doubleEnded: "anim-double",
   shopBought: "anim-shop",
   shopSkipped: "anim-shop",
 };

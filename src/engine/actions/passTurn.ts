@@ -1,4 +1,4 @@
-import { timeLeft } from "../timer";
+import { setPauseReason, timeLeft } from "../timer";
 import { passTheTurn } from "../turn";
 import type { ActionHandlers } from "../types";
 
@@ -17,7 +17,17 @@ const handlers = {
       player !== undefined &&
       player.wrongLetters >= settings.maxWrongLetters;
     if (!atZero && !limited) return state;
-    return passTheTurn(state, now);
+    const next = passTheTurn(state, now);
+    // A waiting Double ends with the turn. Its open details must not keep
+    // time held with no modal left to close.
+    return next.cardDetails?.kind === "waiting"
+      ? setPauseReason(
+          { ...next, cardDetails: null },
+          "cardDetails",
+          false,
+          now,
+        )
+      : next;
   },
 } satisfies ActionHandlers;
 

@@ -363,7 +363,7 @@ describe("a played card's rounds left", () => {
     });
     act(state, { type: "playCard", player: "ana", card: "remove-3-letters" });
     expect(plays).toEqual([
-      { player: "ana", card: "remove-3-letters", roundsLeft: 2 },
+      { player: "ana", card: "remove-3-letters", roundsLeft: 2, index: 0 },
     ]);
   });
 

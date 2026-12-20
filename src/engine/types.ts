@@ -90,6 +90,8 @@ export interface CardPlay {
   card: CardId;
   /** The played card's count, `null` for a card that doesn't expire. */
   roundsLeft?: number | null;
+  /** The hand index it was played from; only for a card that needs nothing. */
+  index?: number;
 }
 
 /**
@@ -153,6 +155,8 @@ export interface ActiveEffect {
   on: PlayerId;
   sinceRound: number;
   spent: boolean;
+  /** Double's hand index when it was played. Missing in older saves: counts as 0. */
+  slot?: number;
 }
 
 export type CardSource =
@@ -335,7 +339,9 @@ export type CardDetails =
   /** A card waiting for a full-hand choice: `PendingCard.id`. */
   | { kind: "pending"; id: number }
   /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
-  | { kind: "attack" };
+  | { kind: "attack" }
+  /** A Double the player already played, waiting for their letter or guess. */
+  | { kind: "waiting"; owner: PlayerId };
 
 /** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
 export type HeldBack =
@@ -390,6 +396,13 @@ export type GameEvent = { id: number } & (
       revealed: number[];
     }
   | { kind: "podium"; winners: PlayerId[] }
+  | { kind: "doublePlayed"; player: PlayerId }
+  /**
+   * Every waiting Double of the player ended outside a letter: `scored` on a
+   * right word guess, not on a wrong one or a turn that ends. A letter, an
+   * X-Ray, a round end or a leaving player sends none.
+   */
+  | { kind: "doubleEnded"; player: PlayerId; scored: boolean }
   | {
       kind: "shopBought";
       player: PlayerId;
@@ -523,6 +536,8 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   /** From the cards' `mark` hooks, so the view runs no card rule. */
   cursed: boolean;
   blocked: boolean;
+  /** `slot` is the first waiting Double's; `times` is 2 for one, 4 for two, 8 for three. */
+  waitingDouble: { slot: number; times: number } | null;
 };
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
@@ -572,6 +587,8 @@ export interface PublicView {
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
+  /** The card just played, when the last action was `playCard`; never a defense. */
+  lastCard: CardId | null;
   /**
    * What a correct guess scores now: double the hidden letters, with the
    * guesser's waiting Doubles and All or Nothing counted, and Toll not.

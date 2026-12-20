@@ -93,9 +93,9 @@ describe("types", () => {
     expectTypeOf<"incomingCard">().toExtend<PauseReason>();
   });
 
-  it("points card details at a hand, a waiting card or the attack card", () => {
+  it("points card details at a hand, a waiting card, the attack card or a waiting Double", () => {
     expectTypeOf<CardDetails["kind"]>().toEqualTypeOf<
-      "hand" | "pending" | "attack" | undefined
+      "hand" | "pending" | "attack" | "waiting" | undefined
     >();
     expectTypeOf<
       Extract<CardDetails, { kind: "pending" }>["id"]

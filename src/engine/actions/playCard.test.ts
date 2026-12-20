@@ -98,7 +98,7 @@ describe("playCard on your own turn", () => {
     expect(defs.double?.play).toHaveBeenCalledOnce();
     expect(defs.double?.play).toHaveBeenCalledWith(
       expect.anything(),
-      { player: "ana", card: "double", roundsLeft: null },
+      { player: "ana", card: "double", roundsLeft: null, index: 0 },
       { now: 1000, seed: 0 },
     );
     expect(next.turn?.cardsPlayed).toBe(1);
@@ -192,6 +192,7 @@ describe("playCard on your own turn", () => {
     expect(vi.mocked(defs.double!.play).mock.calls[0]?.[1]).toEqual({
       player: "ana",
       card: "double",
+      index: 0,
       roundsLeft: null,
     });
   });
