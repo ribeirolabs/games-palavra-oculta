@@ -53,7 +53,11 @@ export const action = tv({
   compoundVariants: [
     { tone: "plain", disabled: false, class: "text-iron-320" },
     { tone: "accent", disabled: false, class: "text-gold-260" },
-    { tone: ["plain", "accent"], disabled: true, class: "text-iron-440" },
+    {
+      tone: ["plain", "accent"],
+      disabled: true,
+      class: "text-iron-440 opacity-60",
+    },
     {
       tone: "outline",
       disabled: false,

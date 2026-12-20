@@ -110,7 +110,7 @@ export function stealing(
         called: ["P", "A", "O", "D", "E"],
         startingPlayer: "nina",
       }),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
       nextId: 10,
     }),
     "turnTimer",

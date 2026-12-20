@@ -82,7 +82,7 @@ function game(overrides?: Partial<GameState>): GameState {
       prizePosition: 6,
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
     roundNumber: 3,
     nextId: 10,
     ...overrides,

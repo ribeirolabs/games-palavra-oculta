@@ -19,8 +19,13 @@ function inTime(
 ): boolean {
   switch (definition.timing) {
     case "turn":
-      // Before any letter or guess, so also between correct letters.
-      return state.phase.kind === "turn" && state.turn?.player === player;
+      // Only before the turn player's first letter or word guess.
+      return (
+        state.phase.kind === "turn" &&
+        state.turn?.player === player &&
+        state.turn.lettersCalled === 0 &&
+        state.turn.guesses === 0
+      );
     case "afterMiss":
       // No time check: at zero the pause waits for the host.
       return (
