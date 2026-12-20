@@ -43,6 +43,14 @@ These share files, so they run one after another:
 - **Depends on:** nothing
 - **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
 
+### fix-round-end-toll
+
+- **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
+- **Covers:** cards.md (Toll), owner decision 160
+- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories
+- **Depends on:** fix-word-points-inside (same files)
+- **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
+
 ### cards-mid-turn
 
 - **Goal:** Advantages can be played at any point of the player's turn, and Cut In at any point of another player's turn. Attacks stay before the first guess.
