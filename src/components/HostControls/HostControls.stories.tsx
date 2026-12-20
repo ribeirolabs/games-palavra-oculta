@@ -260,6 +260,7 @@ const lines = {
         label: t("ui-after-miss-prompt.decline"),
         keys: [t("ui-host-controls.keyEsc")],
         shortcut: "Escape",
+        tone: "neutral" as const,
         onClick: fn(),
       },
     ],

@@ -42,6 +42,25 @@ export function maxWrongGuessesOf(state: GameState, player: PlayerId): number {
   );
 }
 
+/**
+ * What a correct guess by `guesser` scores before Toll: double the hidden
+ * letters, after every card's hook (Double, All or Nothing). The returned
+ * state has those cards used up.
+ */
+export function guessPoints(
+  state: GameState,
+  guesser: PlayerId | undefined,
+): { state: GameState; points: number } {
+  const { round } = state;
+  if (!round) return { state, points: 0 };
+  const plain = { state, points: 2 * hiddenCount(round.word, round.revealed) };
+  if (guesser === undefined) return plain;
+  return allCards().reduce(
+    (now, card) => card.scoreGuess?.(now.state, guesser, now.points) ?? now,
+    plain,
+  );
+}
+
 /** The open card, resolved and masked; `null` when nothing is open or it is gone. */
 function cardDetails(state: GameState): PublicCardDetails | null {
   const at = state.cardDetails;
@@ -87,9 +106,12 @@ function afterRound(state: GameState): PublicView["afterRound"] {
 
 /** For the TV: no hidden letter, no face-down defense, no typed guess. */
 export function publicView(state: GameState): PublicView {
-  const { round, settings } = state;
+  const { phase, round, settings } = state;
+  // A Cut In scores for its own player, not the turn player.
+  const guesser =
+    phase.kind === "cutInGuess" ? phase.player : state.turn?.player;
   return {
-    phase: state.phase,
+    phase,
     settings,
     roundNumber: state.roundNumber,
     players: state.players.map(({ hand, streak, ...player }) => {
@@ -134,7 +156,8 @@ export function publicView(state: GameState): PublicView {
     countdown: publicTimer(state.countdown),
     pauseReasons: state.pauseReasons,
     lastActionType: state.lastAction?.type ?? null,
-    wordValue: round ? 2 * hiddenCount(round.word, round.revealed) : 0,
+    // Only the points: the state with the cards used up is thrown away.
+    wordValue: guessPoints(state, guesser).points,
     afterRound: afterRound(state),
   };
 }

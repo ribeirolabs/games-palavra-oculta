@@ -15,13 +15,13 @@ export const peekWord = tv({
     hyphen: "font-letter text-[34px] font-extrabold text-cream-300",
     tile: "flex h-[60px] w-[52px] flex-none items-center justify-center rounded-[11px] border-3 bg-linear-to-b font-letter text-[34px]/none font-extrabold",
     button:
-      "flex h-[78px] w-[430px] cursor-pointer touch-none items-center justify-center gap-2.5 rounded-[10px] border-2 bg-linear-to-b px-3.5 text-[28px]/[1.1] font-bold whitespace-nowrap select-none",
+      "flex h-[78px] w-[430px] cursor-pointer touch-none items-center justify-center gap-2.5 rounded-[10px] border-2 bg-linear-to-b px-3.5 text-[28px]/[1.1] font-bold whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
     key: "rounded-[5px] border border-current px-[7px] text-base/[22px] font-normal opacity-80",
     footer:
       "absolute inset-x-0 bottom-0 flex h-[90px] items-center border-t-3 border-iron-750 bg-iron-940 pr-5 pl-[75px]",
     paused: "text-[24px]/[30px] text-brass-305",
     close:
-      "ml-auto flex h-12 cursor-pointer items-center gap-2 text-[20px]/[24px] text-iron-320",
+      "ml-auto flex h-12 cursor-pointer items-center gap-2 text-[20px]/[24px] text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
   },
   variants: {
     showing: {
