@@ -141,6 +141,18 @@ export const Paused: Story = {
   play: shows("Desfazer · letra"),
 };
 
+/** "Ver o pódio" sends nextRound, but no round started. */
+export const PodiumAfterTheLastRound: Story = {
+  args: {
+    state: game({
+      phase: { kind: "podium", winners: ["nina"] },
+      turn: null,
+      ...last({ type: "nextRound" }),
+    }),
+  },
+  play: shows("Desfazer · pódio"),
+};
+
 export const Podium: Story = {
   args: {
     state: game({

@@ -17,6 +17,7 @@ const messages = {
   shopSkip: "pulo na loja",
   startRound: "rodada nova",
   nextRound: "rodada nova",
+  podium: "pódio",
   endGame: "fim de jogo",
   playerLeaves: "saída de jogador",
   playerJoins: "entrada de jogador",

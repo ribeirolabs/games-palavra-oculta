@@ -9,6 +9,7 @@ import {
   TRAY_HAND_LENGTH,
 } from "../animations/anim-earn-card.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
+import { podiumSteps } from "../animations/anim-podium.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { reducedMotion } from "../animations/motion";
 import type { PublicGameEvent, PublicView } from "../engine/types";
@@ -21,7 +22,7 @@ import type { PublicGameEvent, PublicView } from "../engine/types";
  */
 export const HANDOVER = 0.28;
 
-/** How long one event's scene plays: only those that can come with a full-hand card. */
+/** How long one event's scene plays: only those a screen waits for. */
 function sceneSeconds(
   event: PublicGameEvent,
   view: PublicView,
@@ -53,18 +54,23 @@ function sceneSeconds(
             players: view.players.length,
             freeCard: (view.afterRound?.lastPlace.length ?? 0) > 0,
           }).length;
+    case "podium":
+      return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
     default:
       return 0;
   }
 }
 
-/** How long the full-hand choice waits for the last action's scenes. */
+/** How long the full-hand choice, or the podium's Enter, waits for the last action's scenes. */
 export function revealSeconds(view: PublicView, reduced: boolean): number {
   const total = view.events.reduce(
     (sum, event) => sum + sceneSeconds(event, view, reduced),
     0,
   );
-  return reduced || total === 0 ? total : total - HANDOVER;
+  // No full-hand choice comes at the podium: its wait lasts the whole scene.
+  return reduced || total === 0 || view.phase.kind === "podium"
+    ? total
+    : total - HANDOVER;
 }
 
 /**
