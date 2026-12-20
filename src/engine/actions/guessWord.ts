@@ -61,7 +61,12 @@ function scoreGuess(
   return afterReveal(
     closeRound(
       next,
-      { kind: "guessed", by: guesser, ...(tolls.length > 0 && { tolls }) },
+      {
+        kind: "guessed",
+        by: guesser,
+        points,
+        ...(tolls.length > 0 && { tolls }),
+      },
       hidden,
     ),
     { player: guesser, positions: hidden, source: "guess" },
