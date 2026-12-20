@@ -15,7 +15,7 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 ### engine-card-play-time
 
 - **Goal:** Record in the engine the turn time left at the play and at the Card Steal pick's opening, plus a pure helper for the cancel window. Split out of card-cancel-window (owner-approved).
-- **Covers:** owner decisions of card-cancel-window (195 to 200)
+- **Covers:** owner decisions of card-cancel-window (195 to 197 and 199 to 201)
 - **Files owned:** Set by its plan, on the card-cancel-window branch. Changes `E/types.ts`: it and all-or-nothing-closed must merge one after the other if both change it
 - **Depends on:** nothing. card-cancel-window depends on it
 - **Done when:** The time is recorded at both moments, with tests and a helper test.
