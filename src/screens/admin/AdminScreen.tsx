@@ -81,6 +81,8 @@ const page = tv({
   variants: {
     // At the round's end the TV shows the word too. The note keeps its space.
     onTv: { true: { onlyYou: "invisible" } },
+    // Seven players or more.
+    dense: { true: { list: "[@media(max-height:860px)]:gap-[5px]" } },
   },
 })();
 
@@ -147,6 +149,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
       ? phase.attack.target
       : null;
   const picking = phase.kind === "choosingPosition";
+  const dense = view.players.length >= 7;
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
   const { maxWrongLetters, streakLength } = view.settings;
 
@@ -163,7 +166,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
       />
       <div className={page.columns()}>
         <div className={page.players()}>
-          <div className={page.list()}>
+          <div className={page.list({ dense })}>
             {view.players.map((player) => (
               <div
                 key={player.id}
@@ -191,7 +194,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                     )
                   }
                   answering={player.id === answering}
-                  dense={view.players.length >= 7}
+                  dense={dense}
                   note={rowNote(view, player.id)}
                   // Decision 111: no card details during the X-Ray pick.
                   onCardClick={

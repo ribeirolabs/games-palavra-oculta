@@ -708,6 +708,17 @@ const pageAt = (size: Parameters<typeof at>[0], state = fullGame()): Story => ({
   play: ({ canvasElement }) => expectPage(canvasElement),
 });
 
+/** The gap between the players' rows, where the list is. */
+const rowGap = (root: HTMLElement) => {
+  const row =
+    root.querySelector('[data-hand="p1"]')!.parentElement!.parentElement!
+      .parentElement!;
+  return (
+    row.nextElementSibling!.getBoundingClientRect().top -
+    row.getBoundingClientRect().bottom
+  );
+};
+
 /** In a wide window the columns stop at 1440 px, centered, and the center's content at 860. */
 const widePageAt = (size: Parameters<typeof at>[0]): Story => ({
   ...pageAt(size),
@@ -732,8 +743,21 @@ const widePageAt = (size: Parameters<typeof at>[0]): Story => ({
 });
 
 export const Page960x600: Story = pageAt("960x600");
-export const Page1024x768: Story = pageAt("1024x768");
-export const Page1440x900: Story = pageAt("1440x900");
+/** Eight rows are closer together in a window up to 860 px high. */
+export const Page1024x768: Story = {
+  ...pageAt("1024x768"),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    await expect(rowGap(canvasElement)).toBeCloseTo(5);
+  },
+};
+export const Page1440x900: Story = {
+  ...pageAt("1440x900"),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    await expect(rowGap(canvasElement)).toBeCloseTo(6);
+  },
+};
 export const Page2560x1080: Story = widePageAt("2560x1080");
 /** A 1440×900 window at 50% zoom. */
 export const Page2880x1800: Story = widePageAt("2880x1800");
