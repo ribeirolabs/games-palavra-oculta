@@ -21,6 +21,7 @@ import {
 } from "../../../fixtures/ui-admin-moments-smaller";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
+import { WordsScreen } from "../../words/WordsScreen";
 import { AdminScreen } from "../AdminScreen";
 import { at, expectPage, viewport } from "../pageCheck";
 
@@ -81,7 +82,11 @@ function Live({ start, dispatch, action }: LiveProps) {
   };
   return (
     <>
-      <AdminScreen state={state} dispatch={send} />
+      {state.phase.kind === "lobby" && state.phase.checking ? (
+        <WordsScreen state={state} dispatch={send} />
+      ) : (
+        <AdminScreen state={state} dispatch={send} />
+      )}
       {action && (
         <button
           type="button"
@@ -106,7 +111,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Play = NonNullable<Story["play"]>;
 
-const playAgain = { type: "playAgain" };
+// Split mode: Jogar de novo opens the words page.
+const playAgain = { type: "openWords" };
 const backToLobby = { type: "backToLobby" };
 
 const button = (canvasElement: HTMLElement, name: string | RegExp) =>
@@ -204,6 +210,11 @@ export const PlayAgain: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(again(canvasElement));
     await expect(heading(canvasElement)).toBeNull();
+    // Split mode: the words page first.
+    await expect(
+      within(canvasElement).getByRole("heading", { name: "Palavras do jogo" }),
+    ).toBeVisible();
+    await userEvent.click(button(canvasElement, "Começar jogo"));
     await expect(button(canvasElement, /^Continuar/)).toBeVisible();
     await expect(canvasElement).toHaveTextContent(/Rodada\s*1\b/);
     for (const score of ["25", "14"])

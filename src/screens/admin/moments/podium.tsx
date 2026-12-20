@@ -37,7 +37,8 @@ const Podium: Moment = ({ view, dispatch }) => {
         <button
           type="button"
           disabled={covered}
-          onClick={() => dispatch({ type: "playAgain" })}
+          // Split mode: the words page comes before the new game.
+          onClick={() => dispatch({ type: "openWords" })}
           className={adminButton({
             size: "wide",
             tone: "gold",
