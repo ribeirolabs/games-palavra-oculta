@@ -292,7 +292,7 @@ export const TimeUp: Story = {
   },
 };
 
-/** single-screen-banned-letter-paused: grey letters, nothing to pick, only Continuar. */
+/** single-screen-banned-letter-paused: grey letters, nothing to pick, only Continuar and Desfazer. */
 export const Paused: Story = {
   args: { setup: { pause: "manual" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -306,6 +306,9 @@ export const Paused: Story = {
     await expect(
       canvas.getByRole("button", { name: /Continuar/ }),
     ).toHaveAttribute("aria-keyshortcuts", "Space");
+    await expect(
+      canvas.getByRole("button", { name: "Desfazer Letra proibida" }),
+    ).toBeEnabled();
   },
 };
 
@@ -344,6 +347,29 @@ export const Cancel: Story = {
   },
 };
 
+/** Desfazer is last in the line, after Cancelar. The click and both keys each undo once, and never ban the Z. */
+export const Undo: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Desfazer Letra proibida",
+    });
+    await expect(button.previousElementSibling).toHaveAccessibleName(
+      "Cancelar",
+    );
+    await expect(button.nextElementSibling).toHaveAccessibleName(
+      "Menu da partida",
+    );
+    await userEvent.click(button);
+    await expect(sent(args.dispatch, "undo")).toBe(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(sent(args.dispatch, "undo")).toBe(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(sent(args.dispatch, "undo")).toBe(3);
+    await expect(sent(args.dispatch, "chooseLetter")).toBe(0);
+  },
+};
+
 /** Something else was done while picking, so undo would not undo the play. */
 export const NoCancelAfterOtherAction: Story = {
   args: {
@@ -358,6 +384,10 @@ export const NoCancelAfterOtherAction: Story = {
     ).toBeNull();
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
+    // The mode is not a step of the game, so Desfazer names nothing.
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Desfazer" }),
+    ).toBeEnabled();
   },
 };
 

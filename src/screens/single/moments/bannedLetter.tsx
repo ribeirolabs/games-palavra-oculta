@@ -15,6 +15,7 @@ import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 /** Banned Letter was played: the host clicks or types a free letter. */
 const BannedLetter: Moment = (props) =>
@@ -81,6 +82,7 @@ function BannedLetterMoment({
     ),
     onClick: cancel,
   };
+  const undo = undoAction(view, dispatch);
 
   return (
     <SingleStage
@@ -128,7 +130,7 @@ function BannedLetterMoment({
         paused ? (
           <HostControls
             status={{ text: t("wire-card-position.gamePaused") }}
-            actions={[resume]}
+            actions={[resume, undo]}
             onMenu={onMenu}
           />
         ) : (
@@ -138,7 +140,7 @@ function BannedLetterMoment({
               text: t("wire-card-letter.choose"),
               detail: t("wire-card-letter.hint"),
             }}
-            actions={canCancel ? [cancelAction] : []}
+            actions={canCancel ? [cancelAction, undo] : [undo]}
             onMenu={onMenu}
           />
         )

@@ -19,8 +19,8 @@ These share files, so they run one after another:
 
 - **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
 - **Covers:** cards.md (hidden defenses, chaining)
-- **Files owned:** `{3}/reaction.tsx`
-- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller
+- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row only)
+- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
 - **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### wire-card-play
@@ -37,21 +37,21 @@ These share files, so they run one after another:
 - **Covers:** screens.md (corrections, mode switch, seeing the word)
 - **Files owned:** `S/single/moments/menu.tsx`, `S/admin/moments/menu.tsx`, `S/admin/AdminScreen.tsx` (the `onOpenMenu` line only), `C/GameMenu/` (hiding the Esc chip on the admin only), `S/admin/moments/cardDetails.tsx` (hiding the close button's Esc chip under the menu only)
 - **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file), ui-admin-smaller (same file), ui-admin-moments-smaller (same files)
-- **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound. Under the host's pause, the after-a-miss choice and Cut In judging have no Continuar, so the menu is the only way to resume there.
+- **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound. Under the host's pause, the after-a-miss choice, Cut In judging and the defense countdown have no Continuar, so the menu is the only way to resume there.
 
 ### ui-single-paused
 
 - **Goal:** Under every manual pause (owner decision 97), the single screen's control line follows `single-screen-cut-in-paused`: "Jogo pausado" in the 32 px serif, then the gold "Continuar" with its Espaço keycap beside it, and on the right only Desfazer and the menu (no second Continuar, and no Cartas, Chutar a palavra or Passar a vez). `HostControls` gets a button after the status text. "O tempo está parado" stays where it belongs: the word peek and the card-details status.
 - **Covers:** screens.md (single-screen layout), design `single-screen-cut-in-paused`, `single-screen-x-ray-position-paused`, `single-screen-banned-letter-paused`
-- **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `C/HostControls/` (a button after the status text)
-- **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files)
+- **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `S/single/moments/reaction.tsx` (the paused lines only), `C/HostControls/` (a button after the status text)
+- **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files), wire-reaction (same file)
 - **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado".
 
 ### single-guess-line
 
 - **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
 - **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
-- **Files owned:** `S/single/guessLine.tsx` (new), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
+- **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
 - **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
@@ -62,14 +62,6 @@ These share files, so they run one after another:
 - **Files owned:** Set by its plan once design answers
 - **Depends on:** card-double, wire-card-play, engine-word-value, ui-admin-smaller (same files)
 - **Done when:** Stories show one and two waiting Doubles on the TV and the host panel, the hit, the miss and the unused turn end, matching the three design frames and the answer's animation notes; the value lines show engine-word-value's number.
-
-### single-undo-everywhere
-
-- **Goal:** Give every single-screen choice moment the Desfazer action and Ctrl/Cmd Z, as wire-undo did for the turn: the pause after a miss first (`turn.tsx` returns null there today), then the incoming card and the target, position, steal and letter picks. Not the round end or the podium, where undo doesn't work. Owner decision 116. In the pause after a miss, the control bar also gets the gold top line the design draws (`tone="gold"`, which `HostControls` already has).
-- **Covers:** screens.md (Undo), owner decision 116, design `single-screen` ("Pausa depois de um erro")
-- **Files owned:** `S/single/moments/afterMiss.tsx`, `incomingCard.tsx`, `target.tsx`, `position.tsx`, `steal.tsx` and `bannedLetter.tsx` (the Desfazer entry and its key only, plus the bar's tone in `afterMiss.tsx`), using `src/screens/undo.ts`
-- **Depends on:** wire-undo, wire-after-miss, wire-incoming-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (same files)
-- **Done when:** Stories show Desfazer in each of those moments' control lines, and Ctrl/Cmd Z undoes from each; the round end and the podium still show none. The pause after a miss has the gold top line.
 
 ### wire-podium
 
@@ -96,3 +88,11 @@ These share files, so they run one after another:
 - **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the grey and brass look), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
 - **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
 - **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 37 px with a grey arc and a brass 16 px number. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new ring look; the other rows and the `xs` ring look as before.
+
+### single-undo-everywhere
+
+- **Goal:** Give every single-screen choice moment the Desfazer action and Ctrl/Cmd Z, as wire-undo did for the turn: the pause after a miss first (`turn.tsx` returns null there today), then the incoming card and the target, position, steal and letter picks. Not the round end or the podium, which show no button (Ctrl/Cmd Z still undoes there, owner decision 94). Owner decision 116. In the pause after a miss, the control bar also gets the gold top line the design draws (`tone="gold"`, which `HostControls` already has).
+- **Covers:** screens.md (Undo), owner decision 116, design `single-screen` ("Pausa depois de um erro")
+- **Files owned:** `S/single/moments/afterMiss.tsx`, `incomingCard.tsx`, `target.tsx`, `position.tsx`, `steal.tsx` and `bannedLetter.tsx` (the Desfazer entry and its key only, plus the bar's tone in `afterMiss.tsx`), using `src/screens/undo.ts`, and `S/single/undoAction.tsx` (new, the shared Desfazer action)
+- **Depends on:** wire-undo, wire-after-miss, wire-incoming-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (same files)
+- **Done when:** Stories show Desfazer in each of those moments' control lines, and Ctrl/Cmd Z undoes from each; the round end and the podium still show none. The pause after a miss has the gold top line.
