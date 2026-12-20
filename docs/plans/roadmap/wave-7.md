@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### fix-round-end-toll
-
-- **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
-- **Covers:** cards.md (Toll), owner decision 160
-- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
-- **Depends on:** fix-word-points-inside (merged; same files)
-- **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
-
 ### cards-mid-turn
 
 - **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
@@ -204,3 +196,11 @@ These share files, so they run one after another:
 - **Files owned:** `K/deflect.ts` and its tests, `E/view.ts` (the pick's list), the Deflect texts in `src/i18n/pt-BR/i18n-cards.ts`, the Deflect pick moments and their stories, and the Deflect row and lines of `docs/scope/cards.md`
 - **Depends on:** nothing
 - **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
+
+### fix-round-end-toll
+
+- **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
+- **Covers:** cards.md (Toll), owner decision 160
+- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
+- **Depends on:** fix-word-points-inside (merged; same files)
+- **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
