@@ -1,5 +1,6 @@
 import { tv } from "tailwind-variants";
 
+import { measure } from "../../../components/AdminMoment/variants";
 import { Card } from "../../../components/Card/Card";
 import { CardArt } from "../../../components/CardArt/CardArt";
 import { CountdownRing } from "../../../components/CountdownRing/CountdownRing";
@@ -13,21 +14,21 @@ import type { Dispatch } from "../../../storage/useGame";
 import type { Moment } from "../../moment";
 import { AdminCenter } from "../AdminScreen";
 
-// Values from host-panel and host-panel-cut-in-*. tailwind-merge isn't installed,
-// so each state sets its colours once.
+// Colours from host-panel-cut-in-*, sizes from host-panel-responsive.
+// tailwind-merge isn't installed, so each state sets its colours once.
 const banner = tv({
   slots: {
-    // Its bottom edge is at y 882 in every design, under the turn center's left edge
-    // (AdminCenter). More names wrap and it grows upward. The 11 px padding gives the
-    // designs' 72 and 130 px heights.
-    root: "absolute bottom-[18px] left-[calc(50%-312px)] z-10 flex w-[578px] flex-col justify-center rounded-[10px] border-2 px-3.5 py-[11px] font-ui",
-    head: "flex min-w-0 items-center gap-3.5",
-    art: "size-11 flex-none",
-    title: "truncate text-xl/[25px] font-bold",
-    subtitle: "truncate text-[17px]/[21px]",
-    buttons: "flex min-w-0 flex-wrap items-center",
+    // The center's second row, under the turn.
+    place: [measure, "col-start-1 row-start-2 pt-2 pb-3.5"],
+    // The names go beside the title while they fit, then under it.
+    root: "flex flex-wrap items-center gap-x-3.5 gap-y-2.5 rounded-lg border-2 px-3 py-2 font-ui",
+    head: "flex min-w-0 flex-[1_1_220px] items-center gap-2.5",
+    art: "size-8 flex-none",
+    title: "text-base/5 font-bold wrap-anywhere",
+    subtitle: "text-sm/[18px] wrap-anywhere",
+    buttons: "flex max-w-full min-w-0 flex-wrap gap-2",
     button:
-      "flex h-11.5 max-w-full min-w-0 items-center justify-center rounded-[10px] border-2 px-3.5 text-lg leading-[1.1] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      "min-h-9 max-w-full min-w-0 rounded-lg border-2 px-3 py-1 text-[15px] leading-[1.1] font-bold wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
   },
   variants: {
     paused: {
@@ -47,16 +48,6 @@ const banner = tv({
         button:
           "cursor-default border-dashed border-iron-800 bg-iron-910 text-iron-440 opacity-45",
       },
-    },
-    // Three or more names go on their own rows (host-panel-cut-in-many-holders):
-    // equal widths, at least 112 px, so a fourth name wraps.
-    many: {
-      // Beside the title, the names take at most 40 % and wrap or truncate there.
-      false: {
-        root: "min-h-18",
-        buttons: "ml-auto max-w-[40%] shrink-0 justify-end gap-2",
-      },
-      true: { root: "min-h-32.5", buttons: "gap-2.5 *:min-w-28 *:flex-1" },
     },
   },
 });
@@ -86,7 +77,7 @@ const judge = tv({
       false: { button: "cursor-pointer text-white shadow-drop-3" },
     },
   },
-  // The colours of adminTurn's guess buttons.
+  // The colours of adminButton's `correct` and `danger`.
   compoundVariants: [
     {
       tone: "correct",
@@ -168,66 +159,50 @@ function Offer({
     (view.players.find((p) => p.id === turnPlayer)?.wrongLetters ?? 0) >=
       maxWrongLetters;
   const one = holders.length === 1;
-  const s = banner({ paused: locked, many: holders.length > 2 });
-
-  const head = (
-    <div className={s.head()}>
-      <CardArt card="cut-in" className={s.art()} />
-      <div className="flex min-w-0 flex-col">
-        <div className={s.title()}>
-          {one
-            ? t("wire-cut-in.canCutIn", { name: nameOf(view, holders[0]) })
-            : t("wire-cut-in.whoCutIn")}
-        </div>
-        <div className={s.subtitle()}>
-          {locked
-            ? t("wire-cut-in.backWhenResumed")
-            : t(
-                atLimit
-                  ? "wire-cut-in.untilGuessOrPass"
-                  : "wire-cut-in.untilFirstLetter",
-                { name: nameOf(view, turnPlayer ?? undefined) },
-              )}
-        </div>
-      </div>
-    </div>
-  );
-  const buttons = (
-    <div className={s.buttons()}>
-      {holders.map((id) => {
-        const name = nameOf(view, id);
-        return (
-          <button
-            key={id}
-            type="button"
-            disabled={locked}
-            onClick={() =>
-              dispatch({ type: "playCard", player: id, card: "cut-in" })
-            }
-            className={s.button()}
-          >
-            <span className="truncate">
-              {one ? t("wire-cut-in.guessed", { name }) : name}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
+  const s = banner({ paused: locked });
 
   return (
-    <div className={s.root()}>
-      {holders.length > 2 ? (
-        <div className="flex flex-col gap-3">
-          {head}
-          {buttons}
+    <div className={s.place()}>
+      <div data-part="cut-in" className={s.root()}>
+        <div className={s.head()}>
+          <CardArt card="cut-in" className={s.art()} />
+          <div className="flex min-w-0 flex-col">
+            <div className={s.title()}>
+              {one
+                ? t("wire-cut-in.canCutIn", { name: nameOf(view, holders[0]) })
+                : t("wire-cut-in.whoCutIn")}
+            </div>
+            <div className={s.subtitle()}>
+              {locked
+                ? t("wire-cut-in.backWhenResumed")
+                : t(
+                    atLimit
+                      ? "wire-cut-in.untilGuessOrPass"
+                      : "wire-cut-in.untilFirstLetter",
+                    { name: nameOf(view, turnPlayer ?? undefined) },
+                  )}
+            </div>
+          </div>
         </div>
-      ) : (
-        <div className="flex items-center gap-3.5">
-          {head}
-          {buttons}
+        <div className={s.buttons()}>
+          {holders.map((id) => {
+            const name = nameOf(view, id);
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={locked}
+                onClick={() =>
+                  dispatch({ type: "playCard", player: id, card: "cut-in" })
+                }
+                className={s.button()}
+              >
+                {one ? t("wire-cut-in.guessed", { name }) : name}
+              </button>
+            );
+          })}
         </div>
-      )}
+      </div>
     </div>
   );
 }
