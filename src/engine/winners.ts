@@ -17,6 +17,7 @@ export function toPodium(state: GameState): GameState {
       { id: state.nextId, kind: "podium", winners: ids },
     ],
     nextId: state.nextId + 1,
+    turn: null,
     turnTimer: null,
     countdown: null,
     pauseReasons: [],
