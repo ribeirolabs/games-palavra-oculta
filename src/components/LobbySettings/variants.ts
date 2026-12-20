@@ -3,7 +3,9 @@ import { tv } from "tailwind-variants";
 /** The iron panel with the brass top line (lobby.html, "Partida"). */
 export const panel = tv({
   slots: {
-    base: "border-t-4 border-brass-420 texture-panel px-8 py-5.5 text-cream-145 shadow-panel-raised",
+    base: "@container border-t-4 border-brass-420 texture-panel text-cream-145 shadow-panel-raised",
+    // Its own element, because a container can't use its own cqi.
+    inner: "px-[clamp(16px,5cqi,32px)] py-5.5",
     header: "mb-2.5 border-b-2 border-brass-470 pb-2",
     title: "font-title text-[32px] leading-10 font-medium text-cream-130",
     more: "mt-1 border-t-2 border-brass-470",
@@ -12,9 +14,14 @@ export const panel = tv({
 
 export const row = tv({
   slots: {
-    base: "flex h-[74px] items-center justify-between gap-4",
-    label: "text-[22px] whitespace-nowrap",
-    controls: "flex items-center gap-4.5",
+    base: "flex items-start gap-4 py-1.5",
+    label: "flex min-h-12 items-center text-[22px]/[26px]",
+    // Reversed, so the main choice (last) stays beside the label and its
+    // detail wraps to the line below.
+    controls:
+      "flex min-w-min flex-1 flex-wrap-reverse items-center justify-end gap-x-4.5 gap-y-2.5",
+    /** Controls that wrap together, as one detail. */
+    detail: "flex flex-wrap items-center justify-end gap-x-4.5 gap-y-2.5",
   },
 });
 

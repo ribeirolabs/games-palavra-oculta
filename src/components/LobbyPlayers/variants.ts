@@ -2,7 +2,9 @@ import { tv } from "tailwind-variants";
 
 export const panel = tv({
   slots: {
-    base: "flex h-full flex-col border-t-4 border-brass-420 texture-panel px-6.5 py-5.5 shadow-panel-raised",
+    base: "@container border-t-4 border-brass-420 texture-panel shadow-panel-raised",
+    // Its own element, because a container can't use its own cqi.
+    inner: "flex flex-col px-[clamp(16px,5cqi,32px)] py-5.5",
     header:
       "mb-2.5 flex items-baseline justify-between border-b-2 border-brass-470 pb-2",
     title: "font-title text-[32px]/10 font-medium text-cream-130",
@@ -13,12 +15,12 @@ export const panel = tv({
 
 export const row = tv({
   slots: {
-    base: "flex items-center gap-2 border-y-2",
+    base: "flex items-center gap-2 border-y-2 @max-[430px]:gap-1",
     handle:
-      "flex size-11 flex-none cursor-grab items-center justify-center rounded-md text-brass-470 outline-none focus-visible:ring-2 focus-visible:ring-gold-260",
+      "flex size-11 flex-none cursor-grab items-center justify-center rounded-md text-brass-470 outline-none focus-visible:ring-2 focus-visible:ring-gold-260 @max-[430px]:w-8",
     number: "w-5 flex-none text-center text-xl font-bold text-iron-350",
     remove:
-      "flex size-12 flex-none items-center justify-center rounded-md text-brass-305 outline-none focus-visible:ring-2 focus-visible:ring-gold-260",
+      "flex size-12 flex-none items-center justify-center rounded-md text-brass-305 outline-none focus-visible:ring-2 focus-visible:ring-gold-260 @max-[430px]:w-10",
   },
   variants: {
     // The design shrinks the rows when the list is full, so 8 fit the panel.
@@ -35,9 +37,12 @@ export const row = tv({
 });
 
 export const nameField = tv({
-  base: "min-w-0 flex-1 rounded-[10px] border bg-iron-910 px-4 font-title font-medium text-cream-100 shadow-well-md outline-none",
+  base: "min-w-0 flex-1 rounded-[10px] border bg-iron-910 px-4 font-title font-medium text-ellipsis text-cream-100 shadow-well-md outline-none @max-[430px]:px-3",
   variants: {
-    compact: { false: "h-14.5 text-3xl", true: "h-12 text-[26px]" },
+    compact: {
+      false: "h-14.5 text-3xl @max-[430px]:text-[26px]",
+      true: "h-12 text-[26px]",
+    },
     invalid: {
       false: "border-ink focus:border-gold-260",
       true: "border-wrong-375 inset-ring-2 inset-ring-wrong-375",

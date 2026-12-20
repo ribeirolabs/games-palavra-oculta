@@ -53,172 +53,174 @@ export function LobbySettings({
 
   return (
     <section className={p.base()} aria-labelledby={titleId}>
-      <div className={p.header()}>
-        <h2 id={titleId} className={p.title()}>
-          {t("ui-lobby-settings.title")}
-        </h2>
+      <div className={p.inner()}>
+        <div className={p.header()}>
+          <h2 id={titleId} className={p.title()}>
+            {t("ui-lobby-settings.title")}
+          </h2>
+        </div>
+
+        <Row label={t("ui-lobby-settings.gameEnd")}>
+          {gameEnd.kind === "rounds" && (
+            <Stepper
+              label={t("ui-lobby-settings.roundsLabel")}
+              value={gameEnd.rounds}
+              onDecrease={
+                gameEnd.rounds > choices.rounds.min
+                  ? () =>
+                      onChange({
+                        gameEnd: {
+                          kind: "rounds",
+                          rounds: gameEnd.rounds - choices.rounds.step,
+                        },
+                      })
+                  : undefined
+              }
+              onIncrease={() =>
+                onChange({
+                  gameEnd: {
+                    kind: "rounds",
+                    rounds: gameEnd.rounds + choices.rounds.step,
+                  },
+                })
+              }
+            />
+          )}
+          {gameEnd.kind === "points" && (
+            <Stepper
+              label={t("ui-lobby-settings.pointsLabel")}
+              value={gameEnd.target}
+              onDecrease={
+                gameEnd.target > choices.points.min
+                  ? () =>
+                      onChange({
+                        gameEnd: {
+                          kind: "points",
+                          target: gameEnd.target - choices.points.step,
+                        },
+                      })
+                  : undefined
+              }
+              onIncrease={() =>
+                onChange({
+                  gameEnd: {
+                    kind: "points",
+                    target: gameEnd.target + choices.points.step,
+                  },
+                })
+              }
+            />
+          )}
+          <Segmented
+            label={t("ui-lobby-settings.gameEnd")}
+            size="md"
+            options={(["rounds", "points", "endless"] as const).map((kind) => ({
+              label: t(`ui-lobby-settings.${kind}`),
+              selected: gameEnd.kind === kind,
+              onSelect: () => onChange({ gameEnd: gameEndStart[kind] }),
+            }))}
+          />
+        </Row>
+
+        <Row label={t("ui-lobby-settings.turnTime")}>
+          <Segmented
+            label={t("ui-lobby-settings.turnTime")}
+            size="lg"
+            options={choices.turnSeconds.map((n) => ({
+              label: t("ui-lobby-settings.seconds", { n }),
+              selected: settings.turnSeconds === n,
+              onSelect: () => onChange({ turnSeconds: n }),
+            }))}
+          />
+        </Row>
+
+        <Row label={t("ui-lobby-settings.screen")}>
+          {settings.screenMode === "split" && (
+            <div className={row().detail()}>
+              <TvStatus connected={tvConnected} />
+              <button
+                type="button"
+                className={ironButton({ shape: "wide" })}
+                onClick={onOpenTv}
+              >
+                <ScreenIcon />
+                {t("ui-lobby-settings.openTv")}
+              </button>
+            </div>
+          )}
+          <Segmented
+            label={t("ui-lobby-settings.screen")}
+            size="sm"
+            options={screenModes.map((mode) => ({
+              label: t(`ui-lobby-settings.${mode}`),
+              selected: settings.screenMode === mode,
+              onSelect: () => onChange({ screenMode: mode }),
+            }))}
+          />
+        </Row>
+
+        <Row label={t("ui-lobby-settings.wrongGuesses")}>
+          <Stepper
+            wide
+            label={t("ui-lobby-settings.wrongGuesses")}
+            value={maxWrongGuesses}
+            onDecrease={
+              maxWrongGuesses > choices.wrongGuesses.min
+                ? () => onChange({ maxWrongGuesses: maxWrongGuesses - 1 })
+                : undefined
+            }
+            onIncrease={
+              maxWrongGuesses < choices.wrongGuesses.max
+                ? () => onChange({ maxWrongGuesses: maxWrongGuesses + 1 })
+                : undefined
+            }
+          />
+        </Row>
+
+        <Row label={t("ui-lobby-settings.wrongLetters")}>
+          <Stepper
+            wide
+            label={t("ui-lobby-settings.wrongLetters")}
+            value={maxWrongLetters ?? t("ui-lobby-settings.noLimit")}
+            onDecrease={
+              maxWrongLetters === null
+                ? () => onChange({ maxWrongLetters: letters.max })
+                : maxWrongLetters > letters.min
+                  ? () => onChange({ maxWrongLetters: maxWrongLetters - 1 })
+                  : undefined
+            }
+            onIncrease={
+              maxWrongLetters === null
+                ? undefined
+                : () =>
+                    onChange({
+                      maxWrongLetters:
+                        maxWrongLetters >= letters.max
+                          ? null
+                          : maxWrongLetters + 1,
+                    })
+            }
+          />
+        </Row>
+
+        <Row label={t("ui-lobby-settings.hints")}>
+          <Toggle
+            label={t("ui-lobby-settings.hints")}
+            on={settings.hints}
+            onToggle={() => onChange({ hints: !settings.hints })}
+          />
+        </Row>
+
+        <Row label={t("ui-lobby-settings.shop")}>
+          <Toggle
+            label={t("ui-lobby-settings.shop")}
+            on={settings.shop}
+            onToggle={() => onChange({ shop: !settings.shop })}
+          />
+        </Row>
+
+        {children && <div className={p.more()}>{children}</div>}
       </div>
-
-      <Row label={t("ui-lobby-settings.gameEnd")}>
-        {gameEnd.kind === "rounds" && (
-          <Stepper
-            label={t("ui-lobby-settings.roundsLabel")}
-            value={gameEnd.rounds}
-            onDecrease={
-              gameEnd.rounds > choices.rounds.min
-                ? () =>
-                    onChange({
-                      gameEnd: {
-                        kind: "rounds",
-                        rounds: gameEnd.rounds - choices.rounds.step,
-                      },
-                    })
-                : undefined
-            }
-            onIncrease={() =>
-              onChange({
-                gameEnd: {
-                  kind: "rounds",
-                  rounds: gameEnd.rounds + choices.rounds.step,
-                },
-              })
-            }
-          />
-        )}
-        {gameEnd.kind === "points" && (
-          <Stepper
-            label={t("ui-lobby-settings.pointsLabel")}
-            value={gameEnd.target}
-            onDecrease={
-              gameEnd.target > choices.points.min
-                ? () =>
-                    onChange({
-                      gameEnd: {
-                        kind: "points",
-                        target: gameEnd.target - choices.points.step,
-                      },
-                    })
-                : undefined
-            }
-            onIncrease={() =>
-              onChange({
-                gameEnd: {
-                  kind: "points",
-                  target: gameEnd.target + choices.points.step,
-                },
-              })
-            }
-          />
-        )}
-        <Segmented
-          label={t("ui-lobby-settings.gameEnd")}
-          size="md"
-          options={(["rounds", "points", "endless"] as const).map((kind) => ({
-            label: t(`ui-lobby-settings.${kind}`),
-            selected: gameEnd.kind === kind,
-            onSelect: () => onChange({ gameEnd: gameEndStart[kind] }),
-          }))}
-        />
-      </Row>
-
-      <Row label={t("ui-lobby-settings.turnTime")}>
-        <Segmented
-          label={t("ui-lobby-settings.turnTime")}
-          size="lg"
-          options={choices.turnSeconds.map((n) => ({
-            label: t("ui-lobby-settings.seconds", { n }),
-            selected: settings.turnSeconds === n,
-            onSelect: () => onChange({ turnSeconds: n }),
-          }))}
-        />
-      </Row>
-
-      <Row label={t("ui-lobby-settings.screen")}>
-        {settings.screenMode === "split" && (
-          <>
-            <TvStatus connected={tvConnected} />
-            <button
-              type="button"
-              className={ironButton({ shape: "wide" })}
-              onClick={onOpenTv}
-            >
-              <ScreenIcon />
-              {t("ui-lobby-settings.openTv")}
-            </button>
-          </>
-        )}
-        <Segmented
-          label={t("ui-lobby-settings.screen")}
-          size="sm"
-          options={screenModes.map((mode) => ({
-            label: t(`ui-lobby-settings.${mode}`),
-            selected: settings.screenMode === mode,
-            onSelect: () => onChange({ screenMode: mode }),
-          }))}
-        />
-      </Row>
-
-      <Row label={t("ui-lobby-settings.wrongGuesses")}>
-        <Stepper
-          wide
-          label={t("ui-lobby-settings.wrongGuesses")}
-          value={maxWrongGuesses}
-          onDecrease={
-            maxWrongGuesses > choices.wrongGuesses.min
-              ? () => onChange({ maxWrongGuesses: maxWrongGuesses - 1 })
-              : undefined
-          }
-          onIncrease={
-            maxWrongGuesses < choices.wrongGuesses.max
-              ? () => onChange({ maxWrongGuesses: maxWrongGuesses + 1 })
-              : undefined
-          }
-        />
-      </Row>
-
-      <Row label={t("ui-lobby-settings.wrongLetters")}>
-        <Stepper
-          wide
-          label={t("ui-lobby-settings.wrongLetters")}
-          value={maxWrongLetters ?? t("ui-lobby-settings.noLimit")}
-          onDecrease={
-            maxWrongLetters === null
-              ? () => onChange({ maxWrongLetters: letters.max })
-              : maxWrongLetters > letters.min
-                ? () => onChange({ maxWrongLetters: maxWrongLetters - 1 })
-                : undefined
-          }
-          onIncrease={
-            maxWrongLetters === null
-              ? undefined
-              : () =>
-                  onChange({
-                    maxWrongLetters:
-                      maxWrongLetters >= letters.max
-                        ? null
-                        : maxWrongLetters + 1,
-                  })
-          }
-        />
-      </Row>
-
-      <Row label={t("ui-lobby-settings.hints")}>
-        <Toggle
-          label={t("ui-lobby-settings.hints")}
-          on={settings.hints}
-          onToggle={() => onChange({ hints: !settings.hints })}
-        />
-      </Row>
-
-      <Row label={t("ui-lobby-settings.shop")}>
-        <Toggle
-          label={t("ui-lobby-settings.shop")}
-          on={settings.shop}
-          onToggle={() => onChange({ shop: !settings.shop })}
-        />
-      </Row>
-
-      {children && <div className={p.more()}>{children}</div>}
     </section>
   );
 }

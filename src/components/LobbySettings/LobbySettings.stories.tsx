@@ -11,10 +11,10 @@ const meta = {
   component: LobbySettings,
   parameters: { layout: "fullscreen" },
   decorators: [
-    // The "Partida" panel in lobby.html: 796px wide, 40px from the top.
-    (Story) => (
+    // The "Partida" panel: 796px in a 1440px window, as in lobby-responsive.
+    (Story, { parameters }) => (
       <div className="min-h-screen texture-stone p-10">
-        <div className="w-[796px]">
+        <div style={{ width: (parameters.width as number) ?? 796 }}>
           <Story />
         </div>
       </div>
@@ -76,6 +76,19 @@ export const AtTheLimits: Story = {
 
 export const WrongLettersAtMax: Story = {
   args: { settings: withSettings({ maxWrongGuesses: 5, maxWrongLetters: 10 }) },
+};
+
+/** The panel in a 960px window: each detail wraps below its choice. */
+export const Narrow: Story = {
+  parameters: { width: 531 },
+  args: { tvConnected: false },
+};
+
+export const NarrowPoints: Story = {
+  parameters: { width: 531 },
+  args: {
+    settings: withSettings({ gameEnd: { kind: "points", target: 100 } }),
+  },
 };
 
 export const WithMoreOptions: Story = {
