@@ -28,14 +28,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** cards-mid-turn (merged), and every other open branch being merged
 - **Done when:** The three fields are gone and all checks pass.
 
-### double-whole-turn
-
-- **Goal:** Once played, Double doubles every point the player makes until that turn ends. Earlier points stay as they were, and the card stays lifted in the hand until the turn is over.
-- **Covers:** cards.md (Double, X-Ray), screens.md (Word value), owner decisions of 2026-12-20
-- **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
-- **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
-- **Done when:** As the plan says.
-
 ### round-end-double
 
 - **Goal:** Show Double's points on the round-end pedestals. The engine must record how many letter points came from Double.
@@ -93,3 +85,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
 - **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
+
+### double-whole-turn
+
+- **Goal:** Once played, Double doubles every point the player makes until that turn ends. Earlier points stay as they were, and the card stays lifted in the hand until the turn is over.
+- **Covers:** cards.md (Double, X-Ray), screens.md (Word value), owner decisions of 2026-12-20
+- **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
+- **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
+- **Done when:** As the plan says.
