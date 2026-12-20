@@ -1,8 +1,8 @@
 import { HostControls } from "../../../components/HostControls/HostControls";
-import { RoundEnd } from "../../../components/RoundEnd/RoundEnd";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { RoundResults } from "../../RoundResults";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
 
@@ -19,34 +19,12 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
   useShortcuts(covered ? {} : { Enter: next });
 
   if (view.phase.kind !== "roundEnd") return null;
-  // Under the results, seen only before they show: the word as it was left.
-  const { revealed = [] } = view.phase;
-  const tiles = view.tiles.map((c, i) => (revealed.includes(i) ? null : c));
   return (
     <SingleStage
-      view={{ ...view, tiles }}
+      view={view}
       onCardClick={onCardClick}
       inert={covered}
-      overlay={
-        // AnimationQueue hides it while earlier scenes play on the stage.
-        <div data-part="round-end" className="size-full texture-stone">
-          <RoundEnd
-            round={view.roundNumber}
-            end={view.phase.end}
-            tiles={view.tiles}
-            revealed={view.phase.revealed}
-            prizePosition={view.prizePosition}
-            players={view.players.map(({ id, name, score, roundPoints }) => ({
-              id,
-              name,
-              score,
-              roundPoints,
-            }))}
-            lastPlace={view.afterRound?.lastPlace ?? []}
-            podium={podium}
-          />
-        </div>
-      }
+      overlay={<RoundResults view={view} />}
       controls={
         <HostControls
           actions={[
