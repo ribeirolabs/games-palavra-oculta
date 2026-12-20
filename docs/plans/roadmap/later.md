@@ -14,11 +14,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 
 ### card-cancel-window
 
-- **Goal:** Give a played card only a short window to be cancelled from its picker (target, X-Ray position, Card Steal, Banned Letter), so Cancelar can't be used to stall and get the time back (owner decision 114). Its length and what Cancelar does after it are still open.
-- **Covers:** later.md (Cancel window for played cards), owner decisions 110 and 114
+- **Goal:** Give a played card a 5-second window, on the turn timer, to be cancelled from its picker (target, X-Ray position, Card Steal, Banned Letter), so Cancelar can't be used to stall and get the time back (owner decisions 114 and the three of 2026-12-20). After the window Cancelar is disabled and the pick must be finished; the host's Desfazer isn't limited. The window shows on the admin, the single screen and the TV.
+- **Covers:** later.md (Cancel window for played cards), owner decisions 110 and 114 and the new ones
 - **Files owned:** Set by its plan
-- **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter
-- **Done when:** Set by its plan, once the owner settles the window.
+- **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
+- **Done when:** As its plan says.
 
 ### drop-turn-counters
 
