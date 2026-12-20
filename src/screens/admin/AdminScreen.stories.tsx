@@ -19,6 +19,7 @@ import {
   sampleSettings,
 } from "../../fixtures";
 import { expectFit } from "../../hooks/fitCheck";
+import { t } from "../../i18n";
 import { undoAria } from "../undo";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
 
@@ -125,7 +126,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The main board: Remove 1 Letter has Jogar (Double has no card file yet), Block (needs a target) doesn't. */
+/** The main board: every card Nina can play now has Jogar, Block (needs a target) too; her face-down defense doesn't. */
 export const Turn: Story = {
   play: async ({ canvasElement }) => {
     const keys = [...canvasElement.querySelectorAll("[aria-keyshortcuts]")].map(
@@ -134,6 +135,65 @@ export const Turn: Story = {
     await expect(keys.sort()).toEqual(["Space", undoAria].sort());
   },
 };
+
+/** Plays Nina's card through the engine. Nobody else holds a defense, so an attack lands at once. */
+function PlayFromTurn({ card }: { card: CardId }) {
+  const [state, setState] = useState(() =>
+    startTimer(
+      game({
+        players: players.map((p) =>
+          p.id === "nina"
+            ? { ...p, hand: [up(card)] }
+            : { ...p, hand: p.hand.filter((held) => held.faceUp) },
+        ),
+      }),
+      "turnTimer",
+      { kind: "turn", owner: "nina", durationMs: 60_000 },
+      Date.now(),
+    ),
+  );
+  return (
+    <AdminScreen
+      state={state}
+      dispatch={(action) =>
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+      }
+    />
+  );
+}
+
+/** Jogar on a card that needs a choice opens its pick. */
+const opensPick = (card: CardId, phase: GameState["phase"]["kind"]): Story => ({
+  render: () => <PlayFromTurn card={card} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: t("ui-admin-turn-controls.playCard", {
+          card: t(`i18n-cards.${card}.name`),
+        }),
+      }),
+    );
+    await expect(canvasElement.querySelector("main")).toHaveAttribute(
+      "data-phase",
+      phase,
+    );
+    // The turn made way for the pick, which can be cancelled.
+    await expect(
+      canvas.getByRole("button", { name: /^Cancelar/ }),
+    ).toBeVisible();
+  },
+});
+
+export const PlayBlock: Story = opensPick("block", "choosingTarget");
+export const PlayCurse: Story = opensPick("curse", "choosingTarget");
+export const PlayToll: Story = opensPick("toll", "choosingTarget");
+export const PlayCardSteal: Story = opensPick("card-steal", "choosingTarget");
+export const PlayXRay: Story = opensPick("x-ray", "choosingPosition");
+export const PlayBannedLetter: Story = opensPick(
+  "banned-letter",
+  "choosingLetter",
+);
 
 export const TimerAtZero: Story = {
   parameters: { leftMs: 0 },

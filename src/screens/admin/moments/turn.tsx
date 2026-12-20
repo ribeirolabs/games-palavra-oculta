@@ -1,5 +1,4 @@
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
-import { getCard } from "../../../engine/cards";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
@@ -42,10 +41,7 @@ const Turn: Moment = ({ view, dispatch }) => {
         canCallLetters={canCallLetters}
         wordValue={view.wordValue}
         hand={player.hand}
-        // Cards that need a choice get Jogar with their wire-* task.
-        playable={view.playable.filter(
-          (card) => getCard(card)?.needs === "nothing",
-        )}
+        playable={view.playable}
         shortcuts={adminKeys(view)}
         onPause={() =>
           dispatch({ type: "setPause", reason: "manual", paused: !paused })
