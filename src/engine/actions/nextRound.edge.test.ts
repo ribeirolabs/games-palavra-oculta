@@ -104,7 +104,7 @@ describe("the last round in each mode", () => {
   });
 
   it("in points mode, below the target, the game goes on with the last-place card", () => {
-    const after = next(
+    const shown = next(
       atRoundEnd(
         {
           players: [
@@ -115,13 +115,14 @@ describe("the last round in each mode", () => {
         { kind: "points", target: 30 },
       ),
     );
+    const after = next(shown);
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(2);
     expect(handOf(after, "bruno")).toHaveLength(1);
   });
 
   it("an endless game keeps giving the last-place card", () => {
-    const after = next(
+    const shown = next(
       atRoundEnd(
         {
           roundNumber: 40,
@@ -133,6 +134,7 @@ describe("the last round in each mode", () => {
         { kind: "endless" },
       ),
     );
+    const after = next(shown);
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(41);
     expect(handOf(after, "bruno")).toHaveLength(1);
@@ -251,7 +253,7 @@ describe("a tie for last place", () => {
 
   it("two tied players with full hands both choose before the round starts", () => {
     const full = [card("block"), card("curse"), card("pressure")];
-    const held = next(
+    const shown = next(
       atRoundEnd({
         players: [
           makePlayer("ana", { score: 2, hand: full }),
@@ -260,6 +262,7 @@ describe("a tie for last place", () => {
         ],
       }),
     );
+    const held = next(shown);
     expect(held.phase.kind).toBe("roundEnd");
     expect(held.pendingCards).toHaveLength(2);
     const [first, second] = held.pendingCards;
@@ -340,7 +343,7 @@ describe("last place with a full hand", () => {
   });
 
   it("a rare card expiring at the round end makes room, so nothing is held", () => {
-    const after = next(
+    const shown = next(
       anaFull({
         players: [
           makePlayer("ana", {
@@ -351,6 +354,7 @@ describe("last place with a full hand", () => {
         ],
       }),
     );
+    const after = next(shown);
     expect(after.phase.kind).toBe("turn");
     expect(after.pendingCards).toEqual([]);
     expect(handOf(after, "ana")).toHaveLength(3);
@@ -552,7 +556,7 @@ describe("the host's pause between rounds", () => {
 describe("the TV view between rounds", () => {
   it("the new word and the last-place defense never reach the TV", () => {
     for (const seed of seeds.slice(0, 30)) {
-      const after = next(
+      const shown = next(
         atRoundEnd({
           players: [
             makePlayer("ana", { score: 0 }),
@@ -561,6 +565,7 @@ describe("the TV view between rounds", () => {
         }),
         seed,
       );
+      const after = next(shown, seed);
       const json = JSON.stringify(publicView(after));
       expect(json).not.toContain(`"${after.round?.word}"`);
       for (const id of defenseIds) expect(json).not.toContain(`"${id}"`);
@@ -585,8 +590,8 @@ describe("replay", () => {
 
   it("the same round end, seed and time give the same next round", () => {
     for (const seed of [1, 7, 99]) {
-      const a = skipShop(next(busy(), seed, 500));
-      const b = skipShop(next(busy(), seed, 500));
+      const a = skipShop(next(next(busy(), seed, 500), seed, 500));
+      const b = skipShop(next(next(busy(), seed, 500), seed, 500));
       expect(a).toEqual(b);
     }
   });
@@ -651,6 +656,6 @@ describe("invariants", () => {
         makePlayer("carla", { score: 1 }),
       ],
     });
-    expect(next(state).players.map((p) => p.score)).toEqual([3, 8, 1]);
+    expect(next(next(state)).players.map((p) => p.score)).toEqual([3, 8, 1]);
   });
 });

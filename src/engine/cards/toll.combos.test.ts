@@ -312,6 +312,7 @@ describe("what the round end tells about redirected and combined Tolls", () => {
       pass,
       right,
       { type: "nextRound" },
+      { type: "nextRound" },
     ]);
     expect(started.phase).toStrictEqual({ kind: "turn" });
     expect(started.effects).toEqual([]);

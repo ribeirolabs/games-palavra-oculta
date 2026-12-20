@@ -143,7 +143,7 @@ describe("block edge cases", () => {
     const carla = pass(s);
     expect(carla.turn?.player).toBe("carla");
     const ended = act(carla, { type: "judgeGuess", correct: true });
-    const next = act(ended, { type: "nextRound" });
+    const next = act(act(ended, { type: "nextRound" }), { type: "nextRound" });
     expect(next.turn?.player).toBe("carla");
     const choosing = act(next, {
       type: "playCard",

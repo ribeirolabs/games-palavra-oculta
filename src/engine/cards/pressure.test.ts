@@ -182,7 +182,8 @@ describe("pressure", () => {
     });
     expect(ended.phase.kind).toBe("roundEnd");
     expect(pressures(ended)).toMatchObject([{ on: "bruno", spent: false }]);
-    expect(turnOf(act(ended, { type: "nextRound" }))).toEqual(["bruno", 5000]);
+    const shown = act(ended, { type: "nextRound" });
+    expect(turnOf(act(shown, { type: "nextRound" }))).toEqual(["bruno", 5000]);
   });
 
   it("a Pressure on an out player waits for the next round", () => {
@@ -196,7 +197,9 @@ describe("pressure", () => {
     expect(pressures(back)).toMatchObject([{ on: "carla", spent: false }]);
 
     const ended = act(back, { type: "judgeGuess", correct: true });
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "nextRound",
+    });
     expect(started.turn?.player).toBe("bruno");
     expect(turnOf(pass(started))).toEqual(["carla", 5000]);
   });

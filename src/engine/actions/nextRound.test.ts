@@ -211,17 +211,17 @@ describe("between rounds", () => {
     vi.mocked(lastPlaceCard).mockImplementationOnce((s) =>
       giveCard(s, "ana", "toll", "lastPlace"),
     );
-    const after = next(atRoundEnd());
+    const after = next(next(atRoundEnd()));
     expect(after.phase.kind).toBe("turn");
     expect(handOf(after, "ana")).toEqual([rare("toll", 3)]);
   });
 
   it("the last-place card shows", () => {
-    const after = next(
+    const shown = next(
       atRoundEnd({ players: scored({ ana: 10, bruno: 2, carla: 10 }) }),
     );
-    expect(after.phase.kind).toBe("turn");
-    expect(after.events).toContainEqual(
+    expect(next(shown).phase.kind).toBe("turn");
+    expect(shown.events).toContainEqual(
       expect.objectContaining({
         kind: "cardEarned",
         player: "bruno",
@@ -231,18 +231,19 @@ describe("between rounds", () => {
   });
 
   it("with the shop on, the shop comes after the last-place card", () => {
-    const after = next(
+    const shown = next(
       atRoundEnd({
         settings: withShop,
         players: scored({ ana: 10, bruno: 2, carla: 10 }),
       }),
     );
+    const after = next(shown);
     const last = vi.mocked(lastPlaceCard).mock;
     const shop = vi.mocked(openShop).mock;
     expect(last.invocationCallOrder[0]).toBeLessThan(
       shop.invocationCallOrder[0] ?? 0,
     );
-    expect(shop.calls[0]?.[0]).toBe(last.results[0]?.value);
+    expect(shop.calls[0]?.[0].players).toBe(last.results[0]?.value.players);
     expect(after.phase.kind).toBe("shop");
     expect(after.roundNumber).toBe(1);
   });
@@ -272,9 +273,10 @@ describe("between rounds", () => {
 
   it("when nobody can buy and nobody can play, the next round is refused", () => {
     nobodyCanPlay();
+    // All tied, so no last-place card comes first.
     const state = atRoundEnd({
       settings: withShop,
-      players: scored({ ana: 0, bruno: 1, carla: 1 }),
+      players: scored({ ana: 1, bruno: 1, carla: 1 }),
     });
     const after = next(state);
     expect(after).toBe(state);

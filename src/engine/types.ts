@@ -358,7 +358,9 @@ export type CardDetails =
 export type HeldBack =
   | { kind: "prizeDraw"; player: PlayerId }
   /** The rest of the next-round sequence after the last-place card: the shop, or the round start. */
-  | { kind: "shopOrRoundStart" };
+  | { kind: "shopOrRoundStart" }
+  /** The last-place cards stay on screen, for these players, until the host continues. */
+  | { kind: "lastPlaceCards"; players: PlayerId[] };
 
 /** Ids increase, so an animation replays only on a new event. */
 export type GameEvent = { id: number } & (
@@ -431,6 +433,10 @@ export type GameEvent = { id: number } & (
   | { kind: "shopSkipped"; player: PlayerId; reason?: "broke" }
   /** Nobody could afford the cheapest option, so the shopping round never opened. */
   | { kind: "shopSkipped"; player: null; reason: "nobodyCanBuy" }
+  /** The last-place cards come up together and wait for the host. */
+  | { kind: "lastPlaceShown" }
+  /** The host continued: they go away. */
+  | { kind: "lastPlaceClosed" }
 );
 
 // --- Game state ---
@@ -573,6 +579,13 @@ export interface PublicCardDetails {
   card: PublicCard;
 }
 
+/** A last-place card on screen; `at` opens its details. */
+export interface LastPlaceCard {
+  player: PlayerId;
+  card: PublicCard;
+  at: CardDetails;
+}
+
 /** For the TV. Face-down defenses are masked everywhere. */
 export interface PublicView {
   phase: Phase;
@@ -590,7 +603,10 @@ export interface PublicView {
   /** Computed by engine-public-view, so components never run rules. */
   nextPlayer: PlayerId | null;
   effects: ActiveEffect[];
+  /** Empty while the last-place cards are shown: the choice comes after them. */
   pendingCards: PublicPendingCard[];
+  /** The last-place cards waiting for the host to continue, in turn order. */
+  lastPlaceCards: LastPlaceCard[] | null;
   cardDetails: PublicCardDetails | null;
   /** Events of the last action. */
   events: PublicGameEvent[];

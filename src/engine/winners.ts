@@ -27,6 +27,7 @@ export function toPodium(state: GameState): GameState {
     pauseReasons: [],
     cardDetails: null,
     pendingCards: [],
+    heldBack: [],
   };
 }
 

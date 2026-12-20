@@ -941,7 +941,11 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     expect(effectsOf(won)).toEqual([
       { card: "block", from: "bruno", on: "ana" },
     ]);
-    const next = act(won, { type: "nextRound" }, 4000);
+    const next = act(
+      act(won, { type: "nextRound" }, 4000),
+      { type: "nextRound" },
+      4000,
+    );
     expect(next.turn?.player).toBe("bruno");
     expect(pass(next).turn?.player).toBe("bruno");
   });

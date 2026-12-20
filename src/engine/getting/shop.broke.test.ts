@@ -42,8 +42,12 @@ const turnMs = sampleSettings.turnSeconds * 1000;
 
 describe("shop with broke players", () => {
   it("with nobody able to pay the last-place card is still given out first, then the round starts", () => {
-    const next = act(atRoundEnd({ ana: 0, bruno: 1, carla: 1 }), nextRound);
-    expect(next.events).toEqual([
+    const shown = act(atRoundEnd({ ana: 0, bruno: 1, carla: 1 }), nextRound);
+    const next = act(shown, nextRound);
+    const events = [...shown.events, ...next.events].filter(
+      (e) => e.kind !== "lastPlaceShown" && e.kind !== "lastPlaceClosed",
+    );
+    expect(events).toEqual([
       expect.objectContaining({
         kind: "cardEarned",
         source: "lastPlace",
@@ -62,7 +66,11 @@ describe("shop with broke players", () => {
   });
 
   it("when nobody can pay the first turn's clock waits for the notice", () => {
-    const next = act(atRoundEnd({ ana: 0, bruno: 1, carla: 1 }), nextRound);
+    const next = act(
+      atRoundEnd({ ana: 0, bruno: 1, carla: 1 }),
+      nextRound,
+      nextRound,
+    );
     expect(next.turnTimer?.endsAt).toBe(1000 + NOBODY_CAN_BUY_MS + turnMs);
   });
 
@@ -127,7 +135,11 @@ describe("shop with broke players", () => {
   });
 
   it("a buy followed by broke players starts the round", () => {
-    const opened = act(atRoundEnd({ ana: 10, bruno: 0, carla: 0 }), nextRound);
+    const opened = act(
+      atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
+      nextRound,
+      nextRound,
+    );
     expect(opened.countdown?.owner).toBe("ana");
     const next = act(
       opened,
@@ -147,6 +159,7 @@ describe("shop with broke players", () => {
   it("a shopper who leaves hands over past broke players", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 10, carla: 0, dani: 10 }),
+      nextRound,
       nextRound,
     );
     const atBruno = act(opened, skip);
@@ -170,6 +183,7 @@ describe("shop with broke players", () => {
     const run = () =>
       act(
         atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
+        nextRound,
         nextRound,
         { type: "shopChoose", option: "defense", ...meta },
         { type: "shopBuy", ...meta },

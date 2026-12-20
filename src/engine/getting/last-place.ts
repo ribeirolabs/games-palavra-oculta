@@ -47,3 +47,9 @@ export const lastPlaceCard: GiveCards = (state, meta) => {
     return card ? giveCard(next, id, card, "lastPlace") : next;
   }, state);
 };
+
+/** The players whose last-place card is on screen until the host continues, or `null`. */
+export function lastPlaceHold(state: GameState): PlayerId[] | null {
+  const held = state.heldBack?.find((h) => h.kind === "lastPlaceCards");
+  return held?.players ?? null;
+}

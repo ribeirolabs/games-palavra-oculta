@@ -203,11 +203,12 @@ describe("carrying on after the choice", () => {
   });
 
   it("two waiting cards resume only after both", () => {
-    const held = act(
+    const shown = act(
       roundEnd({}, ["ana", "bruno"]),
       { type: "nextRound" },
       30000,
     );
+    const held = act(shown, { type: "nextRound" }, 30000);
     expect(held.pendingCards).toHaveLength(2);
     const one = choose(held, "new", 40000);
     expect(one.phase.kind).toBe("roundEnd");

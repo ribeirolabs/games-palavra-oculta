@@ -102,9 +102,9 @@ describe("types", () => {
     >().toEqualTypeOf<number>();
   });
 
-  it("holds back a prize draw or the rest of the next round", () => {
+  it("holds back a prize draw, the last-place cards or the rest of the next round", () => {
     expectTypeOf<HeldBack["kind"]>().toEqualTypeOf<
-      "prizeDraw" | "shopOrRoundStart"
+      "prizeDraw" | "shopOrRoundStart" | "lastPlaceCards"
     >();
     expectTypeOf<GameState["heldBack"]>().toEqualTypeOf<
       HeldBack[] | undefined
