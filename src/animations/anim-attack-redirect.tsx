@@ -44,8 +44,8 @@ const halves = (a: number) => [
  * and the attack lunges. Reverse spins both cards round each other and swaps
  * the board; Deflect glances the attack off screen and puts the Deflect card
  * where the target list draws it. With nobody to pick, the board swaps as in
- * Reverse and the attack falls back in on the attacker. Scenes "Reverso" and "Desvio" of the design's
- * animations, from 7.3 s.
+ * Reverse and the attack falls back in on the attacker. Scenes "Reverso" and
+ * "Desvio" of the design's animations, from 7.3 s.
  */
 export default function AttackRedirectAnimation({
   event,
