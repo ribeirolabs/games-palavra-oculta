@@ -31,6 +31,9 @@ const label = (node: Element | Text) =>
     ? `<${node.tagName.toLowerCase()}> ${node.getAttribute("aria-label") ?? node.textContent}`
     : `"${node.data}"`;
 
+const nextFrame = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
 /**
  * Checks a page made of a part that scrolls and a part that doesn't: nothing
  * is clipped or overlaps, and every control can be reached. 1px of slack.
@@ -116,9 +119,7 @@ async function checkPage(scrolling: Element, fixed: Element) {
       if (el.matches(":disabled")) el.scrollIntoView({ block: "nearest" });
       else el.focus();
       // Safari scrolls to the focused control a frame later.
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => setTimeout(resolve)),
-      );
+      await nextFrame();
       const r = el.getBoundingClientRect();
       // Safari scrolls to a field's text, which can leave 6.5px of its edge out.
       const slack = el.matches("input") ? 7 : 1;
