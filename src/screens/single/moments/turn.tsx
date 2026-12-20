@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { HostControls } from "../../../components/HostControls/HostControls";
+import { WordBoard } from "../../../components/WordBoard/WordBoard";
 import { fillGuess } from "../../../components/WordGuessInput/fillGuess";
 import { WordGuessInput } from "../../../components/WordGuessInput/WordGuessInput";
 import type { Letter } from "../../../engine/types";
@@ -31,19 +32,28 @@ export default Turn;
 function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   const now = useNow();
   const [guess, setGuess] = useState<string | null>(null);
-  // While a guess is open, Ctrl Z is never the game's, even off the input.
-  const guessing = guess !== null;
-  useEffect(() => {
-    if (!guessing) return;
-    setPanel("guess");
-    return () => setPanel(null);
-  }, [guessing, setPanel]);
-
   const player = view.players.find((p) => p.id === view.turn?.player);
   const name = player?.name ?? "";
   const covered = isCovered(view);
-  const { locked, canPass, canCall } = turnState(view, now);
+  const { locked, paused, canPass, canCall } = turnState(view, now);
   const hidden = view.tiles.filter((tile) => tile === null).length;
+
+  // An undo under the host's pause can hide tiles again: the typed letters no
+  // longer match them, so the guess closes.
+  const [hiddenBefore, setHiddenBefore] = useState(hidden);
+  if (hidden !== hiddenBefore) {
+    setHiddenBefore(hidden);
+    setGuess(null);
+  }
+
+  // The host's pause keeps an open guess, but stops the typing.
+  const typing = guess !== null && !paused;
+  // While typing, Ctrl Z is never the game's, even off the input.
+  useEffect(() => {
+    if (!typing) return;
+    setPanel("guess");
+    return () => setPanel(null);
+  }, [typing, setPanel]);
 
   const callLetter = (letter: Letter) =>
     dispatch({ type: "callLetter", letter });
@@ -78,7 +88,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     dispatch({ type: "setPause", reason: "menu", paused: true });
 
   const shortcuts: Shortcuts = {};
-  if (!covered && guess !== null) {
+  if (!covered && typing) {
     // For when a click elsewhere took the focus from the guess input.
     for (const letter of alphabet) shortcuts[letter] = () => addLetter(letter);
     shortcuts.Backspace = erase;
@@ -98,7 +108,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   useShortcuts(shortcuts);
 
   let controls;
-  if (guess !== null) {
+  if (typing) {
     const left = hidden - guess.length;
     controls = (
       <HostControls
@@ -158,19 +168,28 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
       word={
         guess === null ? undefined : (
           <div ref={guessBox}>
-            <WordGuessInput
-              tiles={view.tiles}
-              prizePosition={view.prizePosition}
-              value={guess}
-              onChange={setGuess}
-              onSubmit={submit}
-              onCancel={cancel}
-            />
+            {typing ? (
+              <WordGuessInput
+                tiles={view.tiles}
+                prizePosition={view.prizePosition}
+                value={guess}
+                onChange={setGuess}
+                onSubmit={submit}
+                onCancel={cancel}
+              />
+            ) : (
+              <WordBoard
+                look="stage"
+                tiles={view.tiles}
+                prizePosition={view.prizePosition}
+                guess={guess}
+              />
+            )}
           </div>
         )
       }
       dimFooter={guess !== null}
-      onLetter={guess !== null ? addLetter : canCall ? callLetter : undefined}
+      onLetter={typing ? addLetter : canCall ? callLetter : undefined}
       controls={controls}
     />
   );

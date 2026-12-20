@@ -27,6 +27,7 @@ import {
 } from "../../fixtures";
 import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
+import { restore } from "../../storage/history";
 import { SingleScreen } from "./SingleScreen";
 
 const NAMES = ["Bia", "Leo", "Nina", "Davi", "Rui"];
@@ -120,14 +121,19 @@ function roundEnd(
   });
 }
 
-/** Every action goes through the engine. */
+/** Every action goes through the engine. `undo` goes back to the start, enough for one action. */
 function Playing({ state: start }: { state: GameState }) {
   const [state, setState] = useState(start);
+  const [first] = useState(() => ({ state: start, at: Date.now() }));
   return (
     <SingleScreen
       state={state}
       dispatch={(action) =>
-        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+        setState((s) =>
+          action.type === "undo"
+            ? restore(first, s, Date.now())
+            : reduce(s, { ...action, now: Date.now(), seed: 1 }),
+        )
       }
     />
   );
@@ -292,6 +298,121 @@ export const GuessByClick: Story = {
     await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ type: "guessWord" }),
     );
+  },
+};
+
+/** Pauses the game from the menu, then closes it. */
+async function pauseFromMenu(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Menu da partida" }),
+  );
+  await userEvent.click(canvas.getByRole("button", { name: "Pausar" }));
+  await userEvent.keyboard("{Escape}");
+  await expect(canvas.queryByRole("dialog")).toBeNull();
+}
+
+/** The typed letters on the word, in order. */
+const typedLetters = (canvasElement: HTMLElement) =>
+  within(canvasElement)
+    .queryAllByRole("img", { name: /, no chute/ })
+    .map((tile) => tile.textContent?.charAt(0))
+    .join("");
+
+/** The host pauses a half-typed guess: the letters stay, every key but Space is off, and Space goes back to typing. */
+export const GuessPaused: Story = {
+  render: () => (
+    <Playing
+      state={game({
+        playerOverrides: {
+          davi: {
+            hand: [{ card: "cut-in", faceUp: true, roundsLeft: null }],
+          },
+        },
+      })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const label = t("ui-word-guess-input.input");
+    const noOffer = () =>
+      expect(
+        canvas.queryByRole("button", {
+          name: /^Davi(?: fura a fila|: Fura-fila indisponível na pausa)$/,
+        }),
+      ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: "Davi fura a fila" }),
+    ).toBeVisible();
+    await typeGuess(canvasElement, "QU");
+    await pauseFromMenu(canvasElement);
+
+    const paused = async () => {
+      await expectPausedLine(canvasElement);
+      await expect(typedLetters(canvasElement)).toBe("QU");
+      await expect(canvas.queryByLabelText(label)).toBeNull();
+      await expect(
+        canvas.queryByRole("button", { name: /a letra [A-Z]/ }),
+      ).toBeNull();
+      await noOffer();
+    };
+    await paused();
+    for (const key of ["i", "{Backspace}", "{Enter}", "{Escape}"]) {
+      await userEvent.keyboard(key);
+      await paused();
+    }
+
+    await userEvent.keyboard(" ");
+    const input = canvas.getByLabelText(label);
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("QU");
+    await noOffer();
+    fireEvent.change(input, { target: { value: "QUIJ" } });
+    await userEvent.click(canvas.getByRole("button", { name: /^Conferir/ }));
+    await waitFor(() =>
+      expect(canvasElement.querySelector("main")).toHaveAttribute(
+        "data-phase",
+        "roundEnd",
+      ),
+    );
+  },
+};
+
+/** Ctrl Z under the pause hides the Q again: the typed letters no longer fit, so the guess closes. */
+export const GuessPausedUndo: Story = {
+  // No streak, so the Q earns no card.
+  render: () => (
+    <Playing state={game({ playerOverrides: { nina: { score: 8 } } })} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const hidden = () => canvas.queryAllByRole("img", { name: /escondida/ });
+    const before = hidden().length;
+    await userEvent.keyboard("q");
+    await waitFor(
+      () =>
+        expect(
+          canvasElement.querySelector('[data-part="held-controls"]'),
+        ).toBeNull(),
+      { timeout: 4000 },
+    );
+    await typeGuess(canvasElement, "UI");
+    await pauseFromMenu(canvasElement);
+    await expectPausedLine(canvasElement);
+    await expect(typedLetters(canvasElement)).toBe("UI");
+
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(hidden()).toHaveLength(before);
+    await expect(typedLetters(canvasElement)).toBe("");
+    await expectPausedLine(canvasElement);
+
+    await userEvent.keyboard(" ");
+    await expect(
+      canvas.getByRole("button", { name: /^Chutar a palavra/ }),
+    ).toBeEnabled();
+    await expect(
+      canvas.queryByLabelText(t("ui-word-guess-input.input")),
+    ).toBeNull();
   },
 };
 
