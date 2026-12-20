@@ -16,6 +16,7 @@ The roadmap leaves the list to this plan. `E/` is `src/engine/`, `S/` is `src/sc
 - **Code:** `E/actions/playCard.ts`, `S/admin/moments/cutIn.tsx`.
 - **Comments only:** `E/types.ts`, `E/cards/cut-in.ts`, `S/single/moments/cutIn.tsx`.
 - **Texts:** `i18n-cards.ts` and `wire-cut-in.ts` in `src/i18n/pt-BR/`.
+- **Layout:** `CardDetails` and its stories in `src/components/CardDetails/`, for four sections.
 - **Tests:** `E/view.test.ts`, `E/actions/playCard{,.edge}.test.ts`, and in `E/cards/`: `cut-in{,.edge,.limit}.test.ts`, `second-chance.edge.test.ts`, `extra-life.edge.test.ts`.
 - **Stories:** `cutIn.stories.tsx` in `S/single/moments/` and `S/admin/moments/`, `S/single/moments/cardPlay.stories.tsx`, `S/admin/AdminScreen.stories.tsx`, `S/single/SingleScreen.stories.tsx`.
 
@@ -111,6 +112,7 @@ In `playCard.edge.test.ts`, with the real reducer:
 - **All or Nothing after points won this turn.** A miss wipes them too; a hit triples the word.
 - **All or Nothing after a letter leaves half or less hidden** is refused.
 - **X-Ray after a letter, finishing the word,** ends the round.
+- **Remove 1 Letter and Remove 3 Letters after a correct letter** both work, and the turn goes on (the owner asked for both by name).
 - **X-Ray only, then an attack:** the attack is accepted.
 - **At timer zero after a letter,** an advantage and a Cut In are accepted.
 - **At the wrong-letter limit after Second Chance,** an advantage is accepted.
@@ -140,6 +142,6 @@ Undo restores a whole earlier state, so it needs no engine case.
 - **Layout and keys,** read from the code, not run. The tabs sit between the panels and the word, where they already are before the first letter. The admin banner has its own row, and `SevenHolders960x600` covers the tightest case. No other key in a turn uses 4 to 9.
 - **A card or Cut In played during a scene cuts it short,** as a second letter does today. The earned card is already in the hand, so nothing is lost but the rest of the scene.
 - **Design, answered 2026-12-20.** The banner and the tab keep their look, and must not pulse or animate in again after each letter or card. The design pages have the new texts.
-- **Maldição's four columns** are drawn in `tv-card-details-four-sections` and wait for the owner's approval. Until then, build everything else, and don't fill `curse.when`.
+- **Maldição's four sections**, approved by the owner in the design session on 2026-12-20, as in `tv-card-details-four-sections`. On the TV and single screen, only when a card has four sections: four equal columns, title and text 28/34 px instead of 34/42, gap 24 px instead of 28. The host panel stacks them and doesn't change.
 - **Pressão.** `card-pressure-anytime` (owner decision 162) comes later and replaces its timing and its "Quando". Use another attack in the new tests, so that task doesn't have to rewrite them.
 - **Texts and plan approved by the owner on 2026-12-20.**
