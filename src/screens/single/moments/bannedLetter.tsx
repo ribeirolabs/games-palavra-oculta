@@ -14,6 +14,7 @@ import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
+import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
 import { undoAction } from "../undoAction";
 
@@ -59,13 +60,6 @@ function BannedLetterMoment({
 
   const onMenu = () =>
     dispatch({ type: "setPause", reason: "menu", paused: true });
-  const resume: HostAction = {
-    label: t("ui-host-controls.resume"),
-    keys: [t("ui-host-controls.keySpace")],
-    shortcut: "Space",
-    tone: "gold",
-    onClick: resumeGame,
-  };
   const cancelAction: HostAction = {
     label: t("ui-target-picker.cancel"),
     keys: [t("ui-host-controls.keyEsc")],
@@ -128,11 +122,7 @@ function BannedLetterMoment({
       }
       controls={
         paused ? (
-          <HostControls
-            status={{ text: t("wire-card-position.gamePaused") }}
-            actions={[resume, undo]}
-            onMenu={onMenu}
-          />
+          <PausedLine view={view} dispatch={dispatch} />
         ) : (
           <HostControls
             tone="gold"

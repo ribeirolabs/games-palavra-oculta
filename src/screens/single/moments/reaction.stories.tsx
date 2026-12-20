@@ -10,6 +10,7 @@ import {
   type ReactionSetup,
   up,
 } from "../../../fixtures/wire-reaction";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { restore } from "../../../storage/history";
 import type { Dispatch } from "../../../storage/useGame";
 import { SingleScreen } from "../SingleScreen";
@@ -361,13 +362,7 @@ const pausedPlay =
   async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
-    await expect(
-      lineButtons(canvasElement).buttons.map((b) => b.textContent),
-    ).toEqual([
-      "ContinuarEspaço",
-      expect.stringMatching(/^Desfazer .*Ctrl Z$/),
-      "",
-    ]);
+    await expectPausedLine(canvasElement);
     await expect(canvas.queryByRole("button", { name: answer })).toBeNull();
     await userEvent.keyboard("1{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();

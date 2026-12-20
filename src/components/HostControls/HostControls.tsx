@@ -29,6 +29,8 @@ export interface HostControlsProps {
     detail?: string;
     tone?: "quiet" | "plain" | "danger";
     detailTone?: "plain" | "gold" | "prize";
+    /** The button right after the text, as "Continuar" under the host's pause. */
+    action?: HostAction;
   };
   /** Right-aligned, in order. */
   actions: HostAction[];
@@ -97,7 +99,7 @@ export function HostControls({
     if (!line || !key) return;
     const statuses = [...line.querySelectorAll("[data-status]")];
     const fit = () => {
-      // Widths measured in the fallback font would be wrong; fonts.ready runs this again.
+      // Widths measured in the fallback font would be wrong; loadingdone runs this again.
       if (document.fonts.status !== "loaded") return;
       const [left, right] = [line.firstElementChild!, line.lastElementChild!];
       const width = [...right.querySelectorAll("[data-short]")].reduce(
@@ -121,16 +123,18 @@ export function HostControls({
       if (!cut && spare >= fullWidth.current - width + 2) setShortFor(null);
     };
     fit();
-    let live = true;
-    void document.fonts.ready.then(() => live && fit());
+    // On a cold load the fonts are asked for only after the first measurement, so it may have used
+    // the fallback font: start again from the full labels, whose stored width would be wrong too.
+    const refit = () => (short ? setShortFor(null) : fit());
+    document.fonts.addEventListener("loadingdone", refit);
     const observer = new ResizeObserver(fit);
     observer.observe(line);
     statuses.forEach((el) => observer.observe(el));
     return () => {
-      live = false;
+      document.fonts.removeEventListener("loadingdone", refit);
       observer.disconnect();
     };
-  }, [key, short, lead?.label]);
+  }, [key, short, lead?.label, status?.action?.label]);
 
   // The line tightens by its own width, so a story can set it.
   return (
@@ -151,6 +155,7 @@ export function HostControls({
                   {status.detail}
                 </div>
               )}
+              {status.action && <ActionButton action={status.action} />}
             </>
           )}
         </div>

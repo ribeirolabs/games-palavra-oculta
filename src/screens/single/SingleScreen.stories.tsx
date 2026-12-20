@@ -25,6 +25,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
 import { SingleScreen } from "./SingleScreen";
 
@@ -172,10 +173,23 @@ export const NoCards: Story = {
   },
 };
 
-/** The host's pause: grey bar, Continuar, letters read-only. */
+/** The host's pause: grey bar, letters read-only. Continuar and Space resume, and the click leaves Space to the game. */
 export const TurnPaused: Story = {
   args: {
     state: setPauseReason(game(), "manual", true, Date.now()),
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", { name: /fura.*fila/i }),
+    ).toBeNull();
+    const resume = await expectPausedLine(canvasElement);
+    await userEvent.click(resume);
+    await expect(document.body).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect((args.dispatch as ReturnType<typeof fn>).mock.calls).toEqual(
+      Array(2).fill([{ type: "setPause", reason: "manual", paused: false }]),
+    );
   },
 };
 

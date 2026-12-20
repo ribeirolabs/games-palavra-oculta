@@ -6,6 +6,7 @@ import { useRevealing } from "../../../hooks/useRevealing";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
 import { undoAction } from "../undoAction";
 
@@ -58,48 +59,34 @@ function Incoming({
           />
         }
         controls={
-          <HostControls
-            lead={
-              paused
-                ? {
-                    label: t("ui-host-controls.resume"),
-                    keys: [t("ui-host-controls.keySpace")],
-                    shortcut: "Space",
-                    tone: "outline",
-                    onClick: resume,
-                  }
-                : undefined
-            }
-            status={{
-              text: t(
-                paused ? "ui-host-controls.paused" : "ui-incoming-card.ask",
-              ),
-              tone: "quiet",
-            }}
-            actions={[
-              {
-                label: t("ui-incoming-card.refuse"),
-                keys: [t("ui-host-controls.keyEsc")],
-                shortcut: "Escape",
-                tone: "outline",
-                disabled: paused,
-                onClick: refuse,
-              },
-              ...(hand.length < config.handSize
-                ? [
-                    {
-                      label: t("single-fallbacks.keepNew"),
-                      disabled: paused,
-                      onClick: () => resolve(hand.length),
-                    },
-                  ]
-                : []),
-              undoAction(view, dispatch),
-            ]}
-            onMenu={() =>
-              dispatch({ type: "setPause", reason: "menu", paused: true })
-            }
-          />
+          paused ? (
+            <PausedLine view={view} dispatch={dispatch} />
+          ) : (
+            <HostControls
+              status={{ text: t("ui-incoming-card.ask"), tone: "quiet" }}
+              actions={[
+                {
+                  label: t("ui-incoming-card.refuse"),
+                  keys: [t("ui-host-controls.keyEsc")],
+                  shortcut: "Escape",
+                  tone: "outline",
+                  onClick: refuse,
+                },
+                ...(hand.length < config.handSize
+                  ? [
+                      {
+                        label: t("single-fallbacks.keepNew"),
+                        onClick: () => resolve(hand.length),
+                      },
+                    ]
+                  : []),
+                undoAction(view, dispatch),
+              ]}
+              onMenu={() =>
+                dispatch({ type: "setPause", reason: "menu", paused: true })
+              }
+            />
+          )
         }
       />
     </div>

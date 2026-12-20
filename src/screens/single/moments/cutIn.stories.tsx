@@ -24,6 +24,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { SingleScreen } from "../SingleScreen";
@@ -192,6 +193,7 @@ export const AfterCard: Story = {
 export const Paused: Story = {
   args: { then: [pause] },
   play: async ({ canvasElement, args }) => {
+    await expectPausedLine(canvasElement);
     await expect(
       within(canvasElement).getByRole("button", {
         name: "Davi: Fura-fila indisponível na pausa",
