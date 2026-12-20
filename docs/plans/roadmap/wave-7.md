@@ -47,8 +47,8 @@ These share files, so they run one after another:
 
 - **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
 - **Covers:** cards.md (Toll), owner decision 170
-- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name)
-- **Depends on:** fix-block-landing (merged)
+- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name), `C/marks.ts` (new), `C/TargetPicker/` (component, variants, stories), `S/admin/moments/target.stories.tsx` and `S/single/moments/target.stories.tsx` (the target lists show the mark too)
+- **Depends on:** fix-block-landing (merged); the `TargetPicker` step waits for fix-deflect-attacker (same label chains)
 - **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.
 
 ### fix-deflect-attacker
