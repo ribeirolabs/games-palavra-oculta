@@ -104,6 +104,11 @@ export const BothCardsAdmin: Story = {
   args: { ...admin, cards: ["second-chance", "banned-letter"] },
 };
 
+/** host-panel-after-miss-locked: under the host's pause both choices are grey and off. */
+export const LockedAdmin: Story = {
+  args: { ...admin, countdown: timer(3, 5, "afterMiss", true), locked: true },
+};
+
 export const LongNameAdmin: Story = {
   args: {
     ...admin,
