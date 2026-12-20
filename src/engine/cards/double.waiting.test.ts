@@ -234,6 +234,18 @@ describe("letters and X-Ray use it up without an event", () => {
   });
 });
 
+describe("Banned Letter leaves it waiting", () => {
+  it("the play names its place among the held cards, and the ban has one event", () => {
+    const open = play(waiting(["x-ray", "banned-letter"]), "banned-letter");
+    expect(open.events).toMatchObject([
+      { kind: "cardPlayed", card: "banned-letter", index: 1 },
+    ]);
+    const next = act(open, { type: "chooseLetter", letter: "B" });
+    expect(kinds(next)).toEqual(["letterBanned"]);
+    expect(ofAna(next)).toEqual({ slot: 1, times: 2 });
+  });
+});
+
 describe("an attack sent back by Reverse leaves it waiting", () => {
   /** Ana attacks bruno, who reverses. */
   const reversed = (card: CardId, hand: CardId[] = []) => {

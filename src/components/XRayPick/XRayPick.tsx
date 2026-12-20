@@ -38,16 +38,18 @@ export function StagePick({
 
   return (
     <div className={s.root()}>
-      <div aria-hidden="true" className={s.veil()} />
-      <div className={stage().word()}>{word}</div>
+      <div data-part="pick-veil" aria-hidden="true" className={s.veil()} />
+      <div data-part="pick-lit" className={stage().word()}>
+        {word}
+      </div>
       <div className={s.top()}>
-        <div className={s.card()}>
+        <div data-part="pick-card" className={s.card()}>
           <Card
             card={{ faceDown: false, card, roundsLeft: null }}
             className="[zoom:1.05]"
           />
         </div>
-        <div className={s.text()}>
+        <div data-part="pick-text" className={s.text()}>
           <div className={s.headline()}>
             <div className={s.name()}>{playerName}</div>
             <div className={s.uses()}>

@@ -411,6 +411,8 @@ describe("hidden defenses", () => {
   it("other events are passed as they are", () => {
     const events: GameState["events"] = [
       { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
+      { id: 2, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 },
+      { id: 3, kind: "letterBanned", player: "ana", letter: "B" },
     ];
     expect(publicView(makeState({ events })).events).toEqual(events);
   });

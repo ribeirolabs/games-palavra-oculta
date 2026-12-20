@@ -224,6 +224,27 @@ describe("playCard on your own turn", () => {
     expect(next.phase.kind).toBe("choosingSteal");
   });
 
+  it.each(["x-ray", "block", "banned-letter"] as const)(
+    "a played %s, which opens a choice, is announced with its place in the hand",
+    (card) => {
+      const next = play(
+        holding({ ana: ["double", card] }, { nextId: 7 }),
+        "ana",
+        card,
+      );
+      expect(next.events).toEqual([
+        { id: 7, kind: "cardPlayed", player: "ana", card, index: 1 },
+      ]);
+      expect(next.nextId).toBe(8);
+    },
+  );
+
+  it("a played card with nothing to choose is not announced", () => {
+    expect(play(holding({ ana: ["double"] }), "ana", "double").events).toEqual(
+      [],
+    );
+  });
+
   it("one card at a time", () => {
     const state = holding(
       { ana: ["double"] },
