@@ -309,6 +309,7 @@ export const LiftNotClipped: Story = {
     for (let i = 0; i < 40 && document.activeElement !== button; i++)
       await userEvent.tab();
     await expect(button).toHaveFocus();
+    await expect(button).toHaveClass("group/pick");
     await expect(body).toHaveClass(
       "group-focus-visible/pick:-translate-y-[10px]",
     );

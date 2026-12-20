@@ -330,15 +330,16 @@ export const RightLetterKeepsTheSecret: Story = {
 
 /** The next player's panel waits for the letter to show as wrong. */
 export const WrongLetterKeepsTheSecret: Story = {
-  args: { state: game({ seconds: 30 }) },
-  render: (args) => <Playing {...args} />,
+  render: () => <Playing state={game({ seconds: 30 })} />,
   play: async ({ canvasElement }) => {
     const panels = await call(canvasElement, "Z");
     await wait(500);
     await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
     await expect(panels().seconds).toBeLessThanOrEqual(30);
-    await wait(1200);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Davi" });
+    await waitFor(
+      () => expect(panels()).toMatchObject({ rows: 1, current: "Davi" }),
+      { timeout: 4000 },
+    );
   },
 };
 
