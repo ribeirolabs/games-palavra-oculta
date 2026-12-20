@@ -18,6 +18,8 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `lobby-responsive`                     | The lobby as a page that fills the window; wins over `lobby` for layout                      |
 | `lobby-responsive-full`                | The same with 8 players and Mais opções open                                                 |
 | `lobby-split-warning`                  | The warning before starting with no TV open                                                  |
+| `menu-split-warning`                   | The same warning when switching to the TV during a game                                      |
+| `menu-split-warning-tv-open`           | That warning when the TV is already open                                                     |
 | `tv-round`                             | The TV during a round                                                                        |
 | `tv-card-details`                      | A card opened for everyone to read                                                           |
 | `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                    |
@@ -28,8 +30,11 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive`                | The host's turn, smaller and filling the window; wins over `host-panel` for sizes and layout |
 | `host-panel-responsive-full`           | The same with 8 players, a long name, the longest phrase and rare cards                      |
 | `host-panel-responsive-target`         | Choosing a target in the smaller panel                                                       |
+| `host-panel-responsive-menu`           | The Partida menu in the smaller panel, with 8 players and the game paused                    |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `host-panel-round-end`                 | The end of a round, with the button to the next one                                          |
+| `host-panel-podium`                    | The end of the game, with play again and back to lobby                                       |
+| `host-panel-podium-tie`                | The same with eight winners and long names                                                   |
 | `single-screen`                        | The whole game on one notebook                                                               |
 | `single-screen-control-line`           | The control line at 1440, 1200 and 1024 px; wins over the keycaps drawn in `single-screen`   |
 | `tv-cut-in-guessing`                   | Cut In: the TV while a player guesses out of turn                                            |
@@ -58,7 +63,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
 
-The `*-responsive` screens, `lobby-split-warning`, `host-panel-after-miss-locked` and `host-panel-round-end` are live pages, drawn 2026-12-19 (approved by the owner, except `host-panel-after-miss-locked`, which still waits for an OK): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
+The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end` and the two `host-panel-podium` pages are live pages (approved by the owner, except `host-panel-after-miss-locked`, `host-panel-responsive-menu`, the two `menu-split-warning` pages and the two `host-panel-podium` pages, which still wait for an OK): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
 
 The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 
