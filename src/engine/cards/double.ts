@@ -35,7 +35,21 @@ export function spend(state: GameState, player: PlayerId, points: number) {
   };
 }
 
-/** Ends every Double; the same state when there is none. */
+/** Ends the player's Doubles outside a letter, with one event for them all. */
+function end(state: GameState, player: PlayerId, scored: boolean): GameState {
+  const { state: spent } = spend(state, player, 0);
+  if (spent === state) return state;
+  return {
+    ...spent,
+    events: [
+      ...spent.events,
+      { id: spent.nextId, kind: "doubleEnded", player, scored },
+    ],
+    nextId: spent.nextId + 1,
+  };
+}
+
+/** Ends every Double silently; the same state when there is none. */
 function dropAll(state: GameState): GameState {
   const effects = state.effects.filter((e) => e.card !== "double");
   return effects.length === state.effects.length
@@ -58,7 +72,7 @@ const double: CardDefinition = {
   // A second Double may be played while one waits.
   canPlay: () => true,
 
-  play: (state, { player }) => ({
+  play: (state, { player, index }) => ({
     ...state,
     effects: [
       ...state.effects,
@@ -69,20 +83,31 @@ const double: CardDefinition = {
         on: player,
         sinceRound: state.roundNumber,
         spent: false,
+        slot: index ?? 0,
       },
     ],
-    nextId: state.nextId + 1,
+    events: [
+      ...state.events,
+      { id: state.nextId + 1, kind: "doublePlayed", player },
+    ],
+    nextId: state.nextId + 2,
   }),
 
   // A wrong letter comes in as 0, so it uses them up and stays 0.
   scoreLetter: spend,
 
-  scoreGuess: spend,
+  scoreGuess: (state, player, points) => ({
+    state: end(state, player, true),
+    points: spend(state, player, points).points,
+  }),
 
-  guessMissed: (state, player) => spend(state, player, 0).state,
+  guessMissed: (state, player) => end(state, player, false),
 
   // Only the turn player plays one, and any turn starting means theirs ended.
-  turnStart: (state) => ({ state: dropAll(state), skip: false }),
+  turnStart: (state) => ({
+    state: state.players.reduce((s, p) => end(s, p.id, false), state),
+    skip: false,
+  }),
 
   roundEnd: dropAll,
 };
