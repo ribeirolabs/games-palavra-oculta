@@ -163,3 +163,18 @@ export function closeBoard(
     out,
   );
 }
+
+/** Where its moves have `el` now, for another move to start from there. */
+export function now(el: Element): Keyframe {
+  const { clipPath, translate, scale, rotate, opacity, boxShadow } =
+    getComputedStyle(el);
+  return { clipPath, translate, scale, rotate, opacity, boxShadow };
+}
+
+/** `now()` of each part. Read it before stopping the moves. */
+export const partsNow = ({ board, rows, extras, ...parts }: BoardParts) =>
+  new Map(
+    [board, ...rows, ...extras, ...Object.values(parts)].flatMap((el) =>
+      el ? [[el, now(el)] as const] : [],
+    ),
+  );

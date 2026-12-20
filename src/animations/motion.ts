@@ -307,10 +307,10 @@ export function cardInWell(well: HTMLElement, layer: HTMLElement): Box {
   return { x: x + 6, y: y + 6, w: w - 12, h: h - 12 };
 }
 
-/** The card that is flying up to the top now, if any. */
+/** The card that is flying up to the top now, or whose attack board is closing, if any. */
 let flight: { start: number; index: number } | null = null;
 
-/** Records that the card at `index` of the hand just left for the top. Call the result when its scene ends. */
+/** Records that the card at `index` of the hand just left for its pick. Call the result when its scene ends. */
 export function startFlight(index: number) {
   flight = { start: performance.now(), index };
   return () => {

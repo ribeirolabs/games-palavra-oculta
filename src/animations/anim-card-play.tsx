@@ -78,10 +78,12 @@ function openAttack(
   hold(board, { height: "100%" }, length);
   // Above the band's word, which is drawn after it
   hold(card, { zIndex: 1 }, CARD_DOWN_AT);
+  const endFlight = startFlight(index);
   after(length, onDone);
   return () => {
     stop();
     styles.stop();
+    endFlight();
   };
 }
 

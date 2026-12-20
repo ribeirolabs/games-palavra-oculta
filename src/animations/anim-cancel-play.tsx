@@ -21,7 +21,15 @@ import {
   WORD,
 } from "./anim-cancel-play.timing";
 import { BACKDROP_IN, HAND_SLIDE } from "./anim-card-play.timing";
-import { APART, boardParts, overStage, wordIn } from "./attack-board";
+import {
+  APART,
+  boardParts,
+  closeBoard,
+  overStage,
+  partsNow,
+  wordIn,
+  type BoardParts,
+} from "./attack-board";
 import {
   cardFlight,
   cardInWell,
@@ -35,6 +43,7 @@ import {
   reducedMotion,
   timeline,
   toLayer,
+  type Box,
 } from "./motion";
 
 const { io, inn } = ease;
@@ -174,17 +183,43 @@ function CancelScene({
       flight ? curve.io(Math.min(flight.elapsed / seconds, 1)) : 1;
     const backdrop = [{ opacity: reached(BACKDROP_IN) }, { opacity: 0 }];
 
+    // The copy's board, taken to where its opening had got to
+    const well = cardInWell(landing, layer);
+    const stageWord = wordIn(main);
+    const board = onBoard ? boardParts(picked) : null;
+    const opening = timeline();
+    if (board && flight && stageWord) {
+      closeBoard(opening.play, board, layer, {
+        card: well,
+        word: toLayer(stageWord, layer),
+      });
+      for (const move of board.board.getAnimations({ subtree: true }))
+        move.currentTime = flight.elapsed * 1000;
+    }
+    const values = board && partsNow(board);
+    const rest = home(picked, layer);
+    opening.stop();
+
     // The card, from the pick's size and tilt to the hand's
     const box = home(flying, layer);
-    const rest = home(picked, layer);
-    const from = flight
-      ? flightBox(cardInWell(landing, layer), rest, flight.elapsed)
-      : rest;
+    const { scale, rotate } = values?.get(picked) ?? {};
+    const from = board
+      ? scaled(rest, Number(scale) || 1)
+      : flight
+        ? flightBox(well, rest, flight.elapsed)
+        : rest;
     const to = toLayer(held, layer);
     play(
       flying,
       [
-        place(box, from.x, from.y, from.w / 186, onBoard ? -4 : 0),
+        place(
+          box,
+          from.x,
+          from.y,
+          from.w / 186,
+          // Degrees, or none
+          parseFloat(String(rotate)) || 0,
+        ),
         place(box, to.x, to.y, to.w / 186),
       ],
       0,
@@ -222,7 +257,8 @@ function CancelScene({
       );
     }
 
-    if (onBoard) openBoard(play, hide, main, layer, picked);
+    if (board && values && stageWord)
+      openBoard(play, hide, stageWord, layer, board, values);
     // As one group over the same word and alphabet, so they never dip
     else play(copy.current, backdrop, 0, BACKDROP, io);
 
@@ -256,24 +292,43 @@ function CancelScene({
   );
 }
 
+/** `box` at `s` times its size, around its centre. */
+const scaled = ({ x, y, w, h }: Box, s: number): Box => ({
+  x: x + (w - w * s) / 2,
+  y: y + (h - h * s) / 2,
+  w: w * s,
+  h: h * s,
+});
+
 /**
  * The board opens, as a duel ends in anim-attack-defend, and the band's word
- * becomes the stage's. A lone keyframe starts from the part's own value.
+ * becomes the stage's. Every part starts from its value in `values`.
  */
 function openBoard(
   play: ReturnType<typeof timeline>["play"],
   hide: (el: Element | null) => void,
-  main: HTMLElement,
+  stageWord: HTMLElement,
   layer: HTMLElement,
-  picked: HTMLElement,
+  parts: BoardParts,
+  values: ReturnType<typeof partsNow>,
 ) {
-  const parts = boardParts(picked);
   const bandWord = wordIn(parts.bandWord);
-  const stageWord = wordIn(main);
-  if (!bandWord || !stageWord) return;
+  if (!bandWord) return;
   parts.board.style.background = "none";
+  const go = (
+    el: Element | undefined,
+    to: Keyframe,
+    at: number,
+    duration: number,
+    easing: string,
+  ) => {
+    const from = el && values.get(el);
+    play(el, [{ ...from }, { ...from, ...to }], at, duration, easing);
+  };
+  // Measured before the first move
+  const risen = overStage(toLayer(bandWord, layer), toLayer(stageWord, layer));
   for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
-    play(parts[part], [APART[part]], 0, HALVES, io);
+    go(parts[part], APART[part], 0, HALVES, io);
   for (const part of [
     parts.headline,
     parts.who,
@@ -281,17 +336,10 @@ function openBoard(
     ...parts.rows,
     ...parts.extras,
   ])
-    play(part, [{ opacity: 0 }], 0, FADE, inn);
-  play(parts.band, [{ opacity: 0 }], BAND_AT, BAND, io);
-
+    go(part, { opacity: 0 }, 0, FADE, inn);
+  go(parts.band, { opacity: 0 }, BAND_AT, BAND, io);
   // The stage's word waits for the band's
-  play(
-    parts.bandWord,
-    [overStage(toLayer(bandWord, layer), toLayer(stageWord, layer))],
-    0,
-    WORD,
-    io,
-  );
+  go(parts.bandWord, risen, 0, WORD, io);
   // Its slot, so a word guess opened at once waits too
   hide(stageWord.parentElement);
 }

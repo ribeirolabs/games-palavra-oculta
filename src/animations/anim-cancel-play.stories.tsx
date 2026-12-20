@@ -29,6 +29,7 @@ import { UndoGame } from "../fixtures/UndoGame";
 import { down, up } from "../fixtures/wire-reaction";
 import { t } from "../i18n";
 import { BACKDROP, CARD, FADE, HAND_AT, WORD } from "./anim-cancel-play.timing";
+import { boardParts, wordIn } from "./attack-board";
 import { cardFlight } from "./motion";
 
 // Developer text, not game text. "Host" plays the story's next action, "Back"
@@ -402,6 +403,16 @@ export const ReducedMotion: Story = {
 
 // ---------- Cancelar during the flight up
 
+/** Until the played card has flown for `seconds`. */
+const until = (seconds: number) =>
+  new Promise<void>((resolve) => {
+    const wait = () =>
+      (cardFlight()?.elapsed ?? 0) >= seconds
+        ? resolve()
+        : requestAnimationFrame(wait);
+    wait();
+  });
+
 /** Cancelled `seconds` into the flight: nothing jumps, and the hand waits before it goes home. */
 const early = (card: CardId, seconds: number): Story["play"] => {
   const opacity = (el: Element | null | undefined) =>
@@ -413,13 +424,7 @@ const early = (card: CardId, seconds: number): Story["play"] => {
     const home = block();
     const cards = record(() => cardsShown(root, card));
     await act(root);
-    await new Promise<void>((resolve) => {
-      const wait = () =>
-        (cardFlight()?.elapsed ?? 0) >= seconds
-          ? resolve()
-          : requestAnimationFrame(wait);
-      wait();
-    });
+    await until(seconds);
     const last = {
       card: centre(root.querySelector(pickCard)!),
       veil: opacity(root.querySelector('[data-part="pick-veil"]')),
@@ -480,6 +485,147 @@ export const EarlyBannedLetterSingle = single(EarlyBannedLetter);
 export const LateBannedLetterSingle: Story = {
   ...EarlyBannedLetterSingle,
   play: early("banned-letter", 0.35),
+};
+
+/**
+ * Cancelled `seconds` into an attack board's opening: the card, the halves, the
+ * word, the rows and the rest go back from where they were, with one card and
+ * one word in every frame.
+ */
+const earlyBoard = (card: CardId, seconds: number): Story["play"] => {
+  const read = (root: Element) => {
+    const { board, bandWord, rows, ...parts } = boardParts(
+      root.querySelector<HTMLElement>('[data-part="picker-card"]')!,
+    );
+    const { width } = board.getBoundingClientRect();
+    const left = (el: Element) => centre(el).x / width;
+    const opacity = (el?: Element) => Number(getComputedStyle(el!).opacity);
+    const edge = (el?: Element) =>
+      // The top right corner's x, in canvas px
+      parseFloat(getComputedStyle(el!).clipPath.split(",")[1]!) / 1920;
+    return {
+      attack: edge(parts.attackHalf),
+      players:
+        parseFloat(
+          getComputedStyle(parts.playersHalf!).clipPath.slice(
+            "polygon(".length,
+          ),
+        ) / 1920,
+      diagonal: left(parts.diagonal!),
+      word: centre(wordIn(bandWord)!).y / width,
+      wordSize: centre(wordIn(bandWord)!).width / width,
+      band: opacity(parts.band),
+      headline: opacity(parts.headline),
+      headlineAt: left(parts.headline!),
+      who: opacity(parts.who),
+      caption: opacity(parts.caption),
+      row: opacity(rows[0]),
+      rowAt: left(rows[0]!),
+      lastRow: opacity(rows.at(-1)),
+    };
+  };
+  return async ({ canvasElement: root }) => {
+    const back = within(root).getByRole("button", { name: "Back" });
+    const well = centre(heldCard(root, card)!);
+    const stage = centre(wordIn(root)!);
+    const cards = record(() => cardsShown(root, card));
+    const words = record(() =>
+      scene(root) ||
+      root.querySelector('[data-part="picker-card"]')?.getAnimations().length
+        ? wordsShown(root)
+        : 1,
+    );
+    await act(root);
+    await until(seconds);
+    const last = {
+      ...read(root),
+      card: centre(root.querySelector(pickCard)!),
+      time: cardFlight()!.elapsed,
+    };
+    // Where everything will have got to by the next frames
+    seek(root, last.time + 0.06);
+    const soon = {
+      ...read(root),
+      card: centre(root.querySelector(pickCard)!),
+    };
+    seek(root, last.time);
+    back.click();
+    await eventually(() => expect(scene(root)).not.toBeNull());
+    const copy = scene(root)!;
+    const flying = root.querySelector('[data-part="flying-card"]')!;
+    seek(root, 0);
+    const next = { ...read(copy), card: centre(flying) };
+    seek(root, WORD - 0.001);
+    const end = {
+      card: centre(flying),
+      word: centre(copy.querySelector(`[aria-label="${t("ui-word.board")}"]`)!),
+      attack: read(copy).attack,
+    };
+    seek(root, 0.05);
+
+    // Between where it was and where it was going, give or take 2% of the stage
+    const between = (a: number, b: number, c: number, slack: number) =>
+      c > Math.min(a, b) - slack && c < Math.max(a, b) + slack;
+    for (const key of Object.keys(read(copy)) as (keyof ReturnType<
+      typeof read
+    >)[])
+      await expect([
+        key,
+        between(last[key], soon[key], next[key], 0.02),
+      ]).toEqual([key, true]);
+    for (const key of ["x", "y", "width"] as const)
+      await expect([
+        key,
+        between(last.card[key], soon.card[key], next.card[key], 20),
+      ]).toEqual([key, true]);
+    await expect(near(end.card, well)).toBe(true);
+    await expect(near(end.word, stage)).toBe(true);
+    await expect(end.attack).toBeLessThan(0);
+    await settled(root, card);
+    await expect(cards.stop()).toEqual([1]);
+    await expect(words.stop()).toEqual([1]);
+  };
+};
+
+const opensEarly: Story = {
+  args: { ...Target.args!, opened: [], then: [playCard("block")] },
+};
+/** While the card rises. */
+export const EarlyTarget: Story = {
+  ...opensEarly,
+  play: earlyBoard("block", 0.2),
+};
+export const EarlyTargetSingle = single(EarlyTarget);
+export const EarlyTargetTall = at("1440x1080", EarlyTarget);
+/** While the halves and the word move. */
+export const HalvesTarget: Story = {
+  ...opensEarly,
+  play: earlyBoard("block", 1),
+};
+export const HalvesTargetSingle = single(HalvesTarget);
+export const HalvesTargetTall = at("1440x1080", HalvesTarget);
+/** While the rows come in. */
+export const RowsTarget: Story = {
+  ...opensEarly,
+  play: earlyBoard("block", 1.45),
+};
+export const RowsTargetSingle = single(RowsTarget);
+/** The target list of Card Steal, with Rui's Shield face down in both lists. */
+export const RowsSteal: Story = {
+  args: {
+    setup: Steal.args!.setup,
+    opened: [],
+    then: [playCard("card-steal")],
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    const named = record(
+      () =>
+        !!root.querySelector(`[aria-label="${t("i18n-cards.shield.name")}"]`),
+    );
+    await earlyBoard("card-steal", 1.5)!(context);
+    await expect(named.stop()).toEqual([false]);
+  },
 };
 
 // ---------- The host acts mid-scene
