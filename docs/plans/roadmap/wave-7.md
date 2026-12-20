@@ -35,14 +35,6 @@ These share files, so they run one after another:
 - **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards", and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
-### ui-double-waiting
-
-- **Goal:** A played Double stays in the turn player's hand, lifted, with a gold "×2" or "×4", on the TV, the single screen and the host panel.
-- **Covers:** cards.md (Double), screens.md (card details), owner decisions 105 to 108, 133 and 136, design `tv-double-waiting`, `tv-double-waiting-two`, `host-panel-responsive-double` (answers in `inbox/dev/ui-double-waiting.md`)
-- **Files owned:** `C/DoubleBadge/` (new), `C/StageFooter/`, `C/AdminTurn/`, `C/PlayerPanel/`, `S/moment.ts`, `S/undo.ts`, `S/single/SingleScreen.tsx` (not its stories), `S/single/moments/cardDetails.tsx` (Jogar only), `S/single/moments/cardPlay.stories.tsx` (`PlaysDouble` only), `S/single/moments/doubleWaiting.stories.tsx` (new), `S/tv/TvScreen.tsx`, `S/admin/moments/turn.tsx`, `S/admin/AdminScreen.tsx` (`onCardClick` only), `AN/anim-letter.tsx` (its `Before` copy only), `AN/anim-earn-card.tsx` (the landing well only), `AN/index.tsx` (`useHiddenCards` only), `src/i18n/pt-BR/ui-double-waiting.ts` (new)
-- **Depends on:** engine-double-waiting, wire-card-play, ui-admin-smaller, wire-game-menu
-- **Done when:** Stories show one and two waiting Doubles matching both TV frames and `host-panel-responsive-double`, the waiting card's details show Jogar disabled, and undo reads "Desfazer · Dobro".
-
 ### anim-double
 
 - **Goal:** A Double lifts when played, flies to the score on a hit, and drops on a miss or an unused turn end, on the TV and the single screen.
@@ -124,3 +116,11 @@ These share files, so they run one after another:
 - **Files owned:** `E/types.ts`, `E/view.ts`, `K/double.ts`, `A/playCard.ts`, `A/cardDetails.ts`, `AN/index.tsx` (the two new `fileFor` entries only), `A/passTurn.ts`, `E/winners.ts`, `E/choiceTypes.edge.test.ts` (one expected value)
 - **Depends on:** card-double, wire-card-play, engine-word-value
 - **Done when:** The plan's engine tests pass, the existing Double, X-Ray and Second Chance tests pass unchanged, and no story needs a change to typecheck.
+
+### ui-double-waiting
+
+- **Goal:** A played Double stays in the turn player's hand, lifted, with a gold "×2" or "×4", on the TV, the single screen and the host panel.
+- **Covers:** cards.md (Double), screens.md (card details), owner decisions 105 to 108, 133 and 136, design `tv-double-waiting`, `tv-double-waiting-two`, `host-panel-responsive-double` (answers in `inbox/dev/ui-double-waiting.md`)
+- **Files owned:** `C/DoubleBadge/` (new), `C/StageFooter/`, `C/AdminTurn/`, `C/PlayerPanel/`, `S/moment.ts`, `S/undo.ts`, `S/single/SingleScreen.tsx` (not its stories), `S/single/moments/cardDetails.tsx` (Jogar only), `S/single/moments/cardPlay.stories.tsx` (`PlaysDouble` only), `S/single/moments/doubleWaiting.stories.tsx` (new), `S/tv/TvScreen.tsx`, `S/admin/moments/turn.tsx`, `S/admin/AdminScreen.tsx` (`onCardClick` only), `AN/anim-letter.tsx` (its `Before` copy only), `AN/anim-earn-card.tsx` (the landing well only), `AN/index.tsx` (`useHiddenCards` only), `src/i18n/pt-BR/ui-double-waiting.ts` (new), `C/StageView/StageView.tsx` (one prop type)
+- **Depends on:** engine-double-waiting, wire-card-play, ui-admin-smaller, wire-game-menu
+- **Done when:** Stories show one and two waiting Doubles matching both TV frames and `host-panel-responsive-double`, the waiting card's details show Jogar disabled, and undo reads "Desfazer · Dobro".
