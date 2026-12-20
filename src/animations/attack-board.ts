@@ -1,5 +1,29 @@
 import { t } from "../i18n";
-import { type Box } from "./motion";
+import {
+  BAND,
+  BAND_AT,
+  CARD,
+  CARD_AT,
+  CLOSED_AT,
+  HALVES,
+  HALVES_AT,
+  WORD,
+  WORD_AT,
+} from "./anim-attack-open.timing";
+import { FLY_UP } from "./anim-card-play.timing";
+import {
+  ease,
+  home,
+  JUMP,
+  place,
+  shadowIn,
+  toLayer,
+  track,
+  type Box,
+  type timeline,
+} from "./motion";
+
+const { out, io } = ease;
 
 // The board of TargetPicker and StealPicker, for the scenes that close it over
 // the stage (anim-attack-open) and open it again (anim-cancel-play).
@@ -63,3 +87,49 @@ export const overStage = (band: Box, stage: Box): Keyframe => ({
   scale: String(stage.w / band.w),
   opacity: 1,
 });
+
+/**
+ * The board comes in over the stage: the played card flies to the centre, the
+ * halves meet behind it and the stage's word becomes the band's. The moves of
+ * `opening` in the design's animations. `from` is where the card and the word
+ * are on the stage. A lone first keyframe ends at the part's own value.
+ */
+export function closeBoard(
+  play: ReturnType<typeof timeline>["play"],
+  parts: BoardParts,
+  layer: HTMLElement,
+  from: { card: Box; word: Box },
+) {
+  const { card, bandWord } = parts;
+  // Measured before the first move
+  const rest = home(card, layer);
+  const tilt = getComputedStyle(card).rotate;
+  const word = wordIn(bandWord);
+  const wordBox = word && toLayer(word, layer);
+  const comeIn = (
+    el: Element | undefined,
+    start: Keyframe,
+    at: number,
+    duration: number,
+    easing: string,
+  ) => play(el, [{ ...start, offset: 0 }], at, duration, easing);
+
+  shadowIn(play, card, 0);
+  track(play, card, place(rest, from.card.x, from.card.y, from.card.w / 186), [
+    [0, FLY_UP, place(rest, 754, 130, 2.2, -3), out],
+    [CARD_AT, CARD, { translate: "0 0", scale: 1, rotate: tilt }, io],
+  ]);
+  for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
+    comeIn(parts[part], APART[part], HALVES_AT, HALVES, io);
+  comeIn(parts.band, { opacity: 0 }, BAND_AT, BAND, io);
+  if (wordBox)
+    comeIn(bandWord, overStage(wordBox, from.word), WORD_AT, WORD, io);
+  for (const part of [
+    parts.headline,
+    parts.who,
+    parts.caption,
+    ...parts.rows,
+    ...parts.extras,
+  ])
+    comeIn(part, { opacity: 0 }, CLOSED_AT, JUMP, "linear");
+}

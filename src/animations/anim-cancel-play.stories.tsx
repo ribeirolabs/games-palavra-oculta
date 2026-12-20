@@ -1,136 +1,42 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StrictMode, useState } from "react";
+import { StrictMode } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
-import { reduce } from "../engine/reduce";
-import type {
-  ActionInput,
-  CardId,
-  GameState,
-  HeldCard,
-  PlayerId,
-} from "../engine/types";
+import type { CardId } from "../engine/types";
+import {
+  aim,
+  cardsShown,
+  centre,
+  fakeReducedMotion,
+  heldCard,
+  near,
+  pause,
+  pickCard,
+  playCard,
+  seek,
+  wordsShown,
+} from "../fixtures/anim-attack-open";
 import {
   act,
-  doubleGame,
   eventually,
   moves,
   realHand,
   record,
   shown,
-  stageWord,
   undo,
-  type DoubleSetup,
 } from "../fixtures/anim-double";
+import { UndoGame } from "../fixtures/UndoGame";
 import { down, up } from "../fixtures/wire-reaction";
 import { t } from "../i18n";
-import { SingleScreen } from "../screens/single/SingleScreen";
-import { TvScreen } from "../screens/tv/TvScreen";
-import { followUp, noHistory, restore } from "../storage/history";
 import { BACKDROP, CARD, FADE, HAND_AT, WORD } from "./anim-cancel-play.timing";
 import { cardFlight } from "./motion";
 
 // Developer text, not game text. "Host" plays the story's next action, "Back"
 // is Cancelar: the real undo.
 
-interface Game {
-  state: GameState;
-  history: { state: GameState; at: number }[];
-}
-
-/** As useGame keeps the game and its history. */
-function step({ state, history }: Game, input: ActionInput): Game {
-  const now = Date.now();
-  if (input.type === "undo") {
-    const entry = history.at(-1);
-    return entry
-      ? { state: restore(entry, state, now), history: history.slice(0, -1) }
-      : { state, history };
-  }
-  const next = reduce(state, { ...input, now, seed: 1 });
-  if (next === state) return { state, history };
-  if (noHistory.has(input.type))
-    return { state: { ...next, lastAction: state.lastAction }, history };
-  return {
-    state: next,
-    history: followUp.has(input.type)
-      ? history
-      : [...history, { state, at: now }],
-  };
-}
-
-interface CancelGameProps {
-  setup?: DoubleSetup;
-  /** Hands that replace the setup's. */
-  hands?: Record<PlayerId, HeldCard[]>;
-  /** Played before the story opens, up to the pick. */
-  opened: ActionInput[];
-  /** Hands changed once the pick is open. */
-  late?: Record<PlayerId, HeldCard[]>;
-  /** Played one by one by "Host". */
-  then?: ActionInput[];
-  single?: boolean;
-}
-
-const deal = (state: GameState, hands: Record<PlayerId, HeldCard[]> = {}) => ({
-  ...state,
-  players: state.players.map((p) => ({ ...p, hand: hands[p.id] ?? p.hand })),
-});
-
-/** The real screen on an open pick, acted on from outside it. */
-function CancelGame({
-  setup,
-  hands,
-  opened,
-  late,
-  then = [],
-  single = false,
-}: CancelGameProps) {
-  const [game, setGame] = useState<Game>(() => {
-    const start = doubleGame(
-      { doubles: 0, ...setup },
-      single ? "single" : "split",
-      Date.now(),
-    );
-    const open = opened.reduce(step, {
-      state: deal(start, hands),
-      history: [],
-    });
-    return { ...open, state: deal(open.state, late) };
-  });
-  const dispatch = (action: ActionInput) => setGame((g) => step(g, action));
-  const [played, setPlayed] = useState(0);
-  const next = then[played];
-
-  return (
-    <>
-      {single ? (
-        <SingleScreen state={game.state} dispatch={dispatch} />
-      ) : (
-        <TvScreen state={game.state} />
-      )}
-      <div className="fixed top-0 left-0 z-50 flex gap-2 bg-iron-975 px-2 text-brass-300">
-        <button
-          type="button"
-          onClick={() => {
-            if (!next) return;
-            setPlayed(played + 1);
-            dispatch(next);
-          }}
-        >
-          Host
-        </button>
-        <button type="button" onClick={() => dispatch({ type: "undo" })}>
-          Back
-        </button>
-      </div>
-    </>
-  );
-}
-
 const meta = {
   title: "Animations/CancelPlay",
-  component: CancelGame,
+  component: UndoGame,
   // As main.tsx runs the app: effects run twice on mount
   decorators: (Story) => (
     <StrictMode>
@@ -138,7 +44,7 @@ const meta = {
     </StrictMode>
   ),
   parameters: { layout: "fullscreen" },
-} satisfies Meta<typeof CancelGame>;
+} satisfies Meta<typeof UndoGame>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -152,56 +58,10 @@ const at = (size: string, story: Story): Story => ({
   globals: { viewport: { value: size, isRotated: false } },
 });
 
-const playCard = (card: CardId): ActionInput => ({
-  type: "playCard",
-  player: "nina",
-  card,
-});
-const aim = (target: PlayerId): ActionInput => ({
-  type: "chooseTarget",
-  target,
-});
-const pause = (reason: "manual" | "menu"): ActionInput => ({
-  type: "setPause",
-  reason,
-  paused: true,
-});
 const steal = [playCard("card-steal"), aim("davi")];
 
 const scene = (root: HTMLElement) =>
   root.querySelector('[data-part="cancel-play"]');
-const heldCard = (root: HTMLElement, card: CardId) =>
-  realHand(root)?.querySelector<HTMLElement>(
-    `[aria-label="${t(`i18n-cards.${card}.name`)}"]`,
-  );
-const pickCard = '[data-part="picker-card"], [data-part="pick-card"]';
-/** Every place the played card shows in: the pick, the flight, the hand. */
-const cardsShown = (root: HTMLElement, card: CardId) =>
-  [
-    ...root.querySelectorAll(`${pickCard}, [data-part="flying-card"]`),
-    heldCard(root, card),
-  ].filter(shown).length;
-const wordsShown = (root: HTMLElement) => stageWord(root).split("+").length;
-const centre = (el: Element) => {
-  const { x, y, width, height } = el.getBoundingClientRect();
-  return { x: x + width / 2, y: y + height / 2, width, height };
-};
-/** Within a pixel, in place and size. */
-const near = (
-  a: ReturnType<typeof centre>,
-  b: ReturnType<typeof centre>,
-): boolean =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.width - b.width, a.height - b.height) <
-  1.5;
-
-/** Moves the running scene to `seconds`, to measure it in one go. */
-const seek = (root: HTMLElement, seconds: number) =>
-  root
-    .querySelector("main")!
-    .getAnimations({ subtree: true })
-    .filter((a) => !(a instanceof CSSTransition || a instanceof CSSAnimation))
-    .forEach((a) => (a.currentTime = seconds * 1000));
-
 /** The hand after its animations are dropped: nothing may stay moved or hidden. */
 const settled = async (root: HTMLElement, card: CardId) => {
   await eventually(() => expect(scene(root)).toBeNull());
@@ -534,19 +394,9 @@ export const XRayFinishedUndone: Story = {
     await snaps(inHand("x-ray"))!(context);
   },
 };
-/** Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
   args: Target.args!,
-  beforeEach: () => {
-    const real = window.matchMedia;
-    window.matchMedia = (query) =>
-      query === "(prefers-reduced-motion: reduce)"
-        ? ({ matches: true } as MediaQueryList)
-        : real.call(window, query);
-    return () => {
-      window.matchMedia = real;
-    };
-  },
+  beforeEach: fakeReducedMotion,
   play: snaps(inHand("block")),
 };
 
@@ -698,6 +548,8 @@ export const ReplayedMidScene: Story = {
   play: async (context) => {
     await interrupted(async (root) => {
       await expect(cardsShown(root, "block")).toBe(1);
+      // Its opening
+      await settledPick(root);
     })!(context);
     await flies("block")!(context);
   },

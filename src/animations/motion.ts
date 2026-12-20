@@ -344,6 +344,22 @@ export function flightBox(from: Box, rest: Box, elapsed: number): Box {
   };
 }
 
+/** The shadow around a card, a ring or a glow, fades in place from `at`. */
+export function shadowIn(play: Play, card: Element, at: number) {
+  const shadow = getComputedStyle(card).boxShadow;
+  play(
+    card,
+    [
+      // The same shadows with every color clear
+      { boxShadow: shadow.replace(/[\w-]+\([^)]*\)/g, "transparent") },
+      { boxShadow: shadow },
+    ],
+    at,
+    BACKDROP_IN,
+    ease.io,
+  );
+}
+
 /** A pick's backdrop under `root` fades in from `at`: the veil, the text and the card's gold ring. */
 export function backdropIn(play: Play, root: HTMLElement, at: number) {
   for (const part of ["pick-veil", "pick-text"])
@@ -355,19 +371,7 @@ export function backdropIn(play: Play, root: HTMLElement, at: number) {
       ease.io,
     );
   const card = root.querySelector('[data-part="pick-card"]');
-  if (!card) return;
-  const ring = getComputedStyle(card).boxShadow;
-  play(
-    card,
-    [
-      // The same shadows with every color clear, so the ring fades in place.
-      { boxShadow: ring.replace(/[\w-]+\([^)]*\)/g, "transparent") },
-      { boxShadow: ring },
-    ],
-    at,
-    BACKDROP_IN,
-    ease.io,
-  );
+  if (card) shadowIn(play, card, at);
 }
 
 /** The held cards right of the one that left `index` slide from their old wells, from `at`. */

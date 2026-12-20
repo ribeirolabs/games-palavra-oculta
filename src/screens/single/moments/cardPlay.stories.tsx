@@ -329,7 +329,11 @@ export const AfterALetter: Story = {
       card: "double",
     });
     await clickJogar(canvasElement, "block");
-    await expect(button(canvasElement, "Atacar Leo")).toBeVisible();
+    // The rows come in last.
+    await waitFor(
+      () => expect(button(canvasElement, "Atacar Leo")).toBeVisible(),
+      { timeout: 5000 },
+    );
   },
 };
 
