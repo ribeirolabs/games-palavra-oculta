@@ -64,6 +64,14 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
+### fix-flaky-stories
+
+- **Goal:** Two stories whose checks fail without any related change pass every time: `screens-single--right-letter-keeps-the-secret` fails on and off ("expected 29 to be greater than 30"), and `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
+- **Covers:** found while building engine-turn-cards-first
+- **Files owned:** `S/single/SingleScreen.stories.tsx` and `S/admin/moments/position.stories.tsx` (those two stories only), plus the screen they show if the failure is a real bug there
+- **Depends on:** engine-turn-cards-first (same files)
+- **Done when:** Both stories pass five runs in a row in the Storybook test runner.
+
 ## Done
 
 ### wire-round-end-split
