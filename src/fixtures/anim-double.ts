@@ -164,14 +164,19 @@ export const handCards = (root: HTMLElement) =>
 export const part = (root: HTMLElement, name: string) =>
   root.querySelector<HTMLElement>(`[data-part="${name}"]`);
 
-/** Where `el` is in the first frame of its moves. */
-export function atStart(el: HTMLElement) {
+/** What `read` finds on `el` in the first frame of its moves. Default: its box. */
+export function atStart(el: HTMLElement): DOMRect;
+export function atStart<T>(el: HTMLElement, read: (el: HTMLElement) => T): T;
+export function atStart(
+  el: HTMLElement,
+  read: (el: HTMLElement) => unknown = (el) => el.getBoundingClientRect(),
+) {
   const running = el.getAnimations();
   const times = running.map((move) => move.currentTime);
   for (const move of running) move.currentTime = 0;
-  const box = el.getBoundingClientRect();
+  const value = read(el);
   running.forEach((move, i) => (move.currentTime = times[i]!));
-  return box;
+  return value;
 }
 /** The same place and size, give or take a px. */
 export const near = (a: DOMRect, b: DOMRect) =>
