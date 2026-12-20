@@ -119,9 +119,7 @@ type Story = StoryObj<typeof meta>;
 export const Offer: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText("Até a primeira letra ou carta de Nina"),
-    ).toBeVisible();
+    await expect(canvas.getByText("Até a vez de Nina acabar")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Davi chutou" }));
     await expect(args.dispatch).toHaveBeenCalledWith(cutIn);
   },
@@ -258,11 +256,7 @@ export const PausedTwoHolders: Story = {
   },
 };
 
-/**
- * Nina hit the wrong-letter limit earlier, so no letter of hers can close Cut In:
- * it stays open until she plays a card or her turn ends. The disabled alphabet and her HUD say she can't call letters,
- * and the subtitle reads "Até Nina jogar carta, chutar ou passar".
- */
+/** Nina is at the wrong-letter limit: her alphabet is disabled, and Davi can still cut in. */
 export const AtLetterLimit: Story = {
   args: {
     state: game({
@@ -278,24 +272,34 @@ export const AtLetterLimit: Story = {
     await expect(
       canvas.getByRole("button", { name: "Davi chutou" }),
     ).toBeEnabled();
-    await expect(
-      canvas.getByText("Até Nina jogar carta, chutar ou passar"),
-    ).toBeVisible();
   },
 };
 
-/** After Nina plays a card the offer is closed. */
+const stillOffered: Story["play"] = async ({ canvasElement, args }) => {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByText("Davi pode usar Fura-fila")).toBeVisible();
+  await userEvent.click(canvas.getByRole("button", { name: "Davi chutou" }));
+  await expect(args.dispatch).toHaveBeenCalledWith(cutIn);
+};
+
+/** After Nina's first letter the banner is still there. */
+export const AfterFirstLetter: Story = {
+  args: {
+    state: game({
+      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    }),
+  },
+  play: stillOffered,
+};
+
+/** After Nina plays a card the banner is still there. */
 export const AfterCard: Story = {
   args: {
     state: game({
       turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
     }),
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).queryByText("Davi pode usar Fura-fila"),
-    ).toBeNull();
-  },
+  play: stillOffered,
 };
 
 /** host-panel-cut-in-judging: Nina's clock stopped, Acertou and Errou for Davi. */

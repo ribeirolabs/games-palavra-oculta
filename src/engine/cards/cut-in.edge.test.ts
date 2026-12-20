@@ -8,6 +8,7 @@ import type {
   ActiveEffect,
   CardId,
   GameState,
+  Letter,
   Player,
   RoundState,
 } from "../types";
@@ -65,7 +66,7 @@ const player = (state: GameState, id: string) =>
   state.players.find((p) => p.id === id)!;
 
 describe("cut-in edge cases", () => {
-  it("is refused during the turn player's after-miss pause, and allowed once Second Chance keeps a turn with no letter yet", () => {
+  it("is refused during the turn player's after-miss pause, and allowed once Second Chance keeps the turn", () => {
     const state = setup({
       hands: { ana: ["second-chance"], bruno: ["cut-in"] },
     });
@@ -375,7 +376,7 @@ describe("cut-in edge cases", () => {
     expect(run()).toEqual(run());
   });
 
-  it("a Double closes the offer for that turn only: it is open again on the next player's turn", () => {
+  it("a Double leaves the offer open, and the next turn offers it to the other holders only", () => {
     const state = setup({
       hands: { ana: ["double"], bruno: ["cut-in"], carla: ["cut-in"] },
     });
@@ -385,8 +386,11 @@ describe("cut-in edge cases", () => {
       { type: "playCard", player: "ana", card: "double" },
       1000,
     );
-    expect(hostView(doubled).cutIn).toEqual([]);
-    expect(cutIn(doubled)).toBe(doubled);
+    expect(hostView(doubled).cutIn).toEqual(["bruno", "carla"]);
+    expect(cutIn(doubled).phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
 
     const brunoTurn = pass(doubled);
     expect(brunoTurn.turn?.player).toBe("bruno");
@@ -397,13 +401,15 @@ describe("cut-in edge cases", () => {
     });
   });
 
-  it("an attack closes the offer, and it stays closed once the attack has landed", () => {
+  it("the offer is closed while an attack's target is chosen, and open once the attack lands", () => {
     const state = setup({ hands: { ana: ["block"], bruno: ["cut-in"] } });
     const choosing = act(
       state,
       { type: "playCard", player: "ana", card: "block" },
       1000,
     );
+    expect(hostView(choosing).cutIn).toEqual([]);
+    expect(cutIn(choosing)).toBe(choosing);
     const landed = act(
       choosing,
       { type: "chooseTarget", target: "carla" },
@@ -411,11 +417,14 @@ describe("cut-in edge cases", () => {
     );
     expect(landed.phase).toEqual({ kind: "turn" });
     expect(landed.effects.some((e) => e.card === "block")).toBe(true);
-    expect(hostView(landed).cutIn).toEqual([]);
-    expect(cutIn(landed)).toBe(landed);
+    expect(hostView(landed).cutIn).toEqual(["bruno"]);
+    expect(cutIn(landed).phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
-  it("the offer stays closed when the attack card comes back because its target left", () => {
+  it("the offer is closed during the defense countdown, and open once the target leaves", () => {
     const state = setup({
       hands: { ana: ["curse"], bruno: ["cut-in"], carla: ["shield"] },
     });
@@ -430,14 +439,16 @@ describe("cut-in edge cases", () => {
       2000,
     );
     expect(attacked.phase.kind).toBe("reaction");
+    expect(hostView(attacked).cutIn).toEqual([]);
+    expect(cutIn(attacked)).toBe(attacked);
     const back = act(attacked, { type: "playerLeaves", player: "carla" }, 3000);
     expect(back.phase).toEqual({ kind: "turn" });
     expect(player(back, "ana").hand.map((h) => h.card)).toEqual(["curse"]);
-    expect(hostView(back).cutIn).toEqual([]);
-    expect(cutIn(back)).toBe(back);
+    expect(hostView(back).cutIn).toEqual(["bruno"]);
+    expect(cutIn(back).phase).toEqual({ kind: "cutInGuess", player: "bruno" });
   });
 
-  it("Second Chance doesn't reopen an offer that a card closed", () => {
+  it("the offer is open after a Double, a miss and Second Chance", () => {
     const state = setup({
       hands: { ana: ["double", "second-chance"], bruno: ["cut-in"] },
     });
@@ -454,11 +465,11 @@ describe("cut-in edge cases", () => {
     );
     expect(kept.phase).toEqual({ kind: "turn" });
     expect(kept.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
-    expect(hostView(kept).cutIn).toEqual([]);
-    expect(cutIn(kept)).toBe(kept);
+    expect(hostView(kept).cutIn).toEqual(["bruno"]);
+    expect(cutIn(kept).phase).toEqual({ kind: "cutInGuess", player: "bruno" });
   });
 
-  it("after a missed Cut In, the turn player's card closes the offer to the second holder", () => {
+  it("after a missed Cut In, a second holder can cut in after the turn player's card", () => {
     const state = setup({
       hands: { ana: ["double"], bruno: ["cut-in"], carla: ["cut-in"] },
     });
@@ -470,32 +481,192 @@ describe("cut-in edge cases", () => {
       31000,
     );
     expect(doubled.turn).toMatchObject({ player: "ana", cardsPlayed: 1 });
-    expect(hostView(doubled).cutIn).toEqual([]);
-    expect(cutIn(doubled, 32000, "carla")).toBe(doubled);
+    expect(hostView(doubled).cutIn).toEqual(["carla"]);
+    expect(cutIn(doubled, 32000, "carla").phase).toEqual({
+      kind: "cutInGuess",
+      player: "carla",
+    });
   });
 
-  it("the offer is open again when Blocks bring the turn straight back to the player whose card closed it", () => {
-    const state = setup({
-      hands: { ana: ["block"], bruno: ["cut-in"] },
-      effects: [{ card: "block", from: "bruno", on: "carla" }],
+  describe("after a letter", () => {
+    const anaPlays = (state: GameState, card: CardId, now: number) =>
+      act(state, { type: "playCard", player: "ana", card }, now);
+    const call = (state: GameState, letter: Letter, now = 5000) =>
+      act(state, { type: "callLetter", letter }, now);
+    /** Ana called the two Os, then played Double and All or Nothing. */
+    const betting = () => {
+      const state = setup({
+        hands: { ana: ["double", "all-or-nothing"], bruno: ["cut-in"] },
+      });
+      const doubled = anaPlays(call(state, "O"), "double", 6000);
+      return anaPlays(doubled, "all-or-nothing", 6000);
+    };
+
+    it("a missed Cut In leaves the turn, its time and the waiting cards as they were", () => {
+      const state = betting();
+      expect(state.effects).toHaveLength(2);
+      // The letter filled the timer up: it ends at 65000.
+      const next = judge(cutIn(state, 10000), false, 30000);
+      expect(next.phase).toEqual({ kind: "turn" });
+      expect(next.turn).toEqual(state.turn);
+      expect(next.effects).toEqual(state.effects);
+      expect(next.turnTimer).toMatchObject({ endsAt: 85000 });
+      expect(player(next, "ana")).toEqual(player(state, "ana"));
     });
-    const choosing = act(
-      state,
-      { type: "playCard", player: "ana", card: "block" },
-      1000,
-    );
-    const blocked = act(
-      choosing,
-      { type: "chooseTarget", target: "bruno" },
-      2000,
-    );
-    expect(hostView(blocked).cutIn).toEqual([]);
-    const back = pass(blocked);
-    expect(back.turn).toMatchObject({ player: "ana", cardsPlayed: 0 });
-    expect(hostView(back).cutIn).toEqual(["bruno"]);
-    expect(cutIn(back, 61000).phase).toEqual({
-      kind: "cutInGuess",
-      player: "bruno",
+
+    it("a right Cut In scores without the turn player's multipliers, as the word's value showed", () => {
+      const state = betting();
+      // 9 letters hidden: 18, doubled and tripled for ana only.
+      expect(hostView(state).wordValue).toBe(18 * 6);
+      const opened = cutIn(state);
+      expect(hostView(opened).wordValue).toBe(18);
+      const next = judge(opened, true);
+      expect(player(next, "bruno").roundPoints).toBe(18);
+      expect(player(next, "ana").roundPoints).toBe(2);
+    });
+
+    it("a missed Cut In in a Pressure turn resumes the time it had", () => {
+      const carla = setup({
+        turnPlayer: "carla",
+        hands: { carla: ["pressure"], ana: ["double"], bruno: ["cut-in"] },
+      });
+      const pressed = pass(
+        act(
+          carla,
+          { type: "playCard", player: "carla", card: "pressure" },
+          1000,
+        ),
+      );
+      expect(pressed.turnTimer).toMatchObject({ owner: "ana", endsAt: 65000 });
+      // The letter fills the 5 s up again: it ends at 67000.
+      const state = anaPlays(call(pressed, "O", 62000), "double", 63000);
+      const opened = cutIn(state, 64000);
+      expect(opened.turnTimer).toMatchObject({
+        endsAt: null,
+        remainingMs: 3000,
+      });
+      expect(judge(opened, false, 90000).turnTimer).toMatchObject({
+        endsAt: 93000,
+      });
+    });
+
+    it.each<
+      [
+        string,
+        CardId[],
+        (state: GameState) => GameState,
+        (open: GameState) => ActionInput,
+      ]
+    >([
+      [
+        "X-Ray's position",
+        ["x-ray"],
+        (state) => anaPlays(state, "x-ray", 6000),
+        () => ({ type: "choosePosition", position: 0 }),
+      ],
+      [
+        "a defense countdown",
+        ["block"],
+        (state) =>
+          act(
+            anaPlays(state, "block", 6000),
+            { type: "chooseTarget", target: "carla" },
+            6000,
+          ),
+        () => ({ type: "letAttackThrough" }),
+      ],
+      [
+        "the pause after a miss",
+        ["second-chance"],
+        (state) => call(state, "Z", 6000),
+        () => ({ type: "playCard", player: "ana", card: "second-chance" }),
+      ],
+      [
+        "a full-hand choice",
+        ["double", "curse", "extra-life"],
+        (state) => call(call(state, "E"), "A"),
+        (open) => ({
+          type: "resolveIncomingCard",
+          pending: open.pendingCards[0]!.id,
+          discard: 0,
+        }),
+      ],
+    ])("Cut In waits for %s", (_, hand, opens, closes) => {
+      const called = call(
+        setup({ hands: { ana: hand, bruno: ["cut-in"], carla: ["shield"] } }),
+        "O",
+      );
+      expect(hostView(called).cutIn).toEqual(["bruno"]);
+      const open = opens(called);
+      expect(hostView(open).cutIn).toEqual([]);
+      expect(cutIn(open, 7000)).toBe(open);
+      const closed = act(open, closes(open), 8000);
+      expect(hostView(closed).cutIn).toEqual(["bruno"]);
+      expect(cutIn(closed).phase).toEqual({
+        kind: "cutInGuess",
+        player: "bruno",
+      });
+    });
+
+    it("a right Cut In ends every waiting card of the round, while a Curse and a Block reversed onto the turn player carry on", () => {
+      const state = setup({
+        hands: {
+          ana: ["double", "all-or-nothing", "block"],
+          bruno: ["reverse"],
+          carla: ["cut-in"],
+        },
+        effects: [
+          { card: "toll", from: "ana", on: "carla" },
+          { card: "curse", from: "ana", on: "carla" },
+        ],
+        // The next round starts with ana.
+        round: { startingPlayer: "carla" },
+      });
+      const bet = anaPlays(
+        anaPlays(call(state, "O"), "double", 6000),
+        "all-or-nothing",
+        6000,
+      );
+      const reversed = act(
+        act(
+          anaPlays(bet, "block", 7000),
+          { type: "chooseTarget", target: "bruno" },
+          7000,
+        ),
+        { type: "playDefense", card: "reverse" },
+        8000,
+      );
+      const won = judge(cutIn(reversed, 10000, "carla"), true);
+      // 9 letters hidden: 18, half to ana's Toll on top of her 2 points.
+      expect(player(won, "carla").roundPoints).toBe(9);
+      expect(player(won, "ana").roundPoints).toBe(2 + 9);
+      expect(won.effects.map(({ card, on }) => [card, on])).toEqual([
+        ["curse", "carla"],
+        ["block", "ana"],
+      ]);
+      const next = act(won, { type: "nextRound" }, 40000);
+      expect(next.turn?.player).toBe("bruno");
+      expect(hostView(next).players[2]).toMatchObject({ cursed: true });
+    });
+
+    it("a holder whose missed Cut In puts her out mid-turn can't be tolled, but can still be cursed", () => {
+      const state = setup({
+        hands: { ana: ["toll", "curse"], bruno: ["cut-in"] },
+        players: { bruno: { wrongGuesses: 1 } },
+      });
+      const missed = judge(cutIn(call(state, "O")), false);
+      expect(player(missed, "bruno").out).toBe(true);
+      const tolling = anaPlays(missed, "toll", 31000);
+      expect(hostView(tolling).targets).toEqual(["carla"]);
+      const tolled = act(
+        tolling,
+        { type: "chooseTarget", target: "carla" },
+        32000,
+      );
+      expect(hostView(anaPlays(tolled, "curse", 33000)).targets).toEqual([
+        "bruno",
+        "carla",
+      ]);
     });
   });
 });

@@ -19,13 +19,8 @@ function inTime(
 ): boolean {
   switch (definition.timing) {
     case "turn":
-      // Only before the turn player's first letter or word guess.
-      return (
-        state.phase.kind === "turn" &&
-        state.turn?.player === player &&
-        state.turn.lettersCalled === 0 &&
-        state.turn.guesses === 0
-      );
+      // At any point of their own turn (owner decisions 156 and 172).
+      return state.phase.kind === "turn" && state.turn?.player === player;
     case "afterMiss":
       // No time check: at zero the pause waits for the host.
       return (
@@ -34,14 +29,11 @@ function inTime(
         state.phase.cards.includes(definition.id)
       );
     case "outOfTurn":
-      // Cut In: another player's turn, before their first letter or card.
-      // Second Chance isn't counted.
+      // Cut In: at any point of another player's turn (owner decision 157).
       return (
         state.phase.kind === "turn" &&
         state.turn !== null &&
-        state.turn.player !== player &&
-        state.turn.lettersCalled === 0 &&
-        state.turn.cardsPlayed === 0
+        state.turn.player !== player
       );
     case "defense":
       return false;

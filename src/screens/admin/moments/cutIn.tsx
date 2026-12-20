@@ -63,8 +63,8 @@ const nameOf = (view: HostView, id: PlayerId | undefined) =>
   view.players.find((p) => p.id === id)?.name ?? "";
 
 /**
- * Cut In in the host's panel: from the turn's start until its first letter or
- * card, a banner names who can play it; then the host judges that player's guess.
+ * Cut In in the host's panel: during another player's turn, a banner names who
+ * can play it; then the host judges that player's guess.
  */
 const CutIn: Moment = ({ view, dispatch }) => {
   const { phase } = view;
@@ -114,12 +114,6 @@ function Offer({
 }) {
   const turnPlayer = view.turn?.player ?? null;
   const holders = afterTurn(view.players, turnPlayer, view.cutIn);
-  // At the wrong-letter limit no first letter will come (as turn.tsx checks).
-  const { maxWrongLetters } = view.settings;
-  const atLimit =
-    maxWrongLetters !== null &&
-    (view.players.find((p) => p.id === turnPlayer)?.wrongLetters ?? 0) >=
-      maxWrongLetters;
   const one = holders.length === 1;
   const s = banner({ paused: locked });
 
@@ -137,12 +131,9 @@ function Offer({
             <div className={s.subtitle()}>
               {locked
                 ? t("wire-cut-in.backWhenResumed")
-                : t(
-                    atLimit
-                      ? "wire-cut-in.untilGuessOrPass"
-                      : "wire-cut-in.untilFirstLetter",
-                    { name: nameOf(view, turnPlayer ?? undefined) },
-                  )}
+                : t("wire-cut-in.untilTurnEnds", {
+                    name: nameOf(view, turnPlayer ?? undefined),
+                  })}
             </div>
           </div>
         </div>

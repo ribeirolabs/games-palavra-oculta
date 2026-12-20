@@ -314,13 +314,22 @@ export const NotPlayable: Story = {
   },
 };
 
-/** Cards go before the first letter: it still opens, but can't be played. */
+/** After a letter Nina still plays cards: Double, then Block asks for its target. */
 export const AfterALetter: Story = {
-  args: { setup: { lettersCalled: 1 }, dispatch: fn() },
-  play: async ({ canvasElement }) => {
-    await expect(cartas(canvasElement)).toBeDisabled();
-    await openFromFooter(canvasElement, nameOf("double"));
-    await expect(jogar(canvasElement)).toBeDisabled();
+  args: {
+    setup: { hand: [up("double"), up("block")], lettersCalled: 1 },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    await expect(cartas(canvasElement)).toBeEnabled();
+    await clickJogar(canvasElement, "double");
+    await expect(sent(args.dispatch).at(-1)).toEqual({
+      type: "playCard",
+      player: "nina",
+      card: "double",
+    });
+    await clickJogar(canvasElement, "block");
+    await expect(button(canvasElement, "Atacar Leo")).toBeVisible();
   },
 };
 
