@@ -2,6 +2,8 @@
 
 Notes for the session that takes over design work. Read [README.md](README.md) first: it covers the screen files, the animation page, and the three "Look" rules. This file is the reasoning and the unwritten rules behind them.
 
+The design session is cleared between requests, so this file is its memory. Add new decisions, rejected options and promises here before each clear. When and how to clear: [the inbox README](../../inbox/README.md#clearing-between-requests).
+
 ## Where the sources live
 
 | What            | Where                                                           | Notes                                                                                                                                                                                                                                                                                                                                                                                               |
