@@ -38,7 +38,7 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 
 ### anim-remove-letters
 
-- **Goal:** Animate Eliminar 1 letra and Eliminar 3 letras on the TV and the single screen, so it's clear which letters the card removed. Today they turn red in the same frame as the click. Needs a new engine event with the removed letters; the cards send none today.
+- **Goal:** Animate Eliminar 1 letra and Eliminar 3 letras on the TV and the single screen, so it's clear which letters the card removed. The host's panel also highlights them (owner decisions). Today they turn red in the same frame as the click. Needs a new engine event with the removed letters; the cards send none today.
 - **Covers:** cards.md (Remove 1 Letter, Remove 3 Letters), owner request of 2026-12-20, design's answer to `inbox/design/anim-remove-letters.md`
 - **Files owned:** Set by its plan
 - **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
