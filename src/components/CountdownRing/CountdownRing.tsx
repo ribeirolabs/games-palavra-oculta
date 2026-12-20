@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 
-import { timeLeft } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
-import { geometry, ring, ringTone, type RingSize } from "./variants";
+import { geometry, msLeft, ring, ringTone, type RingSize } from "./variants";
 
 /**
  * How far the arc runs past `now` before it waits for the next one: longer than
@@ -32,8 +31,7 @@ export function CountdownRing({
   className,
 }: CountdownRingProps) {
   const arc = useRef<SVGCircleElement>(null);
-  // `now` can be a tick older than a timer that just resumed: it never has more left than it started with.
-  const ms = Math.min(timer.remainingMs, timeLeft(timer, now));
+  const ms = msLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
   const paused = timer.endsAt === null;
   const slots = ring({ tone: ringTone(timer, now, warnSeconds), size, quiet });
