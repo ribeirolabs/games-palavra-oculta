@@ -12,6 +12,8 @@ These share files, so they run one after another:
 - `S/single/moments/incomingCard.tsx`, `position.tsx` and `bannedLetter.tsx`: `single-undo-everywhere`, then `ui-single-paused`.
 
 - `S/single/moments/fallbacks.stories.tsx` and `src/i18n/pt-BR/single-fallbacks.ts`: `wire-game-menu` and `wire-podium` are merged, so `wire-shop` rebases on them. The Podium stories left the first, and `playAgain` and `backToLobby` moved from the second to `wire-podium.ts`.
+- `S/single/moments/cardPlay.stories.tsx`: `ui-single-paused` and `ui-double-waiting` edit different stories.
+- `AN/index.tsx`: `engine-double-waiting`, `ui-double-waiting` and `anim-shop-skip` (wave 8) edit different lines.
 
 `wire-card-play` doesn't wait for `ui-control-line-fit`'s design answer.
 
@@ -41,13 +43,29 @@ These share files, so they run one after another:
 - **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards", and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
+### engine-double-waiting
+
+- **Goal:** The views say which slot a waiting Double came from and how much it multiplies, and events say when one is played or ends outside a letter.
+- **Covers:** cards.md (Double, X-Ray, Hand rules), screens.md (card details), owner decisions 105 to 108
+- **Files owned:** `E/types.ts`, `E/view.ts`, `K/double.ts`, `A/playCard.ts`, `A/cardDetails.ts`, `AN/index.tsx` (the two new `fileFor` entries only)
+- **Depends on:** card-double, wire-card-play, engine-word-value
+- **Done when:** The plan's engine tests pass, the existing Double, X-Ray and Second Chance tests pass unchanged, and no story needs a change to typecheck.
+
 ### ui-double-waiting
 
-- **Goal:** Show a played Double that is waiting for its letter or word guess, as design answered (owner decision 108): on the TV the Dobro card stays in the hand, lifted 28 px with a gold "×2" badge ("×4" with a second card behind it); on the host panel it is raised in "Jogou uma carta" with an "Esperando" button and the badge on "Letra vale" and "Vale N". On a hit it flies to the score; on a miss or an unused turn end it drops and fades. The doubled "Palavra vale N" comes from engine-word-value, not from this task.
-- **Covers:** owner decisions 105, 107 and 108, design `tv-double-waiting`, `tv-double-waiting-two`, `host-panel-double-waiting` (answer in `inbox/dev/ui-double-waiting.md`)
-- **Files owned:** Set by its plan once design answers
-- **Depends on:** card-double, wire-card-play, engine-word-value, ui-admin-smaller (same files)
-- **Done when:** Stories show one and two waiting Doubles on the TV and the host panel, the hit, the miss and the unused turn end, matching the three design frames and the answer's animation notes; the value lines show engine-word-value's number.
+- **Goal:** A played Double stays in the turn player's hand, lifted, with a gold "×2" or "×4", on the TV, the single screen and the host panel.
+- **Covers:** cards.md (Double), screens.md (card details), owner decisions 105 to 108, 133 and 136, design `tv-double-waiting`, `tv-double-waiting-two`, `host-panel-responsive-double` (answers in `inbox/dev/ui-double-waiting.md`)
+- **Files owned:** `C/DoubleBadge/` (new), `C/StageFooter/`, `C/AdminTurn/`, `C/PlayerPanel/`, `S/moment.ts`, `S/undo.ts`, `S/single/SingleScreen.tsx` (not its stories), `S/single/moments/cardDetails.tsx` (Jogar only), `S/single/moments/cardPlay.stories.tsx` (`PlaysDouble` only), `S/single/moments/doubleWaiting.stories.tsx` (new), `S/tv/TvScreen.tsx`, `S/admin/moments/turn.tsx`, `S/admin/AdminScreen.tsx` (`onCardClick` only), `AN/anim-letter.tsx` (its `Before` copy only), `AN/anim-earn-card.tsx` (the landing well only), `AN/index.tsx` (`useHiddenCards` only), `src/i18n/pt-BR/ui-double-waiting.ts` (new)
+- **Depends on:** engine-double-waiting, wire-card-play, ui-admin-smaller, wire-game-menu
+- **Done when:** Stories show one and two waiting Doubles matching both TV frames and `host-panel-responsive-double`, the waiting card's details show Jogar disabled, and undo reads "Desfazer · Dobro".
+
+### anim-double
+
+- **Goal:** A Double lifts when played, flies to the score on a hit, and drops on a miss or an unused turn end, on the TV and the single screen.
+- **Covers:** cards.md (Double), owner decisions 105 to 108, the motion notes in `inbox/dev/ui-double-waiting.md`
+- **Files owned:** `AN/anim-double.tsx` and `AN/anim-double.timing.ts` (new), `AN/Before.tsx` (new, moved out of `anim-letter`), `AN/anim-letter.tsx`, `AN/anim-round-end.tsx` (its count-up loop only), `AN/motion.ts`, `src/hooks/useRevealing.ts`
+- **Depends on:** engine-double-waiting, ui-double-waiting
+- **Done when:** The `Animations/Double` and `Animations/Letter` stories play the hit, miss, cursed letter, X-Ray and unused turn end as design described, with the score counted once and the next hand or choice shown only after the card has gone.
 
 ## Done
 
