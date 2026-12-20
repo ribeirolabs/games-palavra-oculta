@@ -8,14 +8,6 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
-### wire-podium
-
-- **Goal:** Show the podium in all views, with play again and back to lobby, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
-- **Covers:** rules.md (game end), screens.md (round end and podium)
-- **Files owned:** `{3}/podium.tsx`. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
-- **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
-- **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### ui-admin-moments-smaller
 
 - **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130). `roundEnd` moves from `AdminCenter` to `AdminMoment`, with the responsive sizes of design `host-panel-round-end`, and cuts a long name with "…" (`NamedText`).
