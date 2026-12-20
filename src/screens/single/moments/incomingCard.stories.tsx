@@ -11,6 +11,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { expectResultsBehind } from "../../../fixtures/round-end-behind";
 import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import { SingleScreen } from "../SingleScreen";
@@ -422,12 +423,12 @@ export const AtRoundEnd: Story = {
     }),
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("region", region),
-    ).toHaveTextContent("Davi já tem três cartas");
+    const choice = within(canvasElement).getByRole("region", region);
+    await expect(choice).toHaveTextContent("Davi já tem três cartas");
     await expect(undoButton(canvasElement)).toHaveAccessibleName(
       "Desfazer letra",
     );
+    await expectResultsBehind(choice);
   },
 };
 

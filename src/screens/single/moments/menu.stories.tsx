@@ -103,6 +103,9 @@ export const MenuAtRoundEnd: Story = {
   args: { state: game(NAMES, roundEnd) },
   play: async ({ args, canvasElement }) => {
     const menu = menuIn(canvasElement);
+    await expect(
+      canvasElement.querySelector('[data-part="round-end"]'),
+    ).toBeVisible();
     // No timer, so nothing says it is stopped.
     await expect(
       within(canvasElement).queryByText("O tempo está parado"),
