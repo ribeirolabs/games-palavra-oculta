@@ -126,7 +126,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 ## Unfinished or promised
 
 - **The responsive lobby and host panel are still pictures on the design canvas** (section 10), one board per window size. The live pages in `screens/` are the source: change those first, then redo the boards. `host-panel-after-miss-locked` joins them once the owner approves it.
-- **`host-panel-words` and `next-word-ideas` are not on the design canvas yet.** What Points and Endless games show on the words page is still with the owner; the proposal is in `next-word-ideas`.
+- **`host-panel-words` and `next-word-ideas` are not on the design canvas yet.** In Points and Endless games the words page shows the first 10 words and "Ver mais 10 palavras" (owner, 2026-12-20), as drawn in `next-word-ideas`.
 - **The older `host-panel` frames show key hints that aren't bound** (Shift →, 1, 2, Esc on Cancelar). The scope's "Admin keyboard" and "Key hints" win; the responsive frames leave them out.
 - **The older single-screen frames show key hints too.** The owner delayed shortcuts (2026-12-20): a new screen draws only Espaço (pause and resume) and Ctrl Z (undo).
 - **Keys already built stay** (2026-12-20): Enter, Esc, the Cut In judging keys, and Enter on the last-place card's Continuar. Pressão and Fura-fila are click only, and Fura-fila loses keys 4 to 9 (decision 175).
