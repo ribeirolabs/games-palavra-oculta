@@ -11,6 +11,8 @@ These share files, so they run one after another:
 
 - `S/single/moments/incomingCard.tsx`, `position.tsx` and `bannedLetter.tsx`: `single-undo-everywhere`, then `ui-single-paused`.
 
+- `S/single/moments/fallbacks.stories.tsx` and `src/i18n/pt-BR/single-fallbacks.ts`: `wire-game-menu`, `wire-podium` and `wire-shop` edit them in separate hunks, so whichever merges later rebases.
+
 `wire-card-play` doesn't wait for `ui-control-line-fit`'s design answer.
 
 ## To do
@@ -33,11 +35,11 @@ These share files, so they run one after another:
 
 ### wire-game-menu
 
-- **Goal:** Wire the Partida menu: remove a player (not when only two are left), add one, switch mode (to split behind a warning like the peek's), see the word and end the game, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
+- **Goal:** Wire the Partida menu: remove a player (not when only two are left), add one, switch mode (to split behind a warning like the peek's), see the word, pause or continue (one button, both screens, decision 145) and end the game, replacing the single-screen fallback. Closing the word peek goes back to the menu with the clock still stopped, and "Ver a palavra" is enabled only while a word is in play (decisions 143 and 144). On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
 - **Covers:** screens.md (corrections, mode switch, seeing the word)
-- **Files owned:** `S/single/moments/menu.tsx`, `S/admin/moments/menu.tsx`, `S/admin/AdminScreen.tsx` (the `onOpenMenu` line only), `C/GameMenu/` (hiding the Esc chip on the admin only), `S/admin/moments/cardDetails.tsx` (hiding the close button's Esc chip under the menu only)
+- **Files owned:** `S/single/moments/menu.tsx`, `S/admin/moments/menu.tsx`, `S/admin/AdminScreen.tsx` (the `onOpenMenu` line, `relative` on the `columns` slot and removing `noop`), `C/GameMenu/` (the Esc chip, initial focus, scrolling, disabled states and the pause button), `src/screens/gameMenu.ts` (new), `C/CardDetails/CardDetails.tsx` (one prop on `CardDetailsClose`, which draws the chip), `S/lobby/LobbyScreen.tsx` (exporting `SplitWarning`, with two optional props), `S/single/moments/fallbacks.stories.tsx`, `src/i18n/pt-BR/single-fallbacks.ts`, `S/admin/moments/cardDetails.tsx` (hiding the close button's Esc chip under the menu only)
 - **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file), ui-admin-smaller (same file), ui-admin-moments-smaller (same files)
-- **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound. Under the host's pause, the after-a-miss choice, Cut In judging and the defense countdown have no Continuar, so the menu is the only way to resume there.
+- **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` check only for the word peek, not `isCovered(view)`, which also counts the menu itself. The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound. Under the host's pause, the after-a-miss choice, Cut In judging and the defense countdown have no Continuar, so the menu's button is how the host resumes there.
 
 ### ui-single-paused
 
