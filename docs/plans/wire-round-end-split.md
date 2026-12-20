@@ -67,7 +67,7 @@ When the button is off or hidden:
 | Card waiting, game goes on | Refuses                        | Moment hidden                                                                      |
 | Card waiting, game over    | Accepts, dropping the card     | Moment hidden: the choice comes first, as on the single screen, then "Ver o pódio" |
 | Menu or word peek          | Accepts                        | Disabled, as design asks and as the single screen does (`isCovered`)               |
-| Host's pause               | Accepts                        | Disabled, with "Continuar" (below)                                                 |
+| Host's pause               | Accepts                        | Works; the new round starts paused                                                 |
 
 ### 4. "Só você vê a palavra"
 
@@ -97,7 +97,7 @@ There is no engine change, so the stories are the checks. Live ones run `reduce`
 - `CardWaiting` and `CardWaitingLastRound`: only the discard choice shows. After it, the second shows "Ver o pódio".
 - `UnderDetails`: hidden, and back after closing.
 - `UnderMenu` and `UnderPeek`: the button is disabled and sends nothing.
-- `PausedByHost`: the button is disabled and sends nothing. "Continuar" clears the pause, goes away and enables it.
+- `PausedByHost`: no "Continuar"; the button starts the next round with its timer stopped.
 - `NextRound`: the button starts the next round and the turn controls show.
 - `NextRoundFullHand`: the last-place player's hand is full, so the discard choice shows first. After it, the next round goes on as the engine decides.
 
@@ -117,4 +117,4 @@ Finish with the four checks in AGENTS.md.
 
 ## Owner decision (2026-12-19)
 
-**The button is grey while the game is paused**, as in the approved drawing. The admin has no other way to resume at a round end, and a pause can reach one: start a round, pause, then undo. So while `pauseReasons` has `manual`, the moment also shows the "Continuar" button that `incomingCard.tsx` shows in the same case, which clears the pause. Disable with `heldByHost`, which covers the menu, the word peek and the pause.
+**The button works while the game is paused** (owner decision 132, replacing "Grey it when paused"), also as "Ver o pódio". No timer runs at a round end, so the moment has no "Continuar": the new round starts still paused, with "Continuar" in its usual place in the turn. The engine already does this. Only the menu and the word peek disable the button, with `isCovered`.
