@@ -70,9 +70,10 @@ export interface HeldCard {
 /**
  * When a card can be played: `turn` at any point of your own turn, `afterMiss`
  * (Second Chance), `defense`, `outOfTurn` at any point of another player's
- * turn (Cut In).
+ * turn (Cut In), `anyTurn` at any point of any player's turn (Pressure).
  */
-export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
+export type CardTiming =
+  "turn" | "afterMiss" | "defense" | "outOfTurn" | "anyTurn";
 
 /**
  * Which choosing step opens after `playCard`. Card Steal uses `target` and
@@ -144,7 +145,7 @@ export interface CardDefinition {
   mark?(
     state: GameState,
     player: PlayerId,
-  ): "cursed" | "blocked" | "tolled" | null;
+  ): "cursed" | "blocked" | "tolled" | "pressured" | null;
 }
 
 /**
@@ -304,6 +305,8 @@ export interface Attack {
   from: PlayerId;
   target: PlayerId;
   chain: ChainLink[];
+  /** Who played the card, through every redirect. Missing in older saves: the turn player. */
+  caster?: PlayerId;
   /** The attack card's count, `null` for a card that doesn't expire. */
   roundsLeft?: number | null;
 }
@@ -566,6 +569,7 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   cursed: boolean;
   blocked: boolean;
   tolled: boolean;
+  pressured: boolean;
   /** `slot` is the first waiting Double's; `times` is 2 for one, 4 for two, 8 for three. */
   waitingDouble: { slot: number; times: number } | null;
 };

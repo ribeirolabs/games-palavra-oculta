@@ -144,6 +144,7 @@ export function publicView(state: GameState): PublicView {
         cursed: marks.includes("cursed"),
         blocked: marks.includes("blocked"),
         tolled: marks.includes("tolled"),
+        pressured: marks.includes("pressured"),
         waitingDouble: waitingDouble(state, player.id),
       };
     }),
