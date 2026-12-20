@@ -35,3 +35,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** The "Files owned" list in `docs/plans/anim-ban-letter.md` (branch `anim-ban-letter` until it merges)
 - **Depends on:** wire-card-letter
 - **Done when:** Stories play the ban with these timings, from exported constants (owner decision 101).
+
+### anim-attack-open
+
+- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
+- **Covers:** design `animations` (`opening`)
+- **Files owned:** Set by its plan
+- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
+- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
