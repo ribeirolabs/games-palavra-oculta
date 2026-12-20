@@ -137,7 +137,7 @@ export default {
   "deflect.ifMiss": "",
   "deflect.points": "",
   "deflect.limits":
-    "Não pode ser quem atacou. Quem recebe o ataque pode usar uma defesa também.",
+    "Pode ser quem atacou. Quem recebe o ataque pode usar uma defesa também.",
 
   "capture.name": "Captura",
   "capture.short": "Cancele o ataque e fique com a carta.",

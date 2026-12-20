@@ -181,18 +181,18 @@ export const TollOutPlayer: Story = {
   },
 };
 
-/** Nina attacked; Rui can't be picked for another reason. */
+/** Nina, who attacked, is an ordinary pick; Rui can't take the attack. */
 async function reasons(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await expect(canvas.getByText("Atacou").parentElement).toHaveTextContent(
-    "Nina",
-  );
+  await expect(
+    canvas.getByRole("button", { name: "Mandar para Nina" }),
+  ).toBeEnabled();
   await expect(
     canvas.getByText("Não pode ser alvo").parentElement,
   ).toHaveTextContent("Rui");
 }
 
-/** Davi deflects Block: Nina, the attacker, can't get it back. No number keys, so no chips. */
+/** Davi deflects Nina's attack, which can go back to Nina. No number keys, so no chips. */
 export const Redirect: Story = {
   args: {
     ...setup(),
@@ -200,9 +200,8 @@ export const Redirect: Story = {
     card: "deflect",
     chooser: "davi",
     redirect: true,
-    attacker: "nina",
     nextPlayer: "bia",
-    pickable: ["bia", "leo"],
+    pickable: ["nina", "bia", "leo"],
   },
   play: async ({ args, canvasElement }) => {
     await reasons(canvasElement);
@@ -309,9 +308,8 @@ export const AdminRedirect: Story = {
     card: "deflect",
     chooser: "davi",
     redirect: true,
-    attacker: "nina",
     nextPlayer: "bia",
-    pickable: ["bia", "leo"],
+    pickable: ["nina", "bia", "leo"],
   },
   play: ({ canvasElement }) => reasons(canvasElement),
 };

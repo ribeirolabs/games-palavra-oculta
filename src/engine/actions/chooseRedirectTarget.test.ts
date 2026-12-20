@@ -158,9 +158,20 @@ describe("chooseRedirectTarget", () => {
     expect(next.turnTimer?.endsAt).not.toBeNull();
   });
 
-  it("refuses the attacker", () => {
-    const state = deflected();
-    expect(reduce(state, choose("ana"))).toBe(state);
+  it("sends the attack back to the attacker", () => {
+    const next = reduce(deflected(), choose("ana"));
+    expect(next.events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "attackHit",
+        attack: {
+          card: "block",
+          from: "bruno",
+          target: "ana",
+          chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
+        },
+      },
+    ]);
   });
 
   it("refuses the deflector", () => {

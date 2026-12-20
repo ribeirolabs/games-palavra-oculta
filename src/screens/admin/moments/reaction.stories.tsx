@@ -239,7 +239,7 @@ export const NoKeys: Story = {
   },
 };
 
-/** host-panel, "Desvio: para quem vai o ataque": no ring, Nina can't be picked, and Rui, who is out, can. */
+/** host-panel, "Desvio: para quem vai o ataque": no ring. Nina, the attacker, and Rui, who is out, can be picked. */
 export const DeflectPick: Story = {
   args: { setup: { path: "pick" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -250,16 +250,29 @@ export const DeflectPick: Story = {
     ).toBeVisible();
     await expect(canvas.getByText("45 vez em pausa")).toBeVisible();
     await expect(canvas.queryByRole("timer")).toBeNull();
-    await expect(
-      canvas.queryByRole("button", { name: "Mandar para Nina" }),
-    ).toBeNull();
-    await expect(canvas.getByText("Atacou")).toBeVisible();
+    await expect(button(canvasElement, "Mandar para Nina")).toBeEnabled();
     await expect(canvas.queryByText("Não pode ser alvo")).toBeNull();
     await userEvent.keyboard("{Escape}12 ");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await click(canvasElement, "Mandar para Rui");
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(blockMarks(canvasElement)).toBe(1);
+  },
+};
+
+/** Davi sends the Block back to Nina, who can answer with Shield. */
+export const BackToAttacker: Story = {
+  args: {
+    setup: { path: "pick", hands: { nina: [up("block"), down("shield")] } },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    await click(canvasElement, "Mandar para Nina");
+    await expect(heading(canvasElement, "Nina vai se defender?")).toBeVisible();
+    await expect(
+      within(canvasElement).getByText("Davi desviou o ataque para Nina"),
+    ).toBeVisible();
+    await expect(button(canvasElement, /^Usar Escudo/)).toBeEnabled();
   },
 };
 

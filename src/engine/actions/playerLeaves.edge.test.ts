@@ -237,7 +237,7 @@ describe("playerLeaves mid-attack", () => {
     const state = deflecting(four());
     const next = reduce(state, leave("dani"));
     expect(next.phase).toEqual(state.phase);
-    expect(hostView(next).targets).toEqual(["carla"]);
+    expect(hostView(next).targets).toEqual(["ana", "carla"]);
   });
 
   it("when the only player a deflect could go to leaves, the deflect step doesn't wait forever", () => {
@@ -246,7 +246,7 @@ describe("playerLeaves mid-attack", () => {
       makePlayer("bruno", { hand: [toHeldCard("shield")] }),
       makePlayer("carla"),
     ]);
-    expect(hostView(state).targets).toEqual(["carla"]);
+    expect(hostView(state).targets).toEqual(["ana", "carla"]);
     const next = reduce(state, leave("carla"));
     const stuck =
       next.phase.kind === "choosingRedirectTarget" &&
@@ -371,10 +371,10 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
     const state = picking(four(), blockOnBruno, {
       effects: [block("dani", "carla")],
     });
-    expect(hostView(state).targets).toEqual(["dani"]);
+    expect(hostView(state).targets).toEqual(["ana", "dani"]);
     const next = reduce(state, leave("dani"));
     expect(next.phase).toEqual(state.phase);
-    expect(hostView(next).targets).toEqual(["carla"]);
+    expect(hostView(next).targets).toEqual(["ana", "carla"]);
     expect(next.effects).toEqual([]);
   });
 
@@ -474,7 +474,7 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
         chain: [{ by: "bruno", defense: "reverse", to: "ana" }],
       },
     );
-    expect(hostView(state).targets).toEqual(["carla"]);
+    expect(hostView(state).targets).toEqual(["bruno", "carla"]);
     const next = reduce(state, leave("carla"));
     expect(effectsOf(next)).toEqual([
       { card: "block", from: "ana", on: "bruno" },
@@ -501,7 +501,7 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
       },
       { effects: [block("bruno", "ana")] },
     );
-    expect(hostView(state).targets).toEqual(["dani"]);
+    expect(hostView(state).targets).toEqual(["bruno", "dani"]);
     const next = reduce(state, leave("dani"));
     expect(effectsOf(next)).toEqual([
       { card: "block", from: "bruno", on: "ana" },
@@ -521,7 +521,7 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
       ],
       { ...blockOnBruno, card: "card-steal" },
     );
-    expect(hostView(state).targets).toEqual(["carla"]);
+    expect(hostView(state).targets).toEqual(["ana", "carla"]);
     const next = reduce(state, leave("carla"));
     expect(next.phase).toEqual({
       kind: "choosingSteal",

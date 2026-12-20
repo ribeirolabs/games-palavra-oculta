@@ -15,13 +15,13 @@ export function deflectFallback(
 }
 
 /**
- * Sends the attack on its holder to another player, never the one who sent
- * it (cards.md, Deflect). Out players can still deflect. When nobody but the
- * attacker can take it (always so with two players), it goes back to the
- * attacker as Reverse does (owner decision 98); when the attacker can't take
- * it either, it can't be played, so the game never waits on an impossible
- * pick. `playDefense` reports it; `chooseRedirectTarget` opens the new
- * countdown after a pick, `playDefense` after a fall-back.
+ * Sends the attack on its holder to another player, the one who sent it
+ * included (cards.md, Deflect). Out players can still deflect. When nobody
+ * but the attacker can take it (always so with two players), it goes back to
+ * the attacker as Reverse does, without a pick (owner decision 98); when the
+ * attacker can't take it either, it can't be played, so the game never waits
+ * on an impossible pick. `playDefense` reports it; `chooseRedirectTarget`
+ * opens the new countdown after a pick, `playDefense` after a fall-back.
  */
 const deflect: CardDefinition = {
   id: "deflect",
