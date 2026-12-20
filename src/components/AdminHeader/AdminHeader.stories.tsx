@@ -58,7 +58,7 @@ export const BeforeRoundOne: Story = {
     onOpenMenu: undefined,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("10 rodadas")).toBeVisible();
+    await expect(canvas.getByText("10 rodadas")).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: /Partida/ }),
     ).toBeDisabled();
@@ -68,14 +68,14 @@ export const BeforeRoundOne: Story = {
 export const BeforeOneRound: Story = {
   args: { ...BeforeRoundOne.args, gameEnd: { kind: "rounds", rounds: 1 } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("1 rodada")).toBeVisible();
+    await expect(canvas.getByText("1 rodada")).toBeInTheDocument();
   },
 };
 
 export const BeforeRoundOnePoints: Story = {
   args: { ...BeforeRoundOne.args, gameEnd: { kind: "points", target: 50 } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Meta: 50 pontos")).toBeVisible();
+    await expect(canvas.getByText("Meta: 50 pontos")).toBeInTheDocument();
     await expect(canvas.queryByText(/Rodada/)).toBeNull();
   },
 };

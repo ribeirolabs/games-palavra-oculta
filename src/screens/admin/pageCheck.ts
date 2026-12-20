@@ -106,10 +106,11 @@ export async function expectPage(root: HTMLElement) {
     }
   }
 
-  const word = root.querySelector(`[aria-label="${t("ui-word.board")}"]`)!;
+  // The words page has no word board.
+  const word = root.querySelector(`[aria-label="${t("ui-word.board")}"]`);
   const controls = [
     ...root.querySelectorAll("button"),
-    ...word.querySelectorAll('[role="img"], svg'),
+    ...(word?.querySelectorAll('[role="img"], svg') ?? []),
   ];
   for (const el of controls) {
     el.scrollIntoView({ block: "nearest" });
