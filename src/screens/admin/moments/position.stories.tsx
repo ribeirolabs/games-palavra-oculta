@@ -173,11 +173,6 @@ const tile = (canvasElement: HTMLElement, n: number) =>
   });
 const cancelButton = (canvasElement: HTMLElement) =>
   within(canvasElement).getByRole("button", { name: "Cancelar" });
-/** The box that clips the top word. */
-const wordArea = (canvasElement: HTMLElement) =>
-  within(canvasElement)
-    .getByRole("group", { name: "Palavra" })
-    .closest(".overflow-hidden")!;
 
 /** host-panel-x-ray-position: the top word is the picker. No keys but Desfazer's. */
 export const Choosing: Story = {
@@ -298,7 +293,7 @@ export const RowCardOpensDetails: Story = {
   },
 };
 
-/** A tile lifts 10 px, and the word's box leaves it that room. */
+/** A tile lifts 6 px, with nothing over it. */
 export const LiftNotClipped: Story = {
   play: async ({ canvasElement }) => {
     const button = tile(canvasElement, 2);
@@ -308,21 +303,23 @@ export const LiftNotClipped: Story = {
       await userEvent.tab();
     await expect(button).toHaveFocus();
     await waitFor(() =>
-      expect(body.getBoundingClientRect().top).toBeLessThan(rest - 1),
+      expect(body.getBoundingClientRect().top).toBeCloseTo(rest - 6, 0),
     );
-    await expect(body.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      wordArea(canvasElement).getBoundingClientRect().top - 0.5,
+    const { left, width, top } = body.getBoundingClientRect();
+    await expect(body).toContainElement(
+      document.elementFromPoint(left + width / 2, top + 1) as HTMLElement,
     );
   },
 };
 
-/** The top word on two rows, at the same zoom as in the turn. */
+/** The top word on two rows, as in the turn. */
 export const LongPhrase: Story = {
   args: { setup: { round: phrase }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
-    const board = within(canvasElement).getByRole("group", { name: "Palavra" });
-    await expect(board.parentElement).toHaveStyle({ zoom: "0.5" });
     // The M of "mão", on the second row.
+    await expect(
+      tile(canvasElement, 20).getBoundingClientRect().top,
+    ).toBeGreaterThan(tile(canvasElement, 1).getBoundingClientRect().bottom);
     await userEvent.click(tile(canvasElement, 20));
     await expect(args.dispatch).toHaveBeenCalledWith({
       type: "choosePosition",

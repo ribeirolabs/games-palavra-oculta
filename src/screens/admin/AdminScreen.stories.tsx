@@ -18,10 +18,10 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { expectFit } from "../../hooks/fitCheck";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
+import { at, viewport } from "./pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -116,7 +116,7 @@ function Fresh({
 const meta = {
   title: "Screens/Admin",
   component: AdminScreen,
-  parameters: { layout: "fullscreen", leftMs: 45_000 },
+  parameters: { layout: "fullscreen", viewport, leftMs: 45_000 },
   args: { state: game(), dispatch: fn() },
   render: (args, { parameters }) => (
     <Fresh {...args} leftMs={parameters.leftMs as number} />
@@ -314,6 +314,67 @@ export const EightPlayers: Story = {
   },
 };
 
+/** Eight players at the letter limit, so each turn can be passed at once. */
+function PassTurns() {
+  const [state, setState] = useState(() =>
+    startTimer(
+      game({
+        players: [
+          "Bia",
+          "Leo",
+          "Nina",
+          "Davi",
+          "Rui",
+          "Caio",
+          "Lia",
+          "Teo",
+        ].map((name) =>
+          makePlayer(name.toLowerCase(), {
+            name,
+            wrongLetters: 3,
+            hand: [up("double")],
+          }),
+        ),
+        turn: { player: "teo", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      }),
+      "turnTimer",
+      { kind: "turn", owner: "teo", durationMs: 60_000 },
+      Date.now(),
+    ),
+  );
+  return (
+    <AdminScreen
+      state={state}
+      dispatch={(action) =>
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+      }
+    />
+  );
+}
+
+/** The list scrolls to the current player: the last one on load, then each next one. */
+export const TurnChange960x600: Story = {
+  render: () => <PassTurns />,
+  globals: at("960x600"),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const name of ["Teo", "Bia", "Leo", "Nina", "Davi", "Rui", "Caio"]) {
+      const hand = canvasElement.querySelector(
+        `[data-hand="${name.toLowerCase()}"]`,
+      )!;
+      const row = hand.parentElement!.parentElement!;
+      await expect(within(row).getByText("Joga agora")).toBeVisible();
+      const list = row.parentElement!.parentElement!.getBoundingClientRect();
+      const { top, bottom } = row.getBoundingClientRect();
+      await expect(top).toBeGreaterThanOrEqual(list.top - 1);
+      await expect(bottom).toBeLessThanOrEqual(list.bottom + 1);
+      await userEvent.click(
+        canvas.getByRole("button", { name: /^Passar a vez/ }),
+      );
+    }
+  },
+};
+
 export const LongNames: Story = {
   args: {
     state: game({
@@ -337,38 +398,80 @@ export const LongPhrase: Story = {
   },
 };
 
-/** Every tile of `word` is inside the word area, so none is clipped. */
-const whole = (word: string, category: string): Story => ({
-  args: { state: game({ round: makeRound({ word, category }) }) },
+/**
+ * `word` in a window of this size, with the star at `prize`: every tile and
+ * the star can be seen whole, in at most two rows, with no word broken.
+ */
+const whole = (
+  word: string,
+  prize: number,
+  size: Parameters<typeof at>[0],
+): Story => ({
+  args: {
+    state: game({
+      round: makeRound({ word, category: "objects", prizePosition: prize }),
+    }),
+  },
+  globals: at(size),
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
     const board = within(canvasElement).getByRole("group", { name: "Palavra" });
-    const area = board.parentElement!.parentElement!.getBoundingClientRect();
     const tiles = within(board).getAllByRole("img");
     await expect(tiles).toHaveLength(word.replace(/[ -]/g, "").length);
-    for (const tile of tiles) {
-      const r = tile.getBoundingClientRect();
-      await expect(
-        r.left >= area.left - 1 &&
-          r.top >= area.top - 1 &&
-          r.right <= area.right + 1 &&
-          r.bottom <= area.bottom + 1,
-      ).toBe(true);
+
+    const tops = (els: Iterable<Element>) =>
+      new Set([...els].map((el) => (el as HTMLElement).offsetTop)).size;
+    await expect(tops(tiles)).toBeLessThanOrEqual(2);
+    for (const part of board.children)
+      await expect(tops(part.children)).toBeLessThanOrEqual(1);
+
+    const star =
+      tiles[
+        prize - (word.slice(0, prize).match(/ /g)?.length ?? 0)
+      ]!.querySelector("svg")!;
+    for (const el of [...tiles, star]) {
+      const r = el.getBoundingClientRect();
+      const points = [
+        [r.left + r.width / 2, r.top + r.height / 2],
+        [r.left + 5, r.top + r.height / 2],
+        [r.right - 5, r.top + r.height / 2],
+        [r.left + r.width / 2, r.bottom - 5],
+      ] as const;
+      for (const [x, y] of points)
+        // The star's box is empty near its edges: only its middle is a point of it.
+        if (el !== star || y === points[0][1])
+          await expect(
+            el
+              .closest('[role="img"]')!
+              .contains(document.elementFromPoint(x, y)),
+          ).toBe(true);
     }
   },
 });
 
 /** Ten letters in a row used to lose the last one. */
-export const TenLetterWord: Story = whole("computador", "objects");
+const tenLetters = (size: Parameters<typeof at>[0]) =>
+  whole("computador", 9, size);
+export const TenLetterWord960x600: Story = tenLetters("960x600");
+export const TenLetterWord1024x768: Story = tenLetters("1024x768");
+export const TenLetterWord1440x900: Story = tenLetters("1440x900");
+export const TenLetterWord2560x1080: Story = tenLetters("2560x1080");
 
 /** The longest single word in the list. */
-export const LongestWord: Story = whole("liquidificador", "objects");
+const longestWord = (size: Parameters<typeof at>[0]) =>
+  whole("liquidificador", 13, size);
+export const LongestWord960x600: Story = longestWord("960x600");
+export const LongestWord1024x768: Story = longestWord("1024x768");
+export const LongestWord1440x900: Story = longestWord("1440x900");
+export const LongestWord2560x1080: Story = longestWord("2560x1080");
 
-/** The longest phrase in the list. */
-export const LongestPhrase: Story = whole(
-  "água mole em pedra dura",
-  "expressions",
-);
+/** The longest phrase in the list, with the star on the end of its second row. */
+const longestPhrase = (size: Parameters<typeof at>[0]) =>
+  whole("água mole em pedra dura", 22, size);
+export const LongestPhrase960x600: Story = longestPhrase("960x600");
+export const LongestPhrase1024x768: Story = longestPhrase("1024x768");
+export const LongestPhrase1440x900: Story = longestPhrase("1440x900");
+export const LongestPhrase2560x1080: Story = longestPhrase("2560x1080");
 
 export const HintsOff: Story = {
   args: {
@@ -479,18 +582,3 @@ export const Live: Story = {
     );
   },
 };
-
-/** The panel in a window of another shape: it grows up to 2.4:1 and 4:3. */
-const fit = (size: string, bands: "none" | "y"): Story => ({
-  globals: { viewport: { value: size, isRotated: false } },
-  play: ({ canvasElement }) => expectFit(canvasElement, bands),
-});
-
-export const Fit1024x768: Story = fit("1024x768", "none");
-export const Fit1280x800: Story = fit("1280x800", "none");
-export const Fit1366x768: Story = fit("1366x768", "none");
-export const Fit1440x1080: Story = fit("1440x1080", "none");
-export const Fit1920x1200: Story = fit("1920x1200", "none");
-export const Fit2560x1080: Story = fit("2560x1080", "none");
-/** Past 4:3: stone bands above and below. */
-export const Fit1280x1024: Story = fit("1280x1024", "y");
