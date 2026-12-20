@@ -105,7 +105,8 @@ export default {
 
   "cut-in.name": "Fura-fila",
   "cut-in.short": "Chute a palavra no começo da vez de outro jogador.",
-  "cut-in.when": "Na vez de outro jogador, antes da primeira letra.",
+  "cut-in.when":
+    "Na vez de outro jogador, antes da primeira letra ou carta dele.",
   "cut-in.effect": "Você chuta a palavra.",
   "cut-in.ifMiss":
     "Conta como um chute errado seu. A vez do outro jogador continua.",
