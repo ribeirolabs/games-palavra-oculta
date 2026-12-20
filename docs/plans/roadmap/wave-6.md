@@ -96,14 +96,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** none
 - **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
-### engine-ban-everyone
-
-- **Goal:** Nobody can call a banned letter, the player who banned it included (owner decision 128). Today `callable` lets the banner through. No screen changes: `view.letters` already marks it banned for everyone.
-- **Covers:** cards.md (Banned Letter), owner decision 128
-- **Files owned:** `A/callLetter.ts` (`callable` and its comment), and the tests that assert the old rule in `A/callLetter.test.ts`, `A/callLetter.edge.test.ts` and `K/banned-letter.test.ts`
-- **Depends on:** none
-- **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
-
 ### ui-admin-smaller
 
 - **Goal:** Make the admin panel a normal page that fills the window and obeys the browser's zoom, instead of a 1440×900 board zoomed to it, with smaller pieces: the page, header, players, word, turn and Cut In banner. The other center moments keep their old layout until ui-admin-moments-smaller. The word's cut ("COMPUTADO") is already fixed on main. Plan: `docs/plans/ui-admin-smaller.md`, on its branch until it merges.
@@ -137,6 +129,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### engine-ban-everyone
+
+- **Goal:** Nobody can call a banned letter, the player who banned it included (owner decision 128). Today `callable` lets the banner through. No screen changes: `view.letters` already marks it banned for everyone.
+- **Covers:** cards.md (Banned Letter), owner decision 128
+- **Files owned:** `A/callLetter.ts` (`callable` and its comment), and the tests that assert the old rule in `A/callLetter.test.ts`, `A/callLetter.edge.test.ts` and `K/banned-letter.test.ts`
+- **Depends on:** none
+- **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
 
 ### wire-admin-card-play
 
