@@ -36,12 +36,12 @@ In `anim-attack-redirect.tsx`:
 - **Share the board swap.** Lift what Reverse does after its spin out of its branch, so Reverse and this case run the same code at the same times:
   - the `split` helper, its two calls (`h + 0.15` and `h + 0.5`) and the backdrop flip, which a chain skips;
   - the defense's move to the used-card slot, `(1616.6, 353.1, 1.3, 13)`, at `h + 0.5`;
-  - the fade of the chain's old used card at `h + 0.5`.
+  - not the fade of the chain's old used card, which a fall-back does earlier (below).
 - **The board starts turning green during the glance,** at `h + 0.15`, when the names leave. The cards' own moves don't change.
 - **The attack falls back in.** At `h + 0.75`, still above the screen, it jumps to `(1128, -560, 2, -30)`. That mirrors the design's re-entry, because the chained board has the attack on the right. It falls to `(1224, 176, 2, 4)` in 0.45 with `out`, behind the Deflect card. A `shake(4)` starts 0.42 after the fall starts.
 - **The target's other defenses fade** with their captions at `h + 0.15`, with the names. Otherwise they would cover the landing attack.
 - **The copy fades** at `h + 1.3` for `FADE`, showing the real countdown with both cards in the same place.
-- **In a chain** (Deflect answering a Reverse), the glance is already `mirrored`. The jump, the fall and the slot never are. The old used card sits inside the attack's tilt and is gone by `h + 0.72`, before the fall, so it never comes back in with the attack.
+- **In a chain** (Deflect answering a Reverse), the glance is already `mirrored`. The jump, the fall and the slot never are. The old used card sits inside the attack's tilt and hangs on screen when the attack is off it, so in a fall-back it fades at `h + 0.15`, with the names, instead of Reverse's `h + 0.5`.
 - **The look is derived.** No design draws the glance followed by the board swap. It joins `Desvio` and `Reverso` with the design's own poses. The design session approved deriving it (2026-12-19), with three things to keep: the attack is fully off screen from `h + 0.42` to `h + 0.75`, the Deflect card stays in front of the attack, and no text is added.
 - **The move to the target list's place** (`h + 0.55`) now runs only when `fallback` is false.
 - Update the component's doc comment.

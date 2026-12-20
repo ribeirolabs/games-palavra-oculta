@@ -14,6 +14,7 @@ import {
   FALL,
   FALL_AT,
   FALL_SHAKE_AT,
+  FALLBACK_CLEAR_AT,
   FALLBACK_FADE_AT,
   FALLBACK_HIT_FADE_AT,
   FALLBACK_HIT_LENGTH,
@@ -246,11 +247,14 @@ export default function AttackRedirectAnimation({
       move(attack, mirrored(800, -560, 2, -70), h, 0.42);
       nameOut(copy.sender, h + 0.15);
       nameOut(copy.attack.target, h + 0.15);
+      // A chain's used card hangs below the attack, still on screen.
+      if (fallback)
+        fadeOut(chain ? attack?.children[1] : null, FALLBACK_CLEAR_AT);
       if (lands) {
         // The other defenses would cover the attack where it lands.
         const column = defense?.parentElement;
         for (const other of column?.parentElement?.children ?? [])
-          if (other !== column) fadeOut(other, h + 0.15);
+          if (other !== column) fadeOut(other, FALLBACK_CLEAR_AT);
         // The jump happens off screen.
         move(attack, [1128, -560, 2, -30], FALL_AT, 0);
         move(attack, [1224, 176, 2, 4], FALL_AT, FALL, out);
@@ -300,7 +304,7 @@ export default function AttackRedirectAnimation({
       // 23 px and 4deg off it).
       move(defense, [1616.6, 353.1, 1.3, 13], h + 0.5, 0.5, io);
       // In a chain, the used card it lands on gives way to it.
-      fadeOut(chain ? attack?.children[1] : null, h + 0.5);
+      if (!deflect) fadeOut(chain ? attack?.children[1] : null, h + 0.5);
     }
 
     // Into the next moment. A hit that follows takes the attack card from here.
