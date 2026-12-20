@@ -1,0 +1,32 @@
+import { config } from "../engine/config";
+import { nameIsFree } from "../engine/names";
+import type { HostView } from "../engine/types";
+import type { Dispatch } from "../storage/useGame";
+
+/** Decision 7: players join only at a round end, never in the shop. */
+function addBlocked(view: HostView) {
+  if (view.phase.kind === "podium") return "podium";
+  if (view.phase.kind === "shop") return "shop";
+  if (view.phase.kind !== "roundEnd") return "midRound";
+  return view.players.length >= config.maxPlayers ? "full" : undefined;
+}
+
+/** The `GameMenu` props that both screens share. */
+export function gameMenuProps(view: HostView, dispatch: Dispatch) {
+  // The engine refuses to remove a player or end the game here.
+  const over = view.phase.kind === "podium";
+  return {
+    players: view.players,
+    currentPlayer: view.turn?.player ?? null,
+    canRemove: !over && view.players.length > config.minPlayers,
+    addBlocked: addBlocked(view),
+    isNameFree: (name: string) => nameIsFree(view.players, name),
+    screenMode: view.settings.screenMode,
+    onRemove: (player: string) => dispatch({ type: "playerLeaves", player }),
+    onAddPlayer: (name: string) => dispatch({ type: "playerJoins", name }),
+    // toPodium clears every pause reason, the menu's included.
+    onEndGame: over ? undefined : () => dispatch({ type: "endGame" }),
+    onClose: () =>
+      dispatch({ type: "setPause", reason: "menu", paused: false }),
+  } as const;
+}

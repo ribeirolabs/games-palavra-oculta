@@ -37,7 +37,8 @@ const moments = Object.values(
 const page = tv({
   slots: {
     base: "flex h-dvh flex-col overflow-hidden texture-stone font-ui text-cream-145",
-    columns: "mx-auto flex min-h-0 w-full max-w-[1440px] flex-1",
+    // Relative: the menu's drawer is placed in it.
+    columns: "relative mx-auto flex min-h-0 w-full max-w-[1440px] flex-1",
     // --side is the column without its left border, which only a wider window has.
     players:
       "flex w-(--side) flex-none flex-col gap-2.5 border-r-2 border-iron-750 bg-iron-895 p-3 [--side:clamp(264px,21vw,300px)] min-[1441px]:w-[calc(var(--side)+2px)] min-[1441px]:border-l-2",
@@ -87,9 +88,6 @@ function fitWord(box: HTMLElement) {
       return;
   }
 }
-
-/** Until `wire-game-menu`. */
-const noop = () => {};
 
 /** The host's panel in split mode: a page of 1440 px at most, centered. */
 export function AdminScreen({ state, dispatch }: AdminScreenProps) {
@@ -145,7 +143,13 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
         gameEnd={view.settings.gameEnd}
         tvConnected={tvConnected}
         onOpenTv={openTvWindow}
-        onOpenMenu={noop}
+        onOpenMenu={() =>
+          dispatch({
+            type: "setPause",
+            reason: "menu",
+            paused: !view.pauseReasons.includes("menu"),
+          })
+        }
       />
       <div className={page.columns()}>
         <div className={page.players()}>
