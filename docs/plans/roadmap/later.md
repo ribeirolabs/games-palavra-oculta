@@ -43,3 +43,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
 - **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
+
+### drop-cards-played
+
+- **Goal:** Remove `turn.cardsPlayed`, which has no reader after cards-mid-turn but stays in about 60 fixtures, tests and stories.
+- **Covers:** cleanup, from the cards-mid-turn plan
+- **Files owned:** Set by its plan
+- **Depends on:** cards-mid-turn, and every other open branch being merged
+- **Done when:** The field is gone and all checks pass.
