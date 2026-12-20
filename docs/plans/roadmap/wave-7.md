@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### fix-round-end-behind
-
-- **Goal:** Once a round ends, the round end screen stays behind whatever shows over it: the full-hand card choice, card details, the menu, the word peek. Today the game screen shows behind the card choice and the round end comes back only after it. Owner decision 154.
-- **Covers:** screens.md, owner decision 154
-- **Files owned:** `S/single/SingleScreen.tsx`, `S/single/moments/` (the layers over the round end) and their stories; the TV too if it has the same problem
-- **Depends on:** nothing
-- **Done when:** Stories show each of those layers over the round end.
-
 ### fix-word-points-inside
 
 - **Goal:** At the round end, the +2 of each hidden letter is always inside its tile. Today it sits below the tile on a one-row word and inside only when the word wraps. Owner decision 155.
@@ -48,7 +40,7 @@ These share files, so they run one after another:
 - **Goal:** Advantages can be played at any point of the player's turn, and Cut In at any point of another player's turn. Attacks stay before the first guess.
 - **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159
 - **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
-- **Depends on:** anim-ban-letter, anim-cancel-play and fix-round-end-behind where its plan finds shared files
+- **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
 - **Done when:** Tests named after each rule pass, both screens offer advantages and Cut In after a letter, attacks are greyed out then, and no text still says "antes da primeira letra ou carta". rules-tester joins.
 
 ### card-pressure-anytime
@@ -172,3 +164,11 @@ These share files, so they run one after another:
 - **Files owned:** `C/CountdownRing/`
 - **Depends on:** nothing
 - **Done when:** The arc moves continuously on the TV, single screen and admin, stands still while paused, and its stories show it running. A small fix: no plan, code review only.
+
+### fix-round-end-behind
+
+- **Goal:** Once a round ends, the round end screen stays behind whatever shows over it: the full-hand card choice, card details, the menu, the word peek. Today the game screen shows behind the card choice and the round end comes back only after it. Owner decision 154.
+- **Covers:** screens.md, owner decision 154
+- **Files owned:** `S/single/SingleScreen.tsx`, `S/RoundResults.tsx`, `src/fixtures/round-end-behind.ts`, `S/single/moments/` (the layers over the round end) and their stories; the TV too if it has the same problem
+- **Depends on:** nothing
+- **Done when:** Stories show each of those layers over the round end.
