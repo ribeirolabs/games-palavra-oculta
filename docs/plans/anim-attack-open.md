@@ -168,6 +168,6 @@ With step 5, early picks, on the TV from outside the screen, as the admin does, 
 
 - **Stories aren't part of the four checks,** which run only the engine's tests. Each step also runs the stories it names, in Storybook.
 
-## Decision for the owner
+## Decision
 
-**One branch or two?** Recommendation: one branch, with one commit per step. The alternative merges steps 1 to 3 first and puts steps 4 and 5 in a new task, `anim-attack-open-early`. That is easier to review, but until the second merges, a quick pick makes the card jump, and an early Cancelar shows the whole list for an instant before it closes.
+**Owner (2026-12-20): one branch,** with one commit per step.
