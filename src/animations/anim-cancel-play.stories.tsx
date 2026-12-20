@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { reduce } from "../engine/reduce";
@@ -27,7 +27,8 @@ import { t } from "../i18n";
 import { SingleScreen } from "../screens/single/SingleScreen";
 import { TvScreen } from "../screens/tv/TvScreen";
 import { followUp, noHistory, restore } from "../storage/history";
-import { BACKDROP, CARD, FADE, WORD } from "./anim-cancel-play.timing";
+import { BACKDROP, CARD, FADE, HAND_AT, WORD } from "./anim-cancel-play.timing";
+import { cardFlight } from "./motion";
 
 // Developer text, not game text. "Host" plays the story's next action, "Back"
 // is Cancelar: the real undo.
@@ -130,6 +131,12 @@ function CancelGame({
 const meta = {
   title: "Animations/CancelPlay",
   component: CancelGame,
+  // As main.tsx runs the app: effects run twice on mount
+  decorators: (Story) => (
+    <StrictMode>
+      <Story />
+    </StrictMode>
+  ),
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof CancelGame>;
 
@@ -530,6 +537,88 @@ export const ReducedMotion: Story = {
     };
   },
   play: snaps(inHand("block")),
+};
+
+// ---------- Cancelar during the flight up
+
+/** Cancelled `seconds` into the flight: nothing jumps, and the hand waits before it goes home. */
+const early = (card: CardId, seconds: number): Story["play"] => {
+  const opacity = (el: Element | null | undefined) =>
+    Number(getComputedStyle(el!).opacity);
+  return async ({ canvasElement: root }) => {
+    const back = within(root).getByRole("button", { name: "Back" });
+    const block = () => centre(heldCard(root, "block")!).x;
+    const well = centre(heldCard(root, card)!);
+    const home = block();
+    const cards = record(() => cardsShown(root, card));
+    await act(root);
+    await new Promise<void>((resolve) => {
+      const wait = () =>
+        (cardFlight()?.elapsed ?? 0) >= seconds
+          ? resolve()
+          : requestAnimationFrame(wait);
+      wait();
+    });
+    const last = {
+      card: centre(root.querySelector(pickCard)!),
+      veil: opacity(root.querySelector('[data-part="pick-veil"]')),
+      block: block(),
+    };
+    back.click();
+    await eventually(() => expect(scene(root)).not.toBeNull());
+    const flying = root.querySelector('[data-part="flying-card"]')!;
+    seek(root, 0);
+    const next = {
+      card: centre(flying),
+      copy: opacity(scene(root)!.firstElementChild),
+      ring: opacity(flying.firstElementChild),
+      block: block(),
+    };
+    seek(root, HAND_AT);
+    const waits = block();
+    seek(root, CARD - 0.001);
+    const end = { card: centre(flying), block: block() };
+    seek(root, seconds);
+
+    // A frame or two further up, never back
+    await expect(last.card.y - next.card.y).toBeGreaterThan(-1);
+    await expect(last.card.y - next.card.y).toBeLessThan(well.y / 4);
+    await expect(next.copy - last.veil).toBeGreaterThan(-0.01);
+    await expect(next.copy - last.veil).toBeLessThan(0.3);
+    await expect(next.ring).toBeCloseTo(next.copy, 2);
+    await expect(last.block - next.block).toBeGreaterThan(-1);
+    await expect(last.block - next.block).toBeLessThan((home - well.x) / 2);
+    await expect(Math.abs(waits - next.block)).toBeLessThan(1);
+    await expect(near(end.card, well)).toBe(true);
+    await expect(Math.abs(end.block - home)).toBeLessThan(1);
+    await settled(root, card);
+    await expect(cards.stop()).toEqual([1]);
+  };
+};
+
+/** While everything still moves. Block passes behind the waiting Double. */
+export const EarlyXRay: Story = {
+  args: {
+    setup: { hand: ["x-ray", "double", "block"] },
+    opened: [playCard("double")],
+    then: [playCard("x-ray")],
+  },
+  play: early("x-ray", 0.1),
+};
+export const EarlyXRaySingle = single(EarlyXRay);
+export const EarlyBannedLetter: Story = {
+  args: {
+    setup: { hand: ["banned-letter", "block"] },
+    opened: [],
+    then: [playCard("banned-letter")],
+  },
+  play: early("banned-letter", 0.1),
+};
+export const EarlyBannedLetterSingle = single(EarlyBannedLetter);
+/** While only the card still moves. */
+export const LateBannedLetterSingle: Story = {
+  ...EarlyBannedLetterSingle,
+  play: early("banned-letter", 0.35),
 };
 
 // ---------- The host acts mid-scene

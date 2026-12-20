@@ -20,8 +20,13 @@ import {
   HAND_AT,
   WORD,
 } from "./anim-cancel-play.timing";
+import { BACKDROP_IN, HAND_SLIDE } from "./anim-card-play.timing";
 import {
+  cardFlight,
+  cardInWell,
+  curve,
   ease,
+  flightBox,
   handWell,
   home,
   partsRoot,
@@ -109,22 +114,27 @@ const ground = (view: PublicView) =>
  * is gone before another one measures the stage.
  */
 export function CancelPlay({ view }: { view: PublicView }) {
-  const [{ last, scene }, setState] = useState<{
+  const [{ last, scene, plays }, setState] = useState<{
     last: PublicView;
     scene: Scene | null;
-  }>({ last: view, scene: null });
-  if (last !== view)
+    /** Scenes so far: each one mounts anew. */
+    plays: number;
+  }>({ last: view, scene: null, plays: 0 });
+  if (last !== view) {
+    const started = sceneOf(last, view);
     setState({
       last: view,
       scene:
-        sceneOf(last, view) ??
+        started ??
         (scene && ground(scene.after) === ground(view) ? scene : null),
+      plays: started ? plays + 1 : plays,
     });
+  }
   const onDone = useCallback(
     () => setState((state) => ({ ...state, scene: null })),
     [],
   );
-  return scene && <CancelScene {...scene} onDone={onDone} />;
+  return scene && <CancelScene key={plays} {...scene} onDone={onDone} />;
 }
 
 function CancelScene({
@@ -138,6 +148,8 @@ function CancelScene({
   const card = useRef<HTMLDivElement>(null);
   const player = after.players.find((p) => p.id === after.turn?.player);
 
+  // Read while rendering: the flight up's cleanup clears it in this commit.
+  const [flight] = useState(cardFlight);
   const onBoard =
     before.phase.kind === "choosingTarget" ||
     before.phase.kind === "choosingSteal";
@@ -151,8 +163,9 @@ function CancelScene({
     );
     const wellAt = (i: number) =>
       main ? handWell(main, i, player?.waitingDouble ?? null) : undefined;
-    const held = wellAt(index)?.firstElementChild;
-    if (!layer || !flying || !main || !picked || !held) {
+    const landing = wellAt(index);
+    const held = landing?.firstElementChild;
+    if (!layer || !flying || !main || !picked || !landing || !held) {
       onDone();
       return;
     }
@@ -161,9 +174,17 @@ function CancelScene({
     const hide = (el: Element | null) =>
       play(el, [{ opacity: 0 }, { opacity: 0 }], 0, length);
 
+    // How far a move of the flight up, `seconds` long, had got
+    const reached = (seconds: number) =>
+      flight ? curve.io(Math.min(flight.elapsed / seconds, 1)) : 1;
+    const backdrop = [{ opacity: reached(BACKDROP_IN) }, { opacity: 0 }];
+
     // The card, from the pick's size and tilt to the hand's
     const box = home(flying, layer);
-    const from = home(picked, layer);
+    const rest = home(picked, layer);
+    const from = flight
+      ? flightBox(cardInWell(landing, layer), rest, flight.elapsed)
+      : rest;
     const to = toLayer(held, layer);
     play(
       flying,
@@ -177,7 +198,7 @@ function CancelScene({
     );
     play(
       flying.firstElementChild,
-      [{ opacity: 1 }, { opacity: 0 }],
+      backdrop,
       0,
       onBoard ? FADE : BACKDROP,
       onBoard ? inn : io,
@@ -186,14 +207,17 @@ function CancelScene({
     // Opacity, not visibility, here and for the word: both can still be used.
     hide(held);
 
-    // The cards to its right wait in their old wells, then make room
+    // The cards to its right wait in their old wells, or where their slide
+    // there had got to, then make room
     for (let i = index + 1; i < (player?.hand.length ?? 0); i++) {
       const well = wellAt(i);
       const old = wellAt(i - 1);
       const moved = well?.firstElementChild;
       if (!old || !(moved instanceof HTMLElement)) continue;
       const k = toLayer(moved, layer).w / moved.offsetWidth;
-      const dx = (toLayer(old, layer).x - toLayer(well!, layer).x) / k;
+      const dx =
+        ((toLayer(old, layer).x - toLayer(well!, layer).x) / k) *
+        reached(HAND_SLIDE);
       play(
         moved,
         [{ translate: `${dx}px 0px` }, { translate: "0px 0px" }],
@@ -205,11 +229,11 @@ function CancelScene({
 
     if (onBoard) openBoard(play, hide, main, layer, picked);
     // As one group over the same word and alphabet, so they never dip
-    else play(copy.current, [{ opacity: 1 }, { opacity: 0 }], 0, BACKDROP, io);
+    else play(copy.current, backdrop, 0, BACKDROP, io);
 
     later(length, onDone);
     return stop;
-  }, [player, index, onBoard, onDone]);
+  }, [player, index, onBoard, flight, onDone]);
 
   return (
     <div ref={root} data-part="cancel-play" className="absolute inset-0">
