@@ -51,6 +51,11 @@ export default function CardPlayAnimation({
     }
     const { index, waiting } = scene;
     const { play, after, stop } = timeline();
+    // The parts above the veil that can't be picked, on the single screen. All
+    // read before the first move, so the styles are computed only once.
+    const darkened = [...main.querySelectorAll('[data-part="pick-lit"] *')]
+      .map((el) => [el, getComputedStyle(el).filter] as const)
+      .filter(([, filter]) => filter !== "none");
 
     const well = handWell(main, index, waiting);
     if (well) {
@@ -68,12 +73,8 @@ export default function CardPlayAnimation({
       );
     }
     backdropIn(play, main, 0);
-    // The parts above the veil that can't be picked, on the single screen
-    for (const el of main.querySelectorAll('[data-part="pick-lit"] *')) {
-      const { filter } = getComputedStyle(el);
-      if (filter !== "none")
-        play(el, [{ filter: "none" }, { filter }], 0, BACKDROP_IN, io);
-    }
+    for (const [el, filter] of darkened)
+      play(el, [{ filter: "none" }, { filter }], 0, BACKDROP_IN, io);
     slideHand(play, main, layer, index, waiting, 0);
 
     const endFlight = startFlight(index);
