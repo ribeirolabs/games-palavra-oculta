@@ -122,7 +122,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
   - the host panel paused during an X-Ray or Banned Letter pick (described in words)
-  - the Banned Letter card landing on the alphabet after the pick (motion only, in `inbox/dev/wire-card-letter.md` until that task closes)
+  - the Banned Letter card landing on the alphabet after the pick (motion only, in `inbox/dev/anim-ban-letter.md` until that task closes)
   - Cancelar on a picker: the card travelling back into the hand (described as motion only, in `inbox/dev/anim-cancel-play.md` until that task closes)
   - the waiting Double's hit, miss and unused-at-turn-end moments (described as motion only, in `inbox/dev/ui-double-waiting.md` until that task closes)
 
