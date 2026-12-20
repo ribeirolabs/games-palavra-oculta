@@ -28,9 +28,9 @@ Once played, Double doubles every point the player makes until that turn ends. P
 - Showing Double's points at the round end (`round-end-double`). It will need the engine to record how many letter points came from Double.
 - `docs/design/`, which belongs to the design session.
 
-## Waits for the owner's OK on design
+## Design approved by the owner
 
-Design has proposed these, and the owner hasn't approved them yet:
+The owner approved these on 2026-12-20, see `inbox/dev/round-end-double.md`:
 
 - the four places and the host's player row (step 1);
 - the badge pop (step 3);
