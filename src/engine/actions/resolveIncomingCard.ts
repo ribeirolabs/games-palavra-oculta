@@ -1,5 +1,6 @@
 import { config } from "../config";
 import { isDefense } from "../deck";
+import { lastPlaceHold } from "../getting/last-place";
 import { toHeldCard } from "../hand";
 import type { ActionHandlers } from "../types";
 
@@ -12,6 +13,8 @@ export default {
   resolveIncomingCard(state, { pending, discard }) {
     // The details band covers the screen; the host closes it first.
     if (state.cardDetails !== null) return state;
+    // getting-cards.md, Last place: the tied cards are seen first.
+    if (lastPlaceHold(state)) return state;
     const card = state.pendingCards.find((p) => p.id === pending);
     if (!card) return state;
     const pendingCards = state.pendingCards.filter((p) => p !== card);

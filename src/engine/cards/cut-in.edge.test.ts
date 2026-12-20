@@ -644,7 +644,8 @@ describe("cut-in edge cases", () => {
         ["curse", "carla"],
         ["block", "ana"],
       ]);
-      const next = act(won, { type: "nextRound" }, 40000);
+      const shown = act(won, { type: "nextRound" }, 40000);
+      const next = act(shown, { type: "closeLastPlaceCards" }, 40000);
       expect(next.turn?.player).toBe("bruno");
       expect(hostView(next).players[2]).toMatchObject({ cursed: true });
     });

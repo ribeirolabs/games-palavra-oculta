@@ -200,7 +200,9 @@ describe("block", () => {
 
     const ended = act(back, { type: "judgeGuess", correct: true });
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(started.turn?.player).toBe("bruno");
     expect(pass(started).turn?.player).toBe("ana");
   });
@@ -211,7 +213,9 @@ describe("block", () => {
       correct: true,
     });
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(started.round?.startingPlayer).toBe("bruno");
     expect(started.turn?.player).toBe("carla");
   });

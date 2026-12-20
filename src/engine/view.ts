@@ -3,15 +3,17 @@ import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
 import { waitingDouble } from "./cards/double";
 import { defenses } from "./deck";
-import { lastPlaceRecipients } from "./getting/last-place";
+import { lastPlaceHold, lastPlaceRecipients } from "./getting/last-place";
 import { toHeldCard } from "./hand";
 import { canRedirectTo } from "./redirect";
 import { peekNextPlayer } from "./turn";
 import type {
+  CardDetails,
   CardId,
   GameState,
   HostView,
   HeldCard,
+  LastPlaceCard,
   Letter,
   LetterState,
   PlayerId,
@@ -69,6 +71,23 @@ function cardDetails(state: GameState): PublicCardDetails | null {
   return found
     ? { at, owner: found.owner, card: publicCard(found.card) }
     : null;
+}
+
+/** Each held player's last-place card: still waiting on a full hand, else the last in it. */
+function lastPlaceCards(state: GameState): LastPlaceCard[] | null {
+  const held = lastPlaceHold(state);
+  if (!held) return null;
+  return state.players.flatMap(({ id, hand }): LastPlaceCard[] => {
+    if (!held.includes(id)) return [];
+    const pending = state.pendingCards.find(
+      (p) => p.player === id && p.source === "lastPlace",
+    );
+    const at: CardDetails = pending
+      ? { kind: "pending", id: pending.id }
+      : { kind: "hand", owner: id, index: hand.length - 1 };
+    const found = detailsCard(state, at);
+    return found ? [{ player: id, card: publicCard(found.card), at }] : [];
+  });
 }
 
 // Field by field, so `onExpire` (an action) never reaches a screen.
@@ -137,10 +156,13 @@ export function publicView(state: GameState): PublicView {
     turn: state.turn,
     nextPlayer: peekNextPlayer(state),
     effects: state.effects,
-    pendingCards: state.pendingCards.map((pending) => ({
-      ...pending,
-      card: publicCard(toHeldCard(pending.card)),
-    })),
+    pendingCards: lastPlaceHold(state)
+      ? []
+      : state.pendingCards.map((pending) => ({
+          ...pending,
+          card: publicCard(toHeldCard(pending.card)),
+        })),
+    lastPlaceCards: lastPlaceCards(state),
     cardDetails: cardDetails(state),
     events: state.events.map((event): PublicGameEvent => {
       if (event.kind === "cardEarned") {

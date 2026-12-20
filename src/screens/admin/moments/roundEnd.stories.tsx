@@ -304,20 +304,29 @@ const covered = (reason: PauseReason): Story => ({
 export const UnderMenu = covered("menu");
 export const UnderPeek = covered("peek");
 
-/** Leo is last, with room for his card: the next round starts at once. */
+/** Leo is last, with room for his card: the next round starts after its Continuar. */
 const leoLast: Partial<GameState> = {
   players: players.map((p) => (p.id === "leo" ? { ...p, score: 1 } : p)),
 };
 
-/** The button starts the next round and the turn's controls show. */
+/** Continuar, once Leo's card has landed on the TV. */
+const goOn: Play = async ({ canvasElement }) => {
+  const resume = button(canvasElement, t("ui-host-controls.resume"));
+  await waitFor(() => expect(resume).toBeEnabled(), { timeout: 4000 });
+  await userEvent.click(resume);
+};
+
+/** The button starts the next round, after the last-place card, and the turn's controls show. */
 export const NextRound: Story = {
   args: {
     start: ended(guessed, leoLast),
     dispatch: fn(),
   },
-  play: async ({ args, canvasElement }) => {
+  play: async (context) => {
+    const { args, canvasElement } = context;
     await userEvent.click(button(canvasElement, nextName));
     await expect(args.dispatch).toHaveBeenCalledWith(next);
+    await goOn(context);
     await expect(
       await within(canvasElement).findByRole("button", { name: /^Pausar/ }),
     ).toBeVisible();
@@ -331,13 +340,15 @@ export const PausedByHost: Story = {
     start: ended(guessed, { ...leoLast, pauseReasons: ["manual"] }),
     dispatch: fn(),
   },
-  play: async ({ args, canvasElement }) => {
+  play: async (context) => {
+    const { args, canvasElement } = context;
     const canvas = within(canvasElement);
     await expect(
       canvas.queryByRole("button", { name: /^Continuar/ }),
     ).toBeNull();
     await userEvent.click(button(canvasElement, nextName));
     await expect(args.dispatch).toHaveBeenCalledWith(next);
+    await goOn(context);
     await expect(
       await canvas.findByRole("button", { name: /^Continuar/ }),
     ).toBeVisible();

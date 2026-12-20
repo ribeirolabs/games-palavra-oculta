@@ -16,7 +16,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
-| [Wave 7](roadmap/wave-7.md) | 3     | 21   |
+| [Wave 7](roadmap/wave-7.md) | 2     | 22   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
 | [Later](roadmap/later.md)   | 5     | 1    |
 
@@ -75,6 +75,8 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **Story `Animations/EarnCard/StealBesideDoubleFirst` fails** ("expected 1637 to be less than 2"), also without fix-last-place-card-wait (2026-12-20).
+- **Slow Double test.** `double.waiting.edge.test.ts`, "the waiting Double keeps its limits, its events and its secrets", takes 3 to 4 s in the full suite and has timed out at 5 s under load. Use fewer seeds or a longer timeout.
 - **Story fails in a small window.** `components-stagefooter--double-waiting-dimmed` needs a window about 1080 px tall and fails at 1280x720, on `main` too. The component is fine (anim-ban-letter, 2026-12-20).
 - **"Usar" on the Second Chance line.** Design's control-line reference shows it, but `S/single/moments/afterMiss.tsx` doesn't pass the action.
 - **Card-details cleanups.** `AdminChoice` and `Shop` keep their own copy of the face-down "Defesa" naming rule; switch them to `C/CardDetails/cardName.ts`. `single-fallbacks.close` is unused. The `CardOnTv` story in `S/admin/AdminScreen.stories.tsx` still says it waits for wire-card-details.

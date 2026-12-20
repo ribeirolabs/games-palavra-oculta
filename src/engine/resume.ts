@@ -1,19 +1,20 @@
 import { continueNextRound } from "./actions/nextRound";
+import { lastPlaceHold } from "./getting/last-place";
 import { drawPrize } from "./getting/prize";
 import { setPauseReason } from "./timer";
-import type { ActionMeta, GameState } from "./types";
+import type { ActionMeta, GameState, HeldBack, PlayerId } from "./types";
 
 /**
- * Runs what a full-hand choice held back, in order: a prize draw
- * (getting-cards.md, both cards), then the shop or the round start. Stops as
- * soon as a card waits again.
+ * Runs what a full-hand choice or the last-place cards held back, in order: a
+ * prize draw (getting-cards.md, both cards), then the shop or the round start.
+ * Stops as soon as a card waits again.
  */
 export function resumeHeldBack(state: GameState, meta: ActionMeta): GameState {
   if (state.phase.kind === "podium" || state.phase.kind === "lobby")
     return state;
   let next = state;
   for (const step of state.heldBack ?? []) {
-    if (next.pendingCards.length > 0) break;
+    if (next.pendingCards.length > 0 || step.kind === "lastPlaceCards") break;
     if (step.kind === "prizeDraw") {
       next = drawPrize(
         { ...next, heldBack: next.heldBack?.filter((h) => h !== step) },
@@ -28,32 +29,42 @@ export function resumeHeldBack(state: GameState, meta: ActionMeta): GameState {
   return next;
 }
 
+/** A card waits: for a full-hand choice, or shown until the host continues. */
+const isWaiting = (state: GameState) =>
+  state.pendingCards.length > 0 || lastPlaceHold(state) !== null;
+
+/** Drops the prize draws and the last-place cards of players who left. */
+function withoutLeavers(state: GameState): GameState {
+  const here = (id: PlayerId) => state.players.some((p) => p.id === id);
+  const held = state.heldBack ?? [];
+  const kept = held.flatMap((h): HeldBack[] => {
+    if (h.kind === "prizeDraw") return here(h.player) ? [h] : [];
+    if (h.kind !== "lastPlaceCards" || h.players.every(here)) return [h];
+    const players = h.players.filter(here);
+    return players.length > 0 ? [{ ...h, players }] : [];
+  });
+  return kept.length === held.length && kept.every((h) => held.includes(h))
+    ? state
+    : { ...state, heldBack: kept };
+}
+
 /**
- * cards.md, Hand rules: the game waits while a full-hand choice waits. Turns
- * the `incomingCard` pause on when the first card starts waiting and off when
- * the last one goes, carrying on with what was held back, and drops held-back
- * prize draws of players who left.
+ * cards.md, Hand rules: the game waits while a full-hand choice waits, or the
+ * last-place cards are shown. Carries on with what was held back once neither
+ * does, and turns the `incomingCard` pause on and off with the choices.
  */
 export function settleIncoming(
   before: GameState,
   after: GameState,
   meta: ActionMeta,
 ): GameState {
-  const had = before.pendingCards.length > 0;
-  const ids = after.players.map((p) => p.id);
-  const kept = (after.heldBack ?? []).filter(
-    (h) => h.kind !== "prizeDraw" || ids.includes(h.player),
-  );
-  let state =
-    kept.length === (after.heldBack ?? []).length
-      ? after
-      : { ...after, heldBack: kept };
-  if (had && state.pendingCards.length === 0) {
+  let state = withoutLeavers(after);
+  if (isWaiting(before) && !isWaiting(state)) {
     state = resumeHeldBack(state, meta);
   }
   const has = state.pendingCards.length > 0;
   // A timer the resumed step started paused resumes at the same `now`.
-  return had === has
+  return before.pendingCards.length > 0 === has
     ? state
     : setPauseReason(state, "incomingCard", has, meta.now);
 }
