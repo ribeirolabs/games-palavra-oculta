@@ -49,6 +49,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-double-waiting`                    | A played Double waiting for the next guess, lifted with "×2"                                 |
 | `tv-double-waiting-two`                | Two Doubles waiting, "×4"                                                                    |
 | `host-panel-double-waiting`            | The host's turn with a Double waiting                                                        |
+| `host-panel-responsive-double`         | The same in the smaller panel; wins for sizes and layout                                     |
 | `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                     |
 | `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                    |
 | `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                        |
@@ -63,7 +64,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
 
-The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end` and the two `host-panel-podium` pages are live pages (approved by the owner): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
+The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end` and the two `host-panel-podium` pages are live pages (approved by the owner, except `host-panel-responsive-double`, which still waits for an OK): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
 
 The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 
