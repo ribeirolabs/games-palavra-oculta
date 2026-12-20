@@ -181,7 +181,18 @@ export const TollOutPlayer: Story = {
   },
 };
 
-/** Davi deflects Block: Nina, the attacker, can't get it back. */
+/** Nina attacked; Rui can't be picked for another reason. */
+async function reasons(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await expect(canvas.getByText("Atacou").parentElement).toHaveTextContent(
+    "Nina",
+  );
+  await expect(
+    canvas.getByText("Não pode ser alvo").parentElement,
+  ).toHaveTextContent("Rui");
+}
+
+/** Davi deflects Block: Nina, the attacker, can't get it back. No number keys, so no chips. */
 export const Redirect: Story = {
   args: {
     ...setup(),
@@ -189,8 +200,33 @@ export const Redirect: Story = {
     card: "deflect",
     chooser: "davi",
     redirect: true,
+    attacker: "nina",
     nextPlayer: "bia",
-    pickable: ["bia", "leo", "rui"],
+    pickable: ["bia", "leo"],
+  },
+  play: async ({ args, canvasElement }) => {
+    await reasons(canvasElement);
+    const bia = within(canvasElement).getByRole("button", {
+      name: "Mandar para Bia",
+    });
+    await expect(bia).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(bia.textContent).toMatch(/^Bia/);
+    await userEvent.click(bia);
+    await expect(args.onPick).toHaveBeenCalledWith("bia");
+  },
+};
+
+/** Nothing to cancel: Cancelar stays, greyed out, with its key (decision 133). */
+export const RedirectCancelDisabled: Story = {
+  args: { ...Redirect.args, cancelDisabled: true },
+  play: async ({ args, canvasElement }) => {
+    const cancel = within(canvasElement).getByRole("button", {
+      name: "Cancelar",
+    });
+    await expect(cancel).toBeDisabled();
+    await expect(cancel).toHaveTextContent("Esc");
+    cancel.click();
+    await expect(args.onCancel).not.toHaveBeenCalled();
   },
 };
 
@@ -273,9 +309,11 @@ export const AdminRedirect: Story = {
     card: "deflect",
     chooser: "davi",
     redirect: true,
+    attacker: "nina",
     nextPlayer: "bia",
-    pickable: ["bia", "leo", "rui"],
+    pickable: ["bia", "leo"],
   },
+  play: ({ canvasElement }) => reasons(canvasElement),
 };
 
 export const AdminEightPlayers: Story = {
