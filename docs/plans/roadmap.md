@@ -15,7 +15,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 3](roadmap/wave-3.md) | 0     | 39   |
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
-| [Wave 6](roadmap/wave-6.md) | 16    | 35   |
+| [Wave 6](roadmap/wave-6.md) | 13    | 38   |
 | [Wave 7](roadmap/wave-7.md) | 12    | 0    |
 | [Later](roadmap/later.md)   | 4     | 0    |
 

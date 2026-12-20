@@ -81,3 +81,13 @@ A session nested under the one that started it can't be filed on its own. So a c
 | `Waiting merge`         | the code reviews pass and the branch is ready                                      | it's merged; then remove the worktree as said above |
 
 A session in no section is working, or has nothing blocking it.
+
+### Archiving a finished session
+
+The owner's "merge it" also approves archiving the task session, so they never have to ask for it. Once the coordinator says the branch is in `main` and its checks pass:
+
+1. Clean up: delete the task's inbox files, stop the processes you started, and remove the worktree and branch.
+2. Check that nothing is left: no other task for this session, no question or decision waiting for the owner, no follow-up they haven't seen, no failed or skipped step, no uncommitted work.
+3. If all of that holds, run `archive_session` with `"self"`, without asking. Otherwise stay open and tell the owner the one thing you need. If the app refuses, say the task is done and can be archived.
+
+This is for task sessions only. The coordinator and `Palavra Oculta: Design` stay open.

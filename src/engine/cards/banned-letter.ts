@@ -40,7 +40,7 @@ function seatsReached(state: GameState, player: PlayerId): PlayerId[] {
 }
 
 /**
- * Played on your turn, which goes on: bans a free letter for everyone else.
+ * Played on your turn, which goes on: bans a free letter for everyone, the banner included.
  * No single target, so no defense. The ban lifts when the banner's next turn
  * would start, or with the round (owner decision 117).
  */
