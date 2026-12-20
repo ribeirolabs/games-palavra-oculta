@@ -167,7 +167,18 @@ export const LiveStreakFullHand: Story = {
   },
 };
 
-/** Two tied for last, both with full hands: both reveals, then one choice after the other. */
+/** Continuar on the last-place cards, once they have landed. No choice until then. */
+async function lastPlaceSeen(canvasElement: HTMLElement) {
+  const goOn = () =>
+    within(canvasElement)
+      .getAllByRole("button", { name: /^Continuar/ })
+      .find((button) => !button.closest("[inert]"));
+  await waitFor(() => expect(goOn()).toBeEnabled(), { timeout: 4000 });
+  await expectNoChoice(canvasElement);
+  await userEvent.click(goOn()!);
+}
+
+/** Two tied for last, both with full hands: their cards together, then one choice after the other. */
 export const LiveTie: Story = {
   render: () => (
     <Live
@@ -187,9 +198,9 @@ export const LiveTie: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", next));
-    await sleep(5000);
-    await expectNoChoice(canvasElement);
-    const first = await findChoice(canvasElement, 5000);
+    await lastPlaceSeen(canvasElement);
+    // Already seen: no second reveal.
+    const first = canvas.getByRole("region", region);
     await expect(first).toHaveTextContent("Leo já tem três cartas");
     await userEvent.click(within(first).getByRole("button", refuse));
     // Already revealed: no second wait.
@@ -248,6 +259,7 @@ export const LiveRoundEnd: Story = {
     await userEvent.click(within(choice).getByRole("button", refuse));
     await expectNoChoice(canvasElement);
     await userEvent.click(canvas.getByRole("button", next));
+    await lastPlaceSeen(canvasElement);
     await waitFor(() =>
       expect(canvas.getByRole("main")).toHaveAttribute("data-phase", "turn"),
     );

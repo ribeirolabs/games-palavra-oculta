@@ -83,7 +83,7 @@ export const GuessThenCard: Story = {
   },
 };
 
-/** Three tied for last each get a card: nobody's hand shows theirs before its reveal. */
+/** Three tied for last each get a card: all three show together and wait for Continuar. */
 export const ThreeLastPlaceCards: Story = {
   args: {
     start: () =>
@@ -108,30 +108,18 @@ export const ThreeLastPlaceCards: Story = {
       }),
     );
     await waitFor(() => expect(reveal(canvasElement)).not.toBeNull());
-    /** Whose card shows, in their panel or, on their turn, in the footer. */
-    const shown = () =>
-      ["nina", "leo", "davi"].filter((id) => {
-        const hand =
-          canvasElement.querySelector(`[data-hand="${id}"]`) ??
-          within(canvasElement).getByRole("group", {
-            name: t("ui-stage-footer.hand"),
-          });
-        const card = hand.querySelector("button");
-        return card && getComputedStyle(card).visibility === "visible";
-      });
-    const seen: string[] = [];
-    const until = Date.now() + 16_000;
-    while (seen.at(-1) !== "nina,leo,davi" && Date.now() < until) {
-      const now = shown().join();
-      if (now !== seen.at(-1)) seen.push(now);
-      await new Promise((done) => setTimeout(done, 50));
-    }
-    // Nina is to play: the footer's own cover hides her card during her reveal.
-    await expect(seen.filter((s) => s !== "")).toEqual([
-      "nina",
-      "nina,leo",
-      "nina,leo,davi",
-    ]);
+    const region = await within(canvasElement).findByRole(
+      "region",
+      { name: t("fix-last-place-card-wait.titleTie") },
+      { timeout: 4000 },
+    );
+    await expect(
+      region.querySelectorAll('[data-part="held-card"]'),
+    ).toHaveLength(3);
+    await expect(within(canvasElement).getByRole("main")).toHaveAttribute(
+      "data-phase",
+      "roundEnd",
+    );
   },
 };
 
