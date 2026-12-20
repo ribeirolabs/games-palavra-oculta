@@ -32,21 +32,13 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
 - **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
 
-### card-cut-in-limit
-
-- **Goal:** Prove with tests that Cut In stays playable for the whole turn of a player who reached the wrong-letter limit on an earlier turn, until her turn ends (a pass, or a wrong guess that Second Chance doesn't save). Test only: `playCard`'s `outOfTurn` timing already allows it, since she never calls a letter.
-- **Covers:** cards.md (Cut In), rules.md (Turns: the wrong-letter limit), owner decisions 64 and 71, wire-cut-in Q12 (`docs/plans/wire-cut-in.md`)
-- **Files owned:** `K/cut-in.limit.test.ts` (new)
-- **Depends on:** card-cut-in, engine-call-letter, engine-pass-turn, card-second-chance
-- **Done when:** With the turn player at the limit from an earlier turn, tests show Cut In accepted at her turn's start, after her turn timer reaches zero, after another holder's missed Cut In resumes her turn, and after her own wrong guess saved by Second Chance (she keeps the turn with `lettersCalled` 0), with `hostView(state).cutIn` listing the holders each time. After the host passes or her unsaved wrong guess, `hostView(state).cutIn` is computed for the new turn player and never lists them. New variant: when a wrong letter on this turn is what reaches the limit and Second Chance saves it, `lettersCalled` is 1, so Cut In is refused. Under owner decision 106, playing a card also closes it; card-cut-in-on-card owns that rule.
-
 ### card-cut-in-on-card
 
-- **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it.
-- **Covers:** cards.md (Cut In), owner decision 106
+- **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it. Second Chance is the exception: it doesn't close the offer (owner decision 131).
+- **Covers:** cards.md (Cut In), owner decisions 106 and 131
 - **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the line that marks the turn as committed only, if the rule needs one)
 - **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
-- **Done when:** Tests show a Cut In refused after the turn player plays any card, still allowed before her first letter or card, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
+- **Done when:** Tests show a Cut In refused after the turn player plays any turn card, still allowed before her first letter or card and after Second Chance saves her wrong word guess, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
 
 ### engine-turn-cards-first
 
@@ -121,6 +113,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### card-cut-in-limit
+
+- **Goal:** Prove with tests that Cut In stays playable for the whole turn of a player who reached the wrong-letter limit on an earlier turn, until her turn ends (a pass, or a wrong guess that Second Chance doesn't save). Test only: `playCard`'s `outOfTurn` timing already allows it, since she never calls a letter.
+- **Covers:** cards.md (Cut In), rules.md (Turns: the wrong-letter limit), owner decisions 64 and 71, wire-cut-in Q12 (`docs/plans/wire-cut-in.md`)
+- **Files owned:** `K/cut-in.limit.test.ts` (new)
+- **Depends on:** card-cut-in, engine-call-letter, engine-pass-turn, card-second-chance
+- **Done when:** With the turn player at the limit from an earlier turn, tests show Cut In accepted at her turn's start, after her turn timer reaches zero, after another holder's missed Cut In resumes her turn, and after her own wrong guess saved by Second Chance (she keeps the turn with `lettersCalled` 0), with `hostView(state).cutIn` listing the holders each time. After the host passes or her unsaved wrong guess, `hostView(state).cutIn` is computed for the new turn player and never lists them. New variant: when a wrong letter on this turn is what reaches the limit and Second Chance saves it, `lettersCalled` is 1, so Cut In is refused. Under owner decision 106, playing a card other than Second Chance also closes it; card-cut-in-on-card owns that rule.
 
 ### fix-long-owner-name
 
