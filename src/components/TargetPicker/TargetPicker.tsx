@@ -12,6 +12,7 @@ import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { marksOf } from "../marks";
 import { row, stage, tile, tiles as adminTiles } from "./variants";
 
 export interface TargetPickerProps {
@@ -71,33 +72,26 @@ interface RowProps {
 }
 
 function Marks({
-  player,
-  className,
+  cards,
+  s,
 }: {
-  player: PublicPlayer;
-  className: (mark: "curse" | "block") => string;
+  cards: ReturnType<typeof marksOf>;
+  s: ReturnType<typeof row>;
 }) {
+  if (cards.length === 0) return null;
   return (
-    <>
-      {player.blocked && (
+    <span className={s.marks()}>
+      {cards.map((card) => (
         <span
+          key={card}
           role="img"
-          aria-label={t("i18n-cards.block.name")}
-          className={className("block")}
+          aria-label={t(`i18n-cards.${card}.name`)}
+          className="flex flex-none"
         >
-          <CardArt card="block" className="size-full" />
+          <CardArt card={card} className={s[card]()} />
         </span>
-      )}
-      {player.cursed && (
-        <span
-          role="img"
-          aria-label={t("i18n-cards.curse.name")}
-          className={className("curse")}
-        >
-          <CardArt card="curse" className="size-full" />
-        </span>
-      )}
-    </>
+      ))}
+    </span>
   );
 }
 
@@ -111,10 +105,12 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
       : next
         ? t("ui-target-picker.next")
         : null;
+  const marks = marksOf(player);
   const s = row({
     dim,
     pickable: choice.kind === "pickable",
     next: next && !dim,
+    many: marks.length > 2,
   });
 
   const content = (
@@ -126,10 +122,12 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
         </span>
       )}
       <span className={s.who()}>
-        <Marks player={player} className={(mark) => s.mark({ mark })} />
-        <span className={s.name()}>{player.name}</span>
+        <Marks cards={marks} s={s} />
+        <span className={s.text()}>
+          <span className={s.name()}>{player.name}</span>
+          {label && <span className={s.label()}>{label}</span>}
+        </span>
       </span>
-      {label && <span className={s.label()}>{label}</span>}
       <span className={s.end()}>
         {/* The reason fills the room; their cards don't matter to this choice. */}
         {!unavailable && (
@@ -200,9 +198,11 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
         ? t("i18n-cards.block.name")
         : player.cursed
           ? t("i18n-cards.curse.name")
-          : next
-            ? t("ui-target-picker.nextToPlay")
-            : null;
+          : player.tolled
+            ? t("i18n-cards.toll.name")
+            : next
+              ? t("ui-target-picker.nextToPlay")
+              : null;
 
   const content = (
     <>

@@ -7,9 +7,14 @@ export const row = tv({
     // `single-screen`: 64 px, gold; a "–" in iron for a row that can't be picked.
     chip: "size-16 flex-none rounded-[14px] border-3 text-center font-ui text-[38px] leading-[56px] font-bold",
     who: "flex min-w-0 items-center gap-3.5",
-    mark: "size-11 flex-none",
-    name: "min-w-0 truncate font-title text-[54px] leading-[60px] font-medium whitespace-nowrap",
-    label: "font-ui text-[30px] whitespace-nowrap",
+    marks: "flex flex-none items-center",
+    // The curse art is drawn larger but takes the same room, as in the player panel.
+    curse: "",
+    block: "",
+    toll: "",
+    text: "flex min-w-0 items-center gap-x-[26px]",
+    name: "max-w-full min-w-0 truncate font-title text-[54px] leading-[60px] font-medium whitespace-nowrap",
+    label: "flex-none font-ui text-[30px] whitespace-nowrap",
     end: "ml-auto flex flex-none items-center gap-[30px]",
     well: "flex h-24 items-center gap-1 rounded-xl border border-ink bg-iron-910 px-1.5 shadow-well",
     slot: "h-19 w-11.25 flex-none",
@@ -20,12 +25,15 @@ export const row = tv({
     dim: {
       true: {
         root: "border-iron-800 bg-ink/50",
+        marks: "text-iron-440",
         name: "text-iron-440",
         score: "text-iron-440",
         chip: "border-iron-750 text-iron-750",
       },
       false: {
         root: "border-brass-420 bg-linear-to-b from-iron-745 to-iron-845 shadow-card-soft",
+        marks: "text-white",
+        block: "text-wrong-255",
         name: "text-white",
         score: "text-white",
         chip: "border-gold-260 text-gold-260",
@@ -37,18 +45,32 @@ export const row = tv({
       },
       false: {},
     },
-    mark: { curse: {}, block: {} },
     next: {
-      true: { label: "text-gold-260" },
+      // When the name and "Próximo" don't fit on one line, "Próximo" gives way:
+      // it wraps onto a hidden second line. Then the name is cut.
+      true: {
+        text: "h-15 flex-wrap overflow-hidden",
+        label: "text-gold-260",
+      },
       false: { label: "text-iron-440" },
     },
+    /** Three marks or more: smaller and closer, to leave the name some room. */
+    many: {
+      true: {
+        marks: "gap-1.5",
+        curse: "-m-[1.5px] size-[39px]",
+        block: "size-9",
+        toll: "size-9",
+      },
+      false: {
+        marks: "gap-3.5",
+        curse: "-m-[1.75px] size-[47.5px]",
+        block: "size-11",
+        toll: "size-11",
+      },
+    },
   },
-  compoundVariants: [
-    { dim: true, class: { mark: "text-iron-440" } },
-    { dim: false, mark: "curse", class: { mark: "text-white" } },
-    { dim: false, mark: "block", class: { mark: "text-wrong-255" } },
-  ],
-  defaultVariants: { dim: false, pickable: false, next: false },
+  defaultVariants: { dim: false, pickable: false, next: false, many: false },
 });
 
 /** The stage board, from the top frame of `tv-attack`: 1920×1080, the top 784 px split by the diagonal. */
