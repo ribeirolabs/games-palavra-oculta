@@ -80,14 +80,20 @@ export default function RemoveLettersAnimation({
     const layer = root.current;
     const main = partsRoot(layer);
     const hand = main && handWell(main, 0, null)?.parentElement;
-    const tiles = main && scene?.letters.map((l) => tileOf(main, l));
-    if (!layer || !hand || !tiles) {
+    const tiles =
+      (main && scene?.letters.flatMap((l) => tileOf(main, l) ?? [])) ?? [];
+    if (
+      !layer ||
+      !hand ||
+      !tiles[0] ||
+      tiles.length !== scene?.letters.length
+    ) {
       onDone();
       return;
     }
     setParts({
-      keys: tiles.flatMap((tile) => (tile ? [toLayer(tile, layer)] : [])),
-      clickable: !!tiles[0]?.parentElement?.querySelector("button"),
+      keys: tiles.map((tile) => toLayer(tile, layer)),
+      clickable: !!tiles[0].parentElement?.querySelector("button"),
       hand: toLayer(hand, layer),
       footerTop: toLayer(hand.parentElement!, layer).y,
       still: reducedMotion(),
