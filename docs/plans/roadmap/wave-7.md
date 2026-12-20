@@ -22,18 +22,10 @@ These share files, so they run one after another:
 ### card-pressure-anytime
 
 - **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
-- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169
-- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/PlayerPanel/` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
-- **Depends on:** cards-mid-turn (merged; same timing code). Needs design (inbox): how Pressure is offered out of turn on the single screen and the host panel, also when one player holds both it and Cut In, and the icon beside Block and Curse
-- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, and no text still says "o próximo jogador". rules-tester joins.
-
-### fix-last-place-card-wait
-
-- **Goal:** When the last-place card is given at the start of a round, the reveal stays on screen until the host presses Continuar, so the player can read what they got. Today it shows and the round carries on by itself. Owner decision 173.
-- **Covers:** getting-cards.md (Last place), owner decision 173
-- **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
-- **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
-- **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
+- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169 and 175, design `pressure-anytime`, `host-panel-pressure-anytime` and `player-marks` (answer in `inbox/dev/card-pressure-anytime.md`, approved)
+- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/marks.ts` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
+- **Depends on:** cards-mid-turn (merged; same timing code).
+- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, the offers match the design, Cut In's offer has no keys or key chips, and no text still says "o próximo jogador". rules-tester joins.
 
 ### all-or-nothing-closed
 
@@ -212,3 +204,11 @@ These share files, so they run one after another:
 - **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
 - **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
 - **Done when:** Tests named after each rule pass, both screens offer advantages, attacks and Cut In after a letter, and no text still says "antes da primeira letra ou carta". rules-tester joins.
+
+### fix-last-place-card-wait
+
+- **Goal:** When the last-place card is given at the start of a round, the reveal stays on screen until the host presses Continuar, so the player can read what they got. Today it shows and the round carries on by itself. Owner decision 173.
+- **Covers:** getting-cards.md (Last place), owner decision 173
+- **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
+- **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
+- **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
