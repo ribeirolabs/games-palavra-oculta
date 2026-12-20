@@ -7,6 +7,7 @@ import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 /** "Qual carta sai?" over the real stage: a red mark, or Esc to refuse the new card. */
 function Incoming({
@@ -93,6 +94,7 @@ function Incoming({
                     },
                   ]
                 : []),
+              undoAction(view, dispatch),
             ]}
             onMenu={() =>
               dispatch({ type: "setPause", reason: "menu", paused: true })

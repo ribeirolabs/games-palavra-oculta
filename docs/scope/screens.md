@@ -29,14 +29,15 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 - **Single-screen layout:** the TV view with one line of controls below it, which changes with each moment. The alphabet in the footer is clickable, and the host clicks or types a letter to call it.
 - **Space during a card pick:** on the single screen, while a card's target, position, letter or stolen card is being picked, Space resumes a manual pause but never starts one, so a pause can't buy thinking time (owner decision 127). The host can still pause from the menu.
 - **Single-screen word guess:** the host fills in only the missing letters, by typing them or clicking them on the alphabet (owner decision 124), directly on the word, so a guess always has the right length and matches the letters already shown. The game then checks it.
-- **Seeing the word:** it is in the game menu, behind a warning screen, and shows only while the host holds the button.
+- **Seeing the word:** it is in the game menu, behind a warning screen, and shows only while the host holds the button. It is offered only while a word is in play: it is greyed out at the round end, in the shop and at the podium. Closing it goes back to the game menu, with the clock still stopped.
+- **Pause from the menu:** the game menu has one Pausar/Continuar button, on both screens. It is how the host resumes a manual pause that an undo carried into the choice after a miss or a Cut In judgement.
 - **Choosing a target:** a split view like the attack countdown, with the attack card on the left and the players listed on the right.
 - **Round end and podium:** each round ends with the results, and the game ends with the podium, which offers play again and back to lobby.
 - **Mode switch:** the host can change between single screen and split during a game. Switching to split first shows a warning, like the one before seeing the word, because the notebook will show the word and the TV window still has to be opened.
 
 ## Card details
 
-Cards on screen show only their name and art, so the interface stays light. Clicking any card opens a modal with its description, type and limits.
+Cards on screen show only their name and art, so the interface stays light. Clicking any card opens a modal with its description, type and limits. The one exception: the Deflect card doesn't open while its new target is being picked.
 
 - In split mode, the host clicks the card in the admin panel and the modal also opens on the TV, because the TV view is read-only.
 - The host closes it from the admin panel, with a "Fechar na TV" button in the card details header or the Esc key. The single screen has an X at the top right of the stage; the read-only TV has neither.
