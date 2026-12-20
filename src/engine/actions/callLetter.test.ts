@@ -253,9 +253,9 @@ describe("callLetter: a correct letter", () => {
     expect(reduce(state, call("E"))).toBe(state);
   });
 
-  it("the player who banned a letter can call it", () => {
+  it("the player who banned a letter can't call it either", () => {
     const state = turn({}, { banned: [{ letter: "E", by: "ana" }] });
-    expect(reduce(state, call("E")).round?.revealed).toEqual([5, 9]);
+    expect(reduce(state, call("E"))).toBe(state);
   });
 
   it("the completing letter ends the round with its points kept", () => {

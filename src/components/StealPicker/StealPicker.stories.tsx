@@ -238,3 +238,21 @@ export const AdminEmptyChoice: Story = {
   ...adminMeta,
   args: { ...setup(nothingToTake), ...host, layout: "admin", pickable: [] },
 };
+
+/** A long thief name wraps inside the card's 186 px column. */
+export const AdminLongNames: Story = {
+  ...adminMeta,
+  args: {
+    ...setup(longNames),
+    ...host,
+    layout: "admin",
+    pickable: ["cut-in"],
+  },
+  play: async ({ canvasElement }) => {
+    const owner = within(canvasElement).getByText(
+      "Carta de Maria Eduarda Albuquerque",
+    );
+    await expect(owner.offsetWidth).toBe(186);
+    await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
+  },
+};
