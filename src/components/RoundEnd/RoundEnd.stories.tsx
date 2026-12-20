@@ -54,7 +54,7 @@ export const Guessed: Story = {
   },
 };
 
-/** The star tile was hidden too: raised with "+2" like the others. */
+/** The star tile was hidden too: raised with "+2" in the star's place. */
 export const GuessedPrizeRaised: Story = {
   args: {
     ...Guessed.args,
@@ -224,7 +224,7 @@ export const LongPhrase: Story = {
   },
 };
 
-/** The widest one-row phrase: chips under a shrunk row. */
+/** The widest one-row phrase: "+2" inside the tiles of a shrunk row. */
 export const LongOneRow: Story = {
   args: {
     ...Guessed.args,

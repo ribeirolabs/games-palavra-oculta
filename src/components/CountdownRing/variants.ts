@@ -83,6 +83,10 @@ export const ring = tv({
   defaultVariants: { quiet: false },
 });
 
+/** `now` can be a tick older than a timer that just resumed: it never has more left than it started with. */
+export const msLeft = (timer: PublicTimer, now: number): number =>
+  Math.min(timer.remainingMs, timeLeft(timer, now));
+
 /** Gold, red at `warnSeconds` or fewer, grey while paused. */
 export function ringTone(
   timer: PublicTimer,
@@ -90,5 +94,5 @@ export function ringTone(
   warnSeconds = 4,
 ): RingTone {
   if (timer.endsAt === null) return "grey";
-  return Math.ceil(timeLeft(timer, now) / 1000) <= warnSeconds ? "red" : "gold";
+  return Math.ceil(msLeft(timer, now) / 1000) <= warnSeconds ? "red" : "gold";
 }

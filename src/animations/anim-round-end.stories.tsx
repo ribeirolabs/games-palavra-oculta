@@ -222,7 +222,7 @@ export const Completed: Story = {
   },
 };
 
-/** Everyone out: the tiles turn quickly, with no chips. */
+/** Everyone out: the tiles turn quickly, with no "+2". */
 export const Nobody: Story = {
   args: {
     end: { kind: "nobody" },
