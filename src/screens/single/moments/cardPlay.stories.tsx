@@ -197,7 +197,10 @@ export const PlaysDouble: Story = {
     await expect(
       footer(canvasElement).getByRole("button", { name: nameOf("double") }),
     ).toBeVisible();
-    await expect(footer(canvasElement).getByText("×2")).toBeVisible();
+    // The badge pops once the card has lifted.
+    await waitFor(() =>
+      expect(footer(canvasElement).getByText("×2")).toBeVisible(),
+    );
   },
 };
 
