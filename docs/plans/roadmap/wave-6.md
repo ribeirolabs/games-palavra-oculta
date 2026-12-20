@@ -50,11 +50,11 @@ Nothing beyond each task's own "Depends on".
 
 ### fix-flaky-stories
 
-- **Goal:** Two stories whose checks fail without any related change pass every time: `screens-single--right-letter-keeps-the-secret` fails on and off ("expected 29 to be greater than 30"), and `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
-- **Covers:** found while building engine-turn-cards-first
-- **Files owned:** `S/single/SingleScreen.stories.tsx` and `S/admin/moments/position.stories.tsx` (those two stories only), plus the screen they show if the failure is a real bug there
-- **Depends on:** engine-turn-cards-first (same files)
-- **Done when:** Both stories pass five runs in a row in the Storybook test runner.
+- **Goal:** Five stories whose checks depend on timing or focus pass every time. `Screens/Single` `RightLetterKeepsTheSecret` ("expected 29 to be greater than 30") and `WrongLetterKeepsTheSecret` sleep a fixed time and then read the panel. `Screens/Single/Fallbacks` `AfterMissUnderDetails` and `CardDetailsRare` pass in the dev Storybook and fail in a built one (`dispatch` never called after Escape, likely pressed before the key listener exists). `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
+- **Covers:** found while building engine-turn-cards-first and fix-fallback-stories
+- **Files owned:** `S/single/SingleScreen.stories.tsx`, `S/single/moments/fallbacks.stories.tsx` and `S/admin/moments/position.stories.tsx` (those five stories only). Game code only with the owner's OK.
+- **Depends on:** engine-turn-cards-first (same files); banned-letter-cleanup, for the two Fallbacks stories only
+- **Done when:** All five pass five times in a row, in both the dev and a built Storybook, and the other single-screen stories still pass.
 
 ## Done
 
