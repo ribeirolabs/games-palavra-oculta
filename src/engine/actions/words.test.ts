@@ -398,6 +398,13 @@ describe("leaving the page", () => {
     expect(again.words).toBeUndefined();
   });
 
+  it("the single screen skips the page", () => {
+    const state = lobby(rounds(10), { screenMode: "single" });
+    expect(open(state)).toBe(state);
+    const podium = act(endedEarly(), { type: "setScreenMode", mode: "single" });
+    expect(open(podium)).toBe(podium);
+  });
+
   it("switching screens mid-game keeps the list", () => {
     const game = start(page());
     const single = act(game, { type: "setScreenMode", mode: "single" });

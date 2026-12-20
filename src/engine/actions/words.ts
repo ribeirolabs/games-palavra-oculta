@@ -61,6 +61,8 @@ const handlers = {
   // (owner decision 30) and the words that game didn't reach come first.
   openWords: (state, meta) => {
     const podium = state.phase.kind === "podium";
+    // Owner decision 187: the single screen skips the page.
+    if (state.settings.screenMode === "single") return state;
     if (!podium && (!canStartGame(state) || isChecking(state))) return state;
     const { usedWords, words } = state;
     const lobby = podium ? { ...resetToLobby(state), usedWords, words } : state;
