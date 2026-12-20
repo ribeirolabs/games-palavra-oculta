@@ -607,5 +607,66 @@ describe("cut-in edge cases", () => {
         player: "bruno",
       });
     });
+
+    it("a right Cut In ends every waiting card of the round, while a Curse and a Block reversed onto the turn player carry on", () => {
+      const state = setup({
+        hands: {
+          ana: ["double", "all-or-nothing", "block"],
+          bruno: ["reverse"],
+          carla: ["cut-in"],
+        },
+        effects: [
+          { card: "toll", from: "ana", on: "carla" },
+          { card: "curse", from: "ana", on: "carla" },
+        ],
+        // The next round starts with ana.
+        round: { startingPlayer: "carla" },
+      });
+      const bet = anaPlays(
+        anaPlays(call(state, "O"), "double", 6000),
+        "all-or-nothing",
+        6000,
+      );
+      const reversed = act(
+        act(
+          anaPlays(bet, "block", 7000),
+          { type: "chooseTarget", target: "bruno" },
+          7000,
+        ),
+        { type: "playDefense", card: "reverse" },
+        8000,
+      );
+      const won = judge(cutIn(reversed, 10000, "carla"), true);
+      // 9 letters hidden: 18, half to ana's Toll on top of her 2 points.
+      expect(player(won, "carla").roundPoints).toBe(9);
+      expect(player(won, "ana").roundPoints).toBe(2 + 9);
+      expect(won.effects.map(({ card, on }) => [card, on])).toEqual([
+        ["curse", "carla"],
+        ["block", "ana"],
+      ]);
+      const next = act(won, { type: "nextRound" }, 40000);
+      expect(next.turn?.player).toBe("bruno");
+      expect(hostView(next).players[2]).toMatchObject({ cursed: true });
+    });
+
+    it("a holder whose missed Cut In puts her out mid-turn can't be tolled, but can still be cursed", () => {
+      const state = setup({
+        hands: { ana: ["toll", "curse"], bruno: ["cut-in"] },
+        players: { bruno: { wrongGuesses: 1 } },
+      });
+      const missed = judge(cutIn(call(state, "O")), false);
+      expect(player(missed, "bruno").out).toBe(true);
+      const tolling = anaPlays(missed, "toll", 31000);
+      expect(hostView(tolling).targets).toEqual(["carla"]);
+      const tolled = act(
+        tolling,
+        { type: "chooseTarget", target: "carla" },
+        32000,
+      );
+      expect(hostView(anaPlays(tolled, "curse", 33000)).targets).toEqual([
+        "bruno",
+        "carla",
+      ]);
+    });
   });
 });

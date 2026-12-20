@@ -381,4 +381,62 @@ describe("turn cards at any point of the turn", () => {
     expectPlayable(saved, "double");
     expectPlayable(saved, "block");
   });
+
+  it("an attack she captures back from a Reverse can be played again in the same turn", () => {
+    const start = setup({ ana: ["block", "capture"], bruno: ["reverse"] });
+    const back = act(
+      start,
+      call("A"),
+      play("block"),
+      target("bruno"),
+      { type: "playDefense", card: "reverse" },
+      { type: "playDefense", card: "capture" },
+    );
+    expect(back.phase).toEqual({ kind: "turn" });
+    expect(handOf(back, "ana")).toEqual(["block"]);
+    expect(back.effects).toEqual([]);
+    const landed = act(back, call("B"), play("block"), target("carla"));
+    expect(landed.effects).toMatchObject([
+      { card: "block", from: "ana", on: "carla" },
+    ]);
+    expect(landed.turn?.player).toBe("ana");
+    // bruno plays, carla loses her turn.
+    expect(pass(pass(landed)).turn?.player).toBe("ana");
+  });
+
+  it("Card Steal takes back the attack bruno just captured, and it is played on him again in the same turn", () => {
+    const start = setup({ ana: ["toll", "card-steal"], bruno: ["capture"] });
+    start.players[0] = {
+      ...get(start, "ana"),
+      hand: [
+        { ...toHeldCard("toll"), roundsLeft: 2 },
+        toHeldCard("card-steal"),
+      ],
+    };
+    const captured = act(start, call("A"), play("toll"), target("bruno"), {
+      type: "playDefense",
+      card: "capture",
+    });
+    expect(handOf(captured, "bruno")).toEqual(["toll"]);
+    const robbed = act(
+      captured,
+      call("B"),
+      play("card-steal"),
+      target("bruno"),
+      {
+        type: "chooseSteal",
+        from: "bruno",
+        card: "toll",
+      },
+    );
+    // A stolen or captured rare card keeps its rounds.
+    expect(get(robbed, "ana").hand).toMatchObject([
+      { card: "toll", roundsLeft: 2 },
+    ]);
+    const landed = act(robbed, play("toll"), target("bruno"));
+    expect(landed.effects).toMatchObject([
+      { card: "toll", from: "ana", on: "bruno" },
+    ]);
+    expect(get(act(landed, call("U")), "ana").roundPoints).toBe(6);
+  });
 });
