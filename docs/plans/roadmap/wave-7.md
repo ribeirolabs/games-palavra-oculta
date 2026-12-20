@@ -17,22 +17,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### wire-reaction
-
-- **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
-- **Covers:** cards.md (hidden defenses, chaining)
-- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row only)
-- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
-- **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
-### wire-card-play
-
-- **Goal:** Cartas opens the first playable card in the existing card details, which get a "Jogar" button that dispatches `playCard`; then let the target, position and steal moments take over. There is no Cartas panel. While a card is open, the Cut In offer hides, so a digit key 4 to 9 can't start a Cut In by accident. No new keys or key chips (owner decision 136).
-- **Covers:** cards.md (hand rules, card list, Cut In), screens.md (single-screen layout), design `single-screen`, wire-cut-in's follow-ups (Cut In offer hidden under Cartas; owner asked for them as roadmap tasks, 2026-12-18)
-- **Files owned:** `S/single/moments/turn.tsx` (what shows and which keys work while a card is open, and the Cartas action, only), `S/single/moments/cardDetails.tsx`, `S/single/TurnControls.tsx`, `src/screens/moment.ts`, `S/single/moments/cardPlay.stories.tsx`
-- **Depends on:** screen-single, engine-play-card, ui-card-details, ui-alphabet, wire-card-target, wire-card-position, wire-card-steal, card-remove-letters, card-double, card-extra-life, card-all-or-nothing, card-pressure, card-x-ray, card-block, card-steal, wire-cut-in, admin-space-pause (same file)
-- **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With a card open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing the card brings the offer back.
-
 ### wire-game-menu
 
 - **Goal:** Wire the Partida menu: remove a player (not when only two are left), add one, switch mode (to split behind a warning like the peek's), see the word, pause or continue (one button, both screens, decision 145) and end the game, replacing the single-screen fallback. Closing the word peek goes back to the menu with the clock still stopped, and "Ver a palavra" is enabled only while a word is in play (decisions 143 and 144). On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
@@ -47,7 +31,7 @@ These share files, so they run one after another:
 - **Covers:** screens.md (single-screen layout), design `single-screen-cut-in-paused`, `single-screen-x-ray-position-paused`, `single-screen-banned-letter-paused`
 - **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `S/single/moments/reaction.tsx` (the paused lines only), `C/HostControls/` (a button after the status text)
 - **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files), wire-reaction (same file)
-- **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado".
+- **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado". The story `components-hostcontrols--no-letters-1200`, which already fails on main (it expects "Desfazer entrada de jogador" at 1200 px and gets "Desfazer"; seen only in headless Chromium, cause unknown), passes, and the `cardOpen` sample in `HostControls.stories.tsx` drops Jogar's Enter chip and its outdated comment about `cardDetails.tsx` (from wire-card-play).
 
 ### single-guess-line
 
@@ -55,7 +39,7 @@ These share files, so they run one after another:
 - **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
 - **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
 - **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
-- **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
+- **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards", and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
 ### ui-double-waiting
 
@@ -98,3 +82,19 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/moments/afterMiss.tsx`, `incomingCard.tsx`, `target.tsx`, `position.tsx`, `steal.tsx` and `bannedLetter.tsx` (the Desfazer entry and its key only, plus the bar's tone in `afterMiss.tsx`), using `src/screens/undo.ts`, and `S/single/undoAction.tsx` (new, the shared Desfazer action)
 - **Depends on:** wire-undo, wire-after-miss, wire-incoming-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (same files)
 - **Done when:** Stories show Desfazer in each of those moments' control lines, and Ctrl/Cmd Z undoes from each; the round end and the podium still show none. The pause after a miss has the gold top line.
+
+### wire-card-play
+
+- **Goal:** Cartas opens the first playable card in the existing card details, which get a "Jogar" button that dispatches `playCard`; then let the target, position and steal moments take over. There is no Cartas panel. While a card is open, the Cut In offer hides, so a digit key 4 to 9 can't start a Cut In by accident. No new keys or key chips (owner decision 136).
+- **Covers:** cards.md (hand rules, card list, Cut In), screens.md (single-screen layout), design `single-screen`, wire-cut-in's follow-ups (Cut In offer hidden under Cartas; owner asked for them as roadmap tasks, 2026-12-18)
+- **Files owned:** `S/single/moments/turn.tsx` (what shows and which keys work while a card is open, and the Cartas action, only), `S/single/moments/cardDetails.tsx`, `S/single/TurnControls.tsx`, `src/screens/moment.ts`, `S/single/moments/cardPlay.stories.tsx`
+- **Depends on:** screen-single, engine-play-card, ui-card-details, ui-alphabet, wire-card-target, wire-card-position, wire-card-steal, card-remove-letters, card-double, card-extra-life, card-all-or-nothing, card-pressure, card-x-ray, card-block, card-steal, wire-cut-in, admin-space-pause (same file)
+- **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With a card open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing the card brings the offer back.
+
+### wire-reaction
+
+- **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
+- **Covers:** cards.md (hidden defenses, chaining)
+- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row, a disabled Cancelar on the stage, and "Atacou" on the attacker's tile in a Deflect pick), `src/i18n/pt-BR/ui-target-picker.ts` (if needed)
+- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
+- **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.

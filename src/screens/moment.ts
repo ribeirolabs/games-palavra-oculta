@@ -3,7 +3,7 @@ import type { HostView, PlayerId, PublicView } from "../engine/types";
 import type { Dispatch } from "../storage/useGame";
 
 /** Local overlay a moment opens. Everything else is driven by the state. */
-export type Panel = "cardPlay" | "guess" | null;
+export type Panel = "guess" | null;
 
 export interface MomentProps<V extends PublicView = HostView> {
   view: V;

@@ -81,9 +81,17 @@ export const stage = tv({
     // doesn't reach; it sits in the band with that look: 20 px there is 26 px on the
     // stage canvas, drawn at 0.75 in single screen.
     cancel:
-      "absolute top-[903px] right-[60px] flex h-16 cursor-pointer items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      "absolute top-[903px] right-[60px] flex h-16 items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
     key: "rounded-[7px] border border-current px-2.5 text-[21px] leading-[29px] opacity-80",
   },
+  variants: {
+    // As a disabled plain action of `HostControls`.
+    disabled: {
+      true: { cancel: "cursor-default text-iron-440 opacity-60" },
+      false: { cancel: "cursor-pointer text-iron-320" },
+    },
+  },
+  defaultVariants: { disabled: false },
 });
 
 /** The admin's tiles, beside the card: as many columns as fit, from `host-panel-responsive-target`. */

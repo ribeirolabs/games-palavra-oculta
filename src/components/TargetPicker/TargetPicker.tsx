@@ -21,6 +21,8 @@ export interface TargetPickerProps {
   chooser: PlayerId;
   /** Deflect: "Davi desvia" instead of "Nina ataca". */
   redirect?: boolean;
+  /** Deflect: who sent the attack. They can't be picked, and their label says why. */
+  attacker?: PlayerId;
   /** `PublicView.players`, in turn order. */
   players: PublicPlayer[];
   nextPlayer: PlayerId | null;
@@ -30,6 +32,8 @@ export interface TargetPickerProps {
   onPick?: (player: PlayerId) => void;
   /** Stage only: Cancelar, which undoes the play. Absent on the TV: no button. */
   onCancel?: () => void;
+  /** Stage only: Cancelar stays, greyed out, while it can't be used. */
+  cancelDisabled?: boolean;
   /** A click on the attack card opens its details. Absent on the TV. */
   onOpenCard?: () => void;
   /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
@@ -65,6 +69,7 @@ interface RowProps {
   choice: Choice;
   next: boolean;
   redirect: boolean;
+  attacked: boolean;
   onPick?: (player: PlayerId) => void;
 }
 
@@ -99,11 +104,18 @@ function Marks({
   );
 }
 
-function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
+function PlayerRow({
+  player,
+  choice,
+  next,
+  redirect,
+  attacked,
+  onPick,
+}: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
   const label = unavailable
-    ? t("ui-target-picker.unavailable")
+    ? t(attacked ? "ui-target-picker.attacked" : "ui-target-picker.unavailable")
     : player.out
       ? t("ui-target-picker.out")
       : next
@@ -117,7 +129,8 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
 
   const content = (
     <>
-      {choice.kind !== "view" && (
+      {/* The Deflect pick binds no number keys. */}
+      {choice.kind !== "view" && !redirect && (
         <span aria-hidden="true" className={s.chip()}>
           {choice.kind === "pickable" ? choice.key : "–"}
         </span>
@@ -154,7 +167,7 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
-      aria-keyshortcuts={String(choice.key)}
+      aria-keyshortcuts={redirect ? undefined : String(choice.key)}
       onClick={() => onPick(player.id)}
       className={s.root()}
     >
@@ -184,13 +197,20 @@ function CancelIcon({ size }: { size: number }) {
   );
 }
 
-function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
+function AdminTile({
+  player,
+  choice,
+  next,
+  redirect,
+  attacked,
+  onPick,
+}: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
   const held = choice.kind === "pickable" && !onPick;
   const s = tile({ off: held ? "held" : dim ? "dim" : "no" });
   const label = unavailable
-    ? t("ui-target-picker.unavailable")
+    ? t(attacked ? "ui-target-picker.attacked" : "ui-target-picker.unavailable")
     : player.out
       ? t("ui-target-picker.isOut")
       : player.blocked
@@ -240,11 +260,13 @@ export function TargetPicker({
   card,
   chooser,
   redirect = false,
+  attacker,
   players,
   nextPlayer,
   pickable,
   onPick,
   onCancel,
+  cancelDisabled = false,
   onOpenCard,
   layout = "stage",
   tiles = [],
@@ -262,6 +284,7 @@ export function TargetPicker({
         choice={choiceOf(player.id, pickable, clickable)}
         next={player.id === nextPlayer}
         redirect={redirect}
+        attacked={player.id === attacker}
         onPick={onPick}
       />
     ));
@@ -376,8 +399,9 @@ export function TargetPicker({
           <button
             type="button"
             aria-keyshortcuts="Escape"
+            disabled={cancelDisabled}
             onClick={onCancel}
-            className={s.cancel()}
+            className={s.cancel({ disabled: cancelDisabled })}
           >
             <CancelIcon size={26} />
             <span>{t("ui-target-picker.cancel")}</span>
