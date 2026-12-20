@@ -29,6 +29,8 @@ export interface HostControlsProps {
     detail?: string;
     tone?: "quiet" | "plain" | "danger";
     detailTone?: "plain" | "gold" | "prize";
+    /** The button right after the text, as "Continuar" under the host's pause. */
+    action?: HostAction;
   };
   /** Right-aligned, in order. */
   actions: HostAction[];
@@ -132,7 +134,7 @@ export function HostControls({
       document.fonts.removeEventListener("loadingdone", refit);
       observer.disconnect();
     };
-  }, [key, short, lead?.label]);
+  }, [key, short, lead?.label, status?.action?.label]);
 
   // The line tightens by its own width, so a story can set it.
   return (
@@ -153,6 +155,7 @@ export function HostControls({
                   {status.detail}
                 </div>
               )}
+              {status.action && <ActionButton action={status.action} />}
             </>
           )}
         </div>
