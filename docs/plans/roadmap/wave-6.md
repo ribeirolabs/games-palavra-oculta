@@ -88,6 +88,8 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
+## Done
+
 ### ui-decline-button
 
 - **Goal:** Draw "Não usar" on the single screen as the design does. In the pause after a miss, `single-screen` ("Pausa depois de um erro") draws it as a framed grey button with its Esc chip beside the label; today it is plain text with the chip under it, because `HostControls` has no grey framed tone.
@@ -103,8 +105,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `C/PeekWord/` and its stories, `S/lobby/LobbyScreen.tsx` (dropping its override only)
 - **Depends on:** ui-lobby-responsive
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
-
-## Done
 
 ### engine-word-value
 
