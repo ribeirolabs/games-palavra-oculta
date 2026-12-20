@@ -64,6 +64,7 @@
     0 8px 12px rgb(0 0 0 / 0.5);
   --shadow-gold-bar: inset 0 -4px 0 #7d6130;
   --shadow-rust-bar: inset 0 -4px 0 #4a302a;
+  --shadow-iron-bar: inset 0 -4px 0 #333c3a;
 
   /* Text */
   --text-shadow-title: 0 4px 0 rgb(0 0 0 / 0.55), 0 10px 26px rgb(0 0 0 / 0.6);

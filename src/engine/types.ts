@@ -220,6 +220,8 @@ export type RoundEnd =
   | {
       kind: "guessed";
       by: PlayerId;
+      /** What the guess scored before any Toll. Missing only in older saves. */
+      points?: number;
       /**
        * What Tolls took from the guess: one entry per player, their Tolls added
        * up, only above 0. Missing when nothing was taken and in older saves.

@@ -3,6 +3,9 @@ import { tv } from "tailwind-variants";
 const band =
   "flex h-19 items-center justify-center self-stretch bg-linear-to-b/srgb font-ui text-[64px] leading-[70px] font-bold";
 
+/** Body height in px at score 0 and at the top score. */
+export const bodyHeights = { round: [74, 284], podium: [0, 606] } as const;
+
 // Values from docs/design/screens/tv-round-end.html. Colors never overlap between
 // variants and compounds, so no class merging is needed.
 export const pedestal = tv({
@@ -14,6 +17,9 @@ export const pedestal = tv({
     body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b/srgb shadow-podium",
     gain: `${band} from-gold-145 via-gold-375 via-55% to-gold-510 text-wood-870 shadow-gold-bar text-shadow-embossed`,
     toll: `${band} gap-[0.1875em] from-rust-545 to-rust-690 whitespace-nowrap text-cream-65 shadow-rust-bar text-shadow-drop-2`,
+    letters:
+      "flex h-[58px] items-center justify-center gap-3 self-stretch bg-linear-to-b/srgb from-iron-550 to-iron-665 font-ui text-[46px] leading-[52px] font-bold whitespace-nowrap text-cream-65 shadow-iron-bar text-shadow-drop-2",
+    lettersLabel: "text-[34px] font-normal",
     // In em, as the gap: both shrink with the number when the band opens.
     tollIcon: "size-[0.8125em] shrink-0",
     score: "font-ui font-bold whitespace-nowrap",

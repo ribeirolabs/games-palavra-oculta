@@ -74,6 +74,7 @@ describe("toll combos", () => {
     const end = {
       kind: "guessed",
       by: "bruno",
+      points: 24,
       tolls: [{ player: "ana", points: 12 }],
     };
     expect(next.phase).toMatchObject({ kind: "roundEnd", end });
@@ -142,9 +143,10 @@ const endOf = (state: GameState) => {
   return end;
 };
 const scores = (state: GameState) => state.players.map((p) => p.score);
-const took = (by: PlayerId, player: PlayerId, points: number) => ({
+const took = (by: PlayerId, player: PlayerId, points: number, word = 12) => ({
   kind: "guessed",
   by,
+  points: word,
   tolls: [{ player, points }],
 });
 
@@ -230,7 +232,7 @@ describe("what the round end tells about redirected and combined Tolls", () => {
         right,
       ],
     );
-    expect(endOf(next)).toStrictEqual(took("ana", "carla", 72));
+    expect(endOf(next)).toStrictEqual(took("ana", "carla", 72, 144));
     expect(scores(next)).toEqual([77, 0, 74]);
   });
 
@@ -268,7 +270,11 @@ describe("what the round end tells about redirected and combined Tolls", () => {
       { type: "playCard", player: "bruno", card: "cut-in" },
       right,
     ]);
-    expect(endOf(next)).toStrictEqual({ kind: "guessed", by: "bruno" });
+    expect(endOf(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      points: 12,
+    });
     expect(scores(next)).toEqual([0, 12, 0]);
   });
 
@@ -303,7 +309,11 @@ describe("what the round end tells about redirected and combined Tolls", () => {
     expect(before).toStrictEqual(saved);
     expect(run(saved, [right])).toStrictEqual(first);
     const other = run(saved, [wrong, right]);
-    expect(endOf(other)).toStrictEqual({ kind: "guessed", by: "bruno" });
+    expect(endOf(other)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      points: 12,
+    });
     expect(scores(other)).toEqual([0, 12, 0]);
   });
 
@@ -322,7 +332,11 @@ describe("what the round end tells about redirected and combined Tolls", () => {
     expect(started.turn?.player).toBe("bruno");
     const value = hostView(started).wordValue;
     const next = run(started, [right]);
-    expect(endOf(next)).toStrictEqual({ kind: "guessed", by: "bruno" });
+    expect(endOf(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      points: value,
+    });
     expect(scores(next)).toEqual([0, 6 + value, 6]);
   });
 });
