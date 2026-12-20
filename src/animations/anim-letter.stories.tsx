@@ -27,6 +27,7 @@ import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import {
   act,
   atStart,
+  badgePops,
   doubleLeaves,
   eventually,
   handCards,
@@ -385,6 +386,7 @@ export const DoubleWaiting: Story = {
     before: publicView(game(doubleWaiting)),
   },
   play: async ({ canvasElement }) => {
+    const pops = badgePops(canvasElement);
     await waitFor(() => expect(shown(oldPile(canvasElement))).toBe(true));
     await expect(shown(realPile(canvasElement))).toBe(false);
     // By its label: the real hand is hidden, so it has no role.
@@ -396,6 +398,8 @@ export const DoubleWaiting: Story = {
     await expect(Math.abs(lifted.top + 22 - well.top)).toBeLessThan(1);
     await eventually(() => expect(shown(realPile(canvasElement))).toBe(true));
     await expect(shown(oldPile(canvasElement))).toBe(false);
+    await eventually(() => expect(oldPile(canvasElement)).toBeNull());
+    await expect(pops.stop()).toBe(1);
   },
 };
 
@@ -431,14 +435,18 @@ const scoresTo =
     await expect(realPile(canvasElement)).toBeFalsy();
   };
 
-/** The card never moves, and the score goes to each of `totals`. */
+/** The card never moves, and the score goes to each of `totals`. The badge pops once for each that scores. */
 const keeps =
   (...totals: number[]): DoubleStory["play"] =>
   async ({ canvasElement }) => {
     const scores = record(() => stageScore(canvasElement));
+    let last = 17;
     for (const total of totals) {
+      const pops = badgePops(canvasElement);
       await staysPut(canvasElement);
       await expect(stageScore(canvasElement)).toBe(String(total));
+      await expect(pops.stop()).toBe(total > last ? 1 : 0);
+      last = total;
     }
     await expect([...new Set(scores.stop())]).toEqual([
       ...new Set(["17", ...totals.map(String)]),
@@ -459,6 +467,29 @@ export const DoubleHitTwice: DoubleStory = {
   ...DoubleHit,
   args: { actions: [call("R"), call("P")] },
   play: keeps(21, 23),
+};
+
+/** No scene: nothing pops. Only this query is faked, and only while the story runs. */
+export const DoubleHitReducedMotion: DoubleStory = {
+  ...DoubleHit,
+  beforeEach: () => {
+    const real = window.matchMedia;
+    window.matchMedia = (query) =>
+      query === "(prefers-reduced-motion: reduce)"
+        ? ({ matches: true } as MediaQueryList)
+        : real.call(window, query);
+    return () => {
+      window.matchMedia = real;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const pops = badgePops(canvasElement);
+    await act(canvasElement);
+    await eventually(() => expect(stageScore(canvasElement)).toBe("21"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(shown(realPile(canvasElement))).toBe(true);
+    await expect(pops.stop()).toBe(0);
+  },
 };
 
 /** Eight players and a long name: the row is zoomed. */

@@ -24,6 +24,7 @@ import {
   panelScore,
   partsRoot,
   placesChange,
+  popBadge,
   reducedMotion,
   stageParts,
   timeline,
@@ -42,6 +43,8 @@ const isGap = (c: string | null) => c === " " || c === "-";
 
 /** The real screen parts the scene moves or covers, found by their names. */
 interface Parts extends StageParts {
+  /** The active Double in the real hand. */
+  pile?: Element;
   key?: Box;
   clickable: boolean;
   score?: HTMLElement;
@@ -120,6 +123,7 @@ function measure(
 
   return {
     ...stageParts(main, root),
+    pile: main.querySelector('[data-part="waiting-double"]') ?? undefined,
     key: keyEl && toLayer(keyEl, root),
     clickable: !!named(main, "group", t("ui-alphabet.group"))?.querySelector(
       "button",
@@ -299,6 +303,7 @@ export default function LetterAnimation({
         );
       } else if (used) dropDouble(play, pile, shows);
 
+      let popped = points === 0 || !waited;
       event.positions.forEach((position, j) => {
         const t = FIRST_TILE_AT + TILE_GAP * j;
         const k = view.tiles.slice(0, position).filter((c) => !isGap(c)).length;
@@ -417,6 +422,9 @@ export default function LetterAnimation({
 
         // Its points fly to the score
         if (!whole && j < n - 1) return;
+        // A Double that stays shows, once, that it doubled them.
+        if (!popped) popBadge(flash.play, parts.pile, t + b.show);
+        popped = true;
         const chip = part(`chip-${j}`);
         if (chip) {
           // The star's chip sits one tile to the left, below the star
@@ -507,6 +515,8 @@ export default function LetterAnimation({
     hit,
     xRay,
     index,
+    points,
+    waited,
     used,
     scores,
     stays,

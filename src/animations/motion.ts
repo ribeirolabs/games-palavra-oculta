@@ -250,6 +250,19 @@ export const panelScore = (copy: Element | null, index: number) =>
 
 type Play = ReturnType<typeof timeline>["play"];
 
+/** A Double doubles something: its badge swells and comes back. */
+export const popBadge = (
+  play: Play,
+  pile: Element | null | undefined,
+  at: number,
+) =>
+  play(
+    pile?.querySelector('[data-part="double-badge"]'),
+    [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }],
+    at,
+    SCORE_POP,
+  );
+
 /** A Double that scores: its badge swells, then the pile flies to `to`, landing at `landAt`, and fades there. */
 export function flyDouble(
   play: Play,
@@ -263,12 +276,7 @@ export function flyDouble(
   const k = from.w / pile.offsetWidth;
   const dx = (to.x + to.w / 2 - from.x - from.w / 2) / k;
   const dy = (to.y + to.h / 2 - from.y - from.h / 2) / k;
-  play(
-    pile.querySelector('[data-part="double-badge"]'),
-    [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }],
-    landAt - FLY - SCORE_POP,
-    SCORE_POP,
-  );
+  popBadge(play, pile, landAt - FLY - SCORE_POP);
   play(
     pile,
     [

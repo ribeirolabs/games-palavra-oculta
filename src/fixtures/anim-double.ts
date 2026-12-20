@@ -292,6 +292,15 @@ export async function doubleLeaves(root: HTMLElement) {
   await eventually(() => expect(shown(oldPile(root))).toBe(false));
 }
 
+/** How many times the real badge grows, until `stop()`. */
+export function badgePops(root: HTMLElement) {
+  const big = record(() => {
+    const badge = realPile(root)?.querySelector('[data-part="double-badge"]');
+    return !!badge && parseFloat(getComputedStyle(badge).scale) > 1;
+  });
+  return { stop: () => big.stop().filter(Boolean).length };
+}
+
 /** Plays the next action: the Double never moves, in the old hand or the real one. */
 export async function staysPut(root: HTMLElement) {
   const tops = record(() => {
