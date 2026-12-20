@@ -242,6 +242,148 @@ export const LongOneRow: Story = {
   },
 };
 
+/** `tv-round-end-toll`: a word worth 8, Bia's Toll took half. */
+export const GuessedToll: Story = {
+  args: {
+    ...Guessed.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [{ player: "Bia", points: 4 }],
+    },
+    players: players(
+      ["Bia", 18, 4],
+      ["Nina", 21, 4],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** Bia's band leaves out the 3 letter points she also made. */
+export const TwoTolls: Story = {
+  args: {
+    ...GuessedToll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [
+        { player: "Bia", points: 4 },
+        { player: "Leo", points: 2 },
+      ],
+    },
+    players: players(
+      ["Bia", 18, 7],
+      ["Nina", 19, 2],
+      ["Rui", 12],
+      ["Leo", 11, 2],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** Bia's two Tolls add up in one band. */
+export const SamePlayerTwice: Story = {
+  args: {
+    ...GuessedToll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [{ player: "Bia", points: 6 }],
+    },
+    players: players(
+      ["Bia", 20, 6],
+      ["Nina", 19, 2],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** The design's third frame. */
+export const EightPlayersTwoTolls: Story = {
+  args: {
+    ...GuessedToll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [
+        { player: "Leo", points: 4 },
+        { player: "Bia", points: 2 },
+      ],
+    },
+    players: players(
+      ["Maria Clara", 49],
+      ["Guilherme", 41],
+      ["Nina", 30, 2],
+      ["Rui", 22],
+      ["Ana", 12],
+      ["Leo", 9, 4],
+      ["Bia", 7, 2],
+      ["Davi", 3],
+    ),
+  },
+};
+
+/** Under a two-row word. */
+export const WrappedToll: Story = {
+  args: {
+    ...GuessedToll.args,
+    ...wrapped,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [{ player: "Bia", points: 8 }],
+    },
+    players: players(
+      ["Bia", 22, 8],
+      ["Nina", 25, 8],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+};
+
+/** Bia's band makes her taller than Rui and Leo, who have more points. */
+export const LowScoresToll: Story = {
+  args: {
+    ...GuessedToll.args,
+    players: players(
+      ["Bia", 4, 4],
+      ["Nina", 40, 4],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 1],
+    ),
+  },
+};
+
+/** The band and the last-place card on one pedestal. */
+export const TollPlayerLast: Story = {
+  args: {
+    ...GuessedToll.args,
+    players: players(
+      ["Bia", 5, 4],
+      ["Nina", 21, 4],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+    lastPlace: ["Bia"],
+  },
+};
+
+/** The Toll player left the game: no band, and Nina keeps her reduced share. */
+export const TollPlayerLeft: Story = {
+  args: {
+    ...GuessedToll.args,
+    players: players(["Nina", 21, 4], ["Rui", 12], ["Leo", 9], ["Davi", 6]),
+  },
+};
+
 /** The guesser left the game before the board showed. */
 export const GuesserLeft: Story = {
   args: {
