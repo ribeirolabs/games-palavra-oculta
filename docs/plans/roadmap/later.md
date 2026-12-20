@@ -36,14 +36,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** double-whole-turn (merged); the design wait is over. Approved and being built.
 - **Done when:** The three round ends show Double's points, with tests and stories.
 
-### check-words
-
-- **Goal:** The words page: in split mode, the host sees the game's words before round 1 and can redraw or edit any of them.
-- **Covers:** screens.md (Words page), rules.md (Word list), owner decisions of 2026-12-20, `docs/design/screens/host-panel-words.html`, design's answer in `inbox/dev/next-word-swap.md`
-- **Files owned:** Set by its plan
-- **Depends on:** Set by its plan
-- **Done when:** The page works as the scope says, with tests and stories.
-
 ## Done
 
 ### anim-ban-letter
@@ -93,3 +85,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
 - **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
 - **Done when:** As the plan says.
+
+### check-words
+
+- **Goal:** The words page: in split mode, the host sees the game's words before round 1 and can redraw or edit any of them.
+- **Covers:** screens.md (Words page), rules.md (Word list), owner decisions of 2026-12-20, `docs/design/screens/host-panel-words.html`, design's answer in `inbox/dev/next-word-swap.md`
+- **Files owned:** Set by its plan
+- **Depends on:** Set by its plan
+- **Done when:** The page works as the scope says, with tests and stories.
