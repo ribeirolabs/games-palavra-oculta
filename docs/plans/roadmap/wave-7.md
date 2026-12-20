@@ -59,6 +59,14 @@ These share files, so they run one after another:
 - **Depends on:** nothing
 - **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
 
+### fix-last-place-card-wait
+
+- **Goal:** When the last-place card is given at the start of a round, the reveal stays on screen until the host presses Continuar, so the player can read what they got. Today it shows and the round carries on by itself. Owner decision 173.
+- **Covers:** getting-cards.md (Last place), owner decision 173
+- **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
+- **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
+- **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
+
 ## Done
 
 ### card-toll-combos
