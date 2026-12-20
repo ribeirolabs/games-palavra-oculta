@@ -6,6 +6,7 @@ import type {
   PlayerId,
 } from "../types";
 import { hiddenAboveLimit } from "../word";
+import { dropDoublePart } from "./double";
 
 const active = (state: GameState, player: PlayerId): ActiveEffect | undefined =>
   state.effects.find((e) => e.card === "all-or-nothing" && e.on === player);
@@ -82,7 +83,11 @@ const allOrNothing: CardDefinition = {
       ...next,
       players: next.players.map((p) =>
         p.id === player
-          ? { ...p, score: p.score - p.roundPoints, roundPoints: 0 }
+          ? dropDoublePart({
+              ...p,
+              score: p.score - p.roundPoints,
+              roundPoints: 0,
+            })
           : p,
       ),
     };

@@ -509,9 +509,11 @@ describe("a Double through its whole turn", () => {
     const won = judge(state, true);
     expect(player(won, "ana").score).toBe(18 + 80);
     if (won.phase.kind !== "roundEnd") throw new Error("the round goes on");
+    // E pays 2, O 2 + 2, I 1 + 3 and U 1 + 7; the word 10 + 70.
     expect(roundBands(player(won, "ana"), won.phase.end)).toEqual({
-      letters: 18,
-      word: 80,
+      letters: 6,
+      word: 10,
+      double: 82,
     });
   });
 

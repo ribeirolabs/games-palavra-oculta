@@ -193,6 +193,8 @@ export interface Player {
   streakFrozen: boolean;
   /** Points this round, for All or Nothing and "points this time". */
   roundPoints: number;
+  /** Double's part of the round's letter and X-Ray points. Missing when 0 and in older saves. */
+  doublePoints?: number;
   wrongGuesses: number;
   wrongLetters: number;
   out: boolean;
@@ -229,6 +231,13 @@ export type RoundEnd =
        * up, only above 0. Missing when nothing was taken and in older saves.
        */
       tolls?: { player: PlayerId; points: number }[];
+      /**
+       * Double's part of the word points the guesser kept after any Toll, and
+       * `2^n` for their `n` Doubles. Set together, only when that part is above
+       * 0; missing otherwise and in older saves.
+       */
+      doublePoints?: number;
+      doubleTimes?: number;
     }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }

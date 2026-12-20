@@ -53,13 +53,16 @@ The host can end any game early. Ending it always shows the podium with the fina
 
 The end of each round shows the revealed word and one pedestal per player. A pedestal is at least as tall as the player's score calls for, and taller when its content needs the room. A higher score never has a shorter pedestal than a lower one, and equal scores have equal heights.
 
-Each pedestal also shows where the player's points of the round came from. A source with no points isn't shown.
+Each pedestal also shows where the player's points of the round came from. A source with no points isn't shown. Word and Letters show their points without Double, and Double shows the rest, so the sources add up to the round's points.
 
-- **Word:** the guesser's word points, after Double, All or Nothing and any Toll.
-- **Toll:** the points the player took with Toll.
-- **Letters:** the player's letter points, X-Ray's included, after Double and Curse. If All or Nothing wiped the round's points, only those earned later count.
+- **Word:** the guesser's word points, after All or Nothing and any Toll.
+- **Toll:** all the points the player took with Toll. None of them count as Double's, for either player.
+- **Letters:** the player's letter points, X-Ray's included, after Curse.
+- **Double:** what the player would not have had without it: their doubled letter points minus the normal ones, and the word points they kept minus those they would have kept without Double, after the same Tolls.
 
-After a correct guess, each letter it turned over shows its part: the word points before any Toll, divided by the hidden letters.
+If All or Nothing wiped the round's points, only those earned later count, Double's included.
+
+After a correct guess, each letter it turned over shows its part of the word points before any Toll, Double's included. So the tiles add up to the word band plus the word's part of Double and any Toll.
 
 The podium uses the same pedestals, as tall as each player's score, with their place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
 

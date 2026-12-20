@@ -1,4 +1,5 @@
 import { words, type WordEntry } from "../../words";
+import { dropDoublePart } from "../cards/double";
 import { config } from "../config";
 import { createRng, pick, type Rng } from "../rng";
 import type { ActionHandlers, ActionMeta, GameState, PlayerId } from "../types";
@@ -80,7 +81,7 @@ export function newRound(state: GameState, meta: ActionMeta): GameState {
       startingPlayer: nextStarter(state),
     },
     players: state.players.map((p) => ({
-      ...p,
+      ...dropDoublePart(p),
       roundPoints: 0,
       wrongGuesses: 0,
       wrongLetters: 0,

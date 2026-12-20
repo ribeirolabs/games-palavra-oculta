@@ -1,4 +1,5 @@
 import { allCards } from "../cards";
+import { addDoublePart, doublePart } from "../cards/double";
 import { offerAfterMiss } from "../afterMiss";
 import { config } from "../config";
 import { afterReveal } from "../getting";
@@ -42,6 +43,7 @@ export default {
 
     const scored = scoreLetter(state, player.id, positions.length);
     const s = scored.state;
+    const part = doublePart(s, player.id, scored.points);
     const sRound = s.round ?? round;
     const prize =
       sRound.prizePosition !== null &&
@@ -51,12 +53,15 @@ export default {
       ...s,
       players: s.players.map((p) =>
         p.id === player.id
-          ? {
-              ...p,
-              score: p.score + scored.points,
-              roundPoints: p.roundPoints + scored.points,
-              streak: p.streak + 1,
-            }
+          ? addDoublePart(
+              {
+                ...p,
+                score: p.score + scored.points,
+                roundPoints: p.roundPoints + scored.points,
+                streak: p.streak + 1,
+              },
+              part,
+            )
           : p,
       ),
       round: {

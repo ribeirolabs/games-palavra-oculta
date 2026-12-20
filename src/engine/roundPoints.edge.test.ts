@@ -100,7 +100,7 @@ describe("round points by source when cards combine", () => {
       ...xRay(3),
       right,
     );
-    expect(bands(next).ana).toStrictEqual({ word: 20 });
+    expect(bands(next).ana).toStrictEqual({ word: 10, double: 10 });
     expect(tile(next)).toBe(4);
   });
 
@@ -111,7 +111,7 @@ describe("round points by source when cards combine", () => {
       ...xRay(1),
       right,
     );
-    expect(bands(next).ana).toStrictEqual({ word: 12, letters: 6 });
+    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 3, double: 9 });
     expect(tile(next)).toBe(4);
   });
 
@@ -248,8 +248,9 @@ describe("round points by source when cards combine", () => {
 });
 
 // Random games through the reducer. `ledger` is worked out from the scope
-// beside the engine: letters from what each letter said it paid, the word and
-// the Tolls from the state before the guess.
+// beside the engine: letters from what each letter said it paid, split by the
+// player's Doubles before the action, the word and the Tolls from the state
+// before the guess.
 
 const GAMES = 60;
 const STEPS = 150;
@@ -340,7 +341,10 @@ function move(state: GameState, rng: () => number, hit: number): ActionInput {
   return unused.length ? call(pick(rng, unused)) : { type: "passTurn" };
 }
 
-type Ledger = Record<PlayerId, { word: number; toll: number; letters: number }>;
+type Ledger = Record<
+  PlayerId,
+  { word: number; toll: number; letters: number; double: number }
+>;
 
 /** The ledger after `action` took `before` to `after`. */
 function record(
@@ -353,9 +357,16 @@ function record(
     after.roundNumber === before.roundNumber ? ledger : {},
   );
   for (const { id } of after.players)
-    next[id] ??= { word: 0, toll: 0, letters: 0 };
+    next[id] ??= { word: 0, toll: 0, letters: 0, double: 0 };
+  const timesOf = (player: PlayerId) =>
+    2 **
+    before.effects.filter((e) => e.card === "double" && e.on === player).length;
   for (const e of after.events)
-    if (e.kind === "letterRevealed") next[e.player]!.letters += e.points;
+    if (e.kind === "letterRevealed") {
+      const plain = e.points / timesOf(e.player);
+      next[e.player]!.letters += plain;
+      next[e.player]!.double += e.points - plain;
+    }
   if (action.type !== "judgeGuess") return next;
 
   const by =
@@ -368,23 +379,31 @@ function record(
   const hidden = hiddenCount(word, revealed);
   const bet = on("all-or-nothing").length > 0 && hidden * 2 > letterCount(word);
   if (!action.correct) {
-    if (bet) next[by]!.letters = 0;
+    if (bet) next[by]!.letters = next[by]!.double = 0;
     return next;
   }
-  let left = 2 * hidden * 2 ** on("double").length * (bet ? 3 : 1);
-  expect(tile(after)! * hidden).toBe(left);
-  expect(ended(after).end).toMatchObject({ points: left });
-  for (const { from } of on("toll")) {
-    const taken = Math.floor(left / 2);
-    next[from]!.toll += taken;
-    left -= taken;
-  }
-  next[by]!.word = left;
+  const times = timesOf(by);
+  const points = 2 * hidden * times * (bet ? 3 : 1);
+  expect(tile(after)! * hidden).toBe(points);
+  expect(ended(after).end).toMatchObject({ points });
+  /** What the guesser keeps of `worth` after the Tolls, paying the takers when `pay`. */
+  const kept = (worth: number, pay: boolean) => {
+    let left = worth;
+    for (const { from } of on("toll")) {
+      const taken = Math.floor(left / 2);
+      if (pay) next[from]!.toll += taken;
+      left -= taken;
+    }
+    return left;
+  };
+  const plain = kept(points / times, false);
+  next[by]!.word = plain;
+  next[by]!.double += kept(points, true) - plain;
   return next;
 }
 
 describe("in any game, the sources add up to the round's points", () => {
-  it("word, Toll and letters match the scope's sums after every round end, also after undoing", () => {
+  it("the four bands add up to the round's points after every round end, also after undoing", () => {
     const seen = {
       guessed: 0,
       completed: 0,
@@ -392,6 +411,7 @@ describe("in any game, the sources add up to the round's points", () => {
       tolls: 0,
       manyTolls: 0,
       paidMore: 0,
+      doubledWord: 0,
       undone: 0,
     };
     for (let seed = 1; seed <= GAMES; seed++) {
@@ -438,13 +458,14 @@ describe("in any game, the sources add up to the round's points", () => {
 
         const story = `game ${seed}, step ${i}: ${action.type}`;
         for (const p of state.players) {
-          const { word, toll, letters } = ledger[p.id]!;
-          expect(p.roundPoints, story).toBe(word + toll + letters);
+          const { word, toll, letters, double } = ledger[p.id]!;
+          expect(p.roundPoints, story).toBe(word + toll + letters + double);
           if (state.phase.kind !== "roundEnd") continue;
           expect(roundBands(p, state.phase.end), story).toStrictEqual({
             ...(word && { word }),
             ...(toll && { toll }),
             ...(letters && { letters }),
+            ...(double && { double }),
           });
         }
         if (state.events.some((e) => e.kind === "roundEnded")) {
@@ -454,11 +475,500 @@ describe("in any game, the sources add up to the round's points", () => {
           if (end.tolls) seen.tolls++;
           if ((end.tolls?.length ?? 0) > 1) seen.manyTolls++;
           if (tile(state)! > 2) seen.paidMore++;
+          if (end.doublePoints) seen.doubledWord++;
         }
       }
     }
     // The random games did reach the hard cases.
     for (const [name, times] of Object.entries(seen))
       expect(times, name).toBeGreaterThan(0);
+  });
+});
+
+// Double's band against the other rules. Every expected value is worked out
+// from rules.md, Round end, and cards.md: the bands add up to `roundPoints`,
+// and the round's score change is `roundPoints`.
+
+const pass: ActionInput = { type: "passTurn" };
+const aim = (card: CardId, player: PlayerId, target: PlayerId) => [
+  play(card, player),
+  { type: "chooseTarget", target } as ActionInput,
+];
+/** `state` with more effects, [card, from, on], landed in this order. */
+const withEffects = (
+  state: GameState,
+  ...effects: [card: CardId, from: PlayerId, on: PlayerId][]
+): GameState => ({
+  ...state,
+  effects: [
+    ...state.effects,
+    ...effects.map(([card, from, on], i) => ({
+      id: 80 + i,
+      card,
+      from,
+      on,
+      sinceRound: 1,
+      spent: false,
+    })),
+  ],
+});
+
+/** Ana gets another Double, as if drawn after she played hers. */
+const rearm = (state: GameState): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    p.id === "ana" ? { ...p, hand: [...p.hand, toHeldCard("double")] } : p,
+  ),
+});
+
+/** The bands, checked against the player's round points and score change. */
+function checked(start: GameState, state: GameState) {
+  const all = bands(state);
+  for (const p of state.players) {
+    const parts = Object.values(all[p.id]!);
+    expect(parts.every((n) => n > 0)).toBe(true);
+    expect(
+      parts.reduce((a, b) => a + b, 0),
+      p.id,
+    ).toBe(p.roundPoints);
+    const before = start.players.find(({ id }) => id === p.id)!;
+    expect(p.score - before.score, p.id).toBe(
+      p.roundPoints - before.roundPoints,
+    );
+  }
+  return all;
+}
+
+describe("Double's band with other cards", () => {
+  it("two Doubles played at different times split letters, X-Ray and the word", () => {
+    // U ×2: 2. A by X-Ray ×4: 12. T and I left: 4 ×4 = 16.
+    const start = game({ ana: ["double", "x-ray"] });
+    const next = run(
+      rearm(run(start, play("double"), call("U"))),
+      play("double"),
+      ...xRay(1),
+      right,
+    );
+    expect(checked(start, next).ana).toStrictEqual({
+      word: 4,
+      letters: 4,
+      double: 22,
+    });
+    expect(ended(next).end).toMatchObject({ points: 16, doubleTimes: 4 });
+  });
+
+  it("a Toll on a word doubled after letters and X-Ray takes none of Double's letters", () => {
+    // As above, carla takes 8 of 16; the plain 4 would have kept 2.
+    const start = game({ ana: ["double", "x-ray"] }, {}, [["carla", "ana"]]);
+    const next = run(
+      rearm(run(start, play("double"), call("U"))),
+      play("double"),
+      ...xRay(1),
+      right,
+    );
+    expect(checked(start, next)).toStrictEqual({
+      ana: { word: 2, letters: 4, double: 16 },
+      bruno: {},
+      carla: { toll: 8 },
+    });
+    expect(ended(next).end).toMatchObject({ doublePoints: 6 });
+  });
+
+  it("a cursed player's doubled X-Ray keeps the curse for the next letter", () => {
+    // X-Ray A ×2: 6. U cursed: 0. T ×2: 2. I left: 2 ×2 = 4.
+    const start = withEffects(game({ ana: ["double", "x-ray"] }), [
+      "curse",
+      "bruno",
+      "ana",
+    ]);
+    const next = run(
+      start,
+      play("double"),
+      ...xRay(1),
+      call("U"),
+      call("T"),
+      right,
+    );
+    expect(checked(start, next).ana).toStrictEqual({
+      word: 2,
+      letters: 4,
+      double: 6,
+    });
+  });
+
+  it("three Tolls on a word doubled twice round each path on its own", () => {
+    // 48 gives 24, 12 and 6, keeping 6; the plain 12 gives 6, 3 and 1, keeping 2.
+    const start = withEffects(
+      game({}, {}, [
+        ["bruno", "ana"],
+        ["carla", "ana"],
+        ["bruno", "ana"],
+      ]),
+      ["double", "ana", "ana"],
+      ["double", "ana", "ana"],
+    );
+    const next = run(start, right);
+    expect(checked(start, next)).toStrictEqual({
+      ana: { word: 2, double: 4 },
+      bruno: { toll: 30 },
+      carla: { toll: 12 },
+    });
+    expect(ended(next).end).toMatchObject({ doublePoints: 4, doubleTimes: 4 });
+  });
+
+  it("All or Nothing, two Doubles and three Tolls: the triple stays on the word, the rest rounds", () => {
+    // 12 ×3 ×4 = 144 gives 72, 36 and 18, keeping 18; plain 36 gives 18, 9
+    // and 4, keeping 5.
+    const start = game(
+      { ana: ["all-or-nothing", "double"] },
+      { ana: earned(5) },
+      [
+        ["bruno", "ana"],
+        ["carla", "ana"],
+        ["bruno", "ana"],
+      ],
+    );
+    const next = run(
+      withEffects(start, ["double", "ana", "ana"]),
+      play("all-or-nothing"),
+      play("double"),
+      right,
+    );
+    expect(checked(start, next)).toStrictEqual({
+      ana: { word: 5, letters: 5, double: 13 },
+      bruno: { toll: 90 },
+      carla: { toll: 36 },
+    });
+  });
+
+  it("All or Nothing, Double and one Toll: half of the tripled double goes to the taker", () => {
+    const start = game(
+      { ana: ["all-or-nothing", "double"] },
+      { ana: earned(5) },
+      [["carla", "ana"]],
+    );
+    const next = run(start, play("all-or-nothing"), play("double"), right);
+    expect(checked(start, next)).toStrictEqual({
+      ana: { word: 18, letters: 5, double: 18 },
+      bruno: {},
+      carla: { toll: 36 },
+    });
+  });
+
+  it("a Toll player who doubled her own letters keeps them on Double, the share on Toll", () => {
+    // Carla's turn: Double, A ×2 = 6, Toll on ana. Ana's turn ends the
+    // Double; her guess of 6 gives carla 3.
+    const start = game({ carla: ["double", "toll"] });
+    const next = run(
+      start,
+      pass,
+      pass,
+      play("double", "carla"),
+      call("A"),
+      ...aim("toll", "carla", "ana"),
+      pass,
+      right,
+    );
+    expect(checked(start, next)).toStrictEqual({
+      ana: { word: 3 },
+      bruno: {},
+      carla: { toll: 3, letters: 3, double: 3 },
+    });
+    expect(ended(next).end).not.toHaveProperty("doublePoints");
+  });
+
+  it("a turn player under Double takes her Toll share of a Cut In plain", () => {
+    // Ana: Double, A ×2 = 6, Toll on bruno. Bruno's Cut In: 6, ana takes 3.
+    const start = game({ ana: ["double", "toll"], bruno: ["cut-in"] });
+    const next = run(
+      start,
+      play("double"),
+      call("A"),
+      ...aim("toll", "ana", "bruno"),
+      play("cut-in", "bruno"),
+      right,
+    );
+    expect(checked(start, next)).toStrictEqual({
+      ana: { toll: 3, letters: 3, double: 3 },
+      bruno: { word: 3 },
+      carla: {},
+    });
+  });
+});
+
+describe("Double's band through misses and turns", () => {
+  it("a Cut In miss leaves the turn player's Double on for her letter and word", () => {
+    const start = game({ ana: ["double"], bruno: ["cut-in"] });
+    const next = run(
+      start,
+      play("double"),
+      play("cut-in", "bruno"),
+      wrong,
+      call("A"),
+      right,
+    );
+    expect(checked(start, next)).toStrictEqual({
+      ana: { word: 6, letters: 3, double: 9 },
+      bruno: {},
+      carla: {},
+    });
+  });
+
+  it("Second Chance after a wrong letter keeps Double for the next letter and the word", () => {
+    // A ×2: 6. Z misses. U ×2: 2. T and I left: 4 ×2 = 8.
+    const start = game({ ana: ["double", "second-chance"] });
+    const next = run(
+      start,
+      play("double"),
+      call("A"),
+      call("Z"),
+      play("second-chance"),
+      call("U"),
+      right,
+    );
+    expect(checked(start, next).ana).toStrictEqual({
+      word: 4,
+      letters: 4,
+      double: 8,
+    });
+  });
+
+  it("with Extra Life, a wrong guess on the old limit and a Second Chance keep Double", () => {
+    const start = game(
+      { ana: ["extra-life", "double", "second-chance"] },
+      { ana: { wrongGuesses: 1 } },
+    );
+    const next = run(
+      start,
+      play("extra-life"),
+      play("double"),
+      call("A"),
+      wrong,
+      play("second-chance"),
+      right,
+    );
+    expect(checked(start, next).ana).toStrictEqual({
+      word: 6,
+      letters: 3,
+      double: 9,
+    });
+  });
+
+  it("a wrong guess on the last allowed one keeps the doubled letters for someone else's round", () => {
+    const start = game({ ana: ["double"] }, { ana: { wrongGuesses: 1 } });
+    const next = run(start, play("double"), call("A"), wrong, right);
+    expect(checked(start, next)).toStrictEqual({
+      ana: { letters: 3, double: 3 },
+      bruno: { word: 6 },
+      carla: {},
+    });
+  });
+
+  it("the last player in missing under Double ends a round nobody won with her Double band", () => {
+    const out = { out: true, wrongGuesses: 2 };
+    const start = game(
+      { ana: ["double"] },
+      { ana: { wrongGuesses: 1 }, bruno: out, carla: out },
+    );
+    const next = run(start, play("double"), call("A"), wrong);
+    expect(ended(next).end.kind).toBe("nobody");
+    expect(checked(start, next).ana).toStrictEqual({ letters: 3, double: 3 });
+  });
+
+  it("an All or Nothing miss above the limit, then a Second Chance, starts Double's band again", () => {
+    const start = game(
+      { ana: ["all-or-nothing", "double", "second-chance"] },
+      { ana: { ...earned(5), doublePoints: 2 } },
+    );
+    const next = run(
+      start,
+      play("all-or-nothing"),
+      play("double"),
+      wrong,
+      play("second-chance"),
+      call("A"),
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 3, double: 9 });
+    expect(next.players[0]!.score).toBe(18);
+  });
+
+  it("an All or Nothing miss at the limit under Double keeps its letters' part, and the word is doubled only", () => {
+    // U ×2: 2, leaving five hidden. After the miss, 10 ×2 = 20, not tripled.
+    const start = game(
+      { ana: ["all-or-nothing", "double", "second-chance"] },
+      { ana: earned(5) },
+    );
+    const next = run(
+      start,
+      play("all-or-nothing"),
+      play("double"),
+      call("U"),
+      wrong,
+      play("second-chance"),
+      right,
+    );
+    expect(checked(start, next).ana).toStrictEqual({
+      word: 10,
+      letters: 6,
+      double: 11,
+    });
+  });
+
+  it("an All or Nothing miss that puts the player out wipes Double's part", () => {
+    const start = game(
+      { ana: ["all-or-nothing", "double"] },
+      { ana: { ...earned(5), doublePoints: 2, wrongGuesses: 1 } },
+    );
+    const next = run(
+      start,
+      play("all-or-nothing"),
+      play("double"),
+      wrong,
+      right,
+    );
+    expect(next.players[0]).not.toHaveProperty("doublePoints");
+    expect(bands(next)).toStrictEqual({
+      ana: {},
+      bruno: { word: 12 },
+      carla: {},
+    });
+  });
+
+  it("a Double whose owner leaves doubles nobody's word", () => {
+    const start = game({ ana: ["double"] });
+    const next = run(start, play("double"), call("A"), leave("ana"), right);
+    expect(checked(start, next)).toStrictEqual({
+      bruno: { word: 6 },
+      carla: {},
+    });
+    expect(ended(next).end).not.toHaveProperty("doublePoints");
+  });
+
+  it("a doubled X-Ray that completes the word keeps Double's band on a completed round", () => {
+    // U, T and I ×2: 6. X-Ray on A ×2: 6, and nothing is hidden.
+    const start = game({ ana: ["double", "x-ray"] });
+    const next = run(
+      start,
+      play("double"),
+      call("U"),
+      call("T"),
+      call("I"),
+      ...xRay(1),
+    );
+    expect(ended(next).end.kind).toBe("completed");
+    expect(checked(start, next).ana).toStrictEqual({ letters: 6, double: 6 });
+  });
+});
+
+describe("Double's band across saves and games", () => {
+  it("a save from before, mid-round, keeps its earlier doubled letters on Letters", () => {
+    // The 6 were doubled before saves had `doublePoints`.
+    const start = withEffects(game({}, { ana: earned(6) }), [
+      "double",
+      "ana",
+      "ana",
+    ]);
+    const next = run(start, right);
+    expect(checked(start, next).ana).toStrictEqual({
+      word: 12,
+      letters: 6,
+      double: 12,
+    });
+  });
+
+  it("undoing a doubled guess gives back the state before it, Double still on", () => {
+    const start = game({ ana: ["double"] });
+    const before = run(start, play("double"), call("A"));
+    deepFreeze(before);
+    const won = run(before, right);
+    expect(ended(won).end).toMatchObject({ doublePoints: 6, doubleTimes: 2 });
+    // The host's undo is the state before; it was never changed.
+    expect(before.players[0]).toMatchObject({
+      roundPoints: 6,
+      doublePoints: 3,
+    });
+    expect(before.effects.some((e) => e.card === "double")).toBe(true);
+    expect(run(before, right)).toStrictEqual(won);
+  });
+
+  it("Play Again after a doubled round starts with no Double part", () => {
+    const won = run(
+      game({ ana: ["double"] }),
+      play("double"),
+      call("A"),
+      right,
+    );
+    const podium = run(won, { type: "endGame" });
+    expect(podium.phase.kind).toBe("podium");
+    const again = run(podium, { type: "playAgain" });
+    for (const p of again.players) expect(p).not.toHaveProperty("doublePoints");
+  });
+});
+
+describe("in any game, the round's score change is its round points", () => {
+  it("score minus round points stays put through a round, and the bands are positive and add up", () => {
+    let doubledWords = 0;
+    for (let seed = 1; seed <= GAMES; seed++) {
+      const rng = createRng(seed, "round-score");
+      const deal = (s: GameState): GameState => ({
+        ...s,
+        players: s.players.map((p) => ({
+          ...p,
+          hand: [...new Set([0, 1, 2].map(() => pick(rng, deals)))].map(
+            toHeldCard,
+          ),
+        })),
+      });
+      const base = game();
+      let state = deal({
+        ...base,
+        settings: {
+          ...sampleSettings,
+          gameEnd: { kind: "endless" },
+          shop: seed % 2 === 0,
+          maxWrongGuesses: seed % 3 ? 2 : 1,
+        },
+        players: [...base.players, makePlayer("davi"), makePlayer("eva")],
+      });
+      const rest = (s: GameState) =>
+        Object.fromEntries(
+          s.players.map((p) => [p.id, p.score - p.roundPoints]),
+        );
+      let kept = rest(state);
+      for (let i = 0; i < STEPS; i++) {
+        if (state.phase.kind === "turn" && rng() < 0.3) state = deal(state);
+        const action = move(state, rng, seed % 2 ? 0.1 : 0.5);
+        const next = reduce(state, { ...action, now: i * 100_000, seed: i });
+        if (next === state) continue;
+        const story = `game ${seed}, step ${i}: ${action.type}`;
+        // The shop spends score, and a new round or player starts over.
+        const fresh = next.roundNumber !== state.roundNumber;
+        const now = rest(next);
+        for (const p of next.players) {
+          if (!fresh && action.type !== "shopBuy" && p.id in kept)
+            expect(now[p.id], `${story}, ${p.id}`).toBe(kept[p.id]);
+          if (next.phase.kind !== "roundEnd") continue;
+          const parts = Object.values(roundBands(p, next.phase.end));
+          expect(
+            parts.every((n) => n > 0),
+            story,
+          ).toBe(true);
+          expect(
+            parts.reduce((a, b) => a + b, 0),
+            story,
+          ).toBe(p.roundPoints);
+        }
+        if (next.events.some((e) => e.kind === "roundEnded"))
+          if (
+            ended(next).end.kind === "guessed" &&
+            "doubleTimes" in ended(next).end
+          )
+            doubledWords++;
+        kept = now;
+        state = next;
+      }
+    }
+    expect(doubledWords).toBeGreaterThan(0);
   });
 });

@@ -14,6 +14,8 @@ export interface RoundEndPlayer {
   score: number;
   /** Points this round: `PublicPlayer.roundPoints`. */
   roundPoints: number;
+  /** Double's part of the letters: `PublicPlayer.doublePoints`. */
+  doublePoints?: number;
 }
 
 export interface RoundEndProps {
@@ -211,6 +213,7 @@ export function RoundEnd({
                   gain={p.bands.word}
                   toll={p.bands.toll}
                   letters={p.bands.letters}
+                  double={p.bands.double}
                   height={heights[i]}
                   badge={badge}
                 />

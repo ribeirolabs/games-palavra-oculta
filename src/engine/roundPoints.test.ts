@@ -79,20 +79,6 @@ const tile = (state: GameState) => {
 };
 
 describe("a player's round points by source", () => {
-  it("a Double on a letter counts as letters", () => {
-    const next = run(
-      game({ ana: holding("double") }),
-      play("double"),
-      call("A"),
-      right,
-    );
-    expect(bands(next)).toStrictEqual({
-      ana: { word: 12, letters: 6 },
-      bruno: {},
-      carla: {},
-    });
-  });
-
   it("a cursed letter gives no letters band", () => {
     const next = run(game({}, [["curse", "bruno", "ana"]]), call("A"), right);
     expect(bands(next).ana).toStrictEqual({ word: 6 });
@@ -194,6 +180,14 @@ describe("a player's round points by source", () => {
     expect(tile(nobody)).toBeUndefined();
   });
 
+  it("a save without Double's parts keeps them in the other bands", () => {
+    const end: RoundEnd = { kind: "guessed", by: "ana", points: 24 };
+    expect(roundBands({ id: "ana", roundPoints: 30 }, end)).toStrictEqual({
+      word: 24,
+      letters: 6,
+    });
+  });
+
   it("an older save keeps the guesser's points in one band", () => {
     const end: RoundEnd = {
       kind: "guessed",
@@ -208,6 +202,281 @@ describe("a player's round points by source", () => {
       letters: 3,
     });
     expect(tilePoints(end, 6)).toBe(2);
+  });
+});
+
+describe("Double's own band", () => {
+  it("Double's part of a letter and of the word goes on its own band", () => {
+    const next = run(
+      game({ ana: holding("double") }),
+      play("double"),
+      call("A"),
+      right,
+    );
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 6, letters: 3, double: 9 },
+      bruno: {},
+      carla: {},
+    });
+  });
+
+  it("a letter called before Double isn't doubled", () => {
+    const next = run(
+      game({ ana: holding("double") }),
+      call("A"),
+      play("double"),
+      call("U"),
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({ word: 4, letters: 4, double: 5 });
+  });
+
+  it("the design's example: two Doubles on a letter of 3 and on a word of 8 under a Toll of half", () => {
+    const doubles = (state: GameState): GameState => ({
+      ...state,
+      effects: [
+        ...state.effects,
+        ...[0, 1].map((i) => ({
+          id: 80 + i,
+          card: "double" as const,
+          from: "ana",
+          on: "ana",
+          sinceRound: 1,
+          spent: false,
+        })),
+      ],
+    });
+    // A appears three times: 3 at ×4 is 12.
+    const letter = run(doubles(game()), call("A"));
+    expect(letter.players[0]).toMatchObject({
+      roundPoints: 12,
+      doublePoints: 9,
+    });
+    // U and I first, without Double: four hidden make a word of 8, 32 at ×4.
+    const open = run(
+      game({}, [["toll", "carla", "ana"]]),
+      call("U"),
+      call("I"),
+    );
+    const next = run(doubles(open), right);
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 4, letters: 2, double: 12 },
+      bruno: {},
+      carla: { toll: 16 },
+    });
+  });
+
+  it("two Doubles leave a quarter on the other bands", () => {
+    const next = run(
+      game({}, [
+        ["double", "ana", "ana"],
+        ["double", "ana", "ana"],
+      ]),
+      call("A"),
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 3, double: 27 });
+  });
+
+  it("a cursed letter under Double gives Double nothing", () => {
+    const next = run(
+      game({ ana: holding("double") }, [["curse", "bruno", "ana"]]),
+      play("double"),
+      call("A"),
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({ word: 6, double: 6 });
+  });
+
+  it("Double ends with the turn", () => {
+    const next = run(
+      game({ ana: holding("double") }),
+      play("double"),
+      call("A"),
+      wrong,
+      pass,
+      pass,
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 3, double: 3 });
+  });
+
+  it("Toll takes from the doubled word, and Double shows what the guesser kept thanks to it", () => {
+    const next = run(
+      game({}, [
+        ["toll", "carla", "ana"],
+        ["double", "ana", "ana"],
+        ["double", "ana", "ana"],
+      ]),
+      right,
+    );
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 6, double: 18 },
+      bruno: {},
+      carla: { toll: 24 },
+    });
+    expect(ended(next).end).toMatchObject({ doublePoints: 18, doubleTimes: 4 });
+  });
+
+  it("with several Tolls, Double's part rounds as the Tolls do", () => {
+    const next = run(
+      game({ ana: holding("double") }, [
+        ["toll", "bruno", "ana"],
+        ["toll", "carla", "ana"],
+      ]),
+      call("A"),
+      play("double"),
+      right,
+    );
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 2, letters: 3, double: 1 },
+      bruno: { toll: 6 },
+      carla: { toll: 3 },
+    });
+  });
+
+  it("Tolls that leave Double nothing of the word show no Double step", () => {
+    // 8 gives 4, 2 and 1, keeping 1; the plain 4 gives 2, 1 and 0, keeping 1 too.
+    const next = run(
+      game({ ana: holding("double") }, [
+        ["toll", "bruno", "ana"],
+        ["toll", "carla", "ana"],
+        ["toll", "bruno", "ana"],
+      ]),
+      call("A"),
+      call("U"),
+      play("double"),
+      right,
+    );
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 1, letters: 4 },
+      bruno: { toll: 5 },
+      carla: { toll: 2 },
+    });
+    const { end } = ended(next);
+    expect(end).not.toHaveProperty("doublePoints");
+    expect(end).not.toHaveProperty("doubleTimes");
+  });
+
+  it("a Toll player's own Double stays on their band, the share doesn't", () => {
+    const next = run(
+      game(
+        { ana: holding("double"), carla: { ...earned(2), doublePoints: 1 } },
+        [["toll", "carla", "ana"]],
+      ),
+      play("double"),
+      right,
+    );
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 6, double: 6 },
+      bruno: {},
+      carla: { toll: 12, letters: 1, double: 1 },
+    });
+  });
+
+  it("All or Nothing's triple stays on the word band", () => {
+    const next = run(
+      game({ ana: { ...holding("all-or-nothing", "double"), ...earned(5) } }),
+      play("all-or-nothing"),
+      play("double"),
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({
+      word: 36,
+      letters: 5,
+      double: 36,
+    });
+  });
+
+  it("a miss under All or Nothing wipes Double's part too", () => {
+    const ana = {
+      ...holding("all-or-nothing", "double"),
+      ...earned(5),
+      doublePoints: 2,
+    };
+    const wiped = run(game({ ana }), play("all-or-nothing"), wrong);
+    expect(wiped.players[0]).not.toHaveProperty("doublePoints");
+    const next = run(
+      game({ ana }),
+      play("all-or-nothing"),
+      wrong,
+      pass,
+      pass,
+      play("double"),
+      call("A"),
+      right,
+    );
+    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 3, double: 9 });
+  });
+
+  it("a miss under All or Nothing at the limit keeps Double's part", () => {
+    const ana = {
+      ...holding("all-or-nothing"),
+      ...earned(5),
+      doublePoints: 2,
+    };
+    const next = run(game({ ana }), play("all-or-nothing"), call("U"), wrong);
+    expect(next.players[0]).toMatchObject({ roundPoints: 6, doublePoints: 2 });
+  });
+
+  it("a Cut In guess isn't doubled, and the turn player keeps her Double band", () => {
+    const next = run(
+      game({ ana: holding("double"), bruno: holding("cut-in") }),
+      play("double"),
+      call("A"),
+      { type: "playCard", player: "bruno", card: "cut-in" },
+      right,
+    );
+    expect(bands(next)).toStrictEqual({
+      ana: { letters: 3, double: 3 },
+      bruno: { word: 6 },
+      carla: {},
+    });
+    expect(ended(next).end).not.toHaveProperty("doublePoints");
+  });
+
+  it("completed and nobody rounds keep Double's part of the letters", () => {
+    const completed = run(
+      game({ ana: holding("double") }),
+      play("double"),
+      call("A"),
+      call("U"),
+      call("T"),
+      call("I"),
+    );
+    expect(ended(completed).end.kind).toBe("completed");
+    expect(bands(completed).ana).toStrictEqual({ letters: 6, double: 6 });
+    const out = { wrongGuesses: 1 };
+    const nobody = run(
+      game({
+        ana: out,
+        bruno: { ...out, ...earned(2), doublePoints: 1 },
+        carla: out,
+      }),
+      wrong,
+      wrong,
+      wrong,
+    );
+    expect(ended(nobody).end.kind).toBe("nobody");
+    expect(bands(nobody).bruno).toStrictEqual({ letters: 1, double: 1 });
+  });
+
+  it("a new round starts with no Double part", () => {
+    const won = run(
+      game({ ana: holding("double") }),
+      play("double"),
+      call("A"),
+      right,
+    );
+    expect(won.players[0]).toMatchObject({ doublePoints: 3 });
+    // The last-place cards show first.
+    const next = run(
+      won,
+      { type: "nextRound" },
+      { type: "closeLastPlaceCards" },
+    );
+    expect(next.roundNumber).toBe(2);
+    expect(next.players[0]).not.toHaveProperty("doublePoints");
   });
 });
 

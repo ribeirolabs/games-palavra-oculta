@@ -17,8 +17,10 @@ export interface PedestalProps {
   gain?: number;
   /** Round only, never with `gain`: points taken with Toll, on the rust band. */
   toll?: number;
-  /** Round only: the round's letter points, on the grey band under any other. */
+  /** Round only: the round's letter points, on the grey band under the gold or rust one. */
   letters?: number;
+  /** Round only: what Double gave, on the brass band under all the others. */
+  double?: number;
   /** Round only: the body's height in px, from `pedestalHeights`. */
   height?: number;
   /** Shown right of the name, such as the free-card mark. */
@@ -35,6 +37,7 @@ export function Pedestal({
   gain,
   toll,
   letters,
+  double,
   height,
   badge,
 }: PedestalProps) {
@@ -53,9 +56,13 @@ export function Pedestal({
         className={s.body()}
         style={{ height: height ?? min + (max - min) * ratio }}
       >
-        {gain !== undefined && <div className={s.gain()}>+{gain}</div>}
+        {gain !== undefined && (
+          <div data-part="word" className={s.gain()}>
+            +{gain}
+          </div>
+        )}
         {toll !== undefined && (
-          <div className={s.toll()}>
+          <div data-part="toll" className={s.toll()}>
             <span
               role="img"
               aria-label={t("i18n-cards.toll.name")}
@@ -67,12 +74,26 @@ export function Pedestal({
           </div>
         )}
         {letters !== undefined && (
-          <div className={s.letters()}>
+          <div data-part="letters" className={s.letters()}>
             <span className={s.lettersLabel()}>{t("ui-pedestal.letters")}</span>
             <span>+{letters}</span>
           </div>
         )}
-        <div className={s.score()}>{score}</div>
+        {double !== undefined && (
+          <div data-part="double" className={s.double()}>
+            <span
+              role="img"
+              aria-label={t("i18n-cards.double.name")}
+              className={s.doubleIcon()}
+            >
+              <CardArt card="double" className="size-full" />
+            </span>
+            +{double}
+          </div>
+        )}
+        <div data-part="score" className={s.score()}>
+          {score}
+        </div>
         {place !== undefined && (
           <div className={s.place()}>
             <span aria-hidden="true">{place}</span>

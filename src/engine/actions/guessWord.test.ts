@@ -131,6 +131,25 @@ describe("a correct word guess", () => {
     expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", end });
   });
 
+  it("the round end tells Double's part of the word", () => {
+    useCards({
+      scoreGuess: (state, _p, points) => ({ state, points: points * 2 }),
+    });
+    const double = {
+      id: 90,
+      card: "double",
+      from: "ana",
+      on: "ana",
+      sinceRound: 1,
+      spent: false,
+    } as const;
+    const next = reduce(turn(jbc, {}, { effects: [double] }), judge(true));
+    expect(next.phase).toMatchObject({
+      kind: "roundEnd",
+      end: { points: 24, doublePoints: 12, doubleTimes: 2 },
+    });
+  });
+
   it("a correct guess adds 1 to the streak and carries it", () => {
     const state = turn(jbc, { streak: 2 });
     const withBruno = {
