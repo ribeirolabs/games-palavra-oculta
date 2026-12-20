@@ -312,6 +312,21 @@ export const CardDuring = cut([play("double")], async (root) => {
 });
 export const CardDuringSingle = single(CardDuring);
 
+/** Pressure ends it: its target pick opens on a clean stage. */
+export const PressureDuring = cut(
+  [play("pressure")],
+  async (root) => {
+    await act(root);
+    await eventually(() => expect(part(root, "bright")).toBeNull());
+    await expect(
+      within(root).getByRole("region", { name: "Escolha do alvo" }),
+    ).toBeVisible();
+    await gone(root);
+  },
+  { hand: ["remove-1-letter", "pressure"] },
+);
+export const PressureDuringSingle = single(PressureDuring);
+
 /** Another one ends it and starts over, with only its own letters. */
 export const RemoveAgain = cut(
   [three],
