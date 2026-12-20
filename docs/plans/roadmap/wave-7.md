@@ -18,7 +18,7 @@ These share files, so they run one after another:
 - **Goal:** Wire the shopping round in all views. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both. While broke scenes play, the phase already points at the next payer: the plan decides with the owner whether the admin disables shop choices until `countdown.endsAt - durationMs`.
 - **Covers:** getting-cards.md (card shop)
 - **Files owned:** `{3}/shop.tsx`
-- **Depends on:** screens, ui-shop, shop-round, shop-buy, ui-admin-choice
+- **Depends on:** screens, ui-shop, shop-round, shop-buy, ui-admin-choice, ui-admin-moments-smaller
 - **Done when:** A game with the shop on gives the last-place card, then runs a shopping round before round 2. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Space doesn't work in the shop, so a pause carried in from the round end needs a visible Continuar, as wire-incoming-card has.
 
 ### anim-shop-skip
@@ -50,7 +50,7 @@ These share files, so they run one after another:
 - **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
 - **Covers:** cards.md (hidden defenses, chaining)
 - **Files owned:** `{3}/reaction.tsx`
-- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details
+- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller
 - **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### wire-card-play
@@ -66,7 +66,7 @@ These share files, so they run one after another:
 - **Goal:** Wire the Partida menu: remove a player (not when only two are left), add one, switch mode (to split behind a warning like the peek's), see the word and end the game, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
 - **Covers:** screens.md (corrections, mode switch, seeing the word)
 - **Files owned:** `S/single/moments/menu.tsx`, `S/admin/moments/menu.tsx`, `S/admin/AdminScreen.tsx` (the `onOpenMenu` line only), `C/GameMenu/` (hiding the Esc chip on the admin only), `S/admin/moments/cardDetails.tsx` (hiding the close button's Esc chip under the menu only)
-- **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file), ui-admin-smaller (same file)
+- **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file), ui-admin-smaller (same file), ui-admin-moments-smaller (same files)
 - **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound.
 
 ### ui-single-paused
@@ -82,7 +82,7 @@ These share files, so they run one after another:
 - **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring becomes a real 52 px `CountdownRing` size with a grey (`iron-480`) arc and a brass (`brass-305`) number at 23 px, replacing `size="xs"` shrunk with `[zoom:0.53]`.
 - **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
 - **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the new size), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
-- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files)
+- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
 - **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 52 px with a grey arc and a brass 23 px number, with no `zoom`. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new size; the other rows and the `xs` ring look as before.
 
 ### single-guess-line
@@ -90,7 +90,7 @@ These share files, so they run one after another:
 - **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
 - **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
 - **Files owned:** `S/single/guessLine.tsx` (new), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
-- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file)
+- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
 ### ui-double-waiting
@@ -98,7 +98,7 @@ These share files, so they run one after another:
 - **Goal:** Show a played Double that is waiting for its letter or word guess, as design answered (owner decision 108): on the TV the Dobro card stays in the hand, lifted 28 px with a gold "×2" badge ("×4" with a second card behind it); on the host panel it is raised in "Jogou uma carta" with an "Esperando" button and the badge on "Letra vale" and "Vale N". On a hit it flies to the score; on a miss or an unused turn end it drops and fades. The doubled "Palavra vale N" comes from engine-word-value, not from this task.
 - **Covers:** owner decisions 105, 107 and 108, design `tv-double-waiting`, `tv-double-waiting-two`, `host-panel-double-waiting` (answer in `inbox/dev/ui-double-waiting.md`)
 - **Files owned:** Set by its plan once design answers
-- **Depends on:** card-double, wire-card-play, engine-word-value
+- **Depends on:** card-double, wire-card-play, engine-word-value, ui-admin-smaller (same files)
 - **Done when:** Stories show one and two waiting Doubles on the TV and the host panel, the hit, the miss and the unused turn end, matching the three design frames and the answer's animation notes; the value lines show engine-word-value's number.
 
 ### single-undo-everywhere

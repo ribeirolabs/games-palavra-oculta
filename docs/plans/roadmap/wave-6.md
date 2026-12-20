@@ -12,7 +12,7 @@ Nothing beyond each task's own "Depends on".
 
 - **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
 - **Covers:** rules.md (round end), owner decision 81
-- **Files owned:** `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`
+- **Files owned:** `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
 - **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
 - **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
@@ -20,7 +20,7 @@ Nothing beyond each task's own "Depends on".
 
 - **Goal:** Show the podium in all views, with play again and back to lobby, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
 - **Covers:** rules.md (game end), screens.md (round end and podium)
-- **Files owned:** `{3}/podium.tsx`
+- **Files owned:** `{3}/podium.tsx`. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
@@ -31,14 +31,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`
 - **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
 - **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
-
-### wire-admin-card-play
-
-- **Goal:** Give every card the acting player can play its Jogar on the admin turn screen, not only the ones that need no choice, so Block, Curse, Toll, X-Ray, Card Steal and Banned Letter open their pick live in split mode. Banned Letter is a turn card now (owner decision 117); only Second Chance is played from the pause after a miss (wire-after-miss). Jogar stays click-only: admin moments bind no new keys (admin-space-pause).
-- **Covers:** cards.md (choosing a target, X-Ray), screens.md (admin layout)
-- **Files owned:** `S/admin/moments/turn.tsx` (the `playable` filter only)
-- **Depends on:** screen-admin, engine-play-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-details (same file), admin-space-pause (same file), wire-card-letter, card-banned-letter-on-turn
-- **Done when:** In split mode, Jogar on the turn screen plays Block, Curse and Toll (each on a player with no defense: a defended target waits for wire-reaction), X-Ray and Card Steal, and each opens its pick on the admin and the TV. Cards that need no choice play as before. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### card-cut-in-limit
 
@@ -114,11 +106,19 @@ Nothing beyond each task's own "Depends on".
 
 ### ui-admin-smaller
 
-- **Goal:** Make everything in the admin panel smaller, give it a responsive layout that obeys the browser's zoom, and never cut the word. The owner's playtest showed "computador" as "COMPUTADO": `AdminScreen`'s word fit checks only the height, and a word's tiles don't wrap, so a word with 10 letters or more in a row (43 of the 320 in `src/words/`) runs past the 1000 px area and is clipped. Fix that first, by checking the width too; it needs no design answer. For the sizes, write to `inbox/design/ui-admin-smaller.md` asking for a smaller `host-panel`: player rows, word tiles, header, timer, turn title, alphabet, Acertou and Errou, hand cards and Desfazer, plus the other center moments. The panel also stops being a 1440×900 board zoomed to the window (owner request): `useFit` scales it back up whenever the browser zooms out, so Cmd − changes nothing. It becomes a normal page layout that fills the window, with columns that flex and text and controls at their own CSS size, instead of fixed widths, heights and positions (`AdminCenter`, the 372 px column, the 1000 px center). The design request asks how it rearranges in narrow and short windows and what it does with the extra room in wide ones.
-- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel`, owner request of 2026-12-19
-- **Files owned:** `S/admin/AdminScreen.tsx` and its stories, `C/AdminHeader/`, `C/AdminTurn/`, the admin sizes only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/variants.ts` (`hostTile`), and `S/admin/moments/` (layout and sizes only). Its plan adds the components of the other center moments once design answers. Not `src/hooks/useFit.ts`: the stage keeps it, and ui-lobby-responsive handles the lobby
-- **Depends on:** fix-early-panel-cards (same file), fix-long-owner-name (same files), banned-letter-cleanup (same files), wire-admin-card-play
-- **Done when:** Stories show "computador", "liquidificador" (the longest single word) and the longest phrase in `src/words/` whole in the admin, with every tile inside the word area, at 1024×768, 1440×900 and 2560×1080. In the browser, Cmd − makes everything in the panel smaller and Cmd + makes it bigger, and at 50% to 150% on a 1440×900 window every control can still be reached, by scrolling if needed, with nothing cut or overlapping. `AdminScreen` no longer calls `useFit`. The turn screen and every other admin moment match design's smaller sizes, with eight players, a full hand and long names still fitting. The TV and the single screen look as before.
+- **Goal:** Make the admin panel a normal page that fills the window and obeys the browser's zoom, instead of a 1440×900 board zoomed to it, with smaller pieces: the page, header, players, word, turn and Cut In banner. The other center moments keep their old layout until ui-admin-moments-smaller. The word's cut ("COMPUTADO") is already fixed on main. Plan: `docs/plans/ui-admin-smaller.md`, on its branch until it merges.
+- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-responsive-full`, owner decision 130
+- **Files owned:** with their stories: `S/admin/AdminScreen.tsx`, `C/AdminHeader/`, `C/AdminTurn/`, `C/AdminMoment/` (new), `S/admin/pageCheck.ts` (new), `C/Card/` (new sizes `row` and `panel`), the admin look only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/` (`variants.ts` and the host branch of `WordBoard.tsx`); in `S/admin/moments/`: `turn.tsx`, `undo.tsx`, the banner in `cutIn.tsx`, and the `position` and `cutIn` stories. Not `src/hooks/useFit.ts`: the stage keeps it
+- **Depends on:** fix-early-panel-cards (same file), wire-admin-card-play (same `turn.tsx`)
+- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. The other moments still work, and the TV and the single screen look as before.
+
+### ui-admin-moments-smaller
+
+- **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130).
+- **Covers:** screens.md (admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-after-miss-locked`
+- **Files owned:** with their stories: the admin layouts of `C/XRayPick/`, `C/TargetPicker/`, `C/StealPicker/`, `C/AfterMissPrompt/` and `C/CardDetails/`; `C/AdminChoice/`; `C/AdminMoment/`; `C/CountdownRing/` (`xs` becomes 66 px, and the zoom goes); `C/AdminTurn/variants.ts`; `S/admin/AdminScreen.tsx`; `S/admin/moments/`: `position`, `bannedLetter`, `target`, `steal`, `afterMiss`, `incomingCard`, `cardDetails` and `cutIn` (judging), plus `roundEnd` and `podium` if they merged first
+- **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
+- **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
 ### ui-decline-button
 
@@ -137,6 +137,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### wire-admin-card-play
+
+- **Goal:** Give every card the acting player can play its Jogar on the admin turn screen, not only the ones that need no choice, so Block, Curse, Toll, X-Ray, Card Steal and Banned Letter open their pick live in split mode. Banned Letter is a turn card now (owner decision 117); only Second Chance is played from the pause after a miss (wire-after-miss). Jogar stays click-only: admin moments bind no new keys (admin-space-pause).
+- **Covers:** cards.md (choosing a target, X-Ray), screens.md (admin layout)
+- **Files owned:** `S/admin/moments/turn.tsx` (the `playable` filter only)
+- **Depends on:** screen-admin, engine-play-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-details (same file), admin-space-pause (same file), wire-card-letter, card-banned-letter-on-turn
+- **Done when:** In split mode, Jogar on the turn screen plays Block, Curse and Toll (each on a player with no defense: a defended target waits for wire-reaction), X-Ray and Card Steal, and each opens its pick on the admin and the TV. Cards that need no choice play as before. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### ui-lobby-responsive
 
