@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
 import { afterTurn } from "../../../components/CutInTab/order";
 import { HostControls } from "../../../components/HostControls/HostControls";
+import { WordBoard } from "../../../components/WordBoard/WordBoard";
 import { fillGuess } from "../../../components/WordGuessInput/fillGuess";
 import { WordGuessInput } from "../../../components/WordGuessInput/WordGuessInput";
 import { heldByHost } from "../../../engine/reduce";
@@ -14,7 +15,9 @@ import type { Dispatch } from "../../../storage/useGame";
 import type { Moment, MomentProps } from "../../moment";
 import { canUndo, undoAria, undoDetail, undoKeys } from "../../undo";
 import { isCovered } from "../covered";
+import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
+import { togglePause } from "../turnState";
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
 /** Q10: 4 to 9 in turn order; 1 to 3 are the hand cards. A seventh holder is click-only. */
@@ -98,6 +101,8 @@ function Guess({
   const [guess, setGuess] = useState("");
   const name = view.players.find((p) => p.id === player)?.name ?? "";
   const covered = isCovered(view);
+  // The host's pause keeps the typed letters, but stops the typing.
+  const paused = view.pauseReasons.includes("manual");
   const hidden = view.tiles.filter((tile) => tile === null).length;
   const left = hidden - guess.length;
 
@@ -147,7 +152,9 @@ function Guess({
   };
 
   const shortcuts: Shortcuts = {};
-  if (!covered) {
+  if (!covered && paused) {
+    shortcuts.Space = () => togglePause(view, dispatch);
+  } else if (!covered) {
     // For when a click elsewhere took the focus from the guess input.
     for (const letter of alphabet) shortcuts[letter] = () => addLetter(letter);
     shortcuts.Backspace = erase;
@@ -156,7 +163,9 @@ function Guess({
   useShortcuts(shortcuts);
 
   const what = undoDetail(view);
-  const controls = (
+  const controls = paused ? (
+    <PausedLine view={view} dispatch={dispatch} />
+  ) : (
     <HostControls
       tone="gold"
       status={{
@@ -217,18 +226,27 @@ function Guess({
         inert={covered}
         word={
           <div ref={guessBox} onKeyDownCapture={undoInInput}>
-            <WordGuessInput
-              tiles={view.tiles}
-              prizePosition={view.prizePosition}
-              value={guess}
-              onChange={setGuess}
-              onSubmit={submit}
-              onCancel={() => {}}
-            />
+            {paused ? (
+              <WordBoard
+                look="stage"
+                tiles={view.tiles}
+                prizePosition={view.prizePosition}
+                guess={guess}
+              />
+            ) : (
+              <WordGuessInput
+                tiles={view.tiles}
+                prizePosition={view.prizePosition}
+                value={guess}
+                onChange={setGuess}
+                onSubmit={submit}
+                onCancel={() => {}}
+              />
+            )}
           </div>
         }
         dimFooter
-        onLetter={addLetter}
+        onLetter={paused ? undefined : addLetter}
         controls={controls}
       />
       <TabLayer>

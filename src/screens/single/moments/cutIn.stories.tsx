@@ -77,30 +77,45 @@ function game(overrides?: Partial<GameState>): GameState {
   });
 }
 
-/** Starts Nina's clock at 58 s when the story opens, then applies `then`. */
-function Live({
-  state,
-  then,
-  dispatch,
-}: {
+interface LiveProps {
   state: GameState;
   then: ActionInput[];
   dispatch: Dispatch;
-}) {
-  const [live] = useState(() => {
-    const now = Date.now();
-    const started = startTimer(
-      state,
-      "turnTimer",
-      { kind: "turn", owner: "nina", durationMs: 60_000 },
-      now - 2_000,
-    );
-    return then.reduce(
-      (s, action) => reduce(s, { ...action, now, seed: 1 }),
-      started,
-    );
-  });
+}
+
+/** Starts Nina's clock at 58 s, then applies `then`. */
+function begin({ state, then }: Pick<LiveProps, "state" | "then">) {
+  const now = Date.now();
+  const started = startTimer(
+    state,
+    "turnTimer",
+    { kind: "turn", owner: "nina", durationMs: 60_000 },
+    now - 2_000,
+  );
+  return then.reduce(
+    (s, action) => reduce(s, { ...action, now, seed: 1 }),
+    started,
+  );
+}
+
+/** The game as it is when the story opens; actions only reach the spy. */
+function Live({ dispatch, ...start }: LiveProps) {
+  const [live] = useState(() => begin(start));
   return <SingleScreen state={live} dispatch={dispatch} />;
+}
+
+/** As Live, but every action goes through the engine too. */
+function Playing({ dispatch, ...start }: LiveProps) {
+  const [state, setState] = useState(() => begin(start));
+  return (
+    <SingleScreen
+      state={state}
+      dispatch={(action) => {
+        dispatch(action);
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+      }}
+    />
+  );
 }
 
 const cutIn: ActionInput = { type: "playCard", player: "davi", card: "cut-in" };
@@ -369,5 +384,84 @@ export const GuessUndo: Story = {
     );
     await expect(calls(args.dispatch, "undo")).toHaveLength(4);
     await expect(args.dispatch).toHaveBeenCalledTimes(4);
+  },
+};
+
+/** The host pauses Davi's half-typed guess from the menu: the letters stay, every key but Space is off, and Continuar goes back to typing. */
+export const GuessPaused: Story = {
+  args: { then: [cutIn] },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const label = t("ui-word-guess-input.input");
+    await typed(canvasElement, "ERO");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Menu da partida" }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Pausar" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+
+    const paused = async () => {
+      await expectPausedLine(canvasElement);
+      await expect(
+        canvas
+          .getAllByRole("img", { name: /, no chute/ })
+          .map((tile) => tile.textContent?.charAt(0))
+          .join(""),
+      ).toBe("ERO");
+      await expect(canvas.queryByLabelText(label)).toBeNull();
+      await expect(
+        canvas.queryByRole("button", { name: /a letra [A-Z]/ }),
+      ).toBeNull();
+      await expect(
+        canvas.queryByRole("button", {
+          name: /fura a fila|indisponível na pausa/,
+        }),
+      ).toBeNull();
+      await expect(
+        canvas.getByRole("status", { name: "Davi está chutando" }),
+      ).toBeVisible();
+    };
+    await paused();
+    for (const key of ["p", "{Backspace}", "{Enter}", "{Escape}"]) {
+      await userEvent.keyboard(key);
+      await paused();
+    }
+
+    await userEvent.click(await expectPausedLine(canvasElement));
+    const input = canvas.getByLabelText(label);
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue("ERO");
+    await typed(canvasElement, "EROPORO");
+    await userEvent.click(canvas.getByRole("button", { name: /^Conferir/ }));
+    await expect(calls(args.dispatch, "guessWord")).toEqual([
+      [
+        {
+          type: "guessWord",
+          guess: expect.stringMatching(/^aeroporto$/i),
+          by: "davi",
+        },
+      ],
+    ]);
+    await expect(canvasElement.querySelector("main")).not.toHaveAttribute(
+      "data-phase",
+      "cutInGuess",
+    );
+  },
+};
+
+/** Paused with nothing typed, as when an undo carries the pause into a Cut In. */
+export const GuessPausedKeys: Story = {
+  args: { then: [cutIn, pause] },
+  play: async ({ canvasElement, args }) => {
+    await expectPausedLine(canvasElement);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(calls(args.dispatch, "undo")).toHaveLength(1);
+    await userEvent.keyboard(" ");
+    await expect(calls(args.dispatch, "setPause")).toEqual([
+      [{ type: "setPause", reason: "manual", paused: false }],
+    ]);
+    await expect(args.dispatch).toHaveBeenCalledTimes(2);
   },
 };
