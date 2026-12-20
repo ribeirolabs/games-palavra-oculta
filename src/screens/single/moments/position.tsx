@@ -37,12 +37,13 @@ function PositionMoment({
   // never something else done while picking.
   const canCancel = view.lastActionType === "playCard" && !held;
   const cancel = () => dispatch({ type: "undo" });
-  const togglePause = () =>
-    dispatch({ type: "setPause", reason: "manual", paused: !paused });
+  const resumeGame = () =>
+    dispatch({ type: "setPause", reason: "manual", paused: false });
 
   const shortcuts: Shortcuts = {};
   if (!covered) {
-    shortcuts.Space = togglePause;
+    // Decision 127: Space resumes a pause, but never starts one during a pick.
+    if (paused) shortcuts.Space = resumeGame;
     if (canCancel) shortcuts.Escape = cancel;
   }
   useShortcuts(shortcuts, { capture: true });
@@ -55,7 +56,7 @@ function PositionMoment({
     keys: [t("ui-host-controls.keySpace")],
     shortcut: "Space",
     tone: "gold",
-    onClick: togglePause,
+    onClick: resumeGame,
   };
   const cancelAction: HostAction = {
     label: t("ui-target-picker.cancel"),
@@ -95,11 +96,11 @@ function PositionMoment({
               tiles={view.tiles}
               prizePosition={view.prizePosition}
               onPick={
-                paused
+                held
                   ? undefined
                   : (position) => dispatch({ type: "choosePosition", position })
               }
-              dimmed={paused}
+              dimmed={held}
               onPickHover={setHover}
             />
           }

@@ -142,9 +142,17 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
       state={state}
       dispatch={(action) => {
         dispatch(action);
-        setState((s) =>
-          reduce(s, { ...action, now: Date.now(), seed: Math.random() }),
-        );
+        setState((s) => {
+          const next = reduce(s, {
+            ...action,
+            now: Date.now(),
+            seed: Math.random(),
+          });
+          // As useGame keeps it.
+          return action.type === "setPause"
+            ? { ...next, lastAction: s.lastAction }
+            : next;
+        });
       }}
     />
   );
@@ -299,18 +307,11 @@ export const NoCancelAfterOtherAction: Story = {
   },
 };
 
-/** Space pauses the pick and Space again brings the tiles back. */
-export const SpacePauses: Story = {
-  args: { dispatch: fn() },
+/** Decision 127: Space resumes a manual pause, but never starts one during the pick. */
+export const SpaceResumesOnly: Story = {
+  args: { setup: { pause: "manual" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await userEvent.keyboard(" ");
-    await expect(args.dispatch).toHaveBeenLastCalledWith({
-      type: "setPause",
-      reason: "manual",
-      paused: true,
-    });
-    await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await userEvent.keyboard(" ");
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "setPause",
@@ -318,16 +319,26 @@ export const SpacePauses: Story = {
       paused: false,
     });
     await expect(tile(canvasElement, 2)).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeVisible();
+    await userEvent.keyboard(" ");
+    await expect(sent(args.dispatch, "setPause")).toBe(1);
+    await expect(canvas.queryByText("Jogo pausado")).toBeNull();
   },
 };
 
-/** The menu covers the stage: it goes inert, Space does nothing and Escape only closes the menu. */
+/** The menu covers the stage: it goes inert with its tiles grey, Space does nothing and Escape only closes the menu. */
 export const MenuOpen: Story = {
   args: { setup: { pause: "menu" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     await expect(
       canvasElement.querySelector("[inert] [aria-label='Palavra']"),
     ).not.toBeNull();
+    // Dimmed: the hidden tiles are no longer buttons, even inert ones.
+    await expect(
+      canvasElement.querySelector("button[aria-label^='Posição']"),
+    ).toBeNull();
     // The menu's focused button would take Space itself.
     (document.activeElement as HTMLElement).blur();
     await userEvent.keyboard(" ");
