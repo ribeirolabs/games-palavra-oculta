@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### single-guess-line
-
-- **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, which keeps the paused guess line of both, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
-- **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
-- **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
-- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
-- **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards" and the one in `TurnControls.tsx` that says "while no word guess is open" (it also draws the paused line over an open guess), and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`, `GuessPaused`, `GuessPausedUndo`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`, `GuessPaused`, `GuessPausedKeys`), `Screens/Admin/Undo` and `Components/HostControls`.
-
 ### fix-ring-smooth
 
 - **Goal:** The countdown circle (attack defense, card actions, after a miss, shop) drains smoothly. It jumps today, because screens redraw with `useNow` every 250 ms and the arc only moves then.
@@ -148,3 +140,11 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` line only), and their stories
 - **Depends on:** ui-single-paused (same files), wire-game-menu
 - **Done when:** Stories pause while a guess is typed, in the turn and in a Cut In: the line reads "Jogo pausado" with Continuar, and after continuing the typed letters are still there.
+
+### single-guess-line
+
+- **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, which keeps the paused guess line of both, and the Desfazer icon, now in five files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
+- **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
+- **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
+- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
+- **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards" and the one in `TurnControls.tsx` that says "while no word guess is open" (it also draws the paused line over an open guess), and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`, `GuessPaused`, `GuessPausedUndo`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`, `GuessPaused`, `GuessPausedKeys`), `Screens/Admin/Undo` and `Components/HostControls`.
