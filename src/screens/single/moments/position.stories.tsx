@@ -216,7 +216,7 @@ export const Wrapped: Story = {
   },
 };
 
-/** single-screen-x-ray-position-paused: grey tiles, nothing to pick, only Continuar. */
+/** single-screen-x-ray-position-paused: grey tiles, nothing to pick, only Continuar and Desfazer. */
 export const Paused: Story = {
   args: { setup: { pause: "manual" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -229,6 +229,9 @@ export const Paused: Story = {
     await expect(
       canvas.getByRole("button", { name: /Continuar/ }),
     ).toHaveAttribute("aria-keyshortcuts", "Space");
+    await expect(
+      canvas.getByRole("button", { name: "Desfazer Raio-X" }),
+    ).toBeEnabled();
   },
 };
 
@@ -287,6 +290,44 @@ export const Cancel: Story = {
     await expect(sent(args.dispatch, "undo")).toBe(1);
     await userEvent.keyboard("{Escape}");
     await expect(sent(args.dispatch, "undo")).toBe(2);
+  },
+};
+
+/** Desfazer is last in the line, after Cancelar. The click and both keys each undo once. */
+export const Undo: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Desfazer Raio-X",
+    });
+    await expect(button.previousElementSibling).toHaveAccessibleName(
+      "Cancelar",
+    );
+    await expect(button.nextElementSibling).toHaveAccessibleName(
+      "Menu da partida",
+    );
+    await userEvent.click(button);
+    await expect(sent(args.dispatch, "undo")).toBe(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(sent(args.dispatch, "undo")).toBe(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(sent(args.dispatch, "undo")).toBe(3);
+  },
+};
+
+/** The star's hint, the longest text, in a small window: Desfazer shortens before the hint is cut. */
+export const UndoBesideTheStarHint: Story = {
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  args: { setup: { round: phrase } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.hover(tile(canvasElement, 8));
+    const button = await canvas.findByRole("button", { name: "Desfazer" });
+    await expect(button).toBeEnabled();
+    const menu = canvas.getByRole("button", { name: "Menu da partida" });
+    await expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(
+      window.innerWidth,
+    );
   },
 };
 

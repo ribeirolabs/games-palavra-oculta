@@ -118,6 +118,10 @@ const use: ActionInput = {
   card: "second-chance",
 };
 const decline: ActionInput = { type: "declineAfterMiss" };
+const undos = (dispatch: unknown) =>
+  (dispatch as ReturnType<typeof fn>).mock.calls.filter(
+    ([action]) => (action as ActionInput).type === "undo",
+  ).length;
 
 /** single-screen, "Pausa depois de um erro": Usar by click. */
 export const SecondChance: Story = {
@@ -147,9 +151,34 @@ export const WrongGuess: Story = {
     await expect(
       within(canvasElement).getByText("Nina errou o chute"),
     ).toBeVisible();
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Desfazer chute" }),
+    ).toBeEnabled();
     await expect(args.dispatch).not.toHaveBeenCalledWith(decline);
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).toHaveBeenCalledWith(decline);
+  },
+};
+
+/** Desfazer is on the far left, before Usar. The click and both keys each undo once. */
+export const Undo: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Desfazer letra",
+    });
+    // Alone in the line's left half; the other commands are on the right.
+    await expect(button.parentElement!.children).toHaveLength(1);
+    const use = within(canvasElement).getByRole("button", { name: "Usar" });
+    await expect(button.getBoundingClientRect().right).toBeLessThan(
+      use.getBoundingClientRect().left,
+    );
+    await userEvent.click(button);
+    await expect(undos(args.dispatch)).toBe(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(undos(args.dispatch)).toBe(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(undos(args.dispatch)).toBe(3);
   },
 };
 

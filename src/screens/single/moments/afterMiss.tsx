@@ -10,6 +10,7 @@ import { t } from "../../../i18n";
 import type { MomentProps } from "../../moment";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 type AfterMissPhase = Extract<Phase, { kind: "afterMiss" }>;
 
@@ -66,6 +67,8 @@ function AfterMiss({
       }
       controls={
         <HostControls
+          tone="gold"
+          lead={undoAction(view, dispatch)}
           actions={[
             ...phase.cards.map((card, i): HostAction => ({
               label: t("wire-after-miss.use"),

@@ -14,6 +14,7 @@ import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 /** X-Ray was played: the host clicks a hidden tile. */
 const Position: Moment = (props) =>
@@ -74,6 +75,7 @@ function PositionMoment({
     ),
     onClick: cancel,
   };
+  const undo = undoAction(view, dispatch);
 
   return (
     <SingleStage
@@ -110,7 +112,7 @@ function PositionMoment({
         paused ? (
           <HostControls
             status={{ text: t("wire-card-position.gamePaused") }}
-            actions={[resume]}
+            actions={[resume, undo]}
             onMenu={onMenu}
           />
         ) : (
@@ -123,7 +125,7 @@ function PositionMoment({
               ),
               detailTone: star ? "prize" : "plain",
             }}
-            actions={canCancel ? [cancelAction] : []}
+            actions={canCancel ? [cancelAction, undo] : [undo]}
             onMenu={onMenu}
           />
         )

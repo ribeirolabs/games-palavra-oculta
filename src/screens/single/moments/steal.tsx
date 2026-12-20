@@ -8,6 +8,7 @@ import type { Moment, MomentProps } from "../../moment";
 import { stealChoice, type StealChoice } from "../../steal";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 /** A Card Steal got through: the host clicks one of the target's cards or types its number. */
 const Steal: Moment = (props) => {
@@ -82,8 +83,9 @@ function StealMoment({
                     tone: "gold",
                     onClick: resume,
                   },
+                  undoAction(view, dispatch),
                 ]
-              : []
+              : [undoAction(view, dispatch)]
           }
           onMenu={() =>
             dispatch({ type: "setPause", reason: "menu", paused: true })
