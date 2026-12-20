@@ -4,18 +4,24 @@ import { Stage } from "../../../components/Stage/Stage";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { isCovered } from "../covered";
 
-/** Plain fallback until `wire-podium`: the winners and the two ways out. */
-function PodiumFallback({ view, dispatch }: MomentProps) {
-  const covered =
-    view.pendingCards.length > 0 ||
-    view.cardDetails !== null ||
-    view.pauseReasons.includes("menu");
+/** The final places and the two ways out. */
+function GameEnd({ view, dispatch }: MomentProps) {
+  const covered = isCovered(view);
   const playAgain = () => dispatch({ type: "playAgain" });
   useShortcuts(covered ? {} : { Enter: playAgain }, { capture: true });
 
   return (
-    <div className="fixed inset-0" inert={covered}>
+    <div
+      className="fixed inset-0"
+      inert={covered}
+      // "Jogar de novo" shows up where "Ver o pódio" was, and can't be undone:
+      // the second click of a double-click there does nothing.
+      onClickCapture={(event) => {
+        if (event.detail > 1) event.stopPropagation();
+      }}
+    >
       <Stage
         players={null}
         word={null}
@@ -26,12 +32,12 @@ function PodiumFallback({ view, dispatch }: MomentProps) {
           <HostControls
             actions={[
               {
-                label: t("single-fallbacks.backToLobby"),
+                label: t("wire-podium.backToLobby"),
                 tone: "outline",
                 onClick: () => dispatch({ type: "backToLobby" }),
               },
               {
-                label: t("single-fallbacks.playAgain"),
+                label: t("wire-podium.playAgain"),
                 keys: [t("ui-host-controls.keyEnter")],
                 shortcut: "Enter",
                 tone: "gold",
@@ -49,6 +55,6 @@ function PodiumFallback({ view, dispatch }: MomentProps) {
 }
 
 const PodiumMoment: Moment = (props) =>
-  props.view.phase.kind === "podium" ? <PodiumFallback {...props} /> : null;
+  props.view.phase.kind === "podium" ? <GameEnd {...props} /> : null;
 
 export default PodiumMoment;

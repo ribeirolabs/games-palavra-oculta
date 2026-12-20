@@ -26,7 +26,6 @@ import afterMiss from "./afterMiss";
 import cardDetails from "./cardDetails";
 import incomingCard from "./incomingCard";
 import menu from "./menu";
-import podium from "./podium";
 import shop from "./shop";
 
 interface ShowProps {
@@ -71,11 +70,10 @@ const down = (card: CardId): HeldCard => ({
 });
 
 const names = ["Nina", "Leo", "Bia", "Davi", "Rui", "Ana", "Caio", "Lia"];
-const players = (count: number, nina?: Partial<Player>, scores?: number[]) =>
+const players = (count: number, nina?: Partial<Player>) =>
   names.slice(0, count).map((name, i) =>
     makePlayer(name.toLowerCase(), {
       name,
-      score: scores?.[i] ?? 0,
       ...(i === 0 ? nina : {}),
     }),
   );
@@ -129,13 +127,6 @@ const menuOpen = (count: number, overrides?: Partial<GameState>) =>
     turn,
     pauseReasons: ["menu"],
     ...overrides,
-  });
-
-const ended = (scores: number[]) =>
-  makeState({
-    players: players(scores.length, {}, scores),
-    turn: null,
-    phase: { kind: "podium", winners: [] },
   });
 
 const meta = {
@@ -378,42 +369,4 @@ export const MenuAtRoundEnd: Story = {
 
 export const MenuEightPlayers: Story = {
   args: { moments: [menu], state: menuOpen(8) },
-};
-
-const podiumButtons: Story["play"] = async ({ args, canvasElement }) => {
-  const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByRole("button", { name: /Jogar de novo/ }));
-  await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "playAgain" });
-  await userEvent.click(
-    canvas.getByRole("button", { name: "Voltar ao lobby" }),
-  );
-  await expect(args.dispatch).toHaveBeenLastCalledWith({
-    type: "backToLobby",
-  });
-  // Enter on the focused Voltar ao lobby presses it, not Jogar de novo.
-  await userEvent.keyboard("{Enter}");
-  await expect(args.dispatch).toHaveBeenCalledTimes(3);
-  await expect(args.dispatch).toHaveBeenCalledWith({ type: "backToLobby" });
-  // With nothing focused, Enter plays again.
-  (document.activeElement as HTMLElement).blur();
-  await userEvent.keyboard("{Enter}");
-  await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "playAgain" });
-};
-
-export const PodiumOneWinner: Story = {
-  args: { moments: [podium], state: ended([31, 24, 18, 9]) },
-  play: podiumButtons,
-};
-
-export const PodiumTie: Story = {
-  args: { moments: [podium], state: ended([24, 31, 31, 12]) },
-  play: podiumButtons,
-};
-
-export const PodiumEightPlayers: Story = {
-  args: {
-    moments: [podium],
-    state: ended([12, 40, 27, 33, 8, 19, 40, 22]),
-  },
-  play: podiumButtons,
 };
