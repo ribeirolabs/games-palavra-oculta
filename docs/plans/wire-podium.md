@@ -19,7 +19,7 @@ From the [roadmap](roadmap/wave-7.md): `podium.tsx` in `src/screens/{single,tv,a
 
 - Step 3: `src/screens/undo.ts`, `src/i18n/pt-BR/wire-undo.ts` and `src/screens/admin/moments/undo.stories.tsx`.
 - Step 4: `src/components/Podium/lines.ts` (new) and `Podium.tsx`, which starts using it.
-- Step 5, only if the owner approves it: `src/animations/anim-podium.timing.ts` (new), `src/animations/anim-podium.tsx` and `src/hooks/useRevealing.ts`.
+- Step 5: `src/animations/anim-podium.timing.ts` (new), `src/animations/anim-podium.tsx` and `src/hooks/useRevealing.ts`.
 
 ## Not included
 
@@ -59,13 +59,12 @@ From the [roadmap](roadmap/wave-7.md): `podium.tsx` in `src/screens/{single,tv,a
 - No keys, chips or `aria-keyshortcuts`.
 - **Check:** the admin stories, against both frames (`#bloqueado` in the address shows the disabled look).
 
-### 5. Enter waits for the scene (proposed, waiting for the owner)
+### 5. Enter waits for the scene (approved by the owner, 2026-12-20)
 
 - On the single screen, Enter does nothing until the podium animation ends, about 6 to 11 seconds. Clicking works throughout.
 - **How:** animations send no "finished" message (decision 101), so the moment counts their length. `anim-podium`'s timings move to `anim-podium.timing.ts`, with a function for the total, and `useRevealing` gains a `podium` case. The moment calls that hook before its phase check, since it must be mounted before the podium arrives. Undo and reloads already work in it.
 - While Enter is off, its chip and `aria-keyshortcuts` hide (Key hints), so the button is narrower until then.
 - With reduced motion there is no scene, so this protects nothing there.
-- **Cheaper alternative:** ignore Enter for a fixed second after the podium appears. It needs only `podium.tsx`, stops a repeated Enter and covers reduced motion, but not a press later in the scene.
 
 Steps 1 to 4 don't depend on this one.
 
@@ -119,7 +118,3 @@ Finish with the four checks in AGENTS.md.
 - **Merge conflicts, all between neighbouring deletions:** keep both sides.
   - `wire-game-menu`: in `fallbacks.stories.tsx`, its `Menu*` stories, `menuOpen` and the `menu` import touch this task's lines. In `single-fallbacks.ts`, so does `switchLater`.
   - `wire-shop`: only its `shop` import, in `fallbacks.stories.tsx`.
-
-## Question for the owner
-
-Should Enter wait for the podium animation (step 5), wait a fixed second, or stay as it is today, when a second Enter starts a new game at once?
