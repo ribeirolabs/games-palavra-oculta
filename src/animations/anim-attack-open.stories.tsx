@@ -247,6 +247,17 @@ export const Toll: Story = {
 };
 export const TollSingle = single(Toll);
 
+/** On your own turn, as Block. */
+export const Pressure: Story = {
+  args: {
+    setup: { hand: ["pressure", "x-ray"] },
+    opened: [],
+    then: [playCard("pressure"), aim("davi")],
+  },
+  play: opens("pressure"),
+};
+export const PressureSingle = single(Pressure);
+
 // ---------- The hand
 
 export const LastCard: Story = {
@@ -785,3 +796,54 @@ export const CancelAfterAnAttack: Story = {
     await expect(handCards(root).size).toBe(2);
   },
 };
+
+// ---------- Pressure
+
+export const EarlyPressure: Story = {
+  ...Pressure,
+  play: finishes(0.9),
+};
+
+/** Davi's, on Nina's turn: his card isn't in the footer, so the list is just there. */
+const davis: Story = {
+  args: {
+    ...Block.args!,
+    hands: { davi: [up("pressure")] },
+    then: [{ type: "playCard", player: "davi", card: "pressure" }, aim("bia")],
+  },
+};
+export const PressureOutOfTurn: Story = { ...davis, play: snaps(listed) };
+export const PressureOutOfTurnSingle = single(PressureOutOfTurn);
+/** A quick pick has nothing to finish: the hit comes at once. */
+export const PressureOutOfTurnPicked: Story = {
+  ...davis,
+  play: async ({ canvasElement: root }) => {
+    await act(root);
+    await eventually(() => expect(listed(root)).toBe(true));
+    await expect(opening(root)).toBe(false);
+    host(root);
+    await new Promise(requestAnimationFrame);
+    await expect(picker(root)).toBeNull();
+    await settled(root);
+    await expect(wordsShown(root)).toBe(1);
+  },
+};
+export const PressureOutOfTurnPickedSingle = single(PressureOutOfTurnPicked);
+/** A quick Cancelar takes the list away as it came. */
+export const PressureOutOfTurnCancelled: Story = {
+  ...davis,
+  play: async ({ canvasElement: root }) => {
+    const scenes = record(() => opening(root) || !!part(root, "cancel-play"));
+    await act(root);
+    await eventually(() => expect(listed(root)).toBe(true));
+    await undo(root);
+    await eventually(() => expect(listed(root)).toBe(false));
+    await wait(0.1);
+    await expect(scenes.stop()).toEqual([false]);
+    await expect(wordsShown(root)).toBe(1);
+    await expect(handCards(root).size).toBe(3);
+  },
+};
+export const PressureOutOfTurnCancelledSingle = single(
+  PressureOutOfTurnCancelled,
+);
