@@ -17,14 +17,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### wire-reaction
-
-- **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
-- **Covers:** cards.md (hidden defenses, chaining)
-- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row, a disabled Cancelar on the stage, and "Atacou" on the attacker's tile in a Deflect pick), `src/i18n/pt-BR/ui-target-picker.ts` (if needed)
-- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
-- **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### wire-game-menu
 
 - **Goal:** Wire the Partida menu: remove a player (not when only two are left), add one, switch mode (to split behind a warning like the peek's), see the word, pause or continue (one button, both screens, decision 145) and end the game, replacing the single-screen fallback. Closing the word peek goes back to the menu with the clock still stopped, and "Ver a palavra" is enabled only while a word is in play (decisions 143 and 144). On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
@@ -98,3 +90,11 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/moments/turn.tsx` (what shows and which keys work while a card is open, and the Cartas action, only), `S/single/moments/cardDetails.tsx`, `S/single/TurnControls.tsx`, `src/screens/moment.ts`, `S/single/moments/cardPlay.stories.tsx`
 - **Depends on:** screen-single, engine-play-card, ui-card-details, ui-alphabet, wire-card-target, wire-card-position, wire-card-steal, card-remove-letters, card-double, card-extra-life, card-all-or-nothing, card-pressure, card-x-ray, card-block, card-steal, wire-cut-in, admin-space-pause (same file)
 - **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With a card open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing the card brings the offer back.
+
+### wire-reaction
+
+- **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
+- **Covers:** cards.md (hidden defenses, chaining)
+- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row, a disabled Cancelar on the stage, and "Atacou" on the attacker's tile in a Deflect pick), `src/i18n/pt-BR/ui-target-picker.ts` (if needed)
+- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
+- **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
