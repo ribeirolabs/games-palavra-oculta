@@ -126,7 +126,9 @@ describe("extra-life edge cases", () => {
     expect(ended.effects.some((e) => e.card === "extra-life")).toBe(false);
     expect(shown(ended, "ana").maxWrongGuesses).toBe(2);
 
-    const next = act(act(ended, { type: "nextRound" }), { type: "nextRound" });
+    const next = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(next.phase.kind).toBe("turn");
     expect(next.roundNumber).toBe(2);
     expect(maxWrongGuessesOf(next, "ana")).toBe(2);

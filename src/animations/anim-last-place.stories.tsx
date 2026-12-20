@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { lastPlaceHold } from "../engine/getting/last-place";
 import { reduce } from "../engine/reduce";
 import type { GameState } from "../engine/types";
 import { eventually } from "../fixtures/anim-double";
@@ -28,7 +29,11 @@ function Play({ start }: { start: GameState }) {
           type="button"
           onClick={() =>
             setState((s) =>
-              reduce(s, { type: "nextRound", now: Date.now(), seed: 1 }),
+              reduce(s, {
+                type: lastPlaceHold(s) ? "closeLastPlaceCards" : "nextRound",
+                now: Date.now(),
+                seed: 1,
+              }),
             )
           }
         >

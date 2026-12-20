@@ -266,7 +266,7 @@ describe("curse edge cases", () => {
     const ended = act(state, { type: "judgeGuess", correct: true });
     expect(ended.phase.kind).toBe("roundEnd");
     const started = act(act(ended, { type: "nextRound" }), {
-      type: "nextRound",
+      type: "closeLastPlaceCards",
     });
     expect(player(started, "carla").out).toBe(false);
     expect(cursedIn(started)).toEqual(["carla"]);
@@ -438,7 +438,7 @@ describe("curse edge cases", () => {
       { type: "callLetter", letter: "O" },
       { type: "judgeGuess", correct: true },
       { type: "nextRound" },
-      { type: "nextRound" },
+      { type: "closeLastPlaceCards" },
     ];
     const run = () =>
       actions.reduce(

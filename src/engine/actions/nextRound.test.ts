@@ -53,6 +53,9 @@ function scored(scores: Record<PlayerId, number>) {
 
 const next = (state: GameState) =>
   reduce(state, { type: "nextRound", ...meta });
+/** Continuar on the last-place cards. */
+const goOn = (state: GameState) =>
+  reduce(state, { type: "closeLastPlaceCards", ...meta });
 
 describe("ending the game by its mode", () => {
   it("the game ends after the set number of rounds", () => {
@@ -211,7 +214,7 @@ describe("between rounds", () => {
     vi.mocked(lastPlaceCard).mockImplementationOnce((s) =>
       giveCard(s, "ana", "toll", "lastPlace"),
     );
-    const after = next(next(atRoundEnd()));
+    const after = goOn(next(atRoundEnd()));
     expect(after.phase.kind).toBe("turn");
     expect(handOf(after, "ana")).toEqual([rare("toll", 3)]);
   });
@@ -220,7 +223,7 @@ describe("between rounds", () => {
     const shown = next(
       atRoundEnd({ players: scored({ ana: 10, bruno: 2, carla: 10 }) }),
     );
-    expect(next(shown).phase.kind).toBe("turn");
+    expect(goOn(shown).phase.kind).toBe("turn");
     expect(shown.events).toContainEqual(
       expect.objectContaining({
         kind: "cardEarned",
@@ -237,13 +240,24 @@ describe("between rounds", () => {
         players: scored({ ana: 10, bruno: 2, carla: 10 }),
       }),
     );
-    const after = next(shown);
+    const after = goOn(shown);
     const last = vi.mocked(lastPlaceCard).mock;
     const shop = vi.mocked(openShop).mock;
     expect(last.invocationCallOrder[0]).toBeLessThan(
       shop.invocationCallOrder[0] ?? 0,
     );
-    expect(shop.calls[0]?.[0].players).toBe(last.results[0]?.value.players);
+    // All of it, but the closing event of Continuar.
+    const given = last.results[0]!.value as GameState;
+    const opened = shop.calls[0]![0];
+    expect(opened.players).toBe(given.players);
+    expect(opened).toEqual({
+      ...given,
+      heldBack: [],
+      events: [expect.objectContaining({ kind: "lastPlaceClosed" })],
+      // The shown and the closed events.
+      nextId: given.nextId + 2,
+      lastAction: shown.lastAction,
+    });
     expect(after.phase.kind).toBe("shop");
     expect(after.roundNumber).toBe(1);
   });

@@ -44,19 +44,8 @@ const handlers = {
     }
     // Drops a card still waiting, as an early end does.
     if (gameIsOver(state)) return toPodium(state);
-    // getting-cards.md, Last place: this press is Continuar. What was held back
-    // then runs in `settleIncoming`.
-    if (lastPlaceHold(state)) {
-      return {
-        ...state,
-        heldBack: state.heldBack?.filter((h) => h.kind !== "lastPlaceCards"),
-        events: [
-          ...state.events,
-          { id: state.nextId, kind: "lastPlaceClosed" },
-        ],
-        nextId: state.nextId + 1,
-      };
-    }
+    // getting-cards.md, Last place: only Continuar, `closeLastPlaceCards`, goes on.
+    if (lastPlaceHold(state)) return state;
     // cards.md, Hand rules: a card that came during the round is chosen first.
     if (state.pendingCards.length > 0) return state;
     const meta = { now, seed };
@@ -67,7 +56,7 @@ const handlers = {
     // cards.md: counted down before any card is given, so a new one keeps 3 rounds.
     const given = lastPlaceCard(countDownRareCards(state), meta);
     const earned = given.events.flatMap((e) =>
-      e.kind === "cardEarned" && !state.events.includes(e) ? [e] : [],
+      e.kind === "cardEarned" ? [e] : [],
     );
     // A lone full hand goes straight to its choice, which waits by itself.
     if (earned.length > 1 || earned.some((e) => !e.fullHand)) {

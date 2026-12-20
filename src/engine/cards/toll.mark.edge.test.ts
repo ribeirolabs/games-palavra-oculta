@@ -139,7 +139,7 @@ describe("toll mark edge cases", () => {
       [guess(true), []],
       [{ type: "playerJoins", name: "Dani" }, []],
       [{ type: "nextRound" }, []],
-      [{ type: "nextRound" }, []],
+      [{ type: "closeLastPlaceCards" }, []],
     );
     expect(next.phase.kind).toBe("turn");
     expect(next.players).toHaveLength(4);

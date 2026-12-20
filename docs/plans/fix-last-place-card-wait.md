@@ -32,7 +32,8 @@ New:
 - `src/animations/anim-last-place.tsx`, `.timing.ts`, `.stories.tsx`
 - `src/screens/{single,admin,tv}/moments/lastPlaceCards.tsx` and their stories
 - `src/i18n/pt-BR/fix-last-place-card-wait.ts`
-- `src/engine/lastPlaceHold.test.ts`
+- `src/engine/actions/closeLastPlaceCards.ts`
+- `src/engine/lastPlaceHold.test.ts`, `lastPlaceHold.edge.test.ts`
 
 Changed, with the open branches that touch the same file:
 
@@ -44,6 +45,7 @@ Changed, with the open branches that touch the same file:
 | `src/animations/index.tsx`                                                | two `fileFor` lines                                     | anim-ban-letter, anim-cancel-play                                                                |
 | `src/engine/actions/nextRound.ts`, `resume.ts`                            | the hold                                                | none                                                                                             |
 | `src/engine/actions/resolveIncomingCard.ts`, `src/engine/winners.ts`      | refuse during the hold; clear it at the podium          | none                                                                                             |
+| `src/engine/reduce.ts`, `src/screens/undo.ts`                             | the new action's entries                                | none                                                                                             |
 | `src/animations/anim-earn-card.tsx`                                       | skip the cards the hold shows                           | none                                                                                             |
 | `src/screens/single/covered.ts`, `src/screens/admin/moments/roundEnd.tsx` | the hold covers the round end                           | none                                                                                             |
 | `docs/scope/getting-cards.md`, `screens.md`, `cards.md`                   | the rule (step 1)                                       | fix-deflect-attacker (`cards.md`, another line)                                                  |
@@ -76,7 +78,10 @@ Merge `main` first, for the design pages.
 - **`nextRound`**
   - After `lastPlaceCard`, read who got a card from the new `cardEarned` events.
   - More than one player, or one with room: return with `heldBack: [..., lastPlaceCards, shopOrRoundStart]` and the `lastPlaceShown` event. Nobody, or one with a full hand: as today.
-  - Pressed during the hold, it is Continuar: drop the `lastPlaceCards` entry and add `lastPlaceClosed`. This check comes before the one that refuses while a card waits.
+  - Refused during the hold, as while a card waits. A fast second press on Próxima rodada can reach the engine before the screen changes, and it must not skip the cards.
+- **`closeLastPlaceCards`**, in its own file, is Continuar
+  - Accepted only at a round end with the hold and no card details open: drop the `lastPlaceCards` entry and add `lastPlaceClosed`.
+  - The host's pause doesn't refuse it (decision 132). Desfazer calls it "rodada nova", like `nextRound`.
 - **`resume.ts`**
   - `settleIncoming` counts the hold as waiting, like a pending card. When nothing waits any more, `resumeHeldBack` runs as it does now. So Continuar, the last full-hand choice and a leaver all take one path.
   - `resumeHeldBack` stops at a `lastPlaceCards` entry.
@@ -132,6 +137,8 @@ Check: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`, then
 In `lastPlaceHold.test.ts`, all through `reduce`:
 
 - `the round doesn't start until Continuar after a last-place card`: round end, no turn timer, letters and cards refused; Continuar starts the round with a full clock.
+- `a second press on the next round doesn't skip the last-place cards`
+- `Continuar does nothing when no last-place card is shown`
 - `tied players' cards wait for one Continuar`
 - `the shop opens only after Continuar`, with its full 15 seconds
 - `nobody in last place: the round starts at once`
@@ -150,7 +157,7 @@ In `lastPlaceHold.test.ts`, all through `reduce`:
 
 Undo has no engine test: it restores the saved state whole, with no events, so nothing replays. Check it in the browser.
 
-Existing tests that cross a round end with someone in last place gain one `nextRound`. Their expectations otherwise stay the same.
+Existing tests that cross a round end with someone in last place gain one `closeLastPlaceCards`. Their expectations otherwise stay the same.
 
 ## Stories
 

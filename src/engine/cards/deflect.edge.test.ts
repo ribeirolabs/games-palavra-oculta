@@ -943,7 +943,7 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     ]);
     const next = act(
       act(won, { type: "nextRound" }, 4000),
-      { type: "nextRound" },
+      { type: "closeLastPlaceCards" },
       4000,
     );
     expect(next.turn?.player).toBe("bruno");

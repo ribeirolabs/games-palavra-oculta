@@ -34,6 +34,8 @@ const act = (state: GameState, ...actions: Action[]) =>
   actions.reduce(reduce, state);
 
 const nextRound: Action = { type: "nextRound", ...meta };
+/** Continuar on the last-place cards. */
+const goOn: Action = { type: "closeLastPlaceCards", ...meta };
 const skipAt = (at: number): Action => ({ type: "shopSkip", now: at, seed: 3 });
 const leave = (player: PlayerId, at: number): Action => ({
   type: "playerLeaves",
@@ -69,7 +71,7 @@ const eightScores = (last: number) =>
 
 describe("broke players in the shop, edge cases", () => {
   it("with eight players all broke but the last the shop opens on them after seven broke scenes", () => {
-    const opened = act(atRoundEnd(eightScores(10)), nextRound, nextRound);
+    const opened = act(atRoundEnd(eightScores(10)), nextRound, goOn);
     expect(shopEvents(opened)).toEqual(
       ["p1", "p2", "p3", "p4", "p5", "p6", "p7"].map(brokeSkip),
     );
@@ -87,7 +89,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const next = act(
       opened,
@@ -104,7 +106,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const next = act(
       opened,
@@ -117,7 +119,7 @@ describe("broke players in the shop, edge cases", () => {
   });
 
   it("with two players and the first broke, the second's purchase starts the round with no wait", () => {
-    const opened = act(atRoundEnd({ ana: 0, bruno: 10 }), nextRound, nextRound);
+    const opened = act(atRoundEnd({ ana: 0, bruno: 10 }), nextRound, goOn);
     expect(opened.countdown?.owner).toBe("bruno");
     const next = act(
       opened,
@@ -133,7 +135,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 0, bruno: 10, carla: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const early = act(opened, {
       type: "timerExpired",
@@ -148,7 +150,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 0, bruno: 10, carla: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const end = now + BROKE_SCENE_MS + shopMs;
     const next = act(opened, {
@@ -170,7 +172,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 0, bruno: 10, carla: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const end = opened.countdown!.endsAt!;
     const next = act(opened, {
@@ -188,7 +190,7 @@ describe("broke players in the shop, edge cases", () => {
   });
 
   it("a pause during a broke scene drops the rest of the wait", () => {
-    const opened = act(atRoundEnd({ ana: 0, bruno: 10 }), nextRound, nextRound);
+    const opened = act(atRoundEnd({ ana: 0, bruno: 10 }), nextRound, goOn);
     const paused = act(opened, pause(true, now + 500));
     expect(paused.countdown).toMatchObject({
       endsAt: null,
@@ -200,7 +202,7 @@ describe("broke players in the shop, edge cases", () => {
 
   it("a shop opened under the host's pause skips broke players and starts the payer's clock paused", () => {
     const paused = act(atRoundEnd({ ana: 0, bruno: 10 }), pause(true, now));
-    const opened = act(paused, nextRound, nextRound);
+    const opened = act(paused, nextRound, goOn);
     expect(shopEvents(opened)).toEqual([brokeSkip("ana")]);
     expect(opened.countdown).toMatchObject({
       owner: "bruno",
@@ -213,7 +215,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const paused = act(opened, pause(true, 2000));
     expect(act(paused, skipAt(2000))).toBe(paused);
@@ -223,7 +225,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0, dani: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const paused = act(opened, pause(true, 2000));
     const next = act(paused, leave("ana", 3000));
@@ -239,7 +241,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0, dani: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const next = act(opened, leave("ana", 5000));
     expect(shopEvents(next)).toEqual([
@@ -256,7 +258,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const next = act(opened, leave("ana", 5000));
     expect(shopEvents(next)).toEqual([brokeSkip("bruno"), brokeSkip("carla")]);
@@ -269,7 +271,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 0, bruno: 10, carla: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const next = act(opened, leave("ana", 5000));
     expect(next.events).toEqual([]);
@@ -285,7 +287,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0, dani: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const left = act(opened, leave("bruno", 2000));
     expect(left.events).toEqual([]);
@@ -305,7 +307,7 @@ describe("broke players in the shop, edge cases", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 10, dani: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const left = act(opened, leave("carla", 2000));
     const next = act(left, skipAt(3000));
@@ -365,7 +367,7 @@ describe("broke players in the shop, edge cases", () => {
       ...meta,
     });
     const carla = joined.players[2]!.id;
-    const opened = act(joined, nextRound, nextRound);
+    const opened = act(joined, nextRound, goOn);
     expect(opened.countdown?.owner).toBe("ana");
     const next = act(opened, skipAt(3000));
     expect(shopEvents(next)).toEqual([
@@ -383,7 +385,7 @@ describe("broke players in the shop, edge cases", () => {
       name: "carla",
       ...meta,
     });
-    const next = act(joined, nextRound, nextRound);
+    const next = act(joined, nextRound, goOn);
     expect(shopEvents(next)).toEqual([
       {
         id: expect.any(Number),
@@ -397,7 +399,7 @@ describe("broke players in the shop, edge cases", () => {
 
   it("broke skips never change a score or a hand", () => {
     const start = atRoundEnd({ ana: 1, bruno: 10, carla: 1, dani: 1 });
-    const opened = act(start, nextRound, nextRound);
+    const opened = act(start, nextRound, goOn);
     const next = act(opened, skipAt(3000));
     expect(next.phase.kind).toBe("turn");
     for (const id of ["ana", "carla", "dani"]) {
@@ -441,7 +443,7 @@ describe("broke players in the shop, edge cases", () => {
       act(
         atRoundEnd(eightScores(10)),
         nextRound,
-        nextRound,
+        goOn,
         { type: "shopChoose", option: "rare", now: 2000, seed: 5 },
         { type: "shopBuy", now: 2000, seed: 5 },
       );
@@ -453,7 +455,7 @@ describe("broke players in the shop, edge cases", () => {
       act(
         atRoundEnd({ ana: 10, bruno: 0, carla: 0, dani: 0 }),
         nextRound,
-        nextRound,
+        goOn,
         leave("ana", 5000),
       );
     expect(leaveRun()).toEqual(leaveRun());

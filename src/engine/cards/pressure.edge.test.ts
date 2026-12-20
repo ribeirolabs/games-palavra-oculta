@@ -224,7 +224,7 @@ describe("pressure edge cases", () => {
       { type: "nextRound" },
       201000,
     );
-    const started = act(shown, { type: "nextRound" }, 201000);
+    const started = act(shown, { type: "closeLastPlaceCards" }, 201000);
     expect(turnOf(started)).toEqual(["bruno", 60000]);
     expect(turnOf(pass(started))).toEqual(["carla", 5000]);
   });
@@ -326,7 +326,7 @@ describe("pressure edge cases", () => {
     ]);
     const started = act(
       act(ended, { type: "nextRound" }, 4000),
-      { type: "nextRound" },
+      { type: "closeLastPlaceCards" },
       4000,
     );
     expect(turnOf(started)).toEqual(["bruno", 60000]);
@@ -346,7 +346,7 @@ describe("pressure edge cases", () => {
     );
     expect(ended.phase.kind).toBe("roundEnd");
     const shown = act(ended, { type: "nextRound" }, at + 1000);
-    const started = act(shown, { type: "nextRound" }, at + 1000);
+    const started = act(shown, { type: "closeLastPlaceCards" }, at + 1000);
     expect(turnOf(started)).toEqual(["bruno", 60000]);
   });
 

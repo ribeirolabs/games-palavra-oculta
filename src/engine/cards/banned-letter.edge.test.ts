@@ -314,7 +314,9 @@ describe("banned letter edge cases", () => {
     const banned = ban(setup(), "B");
     const ended = act(banned, { type: "judgeGuess", correct: true });
     expect(ended.phase.kind).toBe("roundEnd");
-    const next = act(act(ended, { type: "nextRound" }), { type: "nextRound" });
+    const next = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(next.phase.kind).toBe("turn");
     expect(next.round?.banned).toEqual([]);
   });

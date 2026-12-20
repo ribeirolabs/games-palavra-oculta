@@ -53,7 +53,7 @@ const LastPlaceCardsMoment: Moment = ({ view, dispatch }) => {
         <button
           type="button"
           disabled={disabled}
-          onClick={() => dispatch({ type: "nextRound" })}
+          onClick={() => dispatch({ type: "closeLastPlaceCards" })}
           className={adminButton({ size: "wide", tone: "gold", disabled })}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="fill-current">

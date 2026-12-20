@@ -482,6 +482,8 @@ export type ActionInput =
   // Rounds
   | { type: "startRound" }
   | { type: "nextRound" }
+  /** Continuar on the last-place cards. */
+  | { type: "closeLastPlaceCards" }
   | { type: "endGame" }
   | { type: "playAgain" }
   | { type: "backToLobby" }

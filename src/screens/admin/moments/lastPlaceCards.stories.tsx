@@ -45,7 +45,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const next = { type: "nextRound" } as const;
+const next = { type: "closeLastPlaceCards" } as const;
 const button = (canvasElement: HTMLElement, name: string) =>
   within(canvasElement).getByRole("button", { name });
 const goOn = (canvasElement: HTMLElement) =>

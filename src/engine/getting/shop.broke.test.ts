@@ -29,6 +29,8 @@ const act = (state: GameState, ...actions: Action[]) =>
   actions.reduce(reduce, state);
 
 const nextRound: Action = { type: "nextRound", ...meta };
+/** Continuar on the last-place cards. */
+const goOn: Action = { type: "closeLastPlaceCards", ...meta };
 const skip: Action = { type: "shopSkip", ...meta };
 
 const brokeSkip = (player: PlayerId) => ({
@@ -43,7 +45,7 @@ const turnMs = sampleSettings.turnSeconds * 1000;
 describe("shop with broke players", () => {
   it("with nobody able to pay the last-place card is still given out first, then the round starts", () => {
     const shown = act(atRoundEnd({ ana: 0, bruno: 1, carla: 1 }), nextRound);
-    const next = act(shown, nextRound);
+    const next = act(shown, goOn);
     const events = [...shown.events, ...next.events].filter(
       (e) => e.kind !== "lastPlaceShown" && e.kind !== "lastPlaceClosed",
     );
@@ -69,7 +71,7 @@ describe("shop with broke players", () => {
     const next = act(
       atRoundEnd({ ana: 0, bruno: 1, carla: 1 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     expect(next.turnTimer?.endsAt).toBe(1000 + NOBODY_CAN_BUY_MS + turnMs);
   });
@@ -138,7 +140,7 @@ describe("shop with broke players", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     expect(opened.countdown?.owner).toBe("ana");
     const next = act(
@@ -160,7 +162,7 @@ describe("shop with broke players", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 10, carla: 0, dani: 10 }),
       nextRound,
-      nextRound,
+      goOn,
     );
     const atBruno = act(opened, skip);
     expect(atBruno.countdown?.owner).toBe("bruno");
@@ -184,7 +186,7 @@ describe("shop with broke players", () => {
       act(
         atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
         nextRound,
-        nextRound,
+        goOn,
         { type: "shopChoose", option: "defense", ...meta },
         { type: "shopBuy", ...meta },
       );

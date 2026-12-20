@@ -24,7 +24,7 @@ function Held({
     view.pauseReasons.includes("menu") ||
     view.pauseReasons.includes("peek");
   // Works under the host's pause: the round then starts paused (owner decision 132).
-  const next = () => dispatch({ type: "nextRound" });
+  const next = () => dispatch({ type: "closeLastPlaceCards" });
   useShortcuts(covered || revealing ? {} : { Enter: next }, { capture: true });
 
   return (

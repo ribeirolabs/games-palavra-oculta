@@ -57,6 +57,9 @@ function atRoundEnd(
 
 const next = (state: GameState, seed = meta.seed, now = meta.now) =>
   reduce(state, { type: "nextRound", now, seed });
+/** Continuar on the last-place cards. */
+const goOn = (state: GameState, seed = meta.seed, now = meta.now) =>
+  reduce(state, { type: "closeLastPlaceCards", now, seed });
 
 const choose = (state: GameState, pending: number, discard: number | "new") =>
   reduce(state, { type: "resolveIncomingCard", pending, discard, ...meta });
@@ -115,7 +118,7 @@ describe("the last round in each mode", () => {
         { kind: "points", target: 30 },
       ),
     );
-    const after = next(shown);
+    const after = goOn(shown);
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(2);
     expect(handOf(after, "bruno")).toHaveLength(1);
@@ -134,7 +137,7 @@ describe("the last round in each mode", () => {
         { kind: "endless" },
       ),
     );
-    const after = next(shown);
+    const after = goOn(shown);
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(41);
     expect(handOf(after, "bruno")).toHaveLength(1);
@@ -262,7 +265,7 @@ describe("a tie for last place", () => {
         ],
       }),
     );
-    const held = next(shown);
+    const held = goOn(shown);
     expect(held.phase.kind).toBe("roundEnd");
     expect(held.pendingCards).toHaveLength(2);
     const [first, second] = held.pendingCards;
@@ -354,7 +357,7 @@ describe("last place with a full hand", () => {
         ],
       }),
     );
-    const after = next(shown);
+    const after = goOn(shown);
     expect(after.phase.kind).toBe("turn");
     expect(after.pendingCards).toEqual([]);
     expect(handOf(after, "ana")).toHaveLength(3);
@@ -565,7 +568,7 @@ describe("the TV view between rounds", () => {
         }),
         seed,
       );
-      const after = next(shown, seed);
+      const after = goOn(shown, seed);
       const json = JSON.stringify(publicView(after));
       expect(json).not.toContain(`"${after.round?.word}"`);
       for (const id of defenseIds) expect(json).not.toContain(`"${id}"`);
@@ -590,8 +593,8 @@ describe("replay", () => {
 
   it("the same round end, seed and time give the same next round", () => {
     for (const seed of [1, 7, 99]) {
-      const a = skipShop(next(next(busy(), seed, 500), seed, 500));
-      const b = skipShop(next(next(busy(), seed, 500), seed, 500));
+      const a = skipShop(goOn(next(busy(), seed, 500), seed, 500));
+      const b = skipShop(goOn(next(busy(), seed, 500), seed, 500));
       expect(a).toEqual(b);
     }
   });
@@ -656,6 +659,6 @@ describe("invariants", () => {
         makePlayer("carla", { score: 1 }),
       ],
     });
-    expect(next(next(state)).players.map((p) => p.score)).toEqual([3, 8, 1]);
+    expect(goOn(next(state)).players.map((p) => p.score)).toEqual([3, 8, 1]);
   });
 });

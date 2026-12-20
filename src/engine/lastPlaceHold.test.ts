@@ -14,13 +14,16 @@ import type {
 import { hostView, publicView } from "./view";
 
 // getting-cards.md, Last place (owner decision 173): the cards stay on screen
-// until the host presses Continuar, which is `nextRound` again.
+// until the host presses Continuar, which is `closeLastPlaceCards`.
 
 const act = (state: GameState, input: ActionInput, now = 1000) =>
   reduce(state, { ...input, now, seed: 1 });
 
 const next = (state: GameState, now?: number) =>
   act(state, { type: "nextRound" }, now);
+/** Continuar. */
+const goOn = (state: GameState, now?: number) =>
+  act(state, { type: "closeLastPlaceCards" }, now);
 const leave = (state: GameState, player: PlayerId, now?: number) =>
   act(state, { type: "playerLeaves", player }, now);
 const refuse = (state: GameState, player: PlayerId, now?: number) =>
@@ -79,7 +82,7 @@ describe("the last-place cards wait for the host", () => {
       held,
     );
 
-    const started = next(held, 90_000);
+    const started = goOn(held, 90_000);
     expect(started.phase.kind).toBe("turn");
     expect(started.roundNumber).toBe(2);
     expect(started.turnTimer?.endsAt).toBe(90_000 + turnMs);
@@ -87,6 +90,20 @@ describe("the last-place cards wait for the host", () => {
     expect(publicView(started).lastPlaceCards).toBeNull();
     expect(started.heldBack).toEqual([]);
     expect(handOf(started, "ana")).toEqual(handOf(held, "ana"));
+  });
+
+  it("a second press on the next round doesn't skip the last-place cards", () => {
+    for (const hands of [{ ana: [] }, { ana: full, bruno: [] }]) {
+      const held = next(roundEnd(hands));
+      expect(next(held)).toBe(held);
+    }
+  });
+
+  it("Continuar does nothing when no last-place card is shown", () => {
+    const over = roundEnd({ ana: [] });
+    expect(goOn(over)).toBe(over);
+    const started = goOn(next(over));
+    expect(goOn(started)).toBe(started);
   });
 
   it("tied players' cards wait for one Continuar", () => {
@@ -97,7 +114,7 @@ describe("the last-place cards wait for the host", () => {
       { kind: "hand", owner: "bruno", index: 1 },
     ]);
     expect(kinds(held)).toEqual(["cardEarned", "cardEarned", "lastPlaceShown"]);
-    expect(next(held).phase.kind).toBe("turn");
+    expect(goOn(held).phase.kind).toBe("turn");
   });
 
   it("the shop opens only after Continuar", () => {
@@ -105,7 +122,7 @@ describe("the last-place cards wait for the host", () => {
     expect(held.phase.kind).toBe("roundEnd");
     expect(held.countdown).toBeNull();
 
-    const shop = next(
+    const shop = goOn(
       { ...held, players: held.players.map((p) => ({ ...p, score: 10 })) },
       90_000,
     );
@@ -132,6 +149,7 @@ describe("full hands", () => {
     expect(publicView(held).lastPlaceCards).toBeNull();
     expect(publicView(held).pendingCards).toMatchObject([{ player: "ana" }]);
     expect(next(held)).toBe(held);
+    expect(goOn(held)).toBe(held);
     expect(refuse(held, "ana").phase.kind).toBe("turn");
   });
 
@@ -146,7 +164,7 @@ describe("full hands", () => {
     expect(publicView(held).pendingCards).toEqual([]);
     expect(refuse(held, "ana")).toBe(held);
 
-    const choosing = next(held);
+    const choosing = goOn(held);
     expect(choosing.phase.kind).toBe("roundEnd");
     expect(publicView(choosing).lastPlaceCards).toBeNull();
     expect(publicView(choosing).pendingCards).toMatchObject([
@@ -162,7 +180,7 @@ describe("full hands", () => {
   });
 
   it("two full hands in a tie choose one after the other, then the round starts once", () => {
-    const choosing = next(next(roundEnd({ ana: full, bruno: full })));
+    const choosing = goOn(next(roundEnd({ ana: full, bruno: full })));
     const one = refuse(choosing, "ana");
     expect(one.phase.kind).toBe("roundEnd");
     const started = refuse(one, "bruno");
@@ -173,7 +191,7 @@ describe("full hands", () => {
 });
 
 it("rare cards count down once across the hold", () => {
-  const started = refuse(next(next(roundEnd({ ana: full, bruno: [] }))), "ana");
+  const started = refuse(goOn(next(roundEnd({ ana: full, bruno: [] }))), "ana");
   expect(started.phase.kind).toBe("turn");
   expect(handOf(started, "dora")[0]?.roundsLeft).toBe(
     config.rareExpiryRounds - 1,
@@ -211,14 +229,14 @@ describe("players who leave or join during the hold", () => {
     expect(after.phase.kind).toBe("roundEnd");
     expect(shown(after)).toEqual(["bruno"]);
     expect(after.pauseReasons).toEqual([]);
-    expect(next(after).phase.kind).toBe("turn");
+    expect(goOn(after).phase.kind).toBe("turn");
   });
 
   it("a tied player with room leaving keeps the full hand's card shown", () => {
     const held = leave(next(roundEnd({ ana: full, bruno: [] })), "bruno");
     expect(shown(held)).toEqual(["ana"]);
     expect(publicView(held).pendingCards).toEqual([]);
-    const choosing = next(held);
+    const choosing = goOn(held);
     expect(publicView(choosing).pendingCards).toHaveLength(1);
   });
 
@@ -226,7 +244,7 @@ describe("players who leave or join during the hold", () => {
     const held = next(roundEnd({ ana: [] }));
     const joined = act(held, { type: "playerJoins", name: "Eva" });
     expect(shown(joined)).toEqual(["ana"]);
-    const started = next(joined);
+    const started = goOn(joined);
     expect(started.phase.kind).toBe("turn");
     expect(started.players.at(-1)).toMatchObject({ name: "Eva", hand: [] });
   });
@@ -234,7 +252,7 @@ describe("players who leave or join during the hold", () => {
 
 describe("pauses, card details and the end of the game", () => {
   it("Continuar works under the host's pause, and the round starts paused", () => {
-    const started = next(pause(next(roundEnd({ ana: [] })), true));
+    const started = goOn(pause(next(roundEnd({ ana: [] })), true));
     expect(started.phase.kind).toBe("turn");
     expect(started.pauseReasons).toEqual(["manual"]);
     expect(started.turnTimer).toMatchObject({
@@ -245,7 +263,7 @@ describe("pauses, card details and the end of the game", () => {
 
   it("under the host's pause, a tied full hand's choice waits for the resume", () => {
     const held = pause(next(roundEnd({ ana: full, bruno: [] })), true);
-    const choosing = next(held);
+    const choosing = goOn(held);
     expect(publicView(choosing).lastPlaceCards).toBeNull();
     expect(refuse(choosing, "ana")).toBe(choosing);
     expect(refuse(pause(choosing, false), "ana").phase.kind).toBe("turn");
@@ -257,9 +275,9 @@ describe("pauses, card details and the end of the game", () => {
       const { at, card } = publicView(held).lastPlaceCards![0]!;
       const open = act(held, { type: "openCardDetails", details: at });
       expect(publicView(open).cardDetails).toEqual({ at, owner: "ana", card });
-      expect(next(open)).toBe(open);
+      expect(goOn(open)).toBe(open);
       const closed = act(open, { type: "closeCardDetails" });
-      expect(publicView(next(closed)).lastPlaceCards).toBeNull();
+      expect(publicView(goOn(closed)).lastPlaceCards).toBeNull();
     }
   });
 

@@ -547,7 +547,7 @@ describe("whatever the sequence", () => {
         : [];
     if (state.cardDetails) return [{ type: "closeCardDetails" }];
     if (state.heldBack?.some((h) => h.kind === "lastPlaceCards"))
-      return [{ type: "nextRound" }];
+      return [{ type: "closeLastPlaceCards" }];
     const pending = state.pendingCards[0];
     if (pending)
       return [

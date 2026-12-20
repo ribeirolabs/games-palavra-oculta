@@ -196,7 +196,7 @@ describe("the last-place card while the shop is held back", () => {
       ],
     });
     const shown = act(state, { type: "nextRound" }, 30000);
-    const held = act(shown, { type: "nextRound" }, 30000);
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     expect(held.phase.kind).toBe("roundEnd");
     expect(held.countdown).toBeNull();
     expect(handOf(held, "bruno")).toHaveLength(2);
@@ -236,7 +236,7 @@ describe("a choice settled by a player leaving", () => {
       ["ana", "bruno"],
     );
     const shown = act(state, { type: "nextRound" }, 30000);
-    const held = act(shown, { type: "nextRound" }, 30000);
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     expect(held.pendingCards).toHaveLength(2);
 
     const left = act(held, { type: "playerLeaves", player: "bruno" }, 40000);
@@ -344,7 +344,7 @@ describe("a choice settled by a player leaving, with other rules in play", () =>
       { type: "nextRound" },
       30000,
     );
-    const held = act(shown, { type: "nextRound" }, 30000);
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     const left = act(held, { type: "playerLeaves", player: "bruno" }, 31000);
     const back = act(left, { type: "playerJoins", name: "bruno" }, 32000);
     const newcomer = back.players[2]?.id ?? "";
