@@ -195,6 +195,28 @@ export const PlayBannedLetter: Story = opensPick(
   "choosingLetter",
 );
 
+/** After a letter Nina can still play an advantage and an attack. */
+export const AfterALetter: Story = {
+  args: {
+    state: game({
+      players: players.map((p) =>
+        p.id === "nina" ? { ...p, hand: [up("double"), up("block")] } : p,
+      ),
+      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    }),
+  },
+  play: async ({ canvas }) => {
+    for (const card of ["double", "block"] as const)
+      await expect(
+        canvas.getByRole("button", {
+          name: t("ui-admin-turn-controls.playCard", {
+            card: t(`i18n-cards.${card}.name`),
+          }),
+        }),
+      ).toBeEnabled();
+  },
+};
+
 /** Only the host sees the word during a turn. */
 export const PrivateWord: Story = {
   play: async ({ canvas }) => {
