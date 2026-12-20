@@ -142,9 +142,17 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
       state={state}
       dispatch={(action) => {
         dispatch(action);
-        setState((s) =>
-          reduce(s, { ...action, now: Date.now(), seed: Math.random() }),
-        );
+        setState((s) => {
+          const next = reduce(s, {
+            ...action,
+            now: Date.now(),
+            seed: Math.random(),
+          });
+          // As useGame keeps it.
+          return action.type === "setPause"
+            ? { ...next, lastAction: s.lastAction }
+            : next;
+        });
       }}
     />
   );
@@ -311,6 +319,9 @@ export const SpaceResumesOnly: Story = {
       paused: false,
     });
     await expect(tile(canvasElement, 2)).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeVisible();
     await userEvent.keyboard(" ");
     await expect(sent(args.dispatch, "setPause")).toBe(1);
     await expect(canvas.queryByText("Jogo pausado")).toBeNull();

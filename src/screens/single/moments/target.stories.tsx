@@ -10,6 +10,7 @@ import type {
   CardId,
   GameState,
   HeldCard,
+  PauseReason,
   Player,
   PlayerId,
 } from "../../../engine/types";
@@ -46,7 +47,9 @@ interface Setup {
   eight?: boolean;
   /** Builds the phase by hand, for a pick `canPlay` would refuse. */
   byHand?: boolean;
-  /** Applied after the play. */
+  /** A pause added after the play. */
+  pause?: PauseReason;
+  /** Applied last. */
   after?: Partial<GameState>;
 }
 
@@ -109,7 +112,20 @@ function aiming(setup: Setup, now: number): GameState {
         lastAction: { ...play, now, seed: 1 },
       }
     : reduce(turn, { ...play, now, seed: 1 });
-  return { ...played, ...setup.after };
+  const paused = setup.pause
+    ? {
+        ...reduce(played, {
+          type: "setPause",
+          reason: setup.pause,
+          paused: true,
+          now,
+          seed: 1,
+        }),
+        // As useGame keeps it.
+        lastAction: played.lastAction,
+      }
+    : played;
+  return { ...paused, ...setup.after };
 }
 
 /** Keeps the game in story state; `undo` only reaches the spy, as reduce ignores it. */
@@ -120,9 +136,17 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
       state={state}
       dispatch={(action) => {
         dispatch(action);
-        setState((s) =>
-          reduce(s, { ...action, now: Date.now(), seed: Math.random() }),
-        );
+        setState((s) => {
+          const next = reduce(s, {
+            ...action,
+            now: Date.now(),
+            seed: Math.random(),
+          });
+          // As useGame keeps it.
+          return action.type === "setPause"
+            ? { ...next, lastAction: s.lastAction }
+            : next;
+        });
       }}
     />
   );
@@ -294,7 +318,7 @@ export const NoCancelAfterOtherAction: Story = {
 /** The menu covers the stage: it goes inert and the number keys do nothing. */
 export const MenuOpen: Story = {
   args: {
-    setup: { card: "block", after: { pauseReasons: ["menu"] } },
+    setup: { card: "block", pause: "menu" },
     dispatch: fn(),
   },
   play: async ({ args }) => {
@@ -306,7 +330,7 @@ export const MenuOpen: Story = {
 /** A pause carried in by undo: no pick, key or Cancelar, only Continuar. */
 export const Paused: Story = {
   args: {
-    setup: { card: "block", after: { pauseReasons: ["manual"] } },
+    setup: { card: "block", pause: "manual" },
     dispatch: fn(),
   },
   play: async ({ canvasElement, args }) => {
@@ -326,7 +350,7 @@ export const Paused: Story = {
 /** Decision 127: Space resumes a manual pause, but never starts one during the pick. */
 export const SpaceResumesOnly: Story = {
   args: {
-    setup: { card: "block", after: { pauseReasons: ["manual"] } },
+    setup: { card: "block", pause: "manual" },
     dispatch: fn(),
   },
   play: async ({ canvasElement, args }) => {
