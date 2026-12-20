@@ -93,7 +93,8 @@ export const admin = tv({
     cancel:
       "absolute top-10 right-0 flex h-13 cursor-pointer items-center gap-2.5 rounded-[10px] border-2 border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 px-3.5 text-[20px] leading-[1.1] font-bold whitespace-nowrap text-cream-100 shadow-drop-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
     card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
-    owner: "text-[20px] leading-[25px] whitespace-nowrap text-brass-305",
+    owner:
+      "w-full text-center text-[20px] leading-[25px] text-balance wrap-break-word text-brass-305",
     tiles: "absolute top-[140px] left-[240px] w-[760px]",
   },
 });
