@@ -26,7 +26,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
 | `host-panel`                           | The host's panel, used together with the TV                                                  |
 | `host-panel-responsive`                | The host's turn, smaller and filling the window; wins over `host-panel` for sizes and layout |
-| `host-panel-responsive-full`           | The same with 8 players, a long name and the longest phrase                                  |
+| `host-panel-responsive-full`           | The same with 8 players, a long name, the longest phrase and rare cards                      |
 | `host-panel-responsive-target`         | Choosing a target in the smaller panel                                                       |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `single-screen`                        | The whole game on one notebook                                                               |
@@ -57,7 +57,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
 
-The `*-responsive` screens, `lobby-split-warning` and `host-panel-after-miss-locked` are live pages (drawn 2026-12-19, waiting for the owner's OK): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
+The `*-responsive` screens, `lobby-split-warning` and `host-panel-after-miss-locked` are live pages, drawn 2026-12-19 (approved by the owner, except `host-panel-after-miss-locked`, which still waits for an OK): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
 
 The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 
