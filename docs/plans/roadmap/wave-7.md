@@ -23,7 +23,7 @@ These share files, so they run one after another:
 
 - **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
 - **Covers:** cards.md (Toll), owner decision 160
-- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories
+- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
 - **Depends on:** fix-word-points-inside (merged; same files)
 - **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
 
