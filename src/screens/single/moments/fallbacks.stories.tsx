@@ -175,23 +175,6 @@ export const AfterMissSecondChance: Story = {
   },
 };
 
-export const AfterMissBoth: Story = {
-  args: {
-    moments: [afterMiss],
-    state: missed({
-      players: players(3, {
-        hand: [up("second-chance"), up("banned-letter")],
-      }),
-      phase: {
-        kind: "afterMiss",
-        player: "nina",
-        cards: ["second-chance", "banned-letter"],
-        missed: "B",
-      },
-    }),
-  },
-};
-
 export const AfterMissGuess: Story = {
   args: {
     moments: [afterMiss],

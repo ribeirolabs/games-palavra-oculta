@@ -12,7 +12,7 @@ export interface AfterMissPromptProps {
   /** "stage": over the TV and single screen. "admin": the admin's center. */
   layout: "stage" | "admin";
   playerName: string;
-  /** `phase.cards`: Second Chance, Banned Letter or both. */
+  /** `phase.cards`: Second Chance, the only card played after a miss. */
   cards: CardId[];
   /** The `afterMiss` phase's optional `missed`; without it, "Nina errou". */
   miss?: Miss;
@@ -39,18 +39,10 @@ function title(name: string, miss?: Miss) {
     : t("ui-after-miss-prompt.missedGuess", { name });
 }
 
-function detailOf(card: CardId, name: string) {
-  if (card === "second-chance")
-    return t("ui-after-miss-prompt.secondChanceDetail", { name });
-  if (card === "banned-letter")
-    return t("ui-after-miss-prompt.bannedLetterDetail");
-  return null;
-}
-
 const face = (card: CardId) =>
   ({ faceDown: false, card, roundsLeft: null }) as const;
 
-/** The 5-second pause after a miss by a player holding Second Chance or Banned Letter. */
+/** The 5-second pause after a miss by a player holding Second Chance. */
 export function AfterMissPrompt({
   layout,
   playerName,
@@ -66,17 +58,14 @@ export function AfterMissPrompt({
   onOpenCard,
 }: AfterMissPromptProps) {
   const s = prompt({ layout });
-  const [only] = cards;
-  const ask =
-    cards.length === 1 && only
-      ? t("ui-after-miss-prompt.askOne", {
-          card: t(`i18n-cards.${only}.name`),
-        })
-      : t("ui-after-miss-prompt.askBoth");
   const text = (
     <div className="min-w-0">
       <div className={s.title()}>{title(playerName, miss)}</div>
-      <div className={s.ask()}>{ask}</div>
+      <div className={s.ask()}>
+        {t("ui-after-miss-prompt.ask", {
+          card: t("i18n-cards.second-chance.name"),
+        })}
+      </div>
     </div>
   );
 
@@ -134,7 +123,9 @@ export function AfterMissPrompt({
             label={t("ui-after-miss-prompt.use", {
               card: t(`i18n-cards.${card}.name`),
             })}
-            detail={detailOf(card, playerName) ?? undefined}
+            detail={t("ui-after-miss-prompt.secondChanceDetail", {
+              name: playerName,
+            })}
             disabled={locked}
             onClick={() => onUse?.(card)}
           />

@@ -361,7 +361,7 @@ export const AdminBannedLetter: AdminStory = {
       <>
         <Alphabet letters={letters} size="admin" onLetter={fn()} />
         <div className="mt-4.5 text-xl/[25px] text-brass-305">
-          Ninguém mais pede a letra até quando seria a vez de Nina
+          Ninguém pede a letra por uma volta
         </div>
       </>
     ),
