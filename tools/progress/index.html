@@ -383,7 +383,7 @@
           `Palavra Oculta, version 1. ${yours} waiting for you.`;
 
         $("#waves").replaceChildren(
-          ...[...new Set(tasks.map((task) => task.wave))].map((wave) => {
+          ...[...new Set(todo.map((task) => task.wave))].map((wave) => {
             const list = tasks
               .filter((task) => task.wave === wave)
               .sort(
@@ -571,6 +571,15 @@
         }
         setTimeout(refresh, 5000);
       }
+      document.addEventListener("click", async (event) => {
+        const link = event.target.closest('a[href^="claude:"]');
+        if (!link) return;
+        event.preventDefault();
+        const response = await fetch(`/open/${link.href.split("/").at(-1)}`, {
+          method: "POST",
+        }).catch(() => null);
+        if (!response?.ok) location.href = link.href;
+      });
       new ResizeObserver(drawLines).observe($("#map"));
       refresh();
     </script>

@@ -202,6 +202,15 @@ else {
         response.setHeader("content-type", "application/json");
         return response.end(body);
       }
+      // The app's embedded browser ignores claude:// links, so macOS opens them
+      const session = /^\/open\/(local_[0-9a-f-]+)$/.exec(request.url)?.[1];
+      if (session) {
+        const ours = request.headers["sec-fetch-site"] === "same-origin";
+        if (request.method !== "POST" || !ours)
+          return response.writeHead(403).end();
+        await run("open", [`claude://claude.ai/epitaxy/${session}`]);
+        return response.writeHead(204).end();
+      }
       const file = files[request.url];
       if (!file) return response.writeHead(404).end();
       const body = await readFile(file[0]);
