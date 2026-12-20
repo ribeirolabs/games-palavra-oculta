@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 
 import { Podium } from "../components/Podium/Podium";
 import { Stage } from "../components/Stage/Stage";
@@ -69,6 +69,12 @@ function Replay({
 const meta = {
   title: "Animations/Podium",
   component: Replay,
+  // As main.tsx runs the app: effects run twice on mount
+  decorators: (Story) => (
+    <StrictMode>
+      <Story />
+    </StrictMode>
+  ),
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof Replay>;
 

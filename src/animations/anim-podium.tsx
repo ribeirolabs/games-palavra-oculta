@@ -158,6 +158,8 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
     return () => {
       stop();
       cancelAnimationFrame(frame);
+      // A second run, as in StrictMode, finds each score by its text.
+      for (const { score, to } of counts) score.textContent = String(to);
     };
   }, [players, onDone]);
 

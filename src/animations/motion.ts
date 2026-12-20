@@ -1,4 +1,5 @@
 import { wellOf, type WaitingDouble } from "../components/StageFooter/wells";
+import type { Letter } from "../engine/types";
 import { t } from "../i18n";
 import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
 import { DROP, FLY, SCORE_POP } from "./anim-double.timing";
@@ -290,6 +291,11 @@ export function dropDouble(play: Play, pile: HTMLElement | null, at: number) {
     ease.inn,
   );
 }
+
+/** `letter`'s tile in the first alphabet under `root`: the 26 are in order. */
+export const tileOf = (root: HTMLElement, letter: Letter) =>
+  root.querySelector(`[role="group"][aria-label="${t("ui-alphabet.group")}"]`)
+    ?.children[letter.charCodeAt(0) - "A".charCodeAt(0)];
 
 /** The footer's well where the card at `index` of the current player's hand sits. */
 export const handWell = (

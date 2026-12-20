@@ -138,14 +138,16 @@ export const Turn: Story = {
 };
 
 /** Plays Nina's card through the engine. Nobody else holds a defense, so an attack lands at once. */
-function PlayFromTurn({ card }: { card: CardId }) {
-  const [state, setState] = useState(() =>
+function PlayFromTurn({ card, davi }: { card: CardId; davi?: CardId }) {
+  const [start] = useState(() =>
     startTimer(
       game({
         players: players.map((p) =>
           p.id === "nina"
             ? { ...p, hand: [up(card)] }
-            : { ...p, hand: p.hand.filter((held) => held.faceUp) },
+            : davi && p.id === "davi"
+              ? { ...p, hand: [up(davi)] }
+              : { ...p, hand: p.hand.filter((held) => held.faceUp) },
         ),
       }),
       "turnTimer",
@@ -153,11 +155,16 @@ function PlayFromTurn({ card }: { card: CardId }) {
       Date.now(),
     ),
   );
+  const [state, setState] = useState(start);
   return (
     <AdminScreen
       state={state}
       dispatch={(action) =>
-        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+        setState((s) =>
+          action.type === "undo"
+            ? { ...start, events: [] }
+            : reduce(s, { ...action, now: Date.now(), seed: 1 }),
+        )
       }
     />
   );
@@ -196,6 +203,101 @@ export const PlayBannedLetter: Story = opensPick(
   "banned-letter",
   "choosingLetter",
 );
+
+/** The bright keys a card has just removed. */
+const litKeys = (root: HTMLElement) =>
+  [
+    ...(root.querySelector(`[aria-label="${t("ui-alphabet.group")}"]`)
+      ?.children ?? []),
+  ].filter((key) => key.getAnimations().length > 0);
+const removedKeys = (root: HTMLElement) =>
+  within(root).queryAllByRole("img", { name: /: eliminada$/ });
+
+const removeThree = async (root: HTMLElement) => {
+  await userEvent.click(
+    within(root).getByRole("button", {
+      name: t("ui-admin-turn-controls.playCard", {
+        card: t("i18n-cards.remove-3-letters.name"),
+      }),
+    }),
+  );
+  await expect(removedKeys(root)).toHaveLength(3);
+  await expect(litKeys(root)).toEqual(removedKeys(root));
+};
+
+/** The removed letters light up, then settle. */
+export const LettersRemoved: Story = {
+  render: () => <PlayFromTurn card="remove-3-letters" />,
+  play: async ({ canvasElement }) => {
+    await removeThree(canvasElement);
+    await waitFor(() => expect(litKeys(canvasElement)).toEqual([]), {
+      timeout: 8000,
+    });
+    await expect(removedKeys(canvasElement)).toHaveLength(3);
+  },
+};
+
+/** Calling a letter ends it at once. */
+export const LettersRemovedThenCalled: Story = {
+  render: LettersRemoved.render,
+  play: async ({ canvasElement }) => {
+    await removeThree(canvasElement);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Letra V" }),
+    );
+    await expect(litKeys(canvasElement)).toEqual([]);
+    await expect(removedKeys(canvasElement)).toHaveLength(3);
+  },
+};
+
+/** Pressure from another player ends it, and it doesn't come back with the turn. */
+export const LettersRemovedThenPressure: Story = {
+  render: () => <PlayFromTurn card="remove-3-letters" davi="pressure" />,
+  play: async ({ canvasElement }) => {
+    const button = (name: string | RegExp) =>
+      within(canvasElement).getByRole("button", { name });
+    await removeThree(canvasElement);
+    await userEvent.click(
+      button(t("wire-cut-in.playsPressure", { name: "Davi" })),
+    );
+    await expect(litKeys(canvasElement)).toEqual([]);
+    await userEvent.click(button(/Nina/));
+    await waitFor(() => expect(removedKeys(canvasElement)).toHaveLength(3));
+    await expect(litKeys(canvasElement)).toEqual([]);
+  },
+};
+
+/** An undo ends it too, and playing the card again lights the letters again. */
+export const LettersRemovedUndone: Story = {
+  render: LettersRemoved.render,
+  play: async ({ canvasElement }) => {
+    await removeThree(canvasElement);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: /^Desfazer/ }),
+    );
+    await expect(litKeys(canvasElement)).toEqual([]);
+    await expect(removedKeys(canvasElement)).toEqual([]);
+    await removeThree(canvasElement);
+  },
+};
+
+/** A reload right after the play: the saved state still has the event. */
+export const LettersRemovedOnMount: Story = {
+  args: {
+    state: reduce(game(), {
+      type: "playCard",
+      player: "nina",
+      card: "remove-1-letter",
+      now: 0,
+      seed: 1,
+    }),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expect(args.state.events).toMatchObject([{ kind: "lettersRemoved" }]);
+    await expect(removedKeys(canvasElement)).toHaveLength(1);
+    await expect(litKeys(canvasElement)).toEqual([]);
+  },
+};
 
 /** After a letter Nina can still play an advantage and an attack. */
 export const AfterALetter: Story = {

@@ -154,6 +154,25 @@ export const BannedLetter: Story = {
   args: view([up("block"), up("x-ray"), down("shield")], ["G", "R"]),
 };
 
+const removed: Letter[] = ["B", "K", "Z"];
+
+/** A card has just removed B, K and Z. */
+export const LettersRemoved: Story = {
+  args: {
+    letters: {
+      ...main.letters,
+      ...Object.fromEntries(removed.map((letter) => [letter, "removed"])),
+    },
+    highlight: removed,
+  },
+  play: async ({ canvas }) => {
+    const lit = canvas
+      .getAllByRole("img")
+      .filter((key) => key.getAnimations().length > 0);
+    await expect(lit.map((key) => key.textContent)).toEqual(removed);
+  },
+};
+
 export const FaceDownCards: Story = {
   args: { ...view([down("shield"), down("deflect"), down("reverse")]) },
   play: async ({ canvas }) => {

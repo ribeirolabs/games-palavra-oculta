@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { LetterPick } from "../components/LetterPick/LetterPick";
-import type { Letter } from "../engine/types";
 import { useNow } from "../hooks/useTicker";
-import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
   BACKDROP_OUT,
@@ -24,16 +22,13 @@ import {
   place,
   reducedMotion,
   slideHand,
+  tileOf,
   timeline,
   toLayer,
 } from "./motion";
 
 const { io, back } = ease;
 
-/** `letter`'s tile in the first alphabet under `root`: the 26 are in order. */
-const tileOf = (root: HTMLElement, letter: Letter) =>
-  root.querySelector(`[role="group"][aria-label="${t("ui-alphabet.group")}"]`)
-    ?.children[letter.charCodeAt(0) - "A".charCodeAt(0)];
 /** The circle-and-slash on a banned tile. */
 const signOf = (tile: Element | undefined) =>
   tile?.querySelector("svg")?.parentElement;
