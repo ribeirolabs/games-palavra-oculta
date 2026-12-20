@@ -165,30 +165,43 @@ export const UnderDetails: Story = {
   },
 };
 
-/** Under the host's pause the engine refuses both, so the prompt is inert. */
+const lockedPlay: Story["play"] = async ({ args, canvasElement }) => {
+  // hidden: the open menu makes what is behind it inert.
+  for (const name of [/Usar Segunda chance/, /Não usar/]) {
+    const button = within(canvasElement).getByRole("button", {
+      name,
+      hidden: true,
+    });
+    await expect(button).toBeDisabled();
+    button.click();
+  }
+  await expect(args.dispatch).not.toHaveBeenCalledWith(use);
+  await expect(args.dispatch).not.toHaveBeenCalledWith(decline);
+};
+
+/** host-panel-after-miss-locked: under the host's pause the engine refuses both, so they are grey and off. */
 export const Locked: Story = {
   args: {
     then: [{ type: "setPause", reason: "manual", paused: true }],
     dispatch: fn(),
   },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    // Straight to the elements: inert hides them from the accessibility tree.
-    for (const label of ["Usar Segunda chance", "Não usar"]) {
-      const button = canvas.getByText(label).closest("button")!;
-      await expect(button.closest("[inert]")).not.toBeNull();
-      // A real click lands on what is under the pointer, never on inert content.
-      const box = button.getBoundingClientRect();
-      const hit = document.elementFromPoint(
-        box.x + box.width / 2,
-        box.y + box.height / 2,
-      );
-      await expect(button.contains(hit)).toBe(false);
-      if (hit) await userEvent.click(hit);
-    }
-    await expect(args.dispatch).not.toHaveBeenCalledWith(use);
-    await expect(args.dispatch).not.toHaveBeenCalledWith(decline);
+  play: lockedPlay,
+};
+
+export const LockedByMenu: Story = {
+  args: {
+    then: [{ type: "setPause", reason: "menu", paused: true }],
+    dispatch: fn(),
   },
+  play: lockedPlay,
+};
+
+export const LockedByPeek: Story = {
+  args: {
+    then: [{ type: "setPause", reason: "peek", paused: true }],
+    dispatch: fn(),
+  },
+  play: lockedPlay,
 };
 
 /** Runs in the real engine, to play by hand: Usar keeps the turn, Não usar passes it. */

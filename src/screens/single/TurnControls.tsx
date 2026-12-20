@@ -25,9 +25,6 @@ export function TurnControls({
   const { locked, paused, atZero, limited, canPass } = turnState(view, now);
   const player = view.players.find((p) => p.id === view.turn?.player);
   const name = player?.name ?? "";
-  const playableSlots = (player?.hand ?? []).flatMap((held, i) =>
-    !held.faceDown && view.playable.includes(held.card) ? [i + 1] : [],
-  );
   const passTurn = () => dispatch({ type: "passTurn" });
   const onMenu = () =>
     dispatch({ type: "setPause", reason: "menu", paused: true });
@@ -48,17 +45,17 @@ export function TurnControls({
     disabled: !canPass,
     onClick: passTurn,
   });
+  // Greyed out, not hidden, while no card can be played: the player still has them.
   // wire-card-play adds the digit chips with their keys and reads the panel.
-  const cards: HostAction[] =
-    playableSlots.length > 0
-      ? [
-          {
-            label: t("ui-host-controls.cards"),
-            disabled: locked,
-            onClick: onCards,
-          },
-        ]
-      : [];
+  const cards: HostAction[] = player?.hand.length
+    ? [
+        {
+          label: t("ui-host-controls.cards"),
+          disabled: locked || view.playable.length === 0,
+          onClick: onCards,
+        },
+      ]
+    : [];
   // Its keys are the undo moment's.
   const what = undoDetail(view);
   const undoAction: HostAction = {

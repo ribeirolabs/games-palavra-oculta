@@ -100,7 +100,7 @@ function picking(setup: Setup, now: number): GameState {
         ...setup.round,
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
       effects: [curse(1, "leo"), curse(2, "nina")],
       nextId: 10,
     }),

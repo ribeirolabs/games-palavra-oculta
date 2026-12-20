@@ -30,7 +30,7 @@ export default {
       return state;
     const player = state.players.find((p) => p.id === turn.player);
     if (!player) return state;
-    if (!callable(state, letter, player.id)) return state;
+    if (!callable(state, letter)) return state;
     if (
       settings.maxWrongLetters !== null &&
       player.wrongLetters >= settings.maxWrongLetters
@@ -91,14 +91,14 @@ export default {
   },
 } satisfies ActionHandlers;
 
-/** Not called yet (X-Ray's letters count), not removed, not banned by someone else. */
-function callable(state: GameState, letter: Letter, player: PlayerId): boolean {
+/** Not called yet (X-Ray's letters count), not removed, not banned (by anyone). */
+function callable(state: GameState, letter: Letter): boolean {
   const round = state.round;
   if (!round) return false;
   return (
     !round.called.includes(letter) &&
     !round.removed.includes(letter) &&
-    !round.banned.some((b) => b.letter === letter && b.by !== player)
+    !round.banned.some((b) => b.letter === letter)
   );
 }
 

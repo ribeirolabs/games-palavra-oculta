@@ -14,7 +14,7 @@ import type {
   PlayerId,
   RoundState,
 } from "../types";
-import { publicView } from "../view";
+import { hostView, publicView } from "../view";
 import bannedLetter from "./banned-letter";
 import block from "./block";
 import double from "./double";
@@ -251,6 +251,35 @@ describe("banned letter edge cases", () => {
       guesses: 0,
     });
     expect(bannedBy(ban(missed, "B"))).toEqual(["B:ana"]);
+  });
+
+  it("can't be played after a correct letter", () => {
+    const start = setup();
+    expect(hostView(start).playable).toContain("banned-letter");
+    const called = act(start, { type: "callLetter", letter: "E" });
+    expect(called.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(hostView(called).playable).not.toContain("banned-letter");
+    expect(choosing(called)).toBe(called);
+  });
+
+  it("can't be played after a wrong word guess saved by Second Chance", () => {
+    const start = setup({ ana: ["banned-letter", "second-chance"] });
+    expect(hostView(start).playable).toContain("banned-letter");
+    const missed = act(start, { type: "judgeGuess", correct: false });
+    expect(missed.phase.kind).toBe("afterMiss");
+    const saved = act(missed, {
+      type: "playCard",
+      player: "ana",
+      card: "second-chance",
+    });
+    expect(saved.phase).toEqual({ kind: "turn" });
+    expect(saved.turn).toMatchObject({
+      player: "ana",
+      lettersCalled: 0,
+      guesses: 1,
+    });
+    expect(hostView(saved).playable).not.toContain("banned-letter");
+    expect(choosing(saved)).toBe(saved);
   });
 
   it("Banned Letter after a Double keeps the Double waiting", () => {

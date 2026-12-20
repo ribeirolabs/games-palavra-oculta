@@ -13,7 +13,7 @@ export const choice = tv({
     body: "flex items-center gap-6",
     options: "flex min-w-0 flex-1",
     option:
-      "flex h-101 min-w-0 flex-1 basis-0 flex-col items-center justify-between rounded-[14px] border-2 text-cream-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      "group flex h-101 min-w-0 flex-1 basis-0 flex-col items-center justify-between rounded-[14px] border-2 text-cream-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
     label: "text-center font-bold text-balance",
     detail: "mt-0.5 text-center text-xl/[25px] text-balance",
     // The attack, the chosen shop option or the new card, beside the options.

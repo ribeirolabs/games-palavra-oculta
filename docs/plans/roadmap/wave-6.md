@@ -8,14 +8,6 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
-### wire-round-end-split
-
-- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
-- **Covers:** rules.md (round end), owner decision 81
-- **Files owned:** `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
-- **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
-- **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### wire-podium
 
 - **Goal:** Show the podium in all views, with play again and back to lobby, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
@@ -24,69 +16,47 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### anim-deflect-fallback
-
-- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
-- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
-- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`
-- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
-- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
-
-### card-cut-in-limit
-
-- **Goal:** Prove with tests that Cut In stays playable for the whole turn of a player who reached the wrong-letter limit on an earlier turn, until her turn ends (a pass, or a wrong guess that Second Chance doesn't save). Test only: `playCard`'s `outOfTurn` timing already allows it, since she never calls a letter.
-- **Covers:** cards.md (Cut In), rules.md (Turns: the wrong-letter limit), owner decisions 64 and 71, wire-cut-in Q12 (`docs/plans/wire-cut-in.md`)
-- **Files owned:** `K/cut-in.limit.test.ts` (new)
-- **Depends on:** card-cut-in, engine-call-letter, engine-pass-turn, card-second-chance
-- **Done when:** With the turn player at the limit from an earlier turn, tests show Cut In accepted at her turn's start, after her turn timer reaches zero, after another holder's missed Cut In resumes her turn, and after her own wrong guess saved by Second Chance (she keeps the turn with `lettersCalled` 0), with `hostView(state).cutIn` listing the holders each time. After the host passes or her unsaved wrong guess, `hostView(state).cutIn` is computed for the new turn player and never lists them. New variant: when a wrong letter on this turn is what reaches the limit and Second Chance saves it, `lettersCalled` is 1, so Cut In is refused. Under owner decision 106, playing a card also closes it; card-cut-in-on-card owns that rule.
-
 ### card-cut-in-on-card
 
-- **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it.
-- **Covers:** cards.md (Cut In), owner decision 106
-- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the line that marks the turn as committed only, if the rule needs one)
+- **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it. Second Chance is the exception: it doesn't close the offer (owner decision 131).
+- **Covers:** cards.md (Cut In), owner decisions 106 and 131
+- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the `outOfTurn` case of `inTime` only) and `A/playCard.test.ts`, `src/i18n/pt-BR/i18n-cards.ts` (`cut-in.when` only), `src/i18n/pt-BR/wire-cut-in.ts` (`untilFirstLetter` and `untilGuessOrPass` only), `S/admin/moments/cutIn.tsx` (one comment only), `S/admin/moments/cutIn.stories.tsx` (two expected texts, one comment and one new story), `S/single/moments/cutIn.stories.tsx` (one new story)
 - **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
-- **Done when:** Tests show a Cut In refused after the turn player plays any card, still allowed before her first letter or card, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
-
-### engine-turn-cards-first
-
-- **Goal:** Make every turn card playable only before the turn's first letter or word guess (owner decision 120): `inTime("turn")` refuses once the turn has called any letter, even a correct one, or made a word guess. Second Chance and Cut In keep their own timing.
-- **Covers:** cards.md (hand rules), owner decision 120
-- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds)
-- **Depends on:** card-banned-letter-on-turn (same test file)
-- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one.
+- **Done when:** Tests show a Cut In refused after the turn player plays any turn card, still allowed before her first letter or card and after Second Chance saves her wrong word guess, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
 
 ### banned-letter-cleanup
 
-- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta." (using the sentence on the card too is assumed). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119).
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.". It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
 - **Covers:** cards.md (Banned Letter), owner decisions 117, 119 and 128
-- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect` and `card-steal.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
+- **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect`, `card-steal.limits`, `remove-1-letter.limits` and `remove-3-letters.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
-- **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, and Card Steal's limits allow a revealed defense you already have.
+- **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
 
-### engine-word-value
+### ui-admin-smaller
 
-- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). Its plan settles with the owner whose multipliers the Cut In screen uses (the cutter's) and whether Toll counts (probably not).
-- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
-- **Files owned:** `E/view.ts` (`wordValue` only) and its tests
-- **Depends on:** engine-display-details, card-double, card-all-or-nothing
-- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
+- **Goal:** Make the admin panel a normal page that fills the window and obeys the browser's zoom, instead of a 1440×900 board zoomed to it, with smaller pieces: the page, header, players, word, turn and Cut In banner. The other center moments keep their old layout until ui-admin-moments-smaller. The word's cut ("COMPUTADO") is already fixed on main. Plan: `docs/plans/ui-admin-smaller.md`, on its branch until it merges.
+- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-responsive-full`, owner decision 130
+- **Files owned:** with their stories: `S/admin/AdminScreen.tsx`, `C/AdminHeader/`, `C/AdminTurn/`, `C/AdminMoment/` (new), `S/admin/pageCheck.ts` (new), `C/Card/` (new sizes `row` and `panel`), the admin look only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/` (`variants.ts` and the host branch of `WordBoard.tsx`); in `S/admin/moments/`: `turn.tsx`, `undo.tsx`, the banner in `cutIn.tsx`, and the `position` and `cutIn` stories. Not `src/hooks/useFit.ts`: the stage keeps it
+- **Depends on:** fix-early-panel-cards (same file), wire-admin-card-play (same `turn.tsx`)
+- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. "Só você vê a palavra" is `invisible` while the phase is `roundEnd`, as in design `host-panel-round-end`. The other moments still work, and the TV and the single screen look as before.
 
-### fix-long-owner-name
+### ui-admin-moments-smaller
 
-- **Goal:** In the admin, a long name under the played card ("Carta de Maria Eduarda Albuquerque") stays inside its 186 px column instead of being cut off on the left, in both the target picker and the Card Steal picker.
-- **Covers:** screens.md (admin panel)
-- **Files owned:** `C/TargetPicker/` (the `owner` slot of `admin()` in `variants.ts`, and its stories), `C/StealPicker/StealPicker.stories.tsx`
-- **Depends on:** wire-card-steal
-- **Done when:** Both pickers have an admin story with a long chooser name, and the whole line reads inside its column.
+- **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130). `roundEnd` moves from `AdminCenter` to `AdminMoment`, with the responsive sizes of design `host-panel-round-end`, and cuts a long name with "…" (`NamedText`).
+- **Covers:** screens.md (admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-after-miss-locked`
+- **Files owned:** with their stories: the admin layouts of `C/XRayPick/`, `C/TargetPicker/`, `C/StealPicker/`, `C/AfterMissPrompt/` and `C/CardDetails/`; `C/AdminChoice/`; `C/AdminMoment/`; `C/CountdownRing/` (`xs` becomes 66 px, and the zoom goes); `C/AdminTurn/variants.ts`; `S/admin/AdminScreen.tsx`; `S/admin/moments/`: `position`, `bannedLetter`, `target`, `steal`, `afterMiss`, `incomingCard`, `cardDetails` and `cutIn` (judging), plus `roundEnd` and `podium` if they merged first
+- **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
+- **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
-### picker-space-resume-only
+### fix-flaky-stories
 
-- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
-- **Covers:** screens.md (Space during a card pick), owner decision 127
-- **Files owned:** `S/single/moments/position.tsx`, `S/single/moments/target.tsx`, and their stories
-- **Depends on:** wire-card-steal (the pattern to copy)
-- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo. The X-Ray pick is dimmed behind the open menu.
+- **Goal:** Five stories whose checks depend on timing or focus pass every time. `Screens/Single` `RightLetterKeepsTheSecret` ("expected 29 to be greater than 30") and `WrongLetterKeepsTheSecret` sleep a fixed time and then read the panel. `Screens/Single/Fallbacks` `AfterMissUnderDetails` and `CardDetailsRare` pass in the dev Storybook and fail in a built one (`dispatch` never called after Escape, likely pressed before the key listener exists). `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
+- **Covers:** found while building engine-turn-cards-first and fix-fallback-stories
+- **Files owned:** `S/single/SingleScreen.stories.tsx`, `S/single/moments/fallbacks.stories.tsx` and `S/admin/moments/position.stories.tsx` (those five stories only). Game code only with the owner's OK.
+- **Depends on:** engine-turn-cards-first (same files); banned-letter-cleanup, for the two Fallbacks stories only
+- **Done when:** All five pass five times in a row, in both the dev and a built Storybook, and the other single-screen stories still pass.
+
+## Done
 
 ### fix-fallback-stories
 
@@ -96,29 +66,37 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** none
 - **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
-### engine-ban-everyone
+### anim-deflect-fallback
 
-- **Goal:** Nobody can call a banned letter, the player who banned it included (owner decision 128). Today `callable` lets the banner through. No screen changes: `view.letters` already marks it banned for everyone.
-- **Covers:** cards.md (Banned Letter), owner decision 128
-- **Files owned:** `A/callLetter.ts` (`callable` and its comment), and the tests that assert the old rule in `A/callLetter.test.ts`, `A/callLetter.edge.test.ts` and `K/banned-letter.test.ts`
-- **Depends on:** none
-- **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
+- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
+- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
+- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`, `AN/anim-attack-defend.tsx` (`startOf` only: where the hit's card starts after a redirect) and its stories
+- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
+- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
 
-### ui-admin-smaller
+### wire-round-end-split
 
-- **Goal:** Make the admin panel a normal page that fills the window and obeys the browser's zoom, instead of a 1440×900 board zoomed to it, with smaller pieces: the page, header, players, word, turn and Cut In banner. The other center moments keep their old layout until ui-admin-moments-smaller. The word's cut ("COMPUTADO") is already fixed on main. Plan: `docs/plans/ui-admin-smaller.md`, on its branch until it merges.
-- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-responsive-full`, owner decision 130
-- **Files owned:** with their stories: `S/admin/AdminScreen.tsx`, `C/AdminHeader/`, `C/AdminTurn/`, `C/AdminMoment/` (new), `S/admin/pageCheck.ts` (new), `C/Card/` (new sizes `row` and `panel`), the admin look only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/` (`variants.ts` and the host branch of `WordBoard.tsx`); in `S/admin/moments/`: `turn.tsx`, `undo.tsx`, the banner in `cutIn.tsx`, and the `position` and `cutIn` stories. Not `src/hooks/useFit.ts`: the stage keeps it
-- **Depends on:** fix-early-panel-cards (same file), wire-admin-card-play (same `turn.tsx`)
-- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. The other moments still work, and the TV and the single screen look as before.
+- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
+- **Covers:** rules.md (round end), owner decisions 81 and 132, design `host-panel-round-end`
+- **Files owned:** with their stories: `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`, `S/RoundResults.tsx` (new) and `S/single/moments/roundEnd.tsx` (one copy of the results for both screens), `C/RoundEnd/lines.ts` (new) and `C/RoundEnd/RoundEnd.tsx` (its texts move out, unchanged), `S/tv/TvScreen.stories.tsx` (its outdated `RoundEnd` story goes). Not `S/admin/AdminScreen.tsx`: ui-admin-smaller hides "Só você vê a palavra" there. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
+- **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
+- **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### ui-admin-moments-smaller
+### engine-turn-cards-first
 
-- **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130).
-- **Covers:** screens.md (admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-after-miss-locked`
-- **Files owned:** with their stories: the admin layouts of `C/XRayPick/`, `C/TargetPicker/`, `C/StealPicker/`, `C/AfterMissPrompt/` and `C/CardDetails/`; `C/AdminChoice/`; `C/AdminMoment/`; `C/CountdownRing/` (`xs` becomes 66 px, and the zoom goes); `C/AdminTurn/variants.ts`; `S/admin/AdminScreen.tsx`; `S/admin/moments/`: `position`, `bannedLetter`, `target`, `steal`, `afterMiss`, `incomingCard`, `cardDetails` and `cutIn` (judging), plus `roundEnd` and `podium` if they merged first
-- **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
-- **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
+- **Goal:** Make every turn card playable only before the turn's first letter or word guess (owner decision 120): `inTime("turn")` refuses once the turn has called any letter, even a correct one, or made a word guess. Second Chance and Cut In keep their own timing.
+- **Covers:** cards.md (hand rules), owner decisions 120 and 133
+- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds), and the base turn's `lettersCalled` (1 to 0) only, so their cards can still be played, in: `bannedLetter.stories.tsx`, `position.stories.tsx` and `target.stories.tsx` of `{3}`, `src/fixtures/wire-card-steal.ts`, `S/admin/AdminScreen.stories.tsx`, `S/single/SingleScreen.stories.tsx` and `S/single/moments/undo.stories.tsx`. Also `S/single/TurnControls.tsx` (the Cartas action only) and a story for it
+- **Depends on:** card-banned-letter-on-turn (same test file)
+- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one. The stories that play a turn card still open its pick. The single screen's Cartas is greyed out, not hidden, while the player holds cards but can't play any.
+
+### picker-space-resume-only
+
+- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
+- **Covers:** screens.md (Space during a card pick), owner decision 127
+- **Files owned:** `S/single/moments/position.tsx`, `S/single/moments/target.tsx`, and their stories
+- **Depends on:** wire-card-steal (the pattern to copy)
+- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo. The X-Ray pick is dimmed behind the open menu.
 
 ### ui-decline-button
 
@@ -136,7 +114,37 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** ui-lobby-responsive
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
-## Done
+### engine-word-value
+
+- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). The Cut In screen uses the cutter's multipliers, and Toll doesn't count.
+- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
+- **Files owned:** `E/view.ts` (`wordValue` only) and its tests, `A/guessWord.ts` (the points loop), `E/types.ts` (the `wordValue` comment)
+- **Depends on:** engine-display-details, card-double, card-all-or-nothing
+- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
+
+### card-cut-in-limit
+
+- **Goal:** Prove with tests that Cut In stays playable for the whole turn of a player who reached the wrong-letter limit on an earlier turn, until her turn ends (a pass, or a wrong guess that Second Chance doesn't save). Test only: `playCard`'s `outOfTurn` timing already allows it, since she never calls a letter.
+- **Covers:** cards.md (Cut In), rules.md (Turns: the wrong-letter limit), owner decisions 64 and 71, wire-cut-in Q12 (`docs/plans/wire-cut-in.md`)
+- **Files owned:** `K/cut-in.limit.test.ts` (new)
+- **Depends on:** card-cut-in, engine-call-letter, engine-pass-turn, card-second-chance
+- **Done when:** With the turn player at the limit from an earlier turn, tests show Cut In accepted at her turn's start, after her turn timer reaches zero, after another holder's missed Cut In resumes her turn, and after her own wrong guess saved by Second Chance (she keeps the turn with `lettersCalled` 0), with `hostView(state).cutIn` listing the holders each time. After the host passes or her unsaved wrong guess, `hostView(state).cutIn` is computed for the new turn player and never lists them. New variant: when a wrong letter on this turn is what reaches the limit and Second Chance saves it, `lettersCalled` is 1, so Cut In is refused. Under owner decision 106, playing a card other than Second Chance also closes it; card-cut-in-on-card owns that rule.
+
+### fix-long-owner-name
+
+- **Goal:** In the admin, a long name under the played card ("Carta de Maria Eduarda Albuquerque") stays inside its 186 px column instead of being cut off on the left, in both the target picker and the Card Steal picker.
+- **Covers:** screens.md (admin panel)
+- **Files owned:** `C/TargetPicker/` (the `owner` slot of `admin()` in `variants.ts`, and its stories), `C/StealPicker/StealPicker.stories.tsx`
+- **Depends on:** wire-card-steal
+- **Done when:** Both pickers have an admin story with a long chooser name, and the whole line reads inside its column.
+
+### engine-ban-everyone
+
+- **Goal:** Nobody can call a banned letter, the player who banned it included (owner decision 128). Today `callable` lets the banner through. No screen changes: `view.letters` already marks it banned for everyone.
+- **Covers:** cards.md (Banned Letter), owner decision 128
+- **Files owned:** `A/callLetter.ts` (`callable` and its comment), and the tests that assert the old rule in `A/callLetter.test.ts`, `A/callLetter.edge.test.ts` and `K/banned-letter.test.ts`
+- **Depends on:** none
+- **Done when:** A test shows the banner's own call refused while the ban lasts and accepted once it lifts, and the other players' calls behave as before.
 
 ### wire-admin-card-play
 

@@ -83,7 +83,7 @@ function game({
       ...playerOverrides,
     }),
     round,
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
     nextId: 100,
     ...state,
   });
@@ -144,6 +144,33 @@ type Story = StoryObj<typeof meta>;
 
 /** The main board of `single-screen`. */
 export const Turn: Story = {};
+
+const cardsButton = (canvasElement: HTMLElement) =>
+  within(canvasElement).queryByRole("button", {
+    name: t("ui-host-controls.cards"),
+  });
+
+/** After a correct letter no card can be played: Cartas stays, greyed out. */
+export const CardsAfterALetter: Story = {
+  args: {
+    state: game({
+      state: {
+        turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(cardsButton(canvasElement)).toBeDisabled();
+  },
+};
+
+/** An empty hand has no Cartas. */
+export const NoCards: Story = {
+  args: { state: game({ playerOverrides: { nina: { hand: [] } } }) },
+  play: async ({ canvasElement }) => {
+    await expect(cardsButton(canvasElement)).toBeNull();
+  },
+};
 
 /** The host's pause: grey bar, Continuar, letters read-only. */
 export const TurnPaused: Story = {

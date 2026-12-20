@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Palavra Oculta progress</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Share:wght@400;700&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --cream: #f1ebdc;
+        --dim: #a9b4b2;
+        --line: #343d3b;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        padding: 28px max(3vw, 16px) 110px;
+        color: var(--cream);
+        background: #121414 url(/stone.png);
+        font:
+          16px/1.4 Share,
+          "Trebuchet MS",
+          sans-serif;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      h1,
+      h2 {
+        font-family: "Frank Ruhl Libre", Georgia, serif;
+        line-height: 1.05;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 48px);
+      }
+      h2 {
+        font-size: 22px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 20px;
+      }
+      header p {
+        margin: 0;
+        color: var(--dim);
+      }
+      #warn {
+        color: #f0a090;
+      }
+
+      /* Status colors, shared by tiles, filters and cards */
+      [data-s="merge"] {
+        --c: #f0d48a;
+      }
+      [data-s="approve"] {
+        --c: #ee8a78;
+      }
+      [data-s="design"] {
+        --c: #d39be0;
+      }
+      [data-s="building"] {
+        --c: #6fc09a;
+      }
+      [data-s="planning"] {
+        --c: #86b8dc;
+      }
+      [data-s="parked"] {
+        --c: #a39a86;
+      }
+      [data-s="ready"] {
+        --c: #f1ebdc;
+      }
+      [data-s="blocked"],
+      [data-s="later"] {
+        --c: #7f8988;
+      }
+
+      #waves {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 26px;
+        margin: 26px 0 30px;
+      }
+      #waves section {
+        flex: 0 1 auto;
+      }
+      #waves h3 {
+        margin: 0 0 7px;
+        font-size: 15px;
+        font-weight: 400;
+        color: var(--dim);
+      }
+      #waves b {
+        color: var(--cream);
+      }
+      .tiles {
+        display: grid;
+        grid-template-rows: repeat(4, 20px);
+        grid-auto-flow: column;
+        grid-auto-columns: 17px;
+        gap: 3px;
+      }
+      .tiles > * {
+        border-radius: 3px;
+        border: 1px solid var(--c);
+        background: color-mix(in srgb, var(--c) 55%, #121414);
+      }
+      .tiles > [data-s="done"] {
+        border: 0;
+        background: linear-gradient(#fff, #cdd2d4);
+        box-shadow: 0 2px 0 #868d90;
+      }
+      .tiles > :is([data-s="blocked"], [data-s="ready"], [data-s="later"]) {
+        background: #0e1010;
+        border-color: #4b5654;
+      }
+      .tiles > a:hover {
+        outline: 2px solid var(--cream);
+        outline-offset: 1px;
+      }
+
+      #filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 14px 0 20px;
+      }
+      button {
+        font: inherit;
+        color: var(--cream);
+        background: #191c1b;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        min-height: 40px;
+        padding: 4px 13px;
+        cursor: pointer;
+      }
+      button::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--c);
+        margin-right: 8px;
+      }
+      button[aria-pressed="true"] {
+        border-color: var(--c);
+        background: #2b302f;
+      }
+      button b {
+        margin-left: 5px;
+        color: var(--c);
+      }
+      :focus-visible {
+        outline: 2px solid #fbe9b8;
+        outline-offset: 2px;
+      }
+
+      #scroll {
+        overflow-x: auto;
+        padding-bottom: 12px;
+      }
+      #map {
+        position: relative;
+        display: flex;
+        gap: 44px;
+        width: max-content;
+        min-width: 100%;
+      }
+      #map svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      path {
+        fill: none;
+        stroke: #4b5654;
+        stroke-width: 1.5;
+        transition: opacity 0.15s;
+      }
+      .col {
+        position: relative;
+        flex: 1 0 185px;
+        max-width: 320px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .col.wide {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-content: start;
+        flex: 2 0 380px;
+        max-width: 640px;
+      }
+      .col.wide h3 {
+        grid-column: 1 / -1;
+      }
+      .col h3 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 400;
+        color: var(--dim);
+      }
+      .card {
+        position: relative;
+        display: block;
+        padding: 9px 12px 10px;
+        border-radius: 9px;
+        border: 1px solid color-mix(in srgb, var(--c) 55%, #121414);
+        background: color-mix(in srgb, var(--c) 13%, #151817);
+        transition: opacity 0.15s;
+      }
+      .card:is([data-s="blocked"], [data-s="later"]) {
+        border-color: var(--line);
+        background: #151817;
+      }
+      .card strong {
+        display: block;
+        font-size: 17px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      .card small {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 14px;
+        color: var(--c);
+      }
+      .card small span:last-child {
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      a.card:hover {
+        background: color-mix(in srgb, var(--c) 26%, #151817);
+      }
+      a.card strong::after {
+        content: "\00a0↗";
+        color: var(--c);
+        font-weight: 400;
+      }
+      .working small span:first-child::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--c);
+        margin-right: 7px;
+        animation: pulse 1.4s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.2;
+        }
+      }
+      #map.focus :is(.card, path):not(.on) {
+        opacity: 0.16;
+      }
+      #map.focus path.on {
+        stroke: #f0d48a;
+        stroke-width: 2;
+      }
+
+      #info {
+        position: fixed;
+        inset: auto 0 0;
+        padding: 12px max(3vw, 16px);
+        min-height: 78px;
+        background: #0e1010;
+        border-top: 1px solid var(--line);
+        color: var(--dim);
+      }
+      #info p {
+        margin: 0;
+        max-width: 130ch;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      #info strong {
+        color: var(--cream);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title">Palavra Oculta</h1>
+      <p id="sum"></p>
+      <p id="warn" role="status"></p>
+    </header>
+    <div id="waves"></div>
+    <h2>What unlocks what</h2>
+    <div id="filters"></div>
+    <div id="scroll"><div id="map"></div></div>
+    <div id="info"><p></p></div>
+
+    <script type="module">
+      const LABELS = {
+        approve: "Approve plan",
+        merge: "Waiting merge",
+        design: "Waiting design",
+        building: "Implementing",
+        planning: "Planning",
+        parked: "No open session",
+        ready: "Ready to start",
+        blocked: "Blocked",
+        later: "Later",
+      };
+      const ORDER = Object.keys(LABELS);
+      const $ = (selector) => document.querySelector(selector);
+      const el = (tag, props = {}, ...children) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      };
+      const waveName = (wave) => (wave === "later" ? "Later" : `Wave ${wave}`);
+      const HINT =
+        "Hover a task to see what it waits for and what it unlocks. Click one with ↗ to open its Claude session.";
+
+      let tasks = [];
+      let byId = new Map();
+      let filter = null;
+      let last = "";
+
+      // How many unfinished tasks have to land, one after another, before this one
+      const depth = (id, seen = []) =>
+        seen.includes(id)
+          ? 0
+          : Math.max(
+              0,
+              ...byId.get(id).deps.map((dep) => 1 + depth(dep, [...seen, id])),
+            );
+
+      // Everything reachable from a task through `next`
+      const reach = (id, next, found = new Set()) => {
+        for (const other of next(id))
+          if (!found.has(other)) reach(other, next, found.add(other));
+        return found;
+      };
+
+      function taskNode(task, ...children) {
+        const node = el(task.link ? "a" : "div", {}, ...children);
+        if (task.link) node.href = task.link;
+        node.dataset.s = task.status;
+        return node;
+      }
+
+      function render() {
+        const todo = tasks.filter((task) => !task.done);
+        const done = tasks.length - todo.length;
+        $("#title").textContent = `${done} of ${tasks.length} tasks done`;
+        const yours = todo.filter((task) =>
+          ["approve", "merge"].includes(task.status),
+        ).length;
+        $("#sum").textContent =
+          `Palavra Oculta, version 1. ${yours} waiting for you.`;
+
+        $("#waves").replaceChildren(
+          ...[...new Set(todo.map((task) => task.wave))].map((wave) => {
+            const list = tasks
+              .filter((task) => task.wave === wave)
+              .sort(
+                (a, b) =>
+                  b.done - a.done ||
+                  ORDER.indexOf(a.status) - ORDER.indexOf(b.status),
+              );
+            const tiles = list.map((task) => {
+              const tile = taskNode(task);
+              tile.title = `${task.id}: ${LABELS[task.status] ?? "Done"}`;
+              if (task.link) tile.setAttribute("aria-label", tile.title);
+              return tile;
+            });
+            return el(
+              "section",
+              {},
+              el(
+                "h3",
+                {},
+                el("b", { textContent: waveName(wave) }),
+                ` ${list.filter((task) => task.done).length}/${list.length}`,
+              ),
+              el("div", { className: "tiles" }, ...tiles),
+            );
+          }),
+        );
+
+        $("#filters").replaceChildren(
+          ...ORDER.flatMap((status) => {
+            const count = todo.filter((task) => task.status === status).length;
+            if (!count) return [];
+            const button = el(
+              "button",
+              {
+                onclick: () => {
+                  filter = filter === status ? null : status;
+                  render();
+                },
+              },
+              LABELS[status],
+              el("b", { textContent: count }),
+            );
+            button.dataset.s = status;
+            button.setAttribute("aria-pressed", filter === status);
+            return [button];
+          }),
+        );
+
+        const columns = [];
+        for (const task of todo) (columns[depth(task.id)] ??= []).push(task);
+        $("#map").replaceChildren(
+          document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+          ...columns.map((list, step) =>
+            el(
+              "div",
+              { className: list.length > 9 ? "col wide" : "col" },
+              el("h3", {
+                textContent:
+                  step === 0
+                    ? "Nothing in the way"
+                    : step === 1
+                      ? "Next, after one merge step"
+                      : `After ${step} merge steps`,
+              }),
+              ...list
+                .sort(
+                  (a, b) =>
+                    ORDER.indexOf(a.status) - ORDER.indexOf(b.status) ||
+                    a.wave.localeCompare(b.wave),
+                )
+                .map((task) => {
+                  const card = taskNode(
+                    task,
+                    el("strong", { textContent: task.id }),
+                    el(
+                      "small",
+                      {},
+                      el("span", { textContent: LABELS[task.status] }),
+                      el("span", { textContent: waveName(task.wave) }),
+                    ),
+                  );
+                  card.classList.add("card");
+                  card.classList.toggle("working", task.working);
+                  card.dataset.id = task.id;
+                  card.onmouseenter = card.onfocus = () => focusTask(task);
+                  card.onmouseleave = card.onblur = () => focusTask(null);
+                  return card;
+                }),
+            ),
+          ),
+        );
+        drawLines();
+        focusTask(null);
+      }
+
+      function drawLines() {
+        const svg = $("#map svg");
+        if (!svg) return;
+        const origin = $("#map").getBoundingClientRect();
+        const box = (id) => $(`.card[data-id="${id}"]`).getBoundingClientRect();
+        svg.replaceChildren(
+          ...tasks
+            .filter((task) => !task.done)
+            .flatMap((task) =>
+              task.deps.map((dep) => {
+                const from = box(dep);
+                const to = box(task.id);
+                const [x1, y1, x2, y2] = [
+                  from.right - origin.x,
+                  from.y + from.height / 2 - origin.y,
+                  to.x - origin.x,
+                  to.y + to.height / 2 - origin.y,
+                ];
+                const path = document.createElementNS(
+                  "http://www.w3.org/2000/svg",
+                  "path",
+                );
+                path.setAttribute(
+                  "d",
+                  `M${x1} ${y1}C${x1 + 45} ${y1} ${x2 - 45} ${y2} ${x2} ${y2}`,
+                );
+                path.dataset.from = dep;
+                path.dataset.to = task.id;
+                return path;
+              }),
+            ),
+        );
+      }
+
+      function focusTask(task) {
+        const waits = task
+          ? reach(task.id, (id) => byId.get(id).deps)
+          : new Set();
+        const unlocks = task
+          ? reach(task.id, (id) =>
+              tasks
+                .filter((other) => other.deps.includes(id))
+                .map((other) => other.id),
+            )
+          : new Set();
+        const lit = new Set(
+          task
+            ? [task.id, ...waits, ...unlocks]
+            : tasks
+                .filter((other) => other.status === filter)
+                .map((other) => other.id),
+        );
+        $("#map").classList.toggle("focus", Boolean(task || filter));
+        for (const card of document.querySelectorAll(".card"))
+          card.classList.toggle("on", lit.has(card.dataset.id));
+        for (const path of document.querySelectorAll("path"))
+          path.classList.toggle(
+            "on",
+            Boolean(task) &&
+              lit.has(path.dataset.from) &&
+              lit.has(path.dataset.to),
+          );
+        const info = $("#info p");
+        if (!task) info.textContent = HINT;
+        else
+          info.replaceChildren(
+            el("strong", { textContent: task.id }),
+            ` ${waits.size ? `waits for ${waits.size}` : "waits for nothing"}, unlocks ${unlocks.size}. ${task.goal}`,
+          );
+      }
+
+      async function refresh() {
+        try {
+          const response = await fetch("/data");
+          if (!response.ok) throw new Error(response.statusText);
+          const text = await response.text();
+          if (text !== last) {
+            last = text;
+            const data = JSON.parse(text);
+            tasks = data.tasks;
+            byId = new Map(tasks.map((task) => [task.id, task]));
+            $("#warn").textContent = data.warnings.join(" ");
+            if (!tasks.some((task) => task.status === filter)) filter = null;
+            render();
+          }
+        } catch {
+          last = "";
+          $("#warn").textContent =
+            "Can't refresh. Is `pnpm progress` still running?";
+        }
+        setTimeout(refresh, 5000);
+      }
+      document.addEventListener("click", async (event) => {
+        const link = event.target.closest('a[href^="claude:"]');
+        if (!link) return;
+        event.preventDefault();
+        const response = await fetch(`/open/${link.href.split("/").at(-1)}`, {
+          method: "POST",
+        }).catch(() => null);
+        if (!response?.ok) location.href = link.href;
+      });
+      new ResizeObserver(drawLines).observe($("#map"));
+      refresh();
+    </script>
+  </body>
+</html>

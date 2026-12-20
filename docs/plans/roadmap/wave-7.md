@@ -103,8 +103,8 @@ These share files, so they run one after another:
 
 ### single-undo-everywhere
 
-- **Goal:** Give every single-screen choice moment the Desfazer action and Ctrl/Cmd Z, as wire-undo did for the turn: the pause after a miss first (`turn.tsx` returns null there today), then the incoming card, the shop and the target, position, steal and letter picks. Not the round end or the podium, where undo doesn't work. Owner decision 116.
-- **Covers:** screens.md (Undo), owner decision 116
-- **Files owned:** `S/single/moments/afterMiss.tsx`, `incomingCard.tsx`, `shop.tsx`, `target.tsx`, `position.tsx`, `steal.tsx` and `bannedLetter.tsx` (the Desfazer entry and its key only), using `src/screens/undo.ts`
+- **Goal:** Give every single-screen choice moment the Desfazer action and Ctrl/Cmd Z, as wire-undo did for the turn: the pause after a miss first (`turn.tsx` returns null there today), then the incoming card, the shop and the target, position, steal and letter picks. Not the round end or the podium, where undo doesn't work. Owner decision 116. In the pause after a miss, the control bar also gets the gold top line the design draws (`tone="gold"`, which `HostControls` already has).
+- **Covers:** screens.md (Undo), owner decision 116, design `single-screen` ("Pausa depois de um erro")
+- **Files owned:** `S/single/moments/afterMiss.tsx`, `incomingCard.tsx`, `shop.tsx`, `target.tsx`, `position.tsx`, `steal.tsx` and `bannedLetter.tsx` (the Desfazer entry and its key only, plus the bar's tone in `afterMiss.tsx`), using `src/screens/undo.ts`
 - **Depends on:** wire-undo, wire-after-miss, wire-incoming-card, wire-shop, wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (same files)
-- **Done when:** Stories show Desfazer in each of those moments' control lines, and Ctrl/Cmd Z undoes from each; the round end and the podium still show none.
+- **Done when:** Stories show Desfazer in each of those moments' control lines, and Ctrl/Cmd Z undoes from each; the round end and the podium still show none. The pause after a miss has the gold top line.

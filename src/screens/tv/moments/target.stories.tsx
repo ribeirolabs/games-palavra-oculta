@@ -38,7 +38,7 @@ function aiming(card: CardId): GameState {
       called: ["P", "A", "O", "D", "E"],
       startingPlayer: "nina",
     }),
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
     effects: [
       {
         id: 1,

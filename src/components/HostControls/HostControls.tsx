@@ -12,8 +12,8 @@ export interface HostAction {
   /** The real combos for `aria-keyshortcuts`, as `useShortcuts` names them: "Shift+ArrowRight". */
   shortcut?: string;
   icon?: ReactNode;
-  /** `accent` is a text button in gold, as "Chutar a palavra" at zero. */
-  tone?: "plain" | "accent" | "outline" | "gold" | "danger";
+  /** `accent` is a text button in gold, as "Chutar a palavra" at zero; `neutral` is framed in grey, as "Não usar". */
+  tone?: "plain" | "accent" | "outline" | "neutral" | "gold" | "danger";
   disabled?: boolean;
   onClick: () => void;
 }

@@ -40,6 +40,7 @@ export const action = tv({
       plain: stacked,
       accent: stacked,
       outline: framed,
+      neutral: framed,
       gold: framed,
       danger: framed,
     },
@@ -52,12 +53,22 @@ export const action = tv({
   compoundVariants: [
     { tone: "plain", disabled: false, class: "text-iron-320" },
     { tone: "accent", disabled: false, class: "text-gold-260" },
-    { tone: ["plain", "accent"], disabled: true, class: "text-iron-440" },
+    {
+      tone: ["plain", "accent"],
+      disabled: true,
+      class: "text-iron-440 opacity-60",
+    },
     {
       tone: "outline",
       disabled: false,
       class:
         "border-gold-510 bg-linear-to-b from-iron-740 to-iron-840 text-gold-260 shadow-drop-3",
+    },
+    {
+      tone: "neutral",
+      disabled: false,
+      class:
+        "border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
     },
     {
       tone: "gold",
@@ -72,7 +83,7 @@ export const action = tv({
         "border-wrong-375 bg-linear-to-b from-wrong-585 to-wrong-690 text-white shadow-drop-3",
     },
     {
-      tone: ["outline", "gold", "danger"],
+      tone: ["outline", "neutral", "gold", "danger"],
       disabled: true,
       class: "border-iron-800 bg-iron-910 text-iron-440",
     },

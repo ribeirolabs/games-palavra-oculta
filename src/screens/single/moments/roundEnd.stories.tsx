@@ -146,6 +146,10 @@ export const LetterThenCard: Story = {
     );
     await waitFor(() => expect(results(canvasElement)).not.toBeNull());
     await expect(results(canvasElement)).not.toBeVisible();
+    // No stone either, or the stage would be gone under it.
+    await expect(
+      getComputedStyle(results(canvasElement)!.parentElement!).backgroundImage,
+    ).toBe("none");
     // Nor does her panel show the card early.
     await expect(
       within(canvasElement).queryByRole("button", { name: "Dobro" }),
