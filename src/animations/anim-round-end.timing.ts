@@ -2,7 +2,7 @@
 // its length; the rest move here when a task changes them (decision 101).
 import type { RoundEnd } from "../engine/types";
 
-/** The "+2" chip or badge pops in this long after its tile starts turning. */
+/** The "+2" badge pops in this long after its tile starts turning. */
 export const POINTS_POP_AT = 0.38;
 /** How long the pop lasts. */
 export const POINTS_POP = 0.24;

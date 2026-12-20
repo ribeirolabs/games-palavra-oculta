@@ -5,7 +5,6 @@ import {
   LETTER_POINTS,
   stageZoom,
   TILE_HEIGHT,
-  wraps,
 } from "../components/WordBoard/rows";
 import { raised } from "../components/WordBoard/variants";
 import { t } from "../i18n";
@@ -162,8 +161,6 @@ export default function RoundEndAnimation({
     const lightOpacity = light ? getComputedStyle(light).opacity : "1";
     // The stage tile's height over the copy's: the word's travel scale.
     const tileH = tileImgs[0] && toLayer(tileImgs[0], el).h;
-    // Two rows have no room under a tile: the points sit inside it.
-    const wrapped = wraps(scene.tiles);
 
     // ---------- "A palavra vira": the tiles still hidden turn over
     const guessed = end.kind === "guessed";
@@ -229,40 +226,28 @@ export default function RoundEndAnimation({
           d / 2,
           out,
         );
-        // "+2" pops in under the tile, or in place inside it on two rows
-        const chip = document.createElement("div");
-        chip.className = wrapped ? raised().badge() : raised().chip();
-        chip.textContent = `+${LETTER_POINTS}`;
-        part.append(chip);
+        // "+2" pops in place inside the tile
+        const badge = document.createElement("div");
+        badge.className = raised().badge();
+        badge.textContent = `+${LETTER_POINTS}`;
+        part.append(badge);
         cleanups.push(() => {
-          chip.remove();
+          badge.remove();
           Object.assign(part.style, { position, borderRadius });
         });
-        if (wrapped) {
-          // No fade: hidden until the pop, then it grows in place
-          const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
-          play(
-            chip,
-            [
-              { opacity: 0, scale: "0.6" },
-              { offset: lead, opacity: 0, scale: "0.6" },
-              { offset: lead, opacity: 1, scale: "0.6", easing: back },
-              { opacity: 1, scale: "1" },
-            ],
-            at,
-            POINTS_POP_AT + POINTS_POP,
-          );
-        } else
-          play(
-            chip,
-            [
-              { translate: "0 -26px", scale: "0.6", opacity: 0 },
-              { translate: "0 0", scale: "1", opacity: 1 },
-            ],
-            at + POINTS_POP_AT,
-            POINTS_POP,
-            back,
-          );
+        // No fade: hidden until the pop, then it grows in place
+        const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
+        play(
+          badge,
+          [
+            { opacity: 0, scale: "0.6" },
+            { offset: lead, opacity: 0, scale: "0.6" },
+            { offset: lead, opacity: 1, scale: "0.6", easing: back },
+            { opacity: 1, scale: "1" },
+          ],
+          at,
+          POINTS_POP_AT + POINTS_POP,
+        );
       });
 
     // ---------- "Fim da rodada": the word travels up, the screen arrives

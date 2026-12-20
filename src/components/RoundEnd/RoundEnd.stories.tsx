@@ -224,7 +224,7 @@ export const LongPhrase: Story = {
   },
 };
 
-/** The widest one-row phrase: chips under a shrunk row. */
+/** The widest one-row phrase: "+2" inside the tiles of a shrunk row. */
 export const LongOneRow: Story = {
   args: {
     ...Guessed.args,

@@ -472,7 +472,7 @@ export const SingleLongWord: Story = {
   play: ({ canvasElement }) => expectOneRow(canvasElement, (336 * 1720) / 3260),
 };
 
-/** The round end after a guess: E, R, P, R lifted, glowing, "+2" under each. */
+/** The round end after a guess: E, R, P, R lifted, glowing, "+2" inside each. */
 export const Raised: Story = {
   args: {
     look: "stage",

@@ -319,8 +319,6 @@ export function WordBoard(props: WordBoardProps) {
   const zoom = stageZoom(tiles, props.maxWidth);
   const { guess, raised, points } = props;
   const up = raisedLook();
-  // Two rows have no room under a tile: the points sit inside it.
-  const mark = lines.length > 1 ? up.badge() : up.chip();
   let hiddenCount = 0;
 
   return (
@@ -376,7 +374,7 @@ export function WordBoard(props: WordBoardProps) {
                       />
                       {lifted && points !== undefined && (
                         // No role: anim-round-end counts tiles by role="img".
-                        <div aria-hidden="true" className={mark}>
+                        <div aria-hidden="true" className={up.badge()}>
                           +{points}
                         </div>
                       )}
