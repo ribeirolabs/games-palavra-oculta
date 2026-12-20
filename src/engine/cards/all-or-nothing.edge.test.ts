@@ -141,37 +141,33 @@ describe("all-or-nothing edge cases", () => {
 
     it("on a 7-letter word, 4 hidden is just over half and 3 hidden is not", () => {
       // A0 B1 A2 C3 A4 T5 E6
-      const start = turn(
-        [],
-        { score: 0, roundPoints: 0 },
-        {
-          round: makeRound({ word: "abacate" }),
-        },
-      );
-      const afterA = reduce(start, call("A"));
-      expect(player(afterA, "ana").roundPoints).toBe(3);
-      expect(canPlayCard(afterA, "ana", "all-or-nothing")).toBe(true);
-      const afterB = reduce(afterA, call("B"));
-      expect(canPlayCard(afterB, "ana", "all-or-nothing")).toBe(false);
+      const shown = (revealed: number[], points: number) =>
+        turn(
+          [],
+          { score: points, roundPoints: points },
+          { round: makeRound({ word: "abacate", revealed }) },
+        );
+      const withA = shown([0, 2, 4], 3);
+      expect(canPlayCard(withA, "ana", "all-or-nothing")).toBe(true);
+      const withAB = shown([0, 1, 2, 4], 4);
+      expect(canPlayCard(withAB, "ana", "all-or-nothing")).toBe(false);
       // Played at 4 hidden, the guess scores 4 × 2 × 3.
-      const next = run(afterA, aon, judge(true));
+      const next = run(withA, aon, judge(true));
       expect(player(next, "ana").score).toBe(3 + 24);
     });
 
     it("in a phrase, spaces don't count and the accented letter is revealed by its plain letter", () => {
       // "pão de queijo": 11 letters. O, E and A leave 6 hidden (over 5.5).
-      const start = turn(
-        [],
-        { score: 0, roundPoints: 0 },
-        {
-          round: makeRound({ word: "pão de queijo" }),
-        },
-      );
-      const lettered = run(start, call("O"), call("E"), call("A"));
-      expect(player(lettered, "ana").roundPoints).toBe(5);
+      const shown = (revealed: number[], points: number) =>
+        turn(
+          [],
+          { score: points, roundPoints: points },
+          { round: makeRound({ word: "pão de queijo", revealed }) },
+        );
+      const lettered = shown([1, 2, 5, 9, 12], 5);
       expect(canPlayCard(lettered, "ana", "all-or-nothing")).toBe(true);
       expect(
-        canPlayCard(reduce(lettered, call("P")), "ana", "all-or-nothing"),
+        canPlayCard(shown([0, 1, 2, 5, 9, 12], 6), "ana", "all-or-nothing"),
       ).toBe(false);
       // A typed guess without the accent still counts, tripled: 6 × 2 × 3.
       const next = run(
@@ -189,7 +185,7 @@ describe("all-or-nothing edge cases", () => {
       expect(aonEffects(played)).toHaveLength(1);
     });
 
-    it("a second copy can be played once the first is used up and a point is earned again", () => {
+    it("a second copy can be played on a later turn, once a point is earned again", () => {
       // Only J shown: 9 hidden. The miss wipes, Second Chance keeps the turn.
       const missed = run(
         give(turn([0]), "ana", "second-chance"),
@@ -201,10 +197,19 @@ describe("all-or-nothing edge cases", () => {
         score: 26,
         roundPoints: 0,
       });
-      const again = give(missed, "ana", "all-or-nothing");
+      // The turn is ana's again, as if the others had played.
+      const again: GameState = {
+        ...give(missed, "ana", "all-or-nothing"),
+        turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      };
       expect(reduce(again, aon)).toBe(again);
-      const lettered = reduce(again, call("U"));
-      expect(canPlayCard(lettered, "ana", "all-or-nothing")).toBe(true);
+      const earned: GameState = {
+        ...again,
+        players: again.players.map((p) =>
+          p.id === "ana" ? { ...p, roundPoints: 1 } : p,
+        ),
+      };
+      expect(canPlayCard(earned, "ana", "all-or-nothing")).toBe(true);
     });
   });
 
