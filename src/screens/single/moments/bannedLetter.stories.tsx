@@ -20,6 +20,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import type { Dispatch } from "../../../storage/useGame";
 import { SingleScreen } from "../SingleScreen";
 
@@ -303,9 +304,7 @@ export const Paused: Story = {
     await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
     await userEvent.keyboard("b{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
-    await expect(
-      canvas.getByRole("button", { name: /Continuar/ }),
-    ).toHaveAttribute("aria-keyshortcuts", "Space");
+    await expectPausedLine(canvasElement);
     await expect(
       canvas.getByRole("button", { name: "Desfazer Letra proibida" }),
     ).toBeEnabled();

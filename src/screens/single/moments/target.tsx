@@ -6,6 +6,7 @@ import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
+import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
 import { undoAction } from "../undoAction";
 
@@ -71,32 +72,17 @@ function TargetMoment({
         />
       }
       controls={
-        <HostControls
-          status={{
-            text: t(
-              paused
-                ? "wire-card-position.gamePaused"
-                : "wire-card-target.hint",
-            ),
-          }}
-          actions={
-            paused
-              ? [
-                  {
-                    label: t("ui-host-controls.resume"),
-                    keys: [t("ui-host-controls.keySpace")],
-                    shortcut: "Space",
-                    tone: "gold",
-                    onClick: resume,
-                  },
-                  undoAction(view, dispatch),
-                ]
-              : [undoAction(view, dispatch)]
-          }
-          onMenu={() =>
-            dispatch({ type: "setPause", reason: "menu", paused: true })
-          }
-        />
+        paused ? (
+          <PausedLine view={view} dispatch={dispatch} />
+        ) : (
+          <HostControls
+            status={{ text: t("wire-card-target.hint") }}
+            actions={[undoAction(view, dispatch)]}
+            onMenu={() =>
+              dispatch({ type: "setPause", reason: "menu", paused: true })
+            }
+          />
+        )
       }
     />
   );

@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reduce } from "../../../engine/reduce";
 import type { ActionInput } from "../../../engine/types";
 import { stealing, type StealSetup } from "../../../fixtures/wire-card-steal";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import type { Dispatch } from "../../../storage/useGame";
 import { SingleScreen } from "../SingleScreen";
 
@@ -220,6 +221,7 @@ export const Paused: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
+    await expectPausedLine(canvasElement);
     await expect(canvas.getByText("Nina já tem")).toBeVisible();
     await expect(picker(canvasElement).queryAllByRole("button")).toHaveLength(
       0,

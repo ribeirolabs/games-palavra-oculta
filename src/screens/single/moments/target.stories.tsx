@@ -15,6 +15,7 @@ import type {
   PlayerId,
 } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { SingleScreen } from "../SingleScreen";
@@ -365,9 +366,7 @@ export const Paused: Story = {
     await userEvent.keyboard("3");
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
-    await expect(
-      canvas.getByRole("button", { name: /Continuar/ }),
-    ).toHaveAttribute("aria-keyshortcuts", "Space");
+    await expectPausedLine(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: "Desfazer Bloqueio" }),
     );
