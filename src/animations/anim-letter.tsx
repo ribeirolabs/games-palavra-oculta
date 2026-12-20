@@ -18,9 +18,12 @@ import { Before, Over } from "./Before";
 import {
   dropDouble,
   ease,
+  GLIDE,
   flyDouble,
+  moveHand,
   panelScore,
   partsRoot,
+  placesChange,
   reducedMotion,
   stageParts,
   timeline,
@@ -225,6 +228,18 @@ export default function LetterAnimation({
         hold(part("before"), gone);
       }
     }
+    // A card this letter earned needs a fourth place, open before it arrives.
+    const old = before?.players[index]?.hand.length ?? 0;
+    const held = view.players[index]?.hand.length ?? 0;
+    const main = partsRoot(el);
+    const hand = {
+      index: held - 1,
+      change: "in",
+      held,
+      waiting: view.players[index]?.waitingDouble ?? null,
+    } as const;
+    if (before && main && held > old && placesChange(hand))
+      moveHand(flash.play, main, el, hand, gone, GLIDE);
     const pile = used ? part("waiting-double") : null;
     // The score that bumps: the copy's own when the old row stays.
     const copied = stays

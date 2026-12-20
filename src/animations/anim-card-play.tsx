@@ -1,17 +1,18 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { AnimationProps } from ".";
-import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
+import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
 import {
   backdropIn,
-  cardInWell,
   ease,
-  handWell,
   home,
+  leftFrom,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
-  slideHand,
+  sizeName,
   startFlight,
   timeline,
 } from "./motion";
@@ -31,15 +32,16 @@ export default function CardPlayAnimation({
 }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount, so a later view doesn't start the scene again.
-  const [scene] = useState(
-    () =>
-      event.kind === "cardPlayed" && {
-        index: event.index,
-        waiting:
-          view.players.find((p) => p.id === event.player)?.waitingDouble ??
-          null,
-      },
-  );
+  const [scene] = useState(() => {
+    if (event.kind !== "cardPlayed") return null;
+    const player = view.players.find((p) => p.id === event.player);
+    return {
+      index: event.index,
+      change: "out" as const,
+      held: player?.hand.length ?? 0,
+      waiting: player?.waitingDouble ?? null,
+    };
+  });
 
   useLayoutEffect(() => {
     const layer = root.current;
@@ -49,7 +51,7 @@ export default function CardPlayAnimation({
       onDone();
       return;
     }
-    const { index, waiting } = scene;
+    const { index, held, waiting } = scene;
     const { play, after, stop } = timeline();
     // The parts above the veil that can't be picked, on the single screen. All
     // read before the first move, so the styles are computed only once.
@@ -57,10 +59,9 @@ export default function CardPlayAnimation({
       .map((el) => [el, getComputedStyle(el).filter] as const)
       .filter(([, filter]) => filter !== "none");
 
-    const well = handWell(main, index, waiting);
-    if (well) {
+    const from = leftFrom(main, layer, index, held, waiting);
+    if (from) {
       const rest = home(card, layer);
-      const from = cardInWell(well, layer);
       play(
         card,
         [
@@ -71,11 +72,12 @@ export default function CardPlayAnimation({
         FLY_UP,
         out,
       );
+      if (placesChange(scene)) sizeName(play, card, "fromFour", 0, FLY_UP, out);
     }
     backdropIn(play, main, 0);
     for (const [el, filter] of darkened)
       play(el, [{ filter: "none" }, { filter }], 0, BACKDROP_IN, io);
-    slideHand(play, main, layer, index, waiting, 0);
+    moveHand(play, main, layer, scene, 0, HAND_SLIDE);
 
     const endFlight = startFlight(index);
     after(FLY_UP, onDone);

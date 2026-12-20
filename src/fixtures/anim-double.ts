@@ -22,6 +22,8 @@ import { down, up } from "./wire-reaction";
 export interface DoubleSetup {
   /** Doubles already active. */
   doubles?: number;
+  /** Letters in a row, of the three that give a card. */
+  streak?: number;
   /** Nina's held cards. */
   hand?: CardId[];
   /** Instead of "aeroporto". */
@@ -44,6 +46,7 @@ export interface DoubleSetup {
 export function doubleGame(
   {
     doubles = 1,
+    streak = 1,
     hand = ["x-ray"],
     word = "aeroporto",
     called = "aotms",
@@ -83,7 +86,7 @@ export function doubleGame(
           name: crowd ? "Maria Eduarda Albuquerque" : "Nina",
           score: 17,
           roundPoints: 4,
-          streak: 1,
+          streak,
           wrongGuesses: alone ? 1 : 0,
           hand: hand.map(up),
         }),
@@ -165,16 +168,25 @@ export const handCards = (root: HTMLElement) =>
 export const part = (root: HTMLElement, name: string) =>
   root.querySelector<HTMLElement>(`[data-part="${name}"]`);
 
-/** What `read` finds on `el` in the first frame of its moves. Default: its box. */
+/** What `read` finds on `el` in the first frame of its moves, and its place's. Default: its box. */
 export function atStart(el: HTMLElement): DOMRect;
 export function atStart<T>(el: HTMLElement, read: (el: HTMLElement) => T): T;
 export function atStart(
   el: HTMLElement,
   read: (el: HTMLElement) => unknown = (el) => el.getBoundingClientRect(),
 ) {
-  const running = el.getAnimations();
+  const running: Animation[] = [];
+  const hand = `[aria-label="${t("ui-stage-footer.hand")}"]`;
+  for (let e: Element | null = el; e && !e.matches(hand); e = e.parentElement) {
+    running.push(...e.getAnimations());
+    // Only a card in the hand has a place.
+    if (!el.closest(hand)) break;
+  }
   const times = running.map((move) => move.currentTime);
-  for (const move of running) move.currentTime = 0;
+  // Some start later in their scene; a negative delay is already on its way.
+  const delays = running.map((move) => move.effect?.getTiming().delay ?? 0);
+  const first = Math.max(0, Math.min(...delays));
+  for (const move of running) move.currentTime = first;
   const value = read(el);
   running.forEach((move, i) => (move.currentTime = times[i]!));
   return value;

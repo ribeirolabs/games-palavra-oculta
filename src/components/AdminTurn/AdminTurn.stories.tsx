@@ -316,6 +316,54 @@ export const DoubleWaitingAlone: Story = {
   },
 };
 
+/** host-panel-double-full-hand: three held cards beside it, in a fourth column. */
+export const FourPlaces: Story = {
+  args: {
+    ...view([up("x-ray"), down("shield"), up("second-chance")], ["G"], {
+      doubles: 1,
+    }),
+    playable: ["x-ray"],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getAllByText("×2")).toHaveLength(3);
+    const buttons = [...canvasElement.querySelectorAll("button")];
+    for (const button of buttons)
+      await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+  },
+};
+export const FourPlacesTwoDoubles: Story = {
+  args: {
+    ...view([up("x-ray"), down("shield"), up("second-chance")], ["G"], {
+      doubles: 2,
+    }),
+    playable: ["x-ray"],
+  },
+};
+const fourLongest = {
+  ...longest,
+  ...view(
+    [up("remove-3-letters", 1), down("shield"), up("second-chance")],
+    ["G"],
+    { doubles: 1 },
+  ),
+};
+export const FourPlaces1600: Story = {
+  args: fourLongest,
+  parameters: { boxWidth: 1600 },
+};
+export const FourPlaces640: Story = {
+  args: fourLongest,
+  parameters: { boxWidth: 640 },
+};
+export const FourPlaces460: Story = {
+  args: fourLongest,
+  parameters: { boxWidth: 460 },
+};
+export const FourPlaces320: Story = {
+  args: fourLongest,
+  parameters: { boxWidth: 320 },
+};
+
 export const DoubleWaitingPaused: Story = {
   args: {
     ...DoubleWaiting.args,

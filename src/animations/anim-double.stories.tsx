@@ -4,9 +4,12 @@ import { expect } from "storybook/test";
 import type { ActionInput } from "../engine/types";
 import {
   act,
+  atStart,
   clearlyThere,
   doubleLeaves,
   eventually,
+  handCards,
+  near,
   offers,
   offersAtOnce,
   oldPile,
@@ -15,6 +18,7 @@ import {
   record,
   results,
   scoreSwells,
+  settled,
   shown,
   stageScore,
   stageWord,
@@ -81,6 +85,28 @@ export const SecondPlayed: Story = {
     ).not.toHaveLength(0);
   },
 };
+
+/** Played from a hand of four: the others close the gap and grow. */
+export const SecondPlayedFromFour: Story = {
+  args: {
+    setup: { hand: ["double", "second-chance", "x-ray"] },
+    actions: [playDouble],
+  },
+  play: async ({ canvasElement }) => {
+    const card = () => handCards(canvasElement).get("Segunda chance")!;
+    const old = card().getBoundingClientRect();
+    await act(canvasElement);
+    await eventually(() =>
+      expect(realHand(canvasElement)!.children).toHaveLength(3),
+    );
+    await expect(near(atStart(card()), old)).toBe(true);
+    await settled(canvasElement);
+    await expect(card().getBoundingClientRect().width).toBeGreaterThan(
+      old.width,
+    );
+  },
+};
+export const SecondPlayedFromFourSingle = single(SecondPlayedFromFour);
 
 /** Nina's pedestal in the round end's scene. */
 const pedestal = (root: HTMLElement) => {
@@ -216,6 +242,22 @@ export const OfferDeclined: Story = {
   },
 };
 export const OfferDeclinedSingle = single(OfferDeclined);
+
+/** The old hand keeps its four places until the card is gone. */
+export const FourPlacesDrop: Story = {
+  args: {
+    setup: { timeUp: true, hand: ["x-ray", "second-chance", "block"] },
+    actions: [pass],
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    const places = record(
+      () => oldPile(root)?.closest('[class*="flex"]')?.children.length ?? 4,
+    );
+    await dropsFirst!(context);
+    await expect(places.stop()).toEqual([4]);
+  },
+};
 
 /** Passed at zero, before any letter. */
 export const UnusedTurnEnd: Story = {

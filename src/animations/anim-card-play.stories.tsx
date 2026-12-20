@@ -5,12 +5,14 @@ import type { ActionInput, CardId } from "../engine/types";
 import {
   act,
   atStart,
+  type DoubleSetup,
   eventually,
   handCards,
   moves,
   near,
   part,
   record,
+  realHand,
   realPile,
   settled,
   shown,
@@ -116,6 +118,31 @@ export const DoubleInMiddle: Story = {
   },
 };
 export const DoubleInMiddleSingle = single(DoubleInMiddle);
+
+/** From four places beside an active Double: the others close the gap and grow. */
+const fromFour = (hand: CardId[], setup?: DoubleSetup): Story => ({
+  args: { setup: { hand, ...setup }, actions: [ban] },
+  play: async ({ canvasElement }) => {
+    const hand = () => realHand(canvasElement)!;
+    await expect(hand().children).toHaveLength(4);
+    const { width } = hand().getBoundingClientRect();
+    await goesUp(canvasElement, "banned-letter");
+    await expect(hand().children).toHaveLength(3);
+    await expect(hand().getBoundingClientRect().width).toBeCloseTo(width, 0);
+  },
+});
+export const FirstOfFour = fromFour([
+  "banned-letter",
+  "second-chance",
+  "block",
+]);
+export const FirstOfFourSingle = single(FirstOfFour);
+export const LastOfFour = fromFour(["second-chance", "block", "banned-letter"]);
+export const LastOfFourSingle = single(LastOfFour);
+export const FirstOfFourTwoDoubles = fromFour(
+  ["banned-letter", "second-chance", "block"],
+  { doubles: 2 },
+);
 
 /** The same flight and backdrop; only the word stays above it. */
 export const XRay: Story = {

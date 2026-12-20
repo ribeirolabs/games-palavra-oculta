@@ -333,8 +333,12 @@ export const Tall1440x1080: Story = {
 };
 
 /** Stolen beside a Double waiting in `double`: the card lands in `well`. */
-const stealBeside = (double: number, well: number): Story => ({
-  args: { view: earned("nina", "x-ray", "steal", { double }) },
+const stealBeside = (
+  double: number,
+  well: number,
+  people = players,
+): Story => ({
+  args: { view: earned("nina", "x-ray", "steal", { double, people }) },
   play: async ({ canvasElement }) => {
     const flying = canvasElement.querySelector(".transform-3d")!;
     const target = canvasElement.querySelector(
@@ -355,3 +359,10 @@ const stealBeside = (double: number, well: number): Story => ({
 
 export const StealBesideDoubleFirst: Story = stealBeside(0, 2);
 export const StealBesideDoubleLast: Story = stealBeside(2, 1);
+
+/** A third held card: the fourth place opens before it lands there. */
+const twoHeld = players.map((p) =>
+  p.id === "nina" ? { ...p, hand: [up("block"), up("second-chance")] } : p,
+);
+export const StealToFourthPlace: Story = stealBeside(0, 3, twoHeld);
+export const StealBetweenFour: Story = stealBeside(3, 2, twoHeld);

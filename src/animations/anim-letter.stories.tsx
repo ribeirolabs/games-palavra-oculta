@@ -26,8 +26,11 @@ import { positionsOf } from "../engine/word";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import {
   act,
+  atStart,
   doubleLeaves,
   eventually,
+  handCards,
+  near,
   offers,
   offersAtOnce,
   oldPile,
@@ -490,6 +493,33 @@ export const DoubleHitStar: DoubleStory = {
     await expect(shown(realPile(canvasElement))).toBe(true);
   },
 };
+
+/** The streak's card is the third held one: its place opens with the letter. */
+export const DoubleFourthPlace: DoubleStory = {
+  ...DoubleHit,
+  args: {
+    setup: { streak: 2, hand: ["second-chance", "block"] },
+    actions: [call("R")],
+  },
+  play: async ({ canvasElement }) => {
+    const card = () => handCards(canvasElement).get("Segunda chance")!;
+    const old = card().getBoundingClientRect();
+    await act(canvasElement);
+    await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await expect(near(atStart(card()), old)).toBe(true);
+    await eventually(() =>
+      expect(
+        [...realHand(canvasElement)!.children].map((well) =>
+          shown(well.firstElementChild),
+        ),
+      ).toEqual([true, true, true, true]),
+    );
+    await eventually(() =>
+      expect(card().getBoundingClientRect().width).toBeLessThan(old.width - 9),
+    );
+  },
+};
+export const DoubleFourthPlaceSingle = onSingle(DoubleFourthPlace);
 
 /** The last letter: the old row and hand stay until the round end's scene. */
 export const DoubleHitCompletes: DoubleStory = {

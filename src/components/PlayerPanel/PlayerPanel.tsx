@@ -5,7 +5,6 @@ import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
 import { marksOf } from "../marks";
-import { placeAt, waitingCard, type HandPlace } from "../StageFooter/wells";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
 import { panel } from "./variants";
@@ -30,8 +29,8 @@ export interface PlayerPanelProps {
   guessing?: boolean;
   /** Admin only: shorter in a window up to 860 px high, for seven or more players. */
   dense?: boolean;
-  /** When given, every card in the panel opens its details. */
-  onCardClick?: (place: HandPlace) => void;
+  /** When given, every card in the panel opens its details. A played Double isn't one: it left the hand. */
+  onCardClick?: (index: number) => void;
 }
 
 type Slots = ReturnType<typeof panel>;
@@ -189,21 +188,20 @@ function Hand({
   player: PublicPlayer;
   s: Slots;
   size: "mini" | "row";
-  onCardClick?: (place: HandPlace) => void;
+  onCardClick?: (index: number) => void;
 }) {
   return (
     // AnimationQueue finds it to hide cards whose reveal is still to come.
     <div data-hand={player.id} className={s.well()}>
       {[0, 1, 2].map((i) => {
-        const place = placeAt(i, player.waitingDouble);
-        const card = place === "waiting" ? waitingCard : player.hand[place];
+        const card = player.hand[i];
         return card ? (
           <Card
             key={i}
             card={card}
             size={size}
             disabled={player.out}
-            onClick={onCardClick && (() => onCardClick(place))}
+            onClick={onCardClick && (() => onCardClick(i))}
           />
         ) : (
           <div key={i} aria-hidden="true" className={s.empty()} />

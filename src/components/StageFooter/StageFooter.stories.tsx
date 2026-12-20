@@ -154,6 +154,38 @@ export const DoubleWaitingBesideDouble: Story = {
   },
 };
 
+/** tv-double-full-hand: a fourth place, all four as wide as the three. */
+export const FourPlaces: Story = {
+  ...InStage,
+  args: {
+    hand: [up("x-ray"), down, up("second-chance")],
+    waiting: { slot: 0, times: 2 },
+    onCardClick: fn(),
+  },
+  play: async ({ canvas }) => {
+    const hand = canvas.getByRole("group", { name: t("ui-stage-footer.hand") });
+    await expect(hand.children).toHaveLength(4);
+    await expect(hand.offsetWidth).toBe(591);
+    await expect(hand.offsetHeight).toBe(252);
+  },
+};
+export const FourPlacesTwoDoubles: Story = {
+  ...FourPlaces,
+  args: { ...FourPlaces.args, waiting: { slot: 0, times: 4 } },
+};
+/** Played from the last place, with the longest names. */
+export const FourPlacesDoubleLast: Story = {
+  ...FourPlaces,
+  args: {
+    hand: [
+      up("remove-3-letters"),
+      up("all-or-nothing", 2),
+      up("second-chance"),
+    ],
+    waiting: { slot: 2, times: 2 },
+  },
+};
+
 /** Typing a word guess: the pile stays lit, the held cards darken. */
 export const DoubleWaitingDimmed: Story = {
   ...InStage,

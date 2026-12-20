@@ -16,7 +16,9 @@ Once played, Double doubles every point the player makes until that turn ends. P
 - `src/engine/cards/double.ts`, `x-ray.ts`, and `src/engine/types.ts` (comments only)
 - Engine tests: the four `cards/double*.test.ts`, both `cards/x-ray*.test.ts`, `cards/second-chance.edge`, `cards/all-or-nothing.edge`, `actions/callLetter.edge`, `actions/playCard.edge`, `view`, `view.edge`, `roundPoints`, `roundPoints.edge`, and any other that `pnpm test:run` flags for stating the old rule
 - `src/components/StageFooter/`, `AdminTurn/`, `PlayerPanel/`, `Card/` (the name's size) and `DoubleBadge` (comment only)
-- `src/animations/`: `anim-letter.tsx`, `anim-earn-card.tsx`, `anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-cancel-play.tsx`, `motion.ts`, `anim-double.tsx` (comment only), and their stories
+- `src/animations/`: `anim-letter.tsx`, `anim-earn-card.tsx`, `anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-cancel-play.tsx`, `motion.ts`, `anim-double.tsx`, and their stories
+- `src/animations/anim-remove-letters.tsx` and its story. It merged after this plan was written and, like the other played cards, has to take off from the old place. `anim-double.tsx` was comments only, but the scene of another Double played from a hand of four runs there.
+- `src/screens/admin/AdminScreen.stories.tsx`: its Double story opened the card from the player's row, which no longer shows it.
 - `src/hooks/useBeforeLetter.ts`, `src/fixtures/anim-double.ts`
 - `src/i18n/pt-BR/i18n-cards.ts` (Double only), `ui-double-waiting.ts`
 - `docs/scope/cards.md`, `docs/scope/screens.md`

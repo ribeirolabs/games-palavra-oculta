@@ -15,6 +15,7 @@ import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
 import {
   placeAt,
+  placesOf,
   waitingCard,
   type HandPlace,
   type WaitingDouble,
@@ -42,7 +43,7 @@ export interface AdminTurnProps {
   wordValue: number;
   /** The current player's hand, masked by the view. */
   hand: PublicCard[];
-  /** Their played Double, until it scores or is lost. */
+  /** Their played Double, until the turn ends. */
   waiting: WaitingDouble;
   /** `HostView.playable`. */
   playable: CardId[];
@@ -113,6 +114,7 @@ export function AdminTurn({
     />
   );
 
+  const places = placesOf(hand.length, waiting);
   const badge = waiting && <DoubleBadge times={waiting.times} size="panel" />;
 
   return (
@@ -233,8 +235,8 @@ export function AdminTurn({
               <div className={s.noCards()}>{named("noCards")}</div>
             ) : (
               <>
-                <div className={s.hand({ raised: waiting !== null })}>
-                  {[0, 1, 2].map((i) => {
+                <div className={s.hand({ raised: waiting !== null, places })}>
+                  {Array.from({ length: places }, (_, i) => {
                     const place = placeAt(i, waiting);
                     if (waiting && place === "waiting")
                       return (
@@ -243,6 +245,7 @@ export function AdminTurn({
                             <Card
                               card={waitingCard}
                               size="panel"
+                              narrow={places === 4}
                               onClick={() => onOpenCard(place)}
                             />
                             <DoubleBadge
@@ -276,6 +279,7 @@ export function AdminTurn({
                         <Card
                           card={card}
                           size="panel"
+                          narrow={places === 4}
                           onClick={() => onOpenCard(place)}
                         />
                         {card.faceDown ? (
