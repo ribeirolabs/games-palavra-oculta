@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { expect } from "storybook/test";
 
+import { timeLeft } from "../../engine/timer";
 import type { PublicTimer, TimerKind } from "../../engine/types";
+import { useNow } from "../../hooks/useTicker";
 import { CountdownRing } from "./CountdownRing";
+import type { RingSize } from "./variants";
 
 const now = 0;
 
@@ -143,19 +146,76 @@ export const AdminQuiet: Story = {
   ),
 };
 
-function LiveRing() {
-  const [start] = useState(() => performance.now());
-  const [clock, setClock] = useState(start);
-  useEffect(() => {
-    let frame = requestAnimationFrame(function tick(time) {
-      setClock(time);
-      frame = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  const live: PublicTimer = { ...timer(5, 5), endsAt: start + 5000 };
-  return <CountdownRing timer={live} now={clock} size="lg" />;
+const RUN_SECONDS = 5;
+
+/** A ring on the app's own clock, which ticks every 250 ms. */
+function LiveRing({ size }: { size: RingSize }) {
+  const now = useNow();
+  const [live, setLive] = useState<PublicTimer>(() => ({
+    ...timer(RUN_SECONDS, RUN_SECONDS),
+    endsAt: Date.now() + RUN_SECONDS * 1000,
+  }));
+  const toggle = () =>
+    setLive((was) =>
+      was.endsAt === null
+        ? { ...was, endsAt: Date.now() + was.remainingMs }
+        : { ...was, endsAt: null, remainingMs: timeLeft(was, Date.now()) },
+    );
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <CountdownRing timer={live} now={now} size={size} />
+      <button type="button" onClick={toggle}>
+        {live.endsAt === null ? "Resume" : "Pause"}
+      </button>
+    </div>
+  );
 }
 
-/** Runs a 5-second countdown; remount the story to start it again. */
-export const Live: Story = { render: () => <LiveRing /> };
+/** How much of the arc is drawn, in svg units. */
+const drawn = (ring: HTMLElement) =>
+  parseFloat(
+    getComputedStyle(ring.querySelectorAll("circle")[2]!).strokeDasharray,
+  );
+
+/** The arc's length on each of the next `count` frames. */
+async function sample(ring: HTMLElement, count: number) {
+  const lengths: number[] = [];
+  for (let i = 0; i < count; i++) {
+    await new Promise(requestAnimationFrame);
+    lengths.push(drawn(ring));
+  }
+  return lengths;
+}
+
+/** Runs a 5-second countdown: the arc drains between ticks. Remount the story to start it again. */
+export const Live: Story = {
+  render: () => <LiveRing size="lg" />,
+  play: async ({ canvas }) => {
+    const lengths = await sample(canvas.getByRole("timer"), 30);
+    // The clock ticks about twice in 30 frames, so a jumping arc would show 3 lengths.
+    await expect(new Set(lengths).size).toBeGreaterThan(15);
+    await expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+  },
+};
+
+/** Paused after a second: the arc stands still until "Resume". */
+export const LivePaused: Story = {
+  render: () => <LiveRing size="lg" />,
+  play: async ({ canvas, userEvent }) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
+    const lengths = await sample(canvas.getByRole("timer"), 30);
+    await expect(new Set(lengths).size).toBe(1);
+  },
+};
+
+/** Every size running. */
+export const LiveSizes: Story = {
+  render: () => (
+    <div className="flex items-center gap-8">
+      {(["lg", "md", "sm", "xs"] as const).map((size) => (
+        <LiveRing key={size} size={size} />
+      ))}
+    </div>
+  ),
+};
