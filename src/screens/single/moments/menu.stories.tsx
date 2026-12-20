@@ -256,6 +256,7 @@ export const SwitchWarning: Story = {
     await expect(
       canvas.queryByRole("dialog", { name: "Só o host olha o notebook" }),
     ).toBeNull();
+    await expect(canvas.getByRole("dialog", { name: "Partida" })).toHaveFocus();
     await expect(args.dispatch).not.toHaveBeenCalled();
 
     const warning = await openWarning(canvasElement);

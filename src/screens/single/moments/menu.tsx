@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { GameMenu } from "../../../components/GameMenu/GameMenu";
 import { HostControls } from "../../../components/HostControls/HostControls";
@@ -17,10 +17,20 @@ function Menu({ view, dispatch }: MomentProps) {
   // Only the layers above this one: `isCovered` also counts this one.
   const covered = warning || view.pauseReasons.includes("peek");
   useShortcuts(covered ? {} : { Escape: menu.onClose }, { capture: true });
+  // Back from the peek or the warning: focus was lost with them.
+  const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (covered) return;
+    layer.current?.querySelector<HTMLElement>("[role=dialog]")?.focus();
+  }, [covered]);
 
   return (
     <>
-      <div className="fixed inset-0 z-30 flex flex-col" inert={covered}>
+      <div
+        ref={layer}
+        className="fixed inset-0 z-30 flex flex-col"
+        inert={covered}
+      >
         <div className="flex min-h-0 flex-1 justify-end bg-iron-975/55">
           <GameMenu
             {...menu}
