@@ -15,6 +15,7 @@ function addBlocked(view: HostView) {
 export function gameMenuProps(view: HostView, dispatch: Dispatch) {
   // The engine refuses to remove a player or end the game here.
   const over = view.phase.kind === "podium";
+  const paused = view.pauseReasons.includes("manual");
   return {
     players: view.players,
     currentPlayer: view.turn?.player ?? null,
@@ -22,6 +23,13 @@ export function gameMenuProps(view: HostView, dispatch: Dispatch) {
     addBlocked: addBlocked(view),
     isNameFree: (name: string) => nameIsFree(view.players, name),
     screenMode: view.settings.screenMode,
+    paused,
+    // Nothing runs at a round end or the podium.
+    onTogglePause:
+      over || view.phase.kind === "roundEnd"
+        ? undefined
+        : () =>
+            dispatch({ type: "setPause", reason: "manual", paused: !paused }),
     onRemove: (player: string) => dispatch({ type: "playerLeaves", player }),
     onAddPlayer: (name: string) => dispatch({ type: "playerJoins", name }),
     // toPodium clears every pause reason, the menu's included.

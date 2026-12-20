@@ -141,6 +141,19 @@ export const MenuEightPlayers: Story = {
   },
 };
 
+export const Pauses: Story = {
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      menuIn(canvasElement).getByRole("button", { name: "Pausar" }),
+    );
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "setPause",
+      reason: "manual",
+      paused: true,
+    });
+  },
+};
+
 export const RemovesCurrentPlayer: Story = {
   play: async ({ args, canvasElement }) => {
     const menu = menuIn(canvasElement);

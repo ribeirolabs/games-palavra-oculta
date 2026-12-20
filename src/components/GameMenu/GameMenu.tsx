@@ -16,6 +16,10 @@ export interface GameMenuProps {
   /** `nameIsFree` from the engine, bound to the current players. */
   isNameFree: (name: string) => boolean;
   screenMode: ScreenMode;
+  /** The host's own pause, which stays after the menu closes. */
+  paused: boolean;
+  /** Without it the button is drawn disabled: there is nothing to pause. */
+  onTogglePause?: () => void;
   /** Single screen only. Without it there is no "Ver a palavra". */
   onPeek?: () => void;
   /** False while no word is in play: "Ver a palavra" stays, greyed out. */
@@ -61,6 +65,8 @@ export function GameMenu({
   addBlocked,
   isNameFree,
   screenMode,
+  paused,
+  onTogglePause,
   onPeek,
   canPeek = true,
   onRemove,
@@ -139,28 +145,55 @@ export function GameMenu({
 
       <div className={s.scroll()}>
         <div className={s.body()}>
-          {onPeek && (
-            <>
-              <button
-                type="button"
-                disabled={!canPeek}
-                className={menuButton()}
-                onClick={onPeek}
-              >
-                <Icon>
-                  <path
-                    d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                  />
-                  <circle cx="12" cy="12" r="3" fill="currentColor" />
-                </Icon>
-                <span>{t("ui-game-menu.peek")}</span>
-              </button>
-              <div aria-hidden="true" className={s.divider()} />
-            </>
+          <button
+            type="button"
+            disabled={!onTogglePause}
+            className={menuButton({ tone: paused ? "gold" : "plain" })}
+            onClick={(event) => {
+              onTogglePause?.();
+              // After a mouse click, Space must not flip it again. A key press has detail 0.
+              if (event.detail > 0) root.current?.focus();
+            }}
+          >
+            <Icon>
+              <path
+                d={paused ? "M7 4l13 8-13 8z" : "M6 4h4v16H6zM14 4h4v16h-4z"}
+                fill="currentColor"
+              />
+            </Icon>
+            <span>
+              {t(paused ? "ui-host-controls.resume" : "ui-host-controls.pause")}
+            </span>
+          </button>
+          {onTogglePause && (
+            <div className={s.note()}>
+              {t(
+                paused
+                  ? "wire-game-menu.pausedAfter"
+                  : "wire-game-menu.runsAfter",
+              )}
+            </div>
           )}
+          {onPeek && (
+            <button
+              type="button"
+              disabled={!canPeek}
+              className={menuButton()}
+              onClick={onPeek}
+            >
+              <Icon>
+                <path
+                  d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                />
+                <circle cx="12" cy="12" r="3" fill="currentColor" />
+              </Icon>
+              <span>{t("ui-game-menu.peek")}</span>
+            </button>
+          )}
+          <div aria-hidden="true" className={s.divider()} />
 
           <div className={s.label()}>{t("ui-game-menu.players")}</div>
           <ul className={s.list()}>

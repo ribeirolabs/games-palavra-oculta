@@ -33,7 +33,7 @@ export const row = tv({
     actions: "ml-auto flex flex-none gap-2",
   },
   variants: {
-    // Eight players: a little shorter, so the panel fits 810 px with "Ver a palavra".
+    // Eight players: a little shorter, so less of the panel scrolls.
     compact: { true: { base: "h-11" } },
   },
 });
@@ -49,6 +49,7 @@ export const menuButton = tv({
       outline: "border-iron-685 bg-transparent text-cream-300",
       plain:
         "border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
+      gold: "border-gold-175 bg-linear-to-b from-gold-260 to-gold-465 text-wood-900 shadow-drop-3",
       danger:
         "border-wrong-375 bg-linear-to-b from-wrong-585 to-wrong-690 text-white shadow-drop-3",
     },

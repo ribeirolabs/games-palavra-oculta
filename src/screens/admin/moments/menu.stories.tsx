@@ -92,6 +92,45 @@ export const MidTurn: Story = {
   },
 };
 
+/** An undo brought back the choice after a miss with the host's pause: this is the only way to resume. */
+export const PausedAfterMiss: Story = {
+  args: {
+    state: game(NAMES, {
+      players: NAMES.map((name, i) =>
+        makePlayer(`p${i + 1}`, {
+          name,
+          hand: [{ card: "second-chance", faceUp: true, roundsLeft: null }],
+        }),
+      ),
+      phase: { kind: "afterMiss", player: "p1", cards: ["second-chance"] },
+      countdown: {
+        id: "t1",
+        kind: "afterMiss",
+        owner: null,
+        durationMs: 5000,
+        endsAt: null,
+        remainingMs: 4000,
+      },
+      pauseReasons: ["afterMiss", "manual"],
+    }),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expect(
+      menuIn(canvasElement).getByText("Ao fechar, o jogo fica pausado"),
+    ).toBeVisible();
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Continuar" }),
+    );
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).toHaveBeenCalledOnce();
+  },
+};
+
 /** In the real engine: "Partida" in the header opens the menu and closes it. */
 export const HeaderToggles: Story = {
   render: function Render(args) {
@@ -132,6 +171,7 @@ export const RoundEnd: Story = {
     await expect(
       within(canvasElement).getByRole("button", { name: /^Próxima rodada/ }),
     ).toBeDisabled();
+    await expect(menu.getByRole("button", { name: "Pausar" })).toBeDisabled();
     await userEvent.click(
       menu.getByRole("button", { name: "Adicionar jogador" }),
     );
