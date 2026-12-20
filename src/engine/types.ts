@@ -339,7 +339,9 @@ export type CardDetails =
   /** A card waiting for a full-hand choice: `PendingCard.id`. */
   | { kind: "pending"; id: number }
   /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
-  | { kind: "attack" };
+  | { kind: "attack" }
+  /** A Double the player already played, waiting for their letter or guess. */
+  | { kind: "waiting"; owner: PlayerId };
 
 /** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
 export type HeldBack =

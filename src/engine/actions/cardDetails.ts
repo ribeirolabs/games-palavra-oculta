@@ -1,3 +1,4 @@
+import { waitingDouble } from "../cards/double";
 import { toHeldCard } from "../hand";
 import { setPauseReason } from "../timer";
 import type {
@@ -39,6 +40,11 @@ export function detailsCard(
     }
     return null;
   }
+  if (details.kind === "waiting") {
+    return waitingDouble(state, details.owner)
+      ? { owner: details.owner, card: toHeldCard("double") }
+      : null;
+  }
   const { owner, index } = details;
   const card = Number.isInteger(index)
     ? state.players.find((p) => p.id === owner)?.hand[index]
@@ -50,6 +56,7 @@ export function detailsCard(
 function detailsKey(details: CardDetails): string {
   if (details.kind === "pending") return `pending:${details.id}`;
   if (details.kind === "attack") return "attack";
+  if (details.kind === "waiting") return `waiting:${details.owner}`;
   return `hand:${details.owner}:${details.index}`;
 }
 
@@ -67,7 +74,9 @@ export default {
     const open = state.cardDetails;
     if (open && detailsKey(open) === detailsKey(details)) return state;
     const stored: CardDetails =
-      details.kind === "pending" || details.kind === "attack"
+      details.kind === "pending" ||
+      details.kind === "attack" ||
+      details.kind === "waiting"
         ? details
         : { kind: "hand", owner: details.owner, index: details.index };
     return setPauseReason(
