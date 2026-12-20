@@ -53,18 +53,20 @@ function nextStarter(state: GameState): PlayerId {
 }
 
 /**
- * The next round with a fresh word, before its first turn. After the word,
- * a roll decides whether it gets a prize star (getting-cards.md). Scores, hands,
- * effects, waiting cards and pauses carry over; a carried streak is frozen
- * (rules.md, Streaks).
+ * The next round, before its first turn, with the next checked word, or a fresh
+ * one when none is left. After the word, a roll decides whether it gets a prize
+ * star (getting-cards.md). Scores, hands, effects, waiting cards and pauses
+ * carry over; a carried streak is frozen (rules.md, Streaks).
  */
 export function newRound(state: GameState, meta: ActionMeta): GameState {
   const rng = createRng(meta.seed, "startRound");
-  const { word, category } = pickWord(rng, state.usedWords);
+  const [listed, ...rest] = state.words ?? [];
+  const { word, category } = listed ?? pickWord(rng, state.usedWords);
   return {
     ...state,
     roundNumber: state.roundNumber + 1,
     usedWords: [...state.usedWords, word],
+    ...(listed && { words: rest }),
     round: {
       word,
       category,

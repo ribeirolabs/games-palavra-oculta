@@ -115,9 +115,9 @@ describe("buildGame", () => {
     });
   });
 
-  it("starts a new game with no used words", () => {
+  it("keeps the evening's used words, which only the lobby forgets", () => {
     const state = lobby({ usedWords: ["pão de queijo"] });
-    expect(buildGame(state, meta).usedWords).toEqual([]);
+    expect(buildGame(state, meta).usedWords).toEqual(["pão de queijo"]);
   });
 
   it("keeps ids increasing", () => {
@@ -257,7 +257,7 @@ describe("createGame edge cases", () => {
       roundNumber: 0,
       pendingCards: [],
       effects: [],
-      usedWords: [],
+      usedWords: ["pão de queijo", "cavalo"],
       nextId: 50,
     });
     expect(given.players).toEqual([makePlayer("ana"), makePlayer("dani")]);

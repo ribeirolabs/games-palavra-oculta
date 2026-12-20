@@ -69,6 +69,10 @@ export const config = {
   defenseCountdownSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
   afterMissSeconds: 5,
+  // Scope: screens.md (words page): its first words, and each "10 more"
+  wordsPerPage: 10,
+  // Scope: screens.md (words page): characters in a typed word
+  maxWordLength: 23,
   // Scope: screens.md (lobby)
   minPlayers: 2,
   // Scope: screens.md (lobby)

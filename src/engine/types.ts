@@ -1,5 +1,7 @@
 // Every shape the game shares. Changing one later is its own small task.
 
+import type { WordEntry } from "../words";
+
 // --- Ids and cards ---
 
 export type PlayerId = string;
@@ -315,7 +317,8 @@ export interface Attack {
 
 /** No startup kind: with no game record the app shows the startup screen. */
 export type Phase =
-  | { kind: "lobby" }
+  /** `checking` while the words page is open. The list stays out of here: the TV sees the phase. */
+  | { kind: "lobby"; checking?: true }
   | { kind: "turn" }
   | { kind: "choosingTarget"; play: CardPlay }
   | { kind: "choosingPosition"; play: CardPlay }
@@ -486,8 +489,10 @@ export interface GameState {
   lastAction: ActionInput | null;
   /** Deterministic ids for timers, events and effects. */
   nextId: number;
-  /** Words already used in this game, so none repeats. Reset by a new game. */
+  /** Words played since the lobby, so none repeats, not even on play again. */
   usedWords: string[];
+  /** The checked words still to be played, in order. Missing without the words page and in older saves. */
+  words?: WordEntry[];
   /** Missing or empty: nothing held back. */
   heldBack?: HeldBack[];
 }
@@ -504,6 +509,19 @@ export type ActionInput =
   | { type: "renamePlayer"; player: PlayerId; name: string }
   | { type: "updateSettings"; settings: Partial<Settings> }
   | { type: "createGame" }
+  // Words page
+  /** Opens it, from the lobby or the podium. */
+  | { type: "openWords" }
+  /** Draws another word for the row. */
+  | { type: "swapWord"; index: number }
+  | {
+      type: "editWord";
+      index: number;
+      word: string;
+      category: WordEntry["category"];
+    }
+  /** Not in Rounds games, which list one word per round. */
+  | { type: "moreWords" }
   // Rounds
   | { type: "startRound" }
   | { type: "nextRound" }

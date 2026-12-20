@@ -28,7 +28,9 @@ export function buildGame(state: GameState, meta: ActionMeta): GameState {
     // `null` so the first round starts with the first player
     round: null,
     roundNumber: 0,
-    usedWords: [],
+    // screens.md: no checked words on the single screen, where the host may
+    // play. `usedWords` stays: every way into the lobby clears it.
+    words: state.settings.screenMode === "single" ? undefined : state.words,
     turn: null,
     effects: [],
     pendingCards: [],
