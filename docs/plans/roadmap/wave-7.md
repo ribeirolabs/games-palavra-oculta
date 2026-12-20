@@ -51,6 +51,14 @@ These share files, so they run one after another:
 - **Depends on:** cards-mid-turn (same timing code). Needs design (inbox): how Pressure is offered out of turn on the single screen and the host panel, also when one player holds both it and Cut In, and the icon beside Block and Curse
 - **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, and no text still says "o próximo jogador". rules-tester joins.
 
+### fix-block-landing
+
+- **Goal:** A Block or Curse card sent at a player flies to where its icon will appear, before the name. Today it lands on the name and the icon then pops in beside it.
+- **Covers:** owner report, 2026-12-20; design `animations`
+- **Files owned:** `AN/anim-attack-defend.tsx` and its stories
+- **Depends on:** nothing
+- **Done when:** In the direct and the defended scenes, for Block and Curse, the card ends over the icon. A small fix: no plan, code review only.
+
 ## Done
 
 ### card-toll-combos
