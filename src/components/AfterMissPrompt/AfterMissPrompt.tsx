@@ -23,6 +23,8 @@ export interface AfterMissPromptProps {
   turnTimer?: PublicTimer | null;
   /** Admin: the name under "Não usar" ("A vez passa para Davi"). */
   nextPlayerName?: string | null;
+  /** Admin: the host's pause, the menu or the peek is on, so both choices are off. */
+  locked?: boolean;
   /** Admin only: the choice buttons. */
   onUse?: (card: CardId) => void;
   onDecline?: () => void;
@@ -58,6 +60,7 @@ export function AfterMissPrompt({
   now,
   turnTimer,
   nextPlayerName,
+  locked = false,
   onUse,
   onDecline,
   onOpenCard,
@@ -132,6 +135,7 @@ export function AfterMissPrompt({
               card: t(`i18n-cards.${card}.name`),
             })}
             detail={detailOf(card, playerName) ?? undefined}
+            disabled={locked}
             onClick={() => onUse?.(card)}
           />
         ))}
@@ -146,6 +150,7 @@ export function AfterMissPrompt({
                 })
               : t("ui-after-miss-prompt.declineDetailNoName")
           }
+          disabled={locked}
           onClick={() => onDecline?.()}
         />
       </div>

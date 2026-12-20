@@ -22,27 +22,26 @@ const AfterMiss: Moment = ({ view, dispatch }) => {
 
   return (
     <AdminCenter>
-      {/* The engine refuses both choices under these pauses. */}
-      <div inert={view.pauseReasons.some((r) => heldByHost.includes(r))}>
-        <AfterMissPrompt
-          layout="admin"
-          playerName={nameOf(phase.player) ?? phase.player}
-          cards={phase.cards}
-          miss={
-            phase.missed
-              ? { kind: "letter", letter: phase.missed }
-              : { kind: "guess" }
-          }
-          countdown={countdown}
-          now={now}
-          turnTimer={view.turnTimer}
-          nextPlayerName={nameOf(view.nextPlayer) ?? null}
-          onUse={(card) =>
-            dispatch({ type: "playCard", player: phase.player, card })
-          }
-          onDecline={() => dispatch({ type: "declineAfterMiss" })}
-        />
-      </div>
+      <AfterMissPrompt
+        layout="admin"
+        playerName={nameOf(phase.player) ?? phase.player}
+        cards={phase.cards}
+        miss={
+          phase.missed
+            ? { kind: "letter", letter: phase.missed }
+            : { kind: "guess" }
+        }
+        countdown={countdown}
+        now={now}
+        turnTimer={view.turnTimer}
+        nextPlayerName={nameOf(view.nextPlayer) ?? null}
+        // The engine refuses both choices under these pauses.
+        locked={view.pauseReasons.some((r) => heldByHost.includes(r))}
+        onUse={(card) =>
+          dispatch({ type: "playCard", player: phase.player, card })
+        }
+        onDecline={() => dispatch({ type: "declineAfterMiss" })}
+      />
     </AdminCenter>
   );
 };
