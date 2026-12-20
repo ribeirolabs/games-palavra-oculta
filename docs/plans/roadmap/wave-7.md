@@ -43,20 +43,12 @@ These share files, so they run one after another:
 - **Depends on:** cards-mid-turn (same timing code). Needs design (inbox): how Pressure is offered out of turn on the single screen and the host panel, also when one player holds both it and Cut In, and the icon beside Block and Curse
 - **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, and no text still says "o próximo jogador". rules-tester joins.
 
-### fix-block-landing
-
-- **Goal:** A Block or Curse card sent at a player flies to where its icon will appear, before the name. Today it lands on the name and the icon then pops in beside it.
-- **Covers:** owner report, 2026-12-20; design `animations`
-- **Files owned:** `AN/anim-attack-defend.tsx` and its stories
-- **Depends on:** nothing
-- **Done when:** In the direct and the defended scenes, for Block and Curse, the card ends over the icon. A small fix: no plan, code review only.
-
 ### fix-toll-mark
 
 - **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
 - **Covers:** cards.md (Toll), owner decision 170
-- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/`, `AN/anim-attack-defend.tsx` and their stories
-- **Depends on:** fix-block-landing (same animation)
+- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name)
+- **Depends on:** fix-block-landing (merged)
 - **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.
 
 ### fix-deflect-attacker
@@ -196,3 +188,11 @@ These share files, so they run one after another:
 - **Files owned:** `C/WordBoard/`, `C/RoundEnd/`, `AN/anim-round-end.tsx` and their stories
 - **Depends on:** nothing
 - **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
+
+### fix-block-landing
+
+- **Goal:** A Block or Curse card sent at a player flies to where its icon will appear, before the name. Today it lands on the name and the icon then pops in beside it.
+- **Covers:** owner report, 2026-12-20; design `animations`
+- **Files owned:** `AN/anim-attack-defend.tsx` and its stories
+- **Depends on:** nothing
+- **Done when:** In the direct and the defended scenes, for Block and Curse, the card ends over the icon. A small fix: no plan, code review only.
