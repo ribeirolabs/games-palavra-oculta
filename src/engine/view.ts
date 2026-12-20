@@ -42,6 +42,25 @@ export function maxWrongGuessesOf(state: GameState, player: PlayerId): number {
   );
 }
 
+/**
+ * What a correct guess by `guesser` scores before Toll: double the hidden
+ * letters, after every card's hook (Double, All or Nothing). The returned
+ * state has those cards used up.
+ */
+export function guessPoints(
+  state: GameState,
+  guesser: PlayerId | undefined,
+): { state: GameState; points: number } {
+  const { round } = state;
+  if (!round) return { state, points: 0 };
+  const plain = { state, points: 2 * hiddenCount(round.word, round.revealed) };
+  if (guesser === undefined) return plain;
+  return allCards().reduce(
+    (now, card) => card.scoreGuess?.(now.state, guesser, now.points) ?? now,
+    plain,
+  );
+}
+
 /** The open card, resolved and masked; `null` when nothing is open or it is gone. */
 function cardDetails(state: GameState): PublicCardDetails | null {
   const at = state.cardDetails;
