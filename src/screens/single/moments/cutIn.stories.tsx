@@ -176,32 +176,32 @@ export const TwoHolders: Story = {
   },
 };
 
-/** After Nina's first letter the window is closed. */
+const stillOffered: Story["play"] = async ({ canvasElement, args }) => {
+  await expect(
+    within(canvasElement).getByRole("button", { name: "Davi fura a fila" }),
+  ).toBeVisible();
+  await userEvent.keyboard("4");
+  await expect(args.dispatch).toHaveBeenLastCalledWith(cutIn);
+};
+
+/** After Nina's first letter the tab is still there. */
 export const AfterFirstLetter: Story = {
   args: {
     state: game({
       turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
     }),
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).queryByRole("button", { name: /fura a fila/ }),
-    ).toBeNull();
-  },
+  play: stillOffered,
 };
 
-/** After Nina plays a card the window is closed. */
+/** After Nina plays a card the tab is still there. */
 export const AfterCard: Story = {
   args: {
     state: game({
       turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
     }),
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).queryByRole("button", { name: /fura a fila/ }),
-    ).toBeNull();
-  },
+  play: stillOffered,
 };
 
 /** single-screen-cut-in-paused: grey and disabled, keycap kept; 4 sends nothing. */
