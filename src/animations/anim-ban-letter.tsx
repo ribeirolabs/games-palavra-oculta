@@ -102,21 +102,22 @@ export default function BanLetterAnimation({
       FLY_DOWN,
       io,
     );
-    // The real tile's sign hangs out from under the copy's: not before the card lands.
-    const sign = signOf(tileOf(main, scene.letter));
-    const showSign = () => {
-      if (sign) sign.style.visibility = "";
-    };
-    if (sign) sign.style.visibility = "hidden";
-    after(FLY_DOWN, () => {
-      showSign();
-      setLanded(true);
-    });
-    return () => {
-      stop();
-      showSign();
-    };
+    after(FLY_DOWN, () => setLanded(true));
+    return stop;
   }, [scene, onDone]);
+
+  // The real tile's sign hangs out from under the copy's: hidden until the copy
+  // is drawn banned, in the same frame.
+  useLayoutEffect(() => {
+    const main = partsRoot(root.current);
+    const sign = main && scene && signOf(tileOf(main, scene.letter));
+    if (landed || reducedMotion() || !sign) return;
+    // setProperty, not assignment: `sign` is found through the state.
+    sign.style.setProperty("visibility", "hidden");
+    return () => {
+      sign.style.removeProperty("visibility");
+    };
+  }, [landed, scene]);
 
   // Once the new letters are drawn, so the tile under the card is already banned.
   useLayoutEffect(() => {
