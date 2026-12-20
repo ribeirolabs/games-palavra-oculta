@@ -39,6 +39,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-menu`           | The Partida menu in the smaller panel, with 8 players and the game paused                    |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `host-panel-round-end`                 | The end of a round, with the button to the next one                                          |
+| `next-word-ideas`                      | Four ideas for seeing and swapping the next word: waiting for the owner's pick               |
 | `host-panel-last-place-card`           | Last-place card held until Continuar                                                         |
 | `host-panel-podium`                    | The end of the game, with play again and back to lobby                                       |
 | `host-panel-podium-tie`                | The same with eight winners and long names                                                   |
