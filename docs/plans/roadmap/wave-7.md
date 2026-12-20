@@ -15,14 +15,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### card-toll-combos
-
-- **Goal:** Test Toll counted after Double and after All or Nothing.
-- **Covers:** cards.md (Toll)
-- **Files owned:** `K/toll.combos.test.ts`
-- **Depends on:** card-toll, card-double, card-all-or-nothing
-- **Done when:** Tests cover Toll with Double and Toll with All or Nothing.
-
 ### wire-reaction
 
 - **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
@@ -94,3 +86,13 @@ These share files, so they run one after another:
 - **Files owned:** `{3}/podium.tsx`. The admin moment uses `C/AdminMoment/` (`AdminCenter` is gone). The admin podium has no design yet: ask design for a frame first
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+## Done
+
+### card-toll-combos
+
+- **Goal:** Test Toll counted after Double and after All or Nothing.
+- **Covers:** cards.md (Toll)
+- **Files owned:** `K/toll.combos.test.ts`
+- **Depends on:** card-toll, card-double, card-all-or-nothing
+- **Done when:** Tests cover Toll with Double and Toll with All or Nothing.
