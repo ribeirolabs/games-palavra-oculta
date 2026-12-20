@@ -126,7 +126,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 - **The older `host-panel` frames show key hints that aren't bound** (Shift →, 1, 2, Esc on Cancelar). The scope's "Admin keyboard" and "Key hints" win; the responsive frames leave them out.
 - **The older single-screen frames show key hints too.** The owner delayed shortcuts (2026-12-20): a new screen draws only Espaço (pause and resume) and Ctrl Z (undo).
 - **Keys already built stay** (2026-12-20): Enter, Esc, the Cut In judging keys, and Enter on the last-place card's Continuar. Pressão and Fura-fila are click only, and Fura-fila loses keys 4 to 9 (decision 175).
-- **Working on the design canvas:** static pages go in as they are; responsive ones go in as one picture per window size. Section 11 holds the Toll, the marks, the last-place card and Pressão. Free space: below y 18100, or right of x 23200 at y 15760. Read the live `canvas.json` before adding a board.
+- **Working on the design canvas:** static pages go in as they are; responsive ones go in as one picture per window size. Section 11 holds the Toll, the marks, the last-place card, Pressão and the round's points. Free space: below y 19300. Read the live `canvas.json` before adding a board.
 - **The animation page has no Toll scene** at the round end. Its motion is described in words only.
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
