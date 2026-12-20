@@ -11,8 +11,8 @@ Nothing beyond each task's own "Depends on".
 ### wire-round-end-split
 
 - **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
-- **Covers:** rules.md (round end), owner decision 81
-- **Files owned:** `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
+- **Covers:** rules.md (round end), owner decisions 81 and 132, design `host-panel-round-end`
+- **Files owned:** with their stories: `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`, `S/RoundResults.tsx` (new) and `S/single/moments/roundEnd.tsx` (one copy of the results for both screens), `C/RoundEnd/lines.ts` (new) and `C/RoundEnd/RoundEnd.tsx` (its texts move out, unchanged), `S/tv/TvScreen.stories.tsx` (its outdated `RoundEnd` story goes). Not `S/admin/AdminScreen.tsx`: ui-admin-smaller hides "Só você vê a palavra" there. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
 - **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
 - **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
@@ -86,7 +86,7 @@ Nothing beyond each task's own "Depends on".
 - **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-responsive-full`, owner decision 130
 - **Files owned:** with their stories: `S/admin/AdminScreen.tsx`, `C/AdminHeader/`, `C/AdminTurn/`, `C/AdminMoment/` (new), `S/admin/pageCheck.ts` (new), `C/Card/` (new sizes `row` and `panel`), the admin look only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/` (`variants.ts` and the host branch of `WordBoard.tsx`); in `S/admin/moments/`: `turn.tsx`, `undo.tsx`, the banner in `cutIn.tsx`, and the `position` and `cutIn` stories. Not `src/hooks/useFit.ts`: the stage keeps it
 - **Depends on:** fix-early-panel-cards (same file), wire-admin-card-play (same `turn.tsx`)
-- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. The other moments still work, and the TV and the single screen look as before.
+- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. "Só você vê a palavra" is `invisible` while the phase is `roundEnd`, as in design `host-panel-round-end`. The other moments still work, and the TV and the single screen look as before.
 
 ### ui-admin-moments-smaller
 
