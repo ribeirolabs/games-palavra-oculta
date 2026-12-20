@@ -359,7 +359,7 @@ describe("chains between two holders of copies", () => {
     expect(hand(once, "bruno")).toEqual([up("capture"), up("curse")]);
     const carlas: GameState = {
       ...once,
-      turn: { ...once.turn!, player: "carla", cardsPlayed: 0 },
+      turn: { ...once.turn!, player: "carla" },
     };
     const next = act(
       carlas,

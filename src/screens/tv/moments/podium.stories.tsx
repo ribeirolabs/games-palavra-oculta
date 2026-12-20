@@ -145,7 +145,7 @@ export const EndedMidRound: Story = {
         revealed: [0],
         startingPlayer: "p0",
       }),
-      turn: { player: "p0", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "p0" },
     }),
     action: { type: "endGame" },
   },

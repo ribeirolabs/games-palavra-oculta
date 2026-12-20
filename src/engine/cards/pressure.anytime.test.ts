@@ -97,7 +97,6 @@ describe("playing Pressure", () => {
     ]) {
       const aimed = aim(s, "ana");
       expect(hostView(aimed).targets).toEqual(["bruno", "carla"]);
-      expect(aimed.turn?.cardsPlayed).toBe(1);
     }
   });
 
@@ -113,7 +112,7 @@ describe("playing Pressure", () => {
       kind: "choosingTarget",
       play: { player: "bruno", card: "pressure" },
     });
-    expect(aimed.turn).toMatchObject({ player: "ana", cardsPlayed: 0 });
+    expect(aimed.turn).toMatchObject({ player: "ana" });
     expect(cards(aimed, "bruno")).toEqual([]);
   });
 

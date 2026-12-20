@@ -92,7 +92,7 @@ const game =
           prizePosition: 4,
         }),
         roundNumber: 3,
-        turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "nina" },
         nextId: 100,
         ...overrides,
       }),

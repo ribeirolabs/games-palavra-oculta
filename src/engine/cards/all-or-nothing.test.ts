@@ -63,7 +63,7 @@ const effects = (state: GameState) =>
 const anaAgain = (state: GameState): GameState => ({
   ...state,
   phase: { kind: "turn" },
-  turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+  turn: { player: "ana" },
 });
 
 describe("all-or-nothing", () => {

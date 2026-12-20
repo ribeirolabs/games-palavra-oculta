@@ -69,7 +69,6 @@ export default {
         revealed: [...sRound.revealed, ...positions],
         called: [...sRound.called, letter],
       },
-      turn: s.turn && { ...s.turn, lettersCalled: s.turn.lettersCalled + 1 },
       events: [
         ...s.events,
         {
@@ -126,7 +125,6 @@ function missLetter(
       p.id === player ? { ...p, wrongLetters: p.wrongLetters + 1 } : p,
     ),
     round: s.round && { ...s.round, called: [...s.round.called, letter] },
-    turn: s.turn && { ...s.turn, lettersCalled: s.turn.lettersCalled + 1 },
     events: [
       ...s.events,
       { id: s.nextId, kind: "letterMissed", player, letter },

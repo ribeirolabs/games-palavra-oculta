@@ -38,7 +38,6 @@ interface Setup {
   nina?: Partial<Player>;
   leo?: HeldCard[];
   davi?: HeldCard[];
-  lettersCalled?: number;
   /** Seconds left on Nina's clock; negative for a clock already at zero. */
   seconds?: number;
   paused?: boolean;
@@ -64,9 +63,6 @@ function game(setup: Setup, now: number): GameState {
     }),
     turn: {
       player: "nina",
-      lettersCalled: setup.lettersCalled ?? 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     nextId: 100,
   });
@@ -331,7 +327,7 @@ export const NotPlayable: Story = {
 /** After a letter Nina still plays cards: Double, then Block asks for its target. */
 export const AfterALetter: Story = {
   args: {
-    setup: { hand: [up("double"), up("block")], lettersCalled: 1 },
+    setup: { hand: [up("double"), up("block")] },
     dispatch: fn(),
   },
   play: async ({ canvasElement, args }) => {

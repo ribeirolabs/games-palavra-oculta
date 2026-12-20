@@ -207,7 +207,7 @@ function earned(
     // "aeroporto" with the prize on its revealed "p" when the star was found
     round: round("aeroporto", prize ? "aotp" : "aot", prize ? 4 : 6),
     roundNumber: 3,
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     pendingCards: fullHand ? [{ id: 1, player, card, source }] : [],
     events: [{ id: 2, kind: "cardEarned", player, card, source, fullHand }],
     effects:

@@ -84,7 +84,7 @@ const cursedIn = (state: GameState) =>
 const turnOf = (state: GameState, id: string): GameState => ({
   ...state,
   phase: { kind: "turn" },
-  turn: { player: id, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+  turn: { player: id },
 });
 const curseOn = (on: string, from = "ana", id = 50): ActiveEffect => ({
   id,

@@ -166,7 +166,7 @@ function after({
         revealed: [0, 3],
         prizePosition: 5,
       }),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
       turnTimer: {
         id: "turn",
         kind: "turn",

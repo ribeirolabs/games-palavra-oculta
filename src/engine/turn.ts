@@ -71,7 +71,7 @@ export function startTurnFrom(
   const next: GameState = {
     ...found.state,
     phase: { kind: "turn" },
-    turn: { player, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player },
     players: found.state.players.map((p) =>
       p.id === player ? { ...p, streakFrozen: false } : p,
     ),

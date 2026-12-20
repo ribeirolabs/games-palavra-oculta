@@ -130,9 +130,6 @@ function game(
     }),
     turn: {
       player: options.turn ?? "ana",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     effects: options.effects ?? [],
     nextId: 100,
@@ -379,7 +376,7 @@ describe("toll edge cases", () => {
       phase: { kind: "turn" },
       roundNumber: 2,
       round: game().round,
-      turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "bruno" },
     };
     const next = guess(roundTwo);
     expect(score(next, "bruno")).toBe(12);

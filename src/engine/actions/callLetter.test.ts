@@ -104,7 +104,7 @@ describe("callLetter: a correct letter", () => {
     );
     const next = reduce(timed, call("E"));
     expect(next.phase.kind).toBe("turn");
-    expect(next.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(next.turn).toMatchObject({ player: "ana" });
     // The same timer: a letter never starts a new one.
     expect(next.turnTimer?.id).toBe(timed.turnTimer?.id);
   });
@@ -421,12 +421,6 @@ describe("callLetter: a wrong letter", () => {
     expect(ana(given)?.wrongLetters).toBe(1);
     expect(player).toBe("ana");
     expect(meta).toEqual({ now: 1000, seed: 1 });
-  });
-
-  it("a wrong letter counts as calling a letter", () => {
-    reduce(turn(), call("Z"));
-    const [given] = offerAfterMiss.mock.calls[0] as unknown as [GameState];
-    expect(given.turn?.lettersCalled).toBe(1);
   });
 
   it("reaching the wrong-letter limit keeps the player in", () => {

@@ -594,15 +594,9 @@ describe("playable cards", () => {
 
   it("turn cards stay playable after a letter or a word guess", () => {
     withCards();
-    const letters = holding(
-      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
-      ...anaHand,
-    );
+    const letters = holding({ turn: { player: "ana" } }, ...anaHand);
     expect(hostView(letters).playable).toEqual(["double"]);
-    const guessed = holding(
-      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 } },
-      ...anaHand,
-    );
+    const guessed = holding({ turn: { player: "ana" } }, ...anaHand);
     expect(hostView(guessed).playable).toEqual(["double"]);
   });
 

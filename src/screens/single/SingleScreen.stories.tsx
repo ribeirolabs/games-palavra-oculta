@@ -86,7 +86,7 @@ function game({
       ...playerOverrides,
     }),
     round,
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     nextId: 100,
     ...state,
   });
@@ -163,7 +163,7 @@ export const CardsAfterALetter: Story = {
   args: {
     state: game({
       state: {
-        turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "nina" },
       },
     }),
   },

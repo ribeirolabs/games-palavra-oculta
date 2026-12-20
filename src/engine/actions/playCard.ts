@@ -93,16 +93,6 @@ export default {
           : p,
       ),
     };
-    if (
-      (definition.timing === "turn" || definition.timing === "anyTurn") &&
-      removed.turn?.player === player
-    ) {
-      // Counts only the turn player's own cards.
-      removed.turn = {
-        ...removed.turn,
-        cardsPlayed: removed.turn.cardsPlayed + 1,
-      };
-    }
     if (definition.timing === "afterMiss") {
       // Close the pause after the miss here, so no card handles timers.
       removed = setPauseReason(

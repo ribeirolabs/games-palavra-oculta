@@ -67,7 +67,7 @@ export function makeState(overrides?: Partial<GameState>): GameState {
     players: [makePlayer("ana"), makePlayer("bruno"), makePlayer("carla")],
     round: makeRound(),
     roundNumber: 1,
-    turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "ana" },
     effects: [],
     pendingCards: [],
     cardDetails: null,

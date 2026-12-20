@@ -75,9 +75,6 @@ function game(
     }),
     turn: {
       player: options.turn ?? "ana",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     effects: options.effects ?? [toll("ana", "bruno")],
   });

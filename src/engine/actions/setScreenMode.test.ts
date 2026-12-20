@@ -68,7 +68,7 @@ const midGame: GameState = {
     startingPlayer: "bia",
   },
   roundNumber: 2,
-  turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+  turn: { player: "ana" },
   effects: [
     {
       id: 3,

@@ -35,7 +35,7 @@ function game(overrides: Partial<GameState> = {}): GameState {
     players: [player("A", 12), player("B", 20)],
     round: null,
     roundNumber: 2,
-    turn: { player: "A", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "A" },
     effects: [],
     pendingCards: [],
     cardDetails: null,

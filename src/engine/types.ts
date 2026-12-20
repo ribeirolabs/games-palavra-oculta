@@ -271,9 +271,6 @@ export interface RoundState {
 
 export interface TurnState {
   player: PlayerId;
-  lettersCalled: number;
-  guesses: number;
-  cardsPlayed: number;
 }
 
 export type LetterState = "unused" | "correct" | "wrong" | "banned" | "removed";

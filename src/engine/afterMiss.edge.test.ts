@@ -81,7 +81,7 @@ function game(
           ...players[id],
         }),
       ),
-      turn: { player: turn, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: turn },
       ...over,
     }),
     "turnTimer",

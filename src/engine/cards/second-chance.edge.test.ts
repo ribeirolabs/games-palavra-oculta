@@ -120,7 +120,7 @@ describe("Second Chance edge cases", () => {
     const missed = miss(game());
     expect(missed.phase).toMatchObject({ kind: "afterMiss", missed: "Z" });
     const saved = play(missed);
-    expect(saved.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(saved.turn).toMatchObject({ player: "ana" });
     const next = letter(saved, "E", 13000);
     expect(who(next, "ana").roundPoints).toBe(2);
     expect(next.turn?.player).toBe("ana");

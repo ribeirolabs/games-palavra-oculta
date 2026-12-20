@@ -113,7 +113,7 @@ describe("block", () => {
   it("not twice in a row: a player still waiting to lose a turn", () => {
     const state = makeState({
       ...setup({ carla: ["block"] }),
-      turn: { player: "carla", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "carla" },
       effects: [waiting("bruno")],
     });
     const choosing = act(state, {

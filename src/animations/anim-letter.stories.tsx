@@ -199,7 +199,7 @@ function game({
       startingPlayer: "bia",
     }),
     roundNumber: 3,
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     effects,
     nextId: 100,
   });

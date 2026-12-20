@@ -49,7 +49,7 @@ const game = makeState({
     prizePosition: 7,
     startingPlayer: "bia",
   }),
-  turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+  turn: { player: "nina" },
   roundNumber: 3,
   nextId: 10,
 });

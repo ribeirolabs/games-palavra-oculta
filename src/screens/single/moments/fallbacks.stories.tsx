@@ -81,7 +81,7 @@ function countdown(kind: Timer["kind"], left: number, total: number): Timer {
   };
 }
 
-const turn = { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 };
+const turn = { player: "nina" };
 
 const missed = (overrides?: Partial<GameState>) =>
   makeState({

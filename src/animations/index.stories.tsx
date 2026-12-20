@@ -267,7 +267,7 @@ const streakView = (events: "before" | "after") =>
         makePlayer("bia"),
       ],
       round: makeRound({}),
-      turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "ana" },
       events:
         events === "before"
           ? []

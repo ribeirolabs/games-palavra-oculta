@@ -94,7 +94,7 @@ function aiming(setup: Setup, now: number): GameState {
         called: ["P", "A", "O", "D", "E"],
         startingPlayer: "nina",
       }),
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [effect("curse", "leo", 1), ...(setup.effects ?? [])],
       nextId: 10,
     }),

@@ -420,7 +420,7 @@ describe("callLetter edge cases: the last player in", () => {
     );
     const next = reduce(state, call("Z"));
     expect(next.phase.kind).toBe("turn");
-    expect(next.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
+    expect(next.turn).toMatchObject({ player: "ana" });
     expect(who(next, "ana")).toMatchObject({ streak: 0, out: false });
     expect(next.turnTimer?.id).not.toBe(state.turnTimer?.id);
   });

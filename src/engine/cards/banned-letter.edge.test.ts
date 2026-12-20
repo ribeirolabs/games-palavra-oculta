@@ -81,7 +81,7 @@ function setup(
       makePlayer(id, { hand: (hands[id] ?? []).map(toHeldCard) }),
     ),
     round: makeRound(over.round),
-    turn: { player: turn, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: turn },
   });
   return startTimer(
     state,
@@ -247,8 +247,6 @@ describe("banned letter edge cases", () => {
     const missed = act(state, { type: "judgeGuess", correct: false });
     expect(missed.turn).toMatchObject({
       player: "ana",
-      lettersCalled: 0,
-      guesses: 0,
     });
     expect(bannedBy(ban(missed, "B"))).toEqual(["B:ana"]);
   });
@@ -257,7 +255,7 @@ describe("banned letter edge cases", () => {
     const start = setup();
     expect(hostView(start).playable).toContain("banned-letter");
     const called = act(start, { type: "callLetter", letter: "E" });
-    expect(called.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(called.turn).toMatchObject({ player: "ana" });
     expect(hostView(called).playable).toContain("banned-letter");
     const open = choosing(called);
     expect(act(open, { type: "chooseLetter", letter: "E" })).toBe(open);
@@ -279,8 +277,6 @@ describe("banned letter edge cases", () => {
     expect(saved.phase).toEqual({ kind: "turn" });
     expect(saved.turn).toMatchObject({
       player: "ana",
-      lettersCalled: 0,
-      guesses: 1,
     });
     expect(hostView(saved).playable).toContain("banned-letter");
     expect(bannedBy(ban(saved, "B"))).toEqual(["B:ana"]);
@@ -563,7 +559,7 @@ describe("banned letter edge cases", () => {
     const blocked = act(picking, { type: "chooseTarget", target: "bruno" });
     expect(bannedBy(blocked)).toEqual(["B:ana"]);
     const ana = pass(blocked);
-    expect(ana.turn).toMatchObject({ player: "ana", cardsPlayed: 0 });
+    expect(ana.turn).toMatchObject({ player: "ana" });
     expect(bannedBy(ana)).toEqual([]);
   });
 
