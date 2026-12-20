@@ -61,4 +61,17 @@ describe("toll combos", () => {
     expect(points(next, "ana")).toEqual({ score: 18, roundPoints: 18 });
     expect(points(next, "bruno")).toEqual({ score: 23, roundPoints: 23 });
   });
+
+  it("the round end tells the half taken after Double", () => {
+    const next = playAndGuess("double");
+    const end = {
+      kind: "guessed",
+      by: "bruno",
+      tolls: [{ player: "ana", points: 12 }],
+    };
+    expect(next.phase).toMatchObject({ kind: "roundEnd", end });
+    expect(next.events).toContainEqual(
+      expect.objectContaining({ kind: "roundEnded", end }),
+    );
+  });
 });
