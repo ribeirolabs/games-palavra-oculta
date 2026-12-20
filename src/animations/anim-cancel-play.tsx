@@ -22,6 +22,15 @@ import {
 } from "./anim-cancel-play.timing";
 import { BACKDROP_IN, HAND_SLIDE } from "./anim-card-play.timing";
 import {
+  APART,
+  boardParts,
+  closeBoard,
+  overStage,
+  partsNow,
+  wordIn,
+  type BoardParts,
+} from "./attack-board";
+import {
   cardFlight,
   cardInWell,
   curve,
@@ -34,6 +43,7 @@ import {
   reducedMotion,
   timeline,
   toLayer,
+  type Box,
 } from "./motion";
 
 const { io, inn } = ease;
@@ -53,12 +63,6 @@ const pickOf = ({ phase }: PublicView) =>
   phase.kind === "choosingSteal"
     ? phase
     : null;
-
-/** The stage comes first in the document, before the scene's copy. */
-const boardIn = (root: Element) =>
-  root.querySelector<HTMLElement>(
-    `[role="group"][aria-label="${t("ui-word.board")}"]`,
-  );
 
 const handOf = (view: PublicView, id: PlayerId | undefined) =>
   view.players.find((p) => p.id === id)?.hand ?? [];
@@ -179,17 +183,43 @@ function CancelScene({
       flight ? curve.io(Math.min(flight.elapsed / seconds, 1)) : 1;
     const backdrop = [{ opacity: reached(BACKDROP_IN) }, { opacity: 0 }];
 
+    // The copy's board, taken to where its opening had got to
+    const well = cardInWell(landing, layer);
+    const stageWord = wordIn(main);
+    const board = onBoard ? boardParts(picked) : null;
+    const opening = timeline();
+    if (board && flight && stageWord) {
+      closeBoard(opening.play, board, layer, {
+        card: well,
+        word: toLayer(stageWord, layer),
+      });
+      for (const move of board.board.getAnimations({ subtree: true }))
+        move.currentTime = flight.elapsed * 1000;
+    }
+    const values = board && partsNow(board);
+    const rest = home(picked, layer);
+    opening.stop();
+
     // The card, from the pick's size and tilt to the hand's
     const box = home(flying, layer);
-    const rest = home(picked, layer);
-    const from = flight
-      ? flightBox(cardInWell(landing, layer), rest, flight.elapsed)
-      : rest;
+    const { scale, rotate } = values?.get(picked) ?? {};
+    const from = board
+      ? scaled(rest, Number(scale) || 1)
+      : flight
+        ? flightBox(well, rest, flight.elapsed)
+        : rest;
     const to = toLayer(held, layer);
     play(
       flying,
       [
-        place(box, from.x, from.y, from.w / 186, onBoard ? -4 : 0),
+        place(
+          box,
+          from.x,
+          from.y,
+          from.w / 186,
+          // Degrees, or none
+          parseFloat(String(rotate)) || 0,
+        ),
         place(box, to.x, to.y, to.w / 186),
       ],
       0,
@@ -227,7 +257,8 @@ function CancelScene({
       );
     }
 
-    if (onBoard) openBoard(play, hide, main, layer, picked);
+    if (board && values && stageWord)
+      openBoard(play, hide, stageWord, layer, board, values);
     // As one group over the same word and alphabet, so they never dip
     else play(copy.current, backdrop, 0, BACKDROP, io);
 
@@ -261,67 +292,56 @@ function CancelScene({
   );
 }
 
+/** `box` at `s` times its size, around its centre. */
+const scaled = ({ x, y, w, h }: Box, s: number): Box => ({
+  x: x + (w - w * s) / 2,
+  y: y + (h - h * s) / 2,
+  w: w * s,
+  h: h * s,
+});
+
 /**
  * The board opens, as a duel ends in anim-attack-defend, and the band's word
- * becomes the stage's. A lone keyframe starts from the part's own value.
+ * becomes the stage's. Every part starts from its value in `values`.
  */
 function openBoard(
   play: ReturnType<typeof timeline>["play"],
   hide: (el: Element | null) => void,
-  main: HTMLElement,
+  stageWord: HTMLElement,
   layer: HTMLElement,
-  picked: HTMLElement,
+  parts: BoardParts,
+  values: ReturnType<typeof partsNow>,
 ) {
-  const region = layer.querySelector<HTMLElement>('[role="region"]');
-  const bandBoard = region && boardIn(region);
-  const board = boardIn(main);
-  if (!region || !bandBoard || !board) return;
-  region.style.background = "none";
-  const [attackHalf, playersHalf, diagonal, ...parts] = region.children;
-  const bandWord = parts.find((el) => el.contains(bandBoard));
-  const band = bandWord?.previousElementSibling;
-  play(
-    attackHalf,
-    [{ clipPath: "polygon(0px 0px, -260px 0px, -420px 784px, 0px 784px)" }],
-    0,
-    HALVES,
-    io,
-  );
-  play(
-    playersHalf,
-    [
-      {
-        clipPath: "polygon(2180px 0px, 1920px 0px, 1920px 784px, 2020px 784px)",
-      },
-    ],
-    0,
-    HALVES,
-    io,
-  );
-  play(diagonal, [{ translate: "-1300px 0px" }], 0, HALVES, io);
-  for (const part of parts)
-    if (part !== band && part !== bandWord && part !== picked)
-      play(part, [{ opacity: 0 }], 0, FADE, inn);
-  play(band, [{ opacity: 0 }], BAND_AT, BAND, io);
-
+  const bandWord = wordIn(parts.bandWord);
+  if (!bandWord) return;
+  parts.board.style.background = "none";
+  const go = (
+    el: Element | undefined,
+    to: Keyframe,
+    at: number,
+    duration: number,
+    easing: string,
+  ) => {
+    const from = el && values.get(el);
+    play(el, [{ ...from }, { ...from, ...to }], at, duration, easing);
+  };
+  // Measured before the first move
+  const risen = overStage(toLayer(bandWord, layer), toLayer(stageWord, layer));
+  for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
+    go(parts[part], APART[part], 0, HALVES, io);
+  for (const part of [
+    parts.headline,
+    parts.who,
+    parts.caption,
+    ...parts.rows,
+    ...parts.extras,
+  ])
+    go(part, { opacity: 0 }, 0, FADE, inn);
+  go(parts.band, { opacity: 0 }, BAND_AT, BAND, io);
   // The stage's word waits for the band's
-  const small = toLayer(bandBoard, layer);
-  const big = toLayer(board, layer);
-  play(
-    bandWord,
-    [
-      {
-        translate: `${big.x + big.w / 2 - small.x - small.w / 2}px ${big.y + big.h / 2 - small.y - small.h / 2}px`,
-        scale: String(big.w / small.w),
-        opacity: 1,
-      },
-    ],
-    0,
-    WORD,
-    io,
-  );
+  go(parts.bandWord, risen, 0, WORD, io);
   // Its slot, so a word guess opened at once waits too
-  hide(board.parentElement);
+  hide(stageWord.parentElement);
 }
 
 const noop = () => {};

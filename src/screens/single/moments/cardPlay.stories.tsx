@@ -304,6 +304,10 @@ export const OpensPickCardSteal: Story = {
   play: async ({ canvasElement }) => {
     await clickJogar(canvasElement, "card-steal");
     await userEvent.click(button(canvasElement, "Atacar Leo")!);
+    // Once the opening's short finish is over
+    await waitFor(() =>
+      expect(button(canvasElement, "Pegar Dobro")).not.toBeNull(),
+    );
     await userEvent.click(button(canvasElement, "Pegar Dobro")!);
     await waitFor(
       () =>
@@ -339,7 +343,11 @@ export const AfterALetter: Story = {
       card: "double",
     });
     await clickJogar(canvasElement, "block");
-    await expect(button(canvasElement, "Atacar Leo")).toBeVisible();
+    // The rows come in last.
+    await waitFor(
+      () => expect(button(canvasElement, "Atacar Leo")).toBeVisible(),
+      { timeout: 5000 },
+    );
   },
 };
 
