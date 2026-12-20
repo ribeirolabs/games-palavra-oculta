@@ -6,7 +6,6 @@ import {
   adminButton,
   thinScrollbar,
 } from "../../components/AdminMoment/variants";
-import { menuButton } from "../../components/GameMenu/variants";
 import {
   canSwapWord,
   wordProblem,
@@ -71,9 +70,6 @@ const row = tv({
     text: "min-w-0 flex-1",
     word: "block font-title text-[22px]/[26px] font-medium text-balance wrap-anywhere text-cream-100",
     category: "block text-sm/[18px] text-brass-305",
-    // AdminHeader's small outline button.
-    button:
-      "flex h-8 flex-none cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-iron-685 px-2.5 text-[15px] leading-[1.1] font-bold whitespace-nowrap text-cream-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260 disabled:cursor-default disabled:border-iron-800 disabled:bg-iron-910 disabled:text-iron-440 [&>svg]:size-[17px] [&>svg]:flex-none",
     form: "flex min-w-0 flex-1 flex-wrap gap-2",
     field:
       "min-w-0 rounded-lg border border-ink bg-iron-910 text-cream-100 shadow-well-sm outline-0 focus-visible:outline-2 focus-visible:outline-gold-260 aria-invalid:border-wrong-375 aria-invalid:outline-wrong-375",
@@ -251,7 +247,7 @@ export function WordsScreen({ state, dispatch }: WordsScreenProps) {
                     <button
                       type="button"
                       onClick={close}
-                      className={menuButton({ size: "sm", tone: "outline" })}
+                      className={adminButton({ tone: "outline" })}
                     >
                       {t("check-words.cancel")}
                     </button>
@@ -282,7 +278,11 @@ export function WordsScreen({ state, dispatch }: WordsScreenProps) {
                     aria-label={t("check-words.swapLabel", {
                       word: shown(word),
                     })}
-                    className={r.button()}
+                    className={adminButton({
+                      size: "xs",
+                      tone: "outline",
+                      disabled: !canSwap,
+                    })}
                   >
                     <Icon d={swapIcon} />
                     {t("check-words.swap")}
@@ -303,7 +303,7 @@ export function WordsScreen({ state, dispatch }: WordsScreenProps) {
                     aria-label={t("check-words.editLabel", {
                       word: shown(word),
                     })}
-                    className={r.button()}
+                    className={adminButton({ size: "xs", tone: "outline" })}
                   >
                     <Icon d={editIcon} />
                     {t("check-words.edit")}
@@ -316,8 +316,7 @@ export function WordsScreen({ state, dispatch }: WordsScreenProps) {
             <button
               type="button"
               onClick={() => dispatch({ type: "moreWords" })}
-              className={menuButton({
-                size: "sm",
+              className={adminButton({
                 tone: "outline",
                 class: page.more(),
               })}
@@ -330,7 +329,7 @@ export function WordsScreen({ state, dispatch }: WordsScreenProps) {
           <button
             type="button"
             onClick={() => dispatch({ type: "backToLobby" })}
-            className={menuButton({ size: "sm", tone: "outline" })}
+            className={adminButton({ tone: "outline" })}
           >
             {t("check-words.back")}
           </button>

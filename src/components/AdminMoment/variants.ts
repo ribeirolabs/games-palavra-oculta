@@ -69,6 +69,8 @@ export const adminButton = tv({
     size: {
       /** Under a card. */
       sm: "h-8 w-full px-2 text-[15px]",
+      /** In a list row, beside its text. */
+      xs: "h-8 flex-none gap-2 px-2.5 text-[15px] [&>svg]:size-[17px]",
       /** In a moment's head. */
       md: "h-10 flex-none gap-2 px-3 text-[17px] [&>svg]:size-[17px]",
       /** Acertou and Errou. */
@@ -76,14 +78,25 @@ export const adminButton = tv({
       /** The one button of the round's end. */
       wide: "h-13.5 w-fit min-w-60 gap-2 px-6 text-[21px] [&>svg]:size-[17px]",
     },
-    tone: { plain: "", correct: "", danger: "", gold: "" },
+    tone: { plain: "", correct: "", danger: "", gold: "", outline: "" },
     disabled: {
       true: "cursor-default border-iron-800 bg-iron-910 text-iron-440",
-      false: "cursor-pointer shadow-drop-3",
+      false: "cursor-pointer",
     },
   },
   // Colors per state: tailwind-merge isn't installed, so no two classes set the same property.
   compoundVariants: [
+    // An outline button lies flat.
+    {
+      tone: ["plain", "correct", "danger", "gold"],
+      disabled: false,
+      class: "shadow-drop-3",
+    },
+    {
+      tone: "outline",
+      disabled: false,
+      class: "border-iron-685 bg-transparent text-cream-300",
+    },
     {
       tone: "plain",
       disabled: false,

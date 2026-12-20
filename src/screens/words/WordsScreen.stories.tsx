@@ -378,7 +378,12 @@ export const TvOn: Story = {
   ],
   play: async ({ canvasElement }) => {
     await expect(
-      await canvasOf(canvasElement).findByText("TV conectada"),
+      // The heartbeat is polled once a second.
+      await canvasOf(canvasElement).findByText(
+        "TV conectada",
+        {},
+        { timeout: 3000 },
+      ),
     ).toBeVisible();
   },
 };
