@@ -69,19 +69,19 @@ A small fix with an obvious solution can skip the plan, but not the code review.
 
 ### Sidebar sections
 
-Until a task session starts implementing, and whenever it's blocked, it files itself in a sidebar section so the owner sees it at a glance: `move_sessions` with `"self"` and the section's id from `list_sections`. Move only your own session, and only into the section you're entering; leave it with section id `sessions`.
+A task session always sits in the sidebar section that matches its stage, so the owner sees it at a glance. It files itself: `move_sessions` with `"self"` and the section's id from `list_sections`. Move only your own session, each time its stage changes.
 
 A session nested under the one that started it can't be filed on its own. So a coordinator runs `detach_session` on each task session right after starting it, then files it in `Planning`. If yours is still nested, run `detach_session` with `"self"` first. A detached session no longer sends its coordinator a note when its turns end, so message the coordinator when it has to act.
 
-| Section                 | Move in when                                                                                                                                                        | Move out when                                                |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `Waiting design`        | you write to `inbox/design/` and message `Palavra Oculta: Design`                                                                                                   | the "Design answered" message arrives                        |
-| `Planning`              | from the task's start until its first code edit, unless another section fits: not started, being looked into, planned or reviewed, or a small fix with no edits yet | it goes to the owner for approval, or you start implementing |
-| `Waiting plan approval` | the plan has passed its reviewers and needs the owner's approval                                                                                                    | the owner approves it or asks for changes                    |
-| `Waiting to implement`  | the plan is approved but can't start yet (a task it depends on hasn't merged, say)                                                                                  | you start implementing                                       |
-| `Waiting merge`         | the code reviews pass and the branch is ready                                                                                                                       | it's merged; then remove the worktree as said above          |
+| Section                 | Move in when                                                                                                                                                                         | Move out when                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| `Waiting design`        | you write to `inbox/design/` and message `Palavra Oculta: Design`                                                                                                                    | the "Design answered" message arrives                        |
+| `Planning`              | from the task's start until its first code edit, unless another section fits: not started, being looked into, planned or reviewed, or approved but waiting for another task to merge | it goes to the owner for approval, or you start implementing |
+| `Waiting plan approval` | the plan has passed its reviewers and needs the owner's approval                                                                                                                     | the owner approves it or asks for changes                    |
+| `Implementing`          | you make the first code edit, and through the code reviews and their fixes                                                                                                           | you write to design, or the branch is ready to merge         |
+| `Waiting merge`         | the code reviews pass and the branch is ready                                                                                                                                        | it's merged; then remove the worktree as said above          |
 
-A session in no section is implementing or having its code reviewed. `Later` is the owner's own section for tasks on hold: never move a session into or out of it unless they ask.
+`Later` is the owner's own section for tasks on hold: never move a session into or out of it unless they ask.
 
 ### Archiving a finished session
 
