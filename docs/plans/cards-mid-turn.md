@@ -8,8 +8,8 @@ Players can play any card, attacks included, at any point of their own turn, and
 
 ## Scope
 
-- [cards.md](../scope/cards.md): Hand rules, Banned Letter, Cut In. Another session is updating the attack rule there and in decisions 156 and 158.
-- [Owner decisions](owner-decisions.md) 156 to 159, with 107, 109, 112, 117 and 133.
+- [cards.md](../scope/cards.md): Hand rules, Banned Letter, Cut In.
+- [Owner decisions](owner-decisions.md) 156 to 159 and 172, with 107, 109, 112, 117 and 133.
 
 ## Files owned
 
@@ -25,7 +25,6 @@ The roadmap leaves the list to this plan. `E/` is `src/engine/`, `S/` is `src/sc
 
 - **`anim-ban-letter`:** `playCard.ts`, `playCard.test.ts`, `view.test.ts` and `types.ts`. The whole task starts after its merge, since steps 2 and 3 need step 1.
 - **`anim-cancel-play`:** nothing, no wait.
-- **`fix-round-end-behind`:** unknown, it has no plan yet. Possibly `S/single/moments/cutIn.tsx`, `S/single/SingleScreen.stories.tsx` and the stories in `S/single/moments/`. Second to merge rebases.
 
 ## Not included
 
@@ -118,7 +117,7 @@ In `playCard.edge.test.ts`, with the real reducer. Attacks use Block, Curse, Tol
 - **Double after correct letters doubles only the next one.** Passing instead loses it, with `doubleEnded` not scored.
 - **All or Nothing after points won this turn.** A miss wipes them too; a hit triples the word.
 - **All or Nothing after a letter leaves half or less hidden** is refused.
-- **X-Ray after a letter, finishing the word,** ends the round.
+- **In the pause after a miss** only Second Chance can be played: Double and an attack are refused.
 - **Remove 1 Letter and Remove 3 Letters after a correct letter** both work, and the turn goes on (the owner asked for both by name).
 - **At timer zero after a letter,** Double, an attack and a Cut In are accepted.
 - **At the wrong-letter limit after Second Chance,** Double and an attack are accepted.
@@ -150,4 +149,4 @@ A reversed Pressure needs no new case: `pressure.edge` already pins that her cur
 - **The tab during a letter.** Every called letter hides it until the result shows, right or wrong. I keep that: a tab that stayed only for right letters would give the result away. It comes back after a right letter, and 4 to 9 work meanwhile.
 - **Layout and keys,** read from the code, not run. The tabs sit between the panels and the word, where they already are before the first letter. The admin banner has its own row, and `SevenHolders960x600` covers the tightest case. No other key in a turn uses 4 to 9.
 - **A card or Cut In played during a scene cuts it short,** as a second letter does today. The earned card is already in the hand, so nothing is lost but the rest of the scene.
-- **Design.** The banner and the tab keep their look, and must not pulse or animate in again after each letter or card. Design has been told that Letra proibida loses its "Quando"; this doesn't block the build.
+- **Design.** The banner and the tab keep their look, and must not pulse or animate in again after each letter or card. The design pages on `main` already have the new Fura-fila texts and no attack "Quando".
