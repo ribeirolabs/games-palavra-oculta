@@ -134,8 +134,12 @@ describe("banned letter", () => {
     expect(act(banned, { type: "callLetter", letter: "B" })).toBe(banned);
   });
 
-  it("the banner can call her own banned letter the same turn", () => {
-    const next = act(ban("E"), { type: "callLetter", letter: "E" });
+  it("the banner can't call it either until the ban lifts (decision 128)", () => {
+    const banned = ban("E");
+    expect(act(banned, { type: "callLetter", letter: "E" })).toBe(banned);
+    const lifted = pass(pass(pass(banned)));
+    expect(lifted.turn?.player).toBe("ana");
+    const next = act(lifted, { type: "callLetter", letter: "E" });
     expect(next.round?.revealed).toEqual([5, 9]);
     expect(player(next, "ana").score).toBe(2);
   });

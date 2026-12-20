@@ -264,22 +264,9 @@ describe("callLetter edge cases: letters already used", () => {
 });
 
 describe("callLetter edge cases: banned letters", () => {
-  it("the banner can call their own banned letter, and it scores when right", () => {
-    const next = reduce(
-      turn({}, { banned: [{ letter: "E", by: "ana" }] }),
-      call("E"),
-    );
-    expect(who(next, "ana")?.score).toBe(2);
-    expect(next.round?.revealed).toEqual([5, 9]);
-  });
-
-  it("the banner calling their own banned letter wrong passes the turn", () => {
-    const next = reduce(
-      turn({}, { banned: [{ letter: "Z", by: "ana" }] }),
-      call("Z"),
-    );
-    expect(next.turn?.player).toBe("bruno");
-    expect(who(next, "ana")?.wrongLetters).toBe(1);
+  it("the banner calling a banned letter that is not in the word is refused, not a miss", () => {
+    const state = turn({}, { banned: [{ letter: "Z", by: "ana" }] });
+    expect(reduce(state, call("Z"))).toBe(state);
   });
 
   it("another player can't call a banned letter even when it is in the word", () => {
@@ -293,6 +280,44 @@ describe("callLetter edge cases: banned letters", () => {
       call("E"),
     );
     expect(next.round?.revealed).toEqual([5, 9]);
+  });
+
+  it("the banner still can't call her banned letter after Second Chance saves her turn", () => {
+    const missed = reduce(
+      turn(
+        { ana: { hand: [held("second-chance")] } },
+        { banned: [{ letter: "E", by: "ana" }] },
+      ),
+      call("Z"),
+    );
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(reduce(missed, call("E"))).toBe(missed);
+    const saved = reduce(
+      missed,
+      act({ type: "playCard", player: "ana", card: "second-chance" }),
+    );
+    expect(saved.phase.kind).toBe("turn");
+    expect(saved.turn?.player).toBe("ana");
+    expect(reduce(saved, call("E"))).toBe(saved);
+    expect(reduce(saved, call("D")).round?.revealed).toEqual([4]);
+  });
+
+  it("with only her own banned letter hidden, the banner can't call it but can guess the word", () => {
+    const state = turn(
+      {},
+      {
+        revealed: [0, 1, 2, 4, 7, 8, 10, 11, 12],
+        called: ["P", "A", "O", "D", "Q", "U", "I", "J"],
+        banned: [{ letter: "E", by: "ana" }],
+      },
+    );
+    expect(reduce(state, call("E"))).toBe(state);
+    const won = reduce(
+      state,
+      act({ type: "guessWord", guess: "pao de queijo" }),
+    );
+    expect(won.phase.kind).toBe("roundEnd");
+    expect(who(won, "ana")?.score).toBe(4);
   });
 });
 

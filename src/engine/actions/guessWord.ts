@@ -11,7 +11,7 @@ import type {
   PlayerId,
   RoundState,
 } from "../types";
-import { maxWrongGuessesOf } from "../view";
+import { guessPoints, maxWrongGuessesOf } from "../view";
 import { fold, hiddenPositions } from "../word";
 
 /** rules.md: typed guesses ignore accents; spaces and hyphens are always shown. */
@@ -30,15 +30,10 @@ function scoreGuess(
   meta: ActionMeta,
 ): GameState {
   const hidden = hiddenPositions(round.word, round.revealed);
-  let next = state;
-  let points = 2 * hidden.length;
-  for (const card of allCards()) {
-    if (!card.scoreGuess) continue;
-    ({ state: next, points } = card.scoreGuess(next, guesser, points));
-  }
-  next = {
-    ...next,
-    players: next.players.map((p) =>
+  const { state: scored, points } = guessPoints(state, guesser);
+  let next: GameState = {
+    ...scored,
+    players: scored.players.map((p) =>
       p.id === guesser
         ? {
             ...p,
@@ -48,9 +43,9 @@ function scoreGuess(
           }
         : p,
     ),
-    round: next.round && {
-      ...next.round,
-      revealed: [...next.round.revealed, ...hidden],
+    round: scored.round && {
+      ...scored.round,
+      revealed: [...scored.round.revealed, ...hidden],
     },
   };
   next = allCards().reduce(
