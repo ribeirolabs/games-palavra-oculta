@@ -21,6 +21,7 @@ import {
   WORD,
 } from "./anim-cancel-play.timing";
 import { BACKDROP_IN, HAND_SLIDE } from "./anim-card-play.timing";
+import { APART, boardParts, overStage, wordIn } from "./attack-board";
 import {
   cardFlight,
   cardInWell,
@@ -53,12 +54,6 @@ const pickOf = ({ phase }: PublicView) =>
   phase.kind === "choosingSteal"
     ? phase
     : null;
-
-/** The stage comes first in the document, before the scene's copy. */
-const boardIn = (root: Element) =>
-  root.querySelector<HTMLElement>(
-    `[role="group"][aria-label="${t("ui-word.board")}"]`,
-  );
 
 const handOf = (view: PublicView, id: PlayerId | undefined) =>
   view.players.find((p) => p.id === id)?.hand ?? [];
@@ -272,56 +267,33 @@ function openBoard(
   layer: HTMLElement,
   picked: HTMLElement,
 ) {
-  const region = layer.querySelector<HTMLElement>('[role="region"]');
-  const bandBoard = region && boardIn(region);
-  const board = boardIn(main);
-  if (!region || !bandBoard || !board) return;
-  region.style.background = "none";
-  const [attackHalf, playersHalf, diagonal, ...parts] = region.children;
-  const bandWord = parts.find((el) => el.contains(bandBoard));
-  const band = bandWord?.previousElementSibling;
-  play(
-    attackHalf,
-    [{ clipPath: "polygon(0px 0px, -260px 0px, -420px 784px, 0px 784px)" }],
-    0,
-    HALVES,
-    io,
-  );
-  play(
-    playersHalf,
-    [
-      {
-        clipPath: "polygon(2180px 0px, 1920px 0px, 1920px 784px, 2020px 784px)",
-      },
-    ],
-    0,
-    HALVES,
-    io,
-  );
-  play(diagonal, [{ translate: "-1300px 0px" }], 0, HALVES, io);
-  for (const part of parts)
-    if (part !== band && part !== bandWord && part !== picked)
-      play(part, [{ opacity: 0 }], 0, FADE, inn);
-  play(band, [{ opacity: 0 }], BAND_AT, BAND, io);
+  const parts = boardParts(picked);
+  const bandWord = wordIn(parts.bandWord);
+  const stageWord = wordIn(main);
+  if (!bandWord || !stageWord) return;
+  parts.board.style.background = "none";
+  for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
+    play(parts[part], [APART[part]], 0, HALVES, io);
+  for (const part of [
+    parts.headline,
+    parts.who,
+    parts.caption,
+    ...parts.rows,
+    ...parts.extras,
+  ])
+    play(part, [{ opacity: 0 }], 0, FADE, inn);
+  play(parts.band, [{ opacity: 0 }], BAND_AT, BAND, io);
 
   // The stage's word waits for the band's
-  const small = toLayer(bandBoard, layer);
-  const big = toLayer(board, layer);
   play(
-    bandWord,
-    [
-      {
-        translate: `${big.x + big.w / 2 - small.x - small.w / 2}px ${big.y + big.h / 2 - small.y - small.h / 2}px`,
-        scale: String(big.w / small.w),
-        opacity: 1,
-      },
-    ],
+    parts.bandWord,
+    [overStage(toLayer(bandWord, layer), toLayer(stageWord, layer))],
     0,
     WORD,
     io,
   );
   // Its slot, so a word guess opened at once waits too
-  hide(board.parentElement);
+  hide(stageWord.parentElement);
 }
 
 const noop = () => {};
