@@ -44,6 +44,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
 - **Done when:** Stories play one letter and three letters, with timings from exported constants (owner decision 101).
 
+### round-end-points
+
+- **Goal:** Show where each player's points of the round came from on all three round ends (design idea 3, "Faixas empilhadas": gold for word points, rust for a Toll share, a thinner grey "Letras +N" for letter points). Keep word points and letter points apart in the engine, and show on the tiles what each letter really paid ("+4" with Double, "+6" with All or Nothing), not always "+2".
+- **Covers:** owner request of 2026-12-20 (owner decisions), `docs/design/screens/round-end-points-ideas.html`, design's answer to `inbox/design/round-end-points.md`
+- **Files owned:** Set by its plan. Likely `C/RoundEnd`, `C/Pedestal`, `C/WordBoard`, `AN/anim-round-end.tsx`, `E/types.ts`, `A/guessWord.ts`, `S/RoundResults.tsx` and the round-end texts
+- **Depends on:** Needs design (inbox). `E/types.ts` changes go one at a time (card-pressure-anytime, anim-remove-letters)
+- **Done when:** The three round ends show the bands for every player and the real points on the tiles, with tests and stories.
+
 ## Done
 
 ### anim-ban-letter
