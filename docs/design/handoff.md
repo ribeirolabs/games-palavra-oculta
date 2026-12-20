@@ -119,6 +119,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
 - **The responsive lobby and host panel are still pictures on the design canvas** (section 10), one board per window size. The live pages in `screens/` are the source: change those first, then redo the boards. `host-panel-after-miss-locked` joins them once the owner approves it.
 - **The older `host-panel` frames show key hints that aren't bound** (Shift →, 1, 2, Esc on Cancelar). The scope's "Admin keyboard" and "Key hints" win; the responsive frames leave them out.
+- **The older single-screen frames show key hints too.** The owner delayed shortcuts (2026-12-20): a new screen draws only Espaço (pause and resume) and Ctrl Z (undo).
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
   - the host panel paused during an X-Ray or Banned Letter pick (described in words)

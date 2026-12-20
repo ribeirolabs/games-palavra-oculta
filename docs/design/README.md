@@ -50,8 +50,8 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `single-screen-cut-in-two-holders`     | Cut In on one notebook: two players can cut in                                               |
 | `single-screen-cut-in-typing`          | Cut In on one notebook: typing the guess                                                     |
 | `single-screen-cut-in-paused`          | Cut In on one notebook: the game paused                                                      |
-| `pressure-anytime`                     | Pressure and Cut In offers, all cases (waiting for the owner)                                |
-| `host-panel-pressure-anytime`          | Playing Pressure or Cut In out of turn (waiting for the owner)                               |
+| `pressure-anytime`                     | Pressure and Cut In offers, all cases                                                        |
+| `host-panel-pressure-anytime`          | Playing Pressure or Cut In out of turn                                                       |
 | `tv-double-waiting`                    | A played Double waiting for the next guess, lifted with "×2"                                 |
 | `tv-double-waiting-two`                | Two Doubles waiting, "×4"                                                                    |
 | `host-panel-double-waiting`            | The host's turn with a Double waiting                                                        |
