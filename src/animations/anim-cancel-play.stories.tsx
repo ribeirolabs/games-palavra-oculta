@@ -523,6 +523,17 @@ export const XRayFinished: Story = {
   },
   play: snaps((root) => !root.querySelector('[data-part="pick-card"]'), act),
 };
+/** Desfazer once the position is chosen: the pick is closed, so nothing flies. */
+export const XRayFinishedUndone: Story = {
+  ...XRayFinished,
+  play: async (context) => {
+    await act(context.canvasElement);
+    await eventually(() =>
+      expect(context.canvasElement.querySelector(pickCard)).toBeNull(),
+    );
+    await snaps(inHand("x-ray"))!(context);
+  },
+};
 /** Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
   args: Target.args!,
