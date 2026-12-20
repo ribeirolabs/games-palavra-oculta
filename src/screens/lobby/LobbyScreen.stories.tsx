@@ -31,6 +31,9 @@ const label = (node: Element | Text) =>
     ? `<${node.tagName.toLowerCase()}> ${node.getAttribute("aria-label") ?? node.textContent}`
     : `"${node.data}"`;
 
+// It scrolls to a field's text, which can leave 6.5px of the field out of view.
+const inSafari = /Version\/.* Safari/.test(navigator.userAgent);
+
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
@@ -58,9 +61,12 @@ async function checkPage(scrolling: Element, fixed: Element) {
       if (getComputedStyle(el).display === "inline") continue;
       if (el.scrollWidth > el.clientWidth + 1)
         problems.push(`cut at the side: ${label(el)}`);
-      // A heading's letters are taller than its tight line.
-      if (el === scrolling || el.matches("h2")) continue;
-      if (el.scrollHeight > el.clientHeight + 1)
+      if (el === scrolling) continue;
+      // A heading's letters are a little taller than its tight line.
+      const slack = el.matches("h2")
+        ? parseFloat(getComputedStyle(el).fontSize) * 0.1
+        : 1;
+      if (el.scrollHeight > el.clientHeight + slack)
         problems.push(`cut at the bottom: ${label(el)}`);
     }
 
@@ -121,15 +127,15 @@ async function checkPage(scrolling: Element, fixed: Element) {
       // Safari scrolls to the focused control a frame later.
       await nextFrame();
       const r = el.getBoundingClientRect();
-      // Safari scrolls to a field's text, which can leave 6.5px of its edge out.
-      const slack = el.matches("input") ? 7 : 1;
+      const view = part.getBoundingClientRect();
+      const slack = inSafari && el.matches("input") ? 7 : 1;
       if (
-        r.left < -1 ||
-        r.top < -slack ||
-        r.right > window.innerWidth + 1 ||
-        r.bottom > window.innerHeight + slack
+        r.left < view.left - 1 ||
+        r.top < view.top - slack ||
+        r.right > view.right + 1 ||
+        r.bottom > view.bottom + slack
       )
-        problems.push(`outside the window: ${label(el)}`);
+        problems.push(`out of view: ${label(el)}`);
       const hit = document.elementFromPoint(
         r.left + r.width / 2,
         r.top + r.height / 2,
