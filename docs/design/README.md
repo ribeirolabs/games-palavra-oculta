@@ -28,6 +28,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-round-end-toll`                    | A guess that paid a Toll: both shares                                                        |
 | `tv-round-end-points`                  | Each player's points by source, every case                                                   |
 | `round-end-points-ideas`               | Three ideas for the points of the round: the owner picked 3                                  |
+| `round-end-double-ideas`               | Three ideas for Double's points at the round end: waiting for the owner's pick               |
 | `tv-round-end-two-rows`                | Round end with a phrase on two rows, "+2" inside the tiles                                   |
 | `last-place-card`                      | Last-place card held until Continuar, with ties                                              |
 | `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
