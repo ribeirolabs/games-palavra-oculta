@@ -130,6 +130,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
     phase.kind === "reaction" || phase.kind === "choosingRedirectTarget"
       ? phase.attack.target
       : null;
+  const guesser = phase.kind === "cutInGuess" ? phase.player : null;
   const picking = phase.kind === "choosingPosition";
   const dense = view.players.length >= 7;
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
@@ -176,6 +177,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                     )
                   }
                   answering={player.id === answering}
+                  guessing={player.id === guesser}
                   dense={dense}
                   note={rowNote(view, player.id)}
                   // Decision 111: no card details during the X-Ray pick.

@@ -51,17 +51,19 @@ export const ring = tv({
         track: "stroke-wood-810",
         number: "font-ui text-[56px] font-bold",
       },
-      // The admin panel's timer keeps its iron face and white number in every tone.
+      // The admin panel's timer keeps its iron face in every tone; its number is white, or brass when `quiet`.
       xs: {
         root: "size-[var(--ring,66px)]",
         track: "stroke-back-medallion-from",
         face: "fill-iron-895",
-        number:
-          "font-ui text-[length:calc(var(--ring,66px)*0.44)] font-bold text-white",
+        number: "font-ui text-[length:calc(var(--ring,66px)*0.44)] font-bold",
       },
     },
+    quiet: { true: {}, false: {} },
   },
   compoundVariants: [
+    { size: "xs", quiet: false, className: { number: "text-white" } },
+    { size: "xs", quiet: true, className: { number: "text-brass-305" } },
     {
       size: [...board],
       tone: "gold",
@@ -78,6 +80,7 @@ export const ring = tv({
       className: { face: "fill-wood-855", number: "text-cream-300" },
     },
   ],
+  defaultVariants: { quiet: false },
 });
 
 /** Gold, red at `warnSeconds` or fewer, grey while paused. */

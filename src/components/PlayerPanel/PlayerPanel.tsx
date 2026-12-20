@@ -24,6 +24,8 @@ export interface PlayerPanelProps {
   note?: string;
   /** Admin only: this player is choosing a defense ("Responde agora"). */
   answering?: boolean;
+  /** Admin only: this player is guessing with Cut In; the text comes from `note`. */
+  guessing?: boolean;
   /** Admin only: shorter in a window up to 860 px high, for seven or more players. */
   dense?: boolean;
   /** When given, every card in the panel opens its details. */
@@ -43,6 +45,7 @@ export function PlayerPanel({
   streak,
   note,
   answering = false,
+  guessing = false,
   dense = false,
   onCardClick,
 }: PlayerPanelProps) {
@@ -53,6 +56,7 @@ export function PlayerPanel({
     current,
     out: player.out,
     answering: admin && answering,
+    guessing: admin && guessing,
     dense,
   });
   const { letters, guesses } = counters(player, maxWrongLetters, s);

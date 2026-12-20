@@ -70,6 +70,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 - **Every action has a keycap.**
   - The single screen's control line has framed buttons, with the keycap beside the label, and quiet commands, with the keycap under it.
   - When room runs out, things give way in this order: first the gaps between commands shrink, then the undo label shortens to "Desfazer", then the status text truncates with an ellipsis.
+  - "Desfazer" is the last command on the right, before the menu, in every moment, so it doesn't move when a card opens a picker. It goes on the far left only when nothing else is there (the pause after a miss, the defense countdown). It stays enabled during a pause.
   - See `single-screen-control-line`. It wins over the keycaps drawn inside the `single-screen` frames.
 - **Undo names what it undoes.**
   - Host panel: "Desfazer · letra O", with a dot.
