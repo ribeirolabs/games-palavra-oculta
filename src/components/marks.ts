@@ -5,6 +5,7 @@ const marks = [
   ["curse", "cursed"],
   ["block", "blocked"],
   ["toll", "tolled"],
+  ["pressure", "pressured"],
 ] as const;
 
 /** The cards whose marks go beside the player's name. */

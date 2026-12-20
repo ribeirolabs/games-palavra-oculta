@@ -42,6 +42,7 @@
   --shadow-drawer: -24px 0 50px rgb(0 0 0 / 0.7);
 
   /* Keys, tiles and buttons */
+  --shadow-drop-2: 0 2px 0 #0c0d0d;
   --shadow-drop-3: 0 3px 0 #0c0d0d;
   --shadow-drop-4: 0 4px 0 #0c0d0d;
   --shadow-drop-5: 0 5px 0 #0c0d0d;

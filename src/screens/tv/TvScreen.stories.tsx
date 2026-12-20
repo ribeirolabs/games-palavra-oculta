@@ -21,6 +21,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { TvScreen } from "./TvScreen";
 
 const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
@@ -157,6 +158,11 @@ export const Paused = live((now) => {
 
 export const CursedAndBlocked = live(
   game({ effects: [effect("curse", "leo", 1), effect("block", "davi", 2)] }),
+);
+
+/** Davi's Pressure just landed on Nina, who plays: the mark, and 5 seconds. */
+export const PressuredTurn = live((now) =>
+  davisPressure(game()(now), now, "nina"),
 );
 
 /** Three cards in Nina's hand, a rare one with 1 round left. */

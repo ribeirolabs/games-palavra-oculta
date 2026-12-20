@@ -21,50 +21,65 @@ import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import type { Moment } from "../../moment";
 
-// Colours from host-panel-cut-in-*, sizes from host-panel-responsive.
+// From pressure-anytime and host-panel-pressure-anytime.
 // tailwind-merge isn't installed, so each state sets its colours once.
-const banner = tv({
+const offers = tv({
   slots: {
-    // The center's second row, under the turn.
+    // The center's second row, under the turn and outside its scroll.
     place: [measure, "col-start-1 row-start-2 pt-2 pb-3.5"],
-    // The names go beside the title while they fit, then under it.
-    root: "flex flex-wrap items-center gap-x-3.5 gap-y-2.5 rounded-lg border-2 px-3 py-2 font-ui",
-    head: "flex min-w-0 flex-[1_1_220px] items-center gap-2.5",
-    art: "size-8 flex-none",
-    title: "text-base/5 font-bold wrap-anywhere",
-    subtitle: "text-sm/[18px] wrap-anywhere",
-    buttons: "flex max-w-full min-w-0 flex-wrap gap-2",
+    // The names wrap beside the line's title, and go under it in a very narrow center.
+    line: "flex flex-wrap items-start gap-x-3 gap-y-2 border-2 px-3 py-[7px] font-ui not-first:border-t-0 first:rounded-t-[9px] last:rounded-b-[9px]",
+    head: "flex min-h-[34px] w-37 flex-none items-center gap-2.5 text-base/5 font-bold",
+    art: "size-7 flex-none",
+    buttons: "flex min-w-0 flex-[1_1_140px] flex-wrap gap-2",
     button:
-      "min-h-9 max-w-full min-w-0 rounded-lg border-2 px-3 py-1 text-[15px] leading-[1.1] font-bold wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      "min-h-[34px] max-w-full min-w-0 rounded-lg border-2 px-3 py-0.5 text-[15px] leading-[1.1] font-bold wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
   },
   variants: {
+    card: { "cut-in": {}, pressure: {} },
     paused: {
       false: {
-        root: "border-steel-555 bg-linear-to-b from-steel-765 to-steel-850",
-        art: "text-reaction-icon",
-        title: "text-cream-100",
-        subtitle: "text-brass-305",
+        line: "bg-linear-to-b",
+        head: "text-cream-100",
         button:
-          "cursor-pointer border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
+          "cursor-pointer border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-2",
       },
       true: {
-        root: "border-iron-750 bg-iron-890",
+        line: "border-iron-750 bg-iron-890",
+        head: "text-iron-440",
         art: "text-iron-480",
-        title: "text-iron-440",
-        subtitle: "text-iron-440",
         button:
-          "cursor-default border-dashed border-iron-800 bg-iron-910 text-iron-440 opacity-45",
+          "cursor-default border-iron-780 bg-iron-910 text-iron-480 opacity-60",
       },
     },
   },
+  compoundVariants: [
+    {
+      card: "cut-in",
+      paused: false,
+      className: {
+        line: "border-steel-555 from-steel-765 to-steel-850",
+        art: "text-reaction-icon",
+      },
+    },
+    {
+      card: "pressure",
+      paused: false,
+      className: {
+        line: "border-rust-535 from-rust-755 to-rust-860",
+        art: "text-rust-85",
+      },
+    },
+  ],
 });
 
 const nameOf = (view: HostView, id: PlayerId | undefined) =>
   view.players.find((p) => p.id === id)?.name ?? "";
 
 /**
- * Cut In in the host's panel: during another player's turn, a banner names who
- * can play it; then the host judges that player's guess.
+ * The cards played out of turn, in the host's panel: during another player's turn,
+ * a line each for Cut In and Pressure names who can play it. After a Cut In, the
+ * host judges that player's guess.
  */
 const CutIn: Moment = ({ view, dispatch }) => {
   const { phase } = view;
@@ -96,14 +111,13 @@ const CutIn: Moment = ({ view, dispatch }) => {
         onJudge={judgeGuess}
       />
     );
-  if (phase.kind === "turn" && view.cutIn.length > 0)
-    return <Offer view={view} locked={locked} dispatch={dispatch} />;
-  return null;
+  if (view.cutIn.length + view.pressure.length === 0) return null;
+  return <Offers view={view} locked={locked} dispatch={dispatch} />;
 };
 
 export default CutIn;
 
-function Offer({
+function Offers({
   view,
   locked,
   dispatch,
@@ -112,49 +126,59 @@ function Offer({
   locked: boolean;
   dispatch: Dispatch;
 }) {
-  const turnPlayer = view.turn?.player ?? null;
-  const holders = afterTurn(view.players, turnPlayer, view.cutIn);
-  const one = holders.length === 1;
-  const s = banner({ paused: locked });
+  const lines = [
+    {
+      card: "cut-in",
+      holders: view.cutIn,
+      title: "wire-cut-in.cutInLine",
+      label: "wire-cut-in.cutsIn",
+    },
+    {
+      card: "pressure",
+      holders: view.pressure,
+      title: "wire-cut-in.pressureLine",
+      label: "wire-cut-in.playsPressure",
+    },
+  ] as const;
 
   return (
-    <div className={s.place()}>
-      <div data-part="cut-in" className={s.root()}>
-        <div className={s.head()}>
-          <CardArt card="cut-in" className={s.art()} />
-          <div className="flex min-w-0 flex-col">
-            <div className={s.title()}>
-              {one
-                ? t("wire-cut-in.canCutIn", { name: nameOf(view, holders[0]) })
-                : t("wire-cut-in.whoCutIn")}
+    <div className={offers().place()}>
+      <div data-part="cut-in">
+        {lines.map(({ card, holders, title, label }) => {
+          if (holders.length === 0) return null;
+          const s = offers({ card, paused: locked });
+          return (
+            <div key={card} className={s.line()}>
+              <div className={s.head()}>
+                <CardArt card={card} className={s.art()} />
+                <span>{t(title)}</span>
+              </div>
+              <div className={s.buttons()}>
+                {afterTurn(
+                  view.players,
+                  view.turn?.player ?? null,
+                  holders,
+                ).map((player) => {
+                  const name = nameOf(view, player);
+                  return (
+                    <button
+                      key={player}
+                      type="button"
+                      disabled={locked}
+                      aria-label={t(label, { name })}
+                      onClick={() =>
+                        dispatch({ type: "playCard", player, card })
+                      }
+                      className={s.button()}
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className={s.subtitle()}>
-              {locked
-                ? t("wire-cut-in.backWhenResumed")
-                : t("wire-cut-in.untilTurnEnds", {
-                    name: nameOf(view, turnPlayer ?? undefined),
-                  })}
-            </div>
-          </div>
-        </div>
-        <div className={s.buttons()}>
-          {holders.map((id) => {
-            const name = nameOf(view, id);
-            return (
-              <button
-                key={id}
-                type="button"
-                disabled={locked}
-                onClick={() =>
-                  dispatch({ type: "playCard", player: id, card: "cut-in" })
-                }
-                className={s.button()}
-              >
-                {one ? t("wire-cut-in.guessed", { name }) : name}
-              </button>
-            );
-          })}
-        </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -41,7 +41,9 @@ const game = (hands: Partial<Record<PlayerId, CardId[]>>): GameState =>
 const kinds = (state: GameState) => state.events.map((e) => e.kind);
 
 describe("which plays are announced", () => {
-  const turnCards = allCards().filter((c) => c.timing === "turn");
+  const turnCards = allCards().filter(
+    (c) => c.timing === "turn" || c.timing === "anyTurn",
+  );
   const ids = (choice: boolean) =>
     turnCards
       .filter((c) => (c.needs !== "nothing") === choice)

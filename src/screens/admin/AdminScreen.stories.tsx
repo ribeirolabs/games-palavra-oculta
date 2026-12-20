@@ -18,6 +18,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
@@ -189,6 +190,7 @@ export const PlayBlock: Story = opensPick("block", "choosingTarget");
 export const PlayCurse: Story = opensPick("curse", "choosingTarget");
 export const PlayToll: Story = opensPick("toll", "choosingTarget");
 export const PlayCardSteal: Story = opensPick("card-steal", "choosingTarget");
+export const PlayPressure: Story = opensPick("pressure", "choosingTarget");
 export const PlayXRay: Story = opensPick("x-ray", "choosingPosition");
 export const PlayBannedLetter: Story = opensPick(
   "banned-letter",
@@ -586,6 +588,25 @@ export const CursedBlockedOut: Story = {
       ],
     }),
   },
+};
+
+function PressuredNina({ dispatch }: Pick<AdminScreenProps, "dispatch">) {
+  const [state] = useState(() => {
+    const now = Date.now();
+    const turn = startTimer(
+      game(),
+      "turnTimer",
+      { kind: "turn", owner: "nina", durationMs: 60_000 },
+      now - 15_000,
+    );
+    return davisPressure(turn, now, "nina");
+  });
+  return <AdminScreen state={state} dispatch={dispatch} />;
+}
+
+/** Davi's Pressure just landed on Nina, who plays: the mark, and 5 seconds. */
+export const PressuredTurn: Story = {
+  render: ({ dispatch }) => <PressuredNina dispatch={dispatch} />,
 };
 
 /** With the shop on the view has no streaks, so no trays. */

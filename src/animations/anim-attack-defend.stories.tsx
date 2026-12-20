@@ -132,7 +132,8 @@ interface Setup {
 
 /**
  * The view after the event, with the event put in by hand: the attack cards
- * that emit them are other tasks. A hit's mark is set on the target the same way.
+ * that emit them are other tasks. A hit's mark is set on the target the same way,
+ * and Pressure on Nina, who plays, leaves her 5 seconds.
  */
 function after({
   attack: partial,
@@ -150,6 +151,7 @@ function after({
     chain: [],
     ...partial,
   };
+  const cut = attack.card === "pressure" && attack.target === "nina";
   const view = publicView(
     makeState({
       players: ids.map((id) =>
@@ -169,9 +171,9 @@ function after({
         id: "turn",
         kind: "turn",
         owner: "nina",
-        durationMs: 60000,
+        durationMs: cut ? 5000 : 60000,
         endsAt: null,
-        remainingMs: 45000,
+        remainingMs: cut ? 5000 : 45000,
       },
     }),
   );
@@ -190,6 +192,7 @@ function after({
               blocked: attack.card === "block",
               cursed: attack.card === "curse",
               tolled: attack.card === "toll",
+              pressured: attack.card === "pressure",
             }
           : p,
       ),
@@ -300,6 +303,23 @@ export const CurseAfterCountdown: Story = {
     attack: { card: "curse" },
     lastAction: "letAttackThrough",
     hands: { davi: [up("reverse")] },
+  }),
+};
+
+/** Bia's Pressure on Nina, who held Reverse and let it through: 5 seconds show from the start. */
+export const PressureAfterCountdown: Story = {
+  args: after({
+    attack: { card: "pressure", from: "bia", target: "nina" },
+    lastAction: "letAttackThrough",
+    hands: { nina: [up("reverse")] },
+  }),
+};
+
+/** Davi's Pressure on Bia, out of turn: no duel, the card lands on the mark, which pops. */
+export const PressureNoCountdown: Story = {
+  args: after({
+    attack: { card: "pressure", from: "davi", target: "bia" },
+    lastAction: "chooseTarget",
   }),
 };
 

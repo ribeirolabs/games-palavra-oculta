@@ -12,7 +12,7 @@ const isDefense = (card: CardId) =>
   (defenses as readonly CardId[]).includes(card);
 
 /** Face up or down: a defense revealed by an earlier attack still counts. */
-function hasDefense(state: GameState, player: PlayerId): boolean {
+export function hasDefense(state: GameState, player: PlayerId): boolean {
   const owner = state.players.find((p) => p.id === player);
   return owner?.hand.some((h) => isDefense(h.card)) ?? false;
 }

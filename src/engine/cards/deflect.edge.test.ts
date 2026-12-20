@@ -632,25 +632,24 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     return hit?.kind === "attackHit" ? hit.attack.chain : null;
   };
 
-  it("in a two-player game a deflected Pressure gives the attacker 5 seconds on her next turn, not on this one", () => {
-    const s = deflect(
-      act(
-        withDeflect("pressure", {}, two),
-        { type: "playCard", player: "ana", card: "pressure" },
-        1000,
-      ),
-    );
+  it("in a two-player game a deflected Pressure gives the attacker 5 seconds at once, not on her next turn", () => {
+    const s = deflect(attack(withDeflect("pressure", {}, two), "pressure"));
     expect(effectsOf(s)).toEqual([
       { card: "pressure", from: "bruno", on: "ana" },
     ]);
-    expect(s.turnTimer).toMatchObject({ owner: "ana", endsAt: 2000 + 59000 });
+    // The scene of the Deflect covers the word for 2.4 s first.
+    expect(s.turnTimer).toMatchObject({
+      owner: "ana",
+      durationMs: 5000,
+      endsAt: 2000 + 2400 + 5000,
+    });
     const bruno = pass(s);
     expect(bruno.turnTimer).toMatchObject({
       owner: "bruno",
       durationMs: 60000,
     });
     const ana = pass(bruno);
-    expect(ana.turnTimer).toMatchObject({ owner: "ana", durationMs: 5000 });
+    expect(ana.turnTimer).toMatchObject({ owner: "ana", durationMs: 60000 });
   });
 
   it("in a two-player game the attacker's own Deflect sends it back to the first deflector, who can Shield it", () => {
@@ -680,6 +679,7 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
           { by: "bruno", defense: "deflect", to: "ana" },
           { by: "ana", defense: "deflect", to: "bruno" },
         ],
+        caster: "ana",
         roundsLeft: null,
       },
     });
