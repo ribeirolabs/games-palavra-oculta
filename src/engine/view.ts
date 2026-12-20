@@ -106,9 +106,12 @@ function afterRound(state: GameState): PublicView["afterRound"] {
 
 /** For the TV: no hidden letter, no face-down defense, no typed guess. */
 export function publicView(state: GameState): PublicView {
-  const { round, settings } = state;
+  const { phase, round, settings } = state;
+  // A Cut In scores for its own player, not the turn player.
+  const guesser =
+    phase.kind === "cutInGuess" ? phase.player : state.turn?.player;
   return {
-    phase: state.phase,
+    phase,
     settings,
     roundNumber: state.roundNumber,
     players: state.players.map(({ hand, streak, ...player }) => {
@@ -153,7 +156,8 @@ export function publicView(state: GameState): PublicView {
     countdown: publicTimer(state.countdown),
     pauseReasons: state.pauseReasons,
     lastActionType: state.lastAction?.type ?? null,
-    wordValue: round ? 2 * hiddenCount(round.word, round.revealed) : 0,
+    // Only the points: the state with the cards used up is thrown away.
+    wordValue: guessPoints(state, guesser).points,
     afterRound: afterRound(state),
   };
 }
