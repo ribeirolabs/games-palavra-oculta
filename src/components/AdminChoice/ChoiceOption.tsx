@@ -49,7 +49,10 @@ export function SkipArt({ cramped = false }: { cramped?: boolean }) {
   return (
     <span className={choice({ cramped }).skipArt()}>
       <svg aria-hidden="true" width="92" height="92" viewBox="0 0 24 24">
-        <path d="M4 4l10 8-10 8zM16 4h4v16h-4z" className="fill-brass-305" />
+        <path
+          d="M4 4l10 8-10 8zM16 4h4v16h-4z"
+          className="fill-brass-305 group-disabled:fill-iron-440"
+        />
       </svg>
     </span>
   );
