@@ -123,7 +123,8 @@ const SECTIONS = {
   "Waiting merge": "merge",
   "Waiting plan approval": "approve",
   "Waiting design": "design",
-  "Waiting to implement": "queued",
+  Implementing: "building",
+  Planning: "planning",
 };
 
 function statusOf(task, session, worktrees, unfinished) {
