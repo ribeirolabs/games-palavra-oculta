@@ -21,7 +21,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `menu-split-warning`                   | The same warning when switching to the TV during a game                                      |
 | `menu-split-warning-tv-open`           | That warning when the TV is already open                                                     |
 | `tv-round`                             | The TV during a round                                                                        |
-| `player-marks`                         | Curse, Block, Toll and Pressure marks by a name (waiting for the owner)                      |
+| `player-marks`                         | Curse, Block, Toll and Pressure marks by a name                                              |
 | `tv-card-details`                      | A card opened for everyone to read                                                           |
 | `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                    |
 | `tv-round-end`                         | End of a round and the podium, with their variations                                         |
