@@ -32,3 +32,7 @@ export const ROW = 0.45;
 /** The whole scene: the last of `rows` players or the caption ends it. */
 export const openingSeconds = (rows: number) =>
   Math.max(ROWS_AT + ROW_STEP * (rows - 1) + ROW, CAPTION_AT + TEXT);
+
+/** A target picked while the card or the halves still move: they finish in FINISH, and only then does the next scene show. */
+export const FINISH_UNTIL = 1.3;
+export const FINISH = 0.25;

@@ -1,4 +1,5 @@
 import type { ActionInput, CardId, PlayerId } from "../engine/types";
+import { boardParts, wordIn } from "../animations/attack-board";
 import { t } from "../i18n";
 import { realHand, shown, stageWord } from "./anim-double";
 
@@ -43,6 +44,37 @@ export const near = (
 ): boolean =>
   Math.hypot(a.x - b.x, a.y - b.y, a.width - b.width, a.height - b.height) <
   1.5;
+
+/** Where an attack board's parts under `root` are, in stage widths, and how opaque. */
+export function boardNow(root: Element) {
+  const { board, bandWord, rows, ...parts } = boardParts(
+    root.querySelector<HTMLElement>('[data-part="picker-card"]')!,
+  );
+  const { width } = board.getBoundingClientRect();
+  const x = (el?: Element) => centre(el!).x / width;
+  const opacity = (el?: Element) => Number(getComputedStyle(el!).opacity);
+  // The x of a half's corner at the top, "polygon(0px 0px, 1040px 0px, …"
+  const corner = (el: Element | undefined, i: number) =>
+    parseFloat(
+      getComputedStyle(el!).clipPath.replace("polygon(", "").split(",")[i]!,
+    ) / 1920;
+  const word = centre(wordIn(bandWord)!);
+  return {
+    attack: corner(parts.attackHalf, 1),
+    players: corner(parts.playersHalf, 0),
+    diagonal: x(parts.diagonal),
+    word: word.y / width,
+    wordSize: word.width / width,
+    band: opacity(parts.band),
+    headline: opacity(parts.headline),
+    headlineAt: x(parts.headline),
+    who: opacity(parts.who),
+    caption: opacity(parts.caption),
+    row: opacity(rows[0]),
+    rowAt: x(rows[0]),
+    lastRow: opacity(rows.at(-1)),
+  };
+}
 
 /** Moves the running scene to `seconds`, to measure it in one go. */
 export const seek = (root: HTMLElement, seconds: number) =>

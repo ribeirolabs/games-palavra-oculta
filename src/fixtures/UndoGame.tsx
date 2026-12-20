@@ -111,6 +111,15 @@ export function UndoGame({
         <button type="button" onClick={() => dispatch({ type: "undo" })}>
           Back
         </button>
+        <button
+          type="button"
+          // As another read of the saved game
+          onClick={() =>
+            setGame((g) => ({ ...g, state: structuredClone(g.state) }))
+          }
+        >
+          Again
+        </button>
       </div>
     </>
   );
