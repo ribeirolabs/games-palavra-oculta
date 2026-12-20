@@ -32,14 +32,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
 - **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
 
-### wire-admin-card-play
-
-- **Goal:** Give every card the acting player can play its Jogar on the admin turn screen, not only the ones that need no choice, so Block, Curse, Toll, X-Ray, Card Steal and Banned Letter open their pick live in split mode. Banned Letter is a turn card now (owner decision 117); only Second Chance is played from the pause after a miss (wire-after-miss). Jogar stays click-only: admin moments bind no new keys (admin-space-pause).
-- **Covers:** cards.md (choosing a target, X-Ray), screens.md (admin layout)
-- **Files owned:** `S/admin/moments/turn.tsx` (the `playable` filter only)
-- **Depends on:** screen-admin, engine-play-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-details (same file), admin-space-pause (same file), wire-card-letter, card-banned-letter-on-turn
-- **Done when:** In split mode, Jogar on the turn screen plays Block, Curse and Toll (each on a player with no defense: a defended target waits for wire-reaction), X-Ray and Card Steal, and each opens its pick on the admin and the TV. Cards that need no choice play as before. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### card-cut-in-limit
 
 - **Goal:** Prove with tests that Cut In stays playable for the whole turn of a player who reached the wrong-letter limit on an earlier turn, until her turn ends (a pass, or a wrong guess that Second Chance doesn't save). Test only: `playCard`'s `outOfTurn` timing already allows it, since she never calls a letter.
@@ -145,6 +137,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### wire-admin-card-play
+
+- **Goal:** Give every card the acting player can play its Jogar on the admin turn screen, not only the ones that need no choice, so Block, Curse, Toll, X-Ray, Card Steal and Banned Letter open their pick live in split mode. Banned Letter is a turn card now (owner decision 117); only Second Chance is played from the pause after a miss (wire-after-miss). Jogar stays click-only: admin moments bind no new keys (admin-space-pause).
+- **Covers:** cards.md (choosing a target, X-Ray), screens.md (admin layout)
+- **Files owned:** `S/admin/moments/turn.tsx` (the `playable` filter only)
+- **Depends on:** screen-admin, engine-play-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-details (same file), admin-space-pause (same file), wire-card-letter, card-banned-letter-on-turn
+- **Done when:** In split mode, Jogar on the turn screen plays Block, Curse and Toll (each on a player with no defense: a defended target waits for wire-reaction), X-Ray and Card Steal, and each opens its pick on the admin and the TV. Cards that need no choice play as before. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### ui-lobby-responsive
 
