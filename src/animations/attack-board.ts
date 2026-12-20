@@ -2,11 +2,18 @@ import { t } from "../i18n";
 import {
   BAND,
   BAND_AT,
+  CAPTION_AT,
   CARD,
   CARD_AT,
-  CLOSED_AT,
+  EXTRAS_AT,
   HALVES,
   HALVES_AT,
+  HEADLINE_AT,
+  ROW,
+  ROW_STEP,
+  ROWS_AT,
+  TEXT,
+  WHO_AT,
   WORD,
   WORD_AT,
 } from "./anim-attack-open.timing";
@@ -14,7 +21,6 @@ import { FLY_UP } from "./anim-card-play.timing";
 import {
   ease,
   home,
-  JUMP,
   place,
   shadowIn,
   toLayer,
@@ -90,8 +96,8 @@ export const overStage = (band: Box, stage: Box): Keyframe => ({
 
 /**
  * The board comes in over the stage: the played card flies to the centre, the
- * halves meet behind it and the stage's word becomes the band's. The moves of
- * `opening` in the design's animations. `from` is where the card and the word
+ * halves meet behind it, the stage's word becomes the band's, and the texts and
+ * the rows follow. The moves of `opening` in the design's animations. `from` is where the card and the word
  * are on the stage. A lone first keyframe ends at the part's own value.
  */
 export function closeBoard(
@@ -106,6 +112,12 @@ export function closeBoard(
   const tilt = getComputedStyle(card).rotate;
   const word = wordIn(bandWord);
   const wordBox = word && toLayer(word, layer);
+  // Their list is zoomed to fit, and their translate with it.
+  const [first] = parts.rows;
+  const zoom =
+    first instanceof HTMLElement
+      ? toLayer(first, layer).w / first.offsetWidth
+      : 1;
   const comeIn = (
     el: Element | undefined,
     start: Keyframe,
@@ -124,12 +136,30 @@ export function closeBoard(
   comeIn(parts.band, { opacity: 0 }, BAND_AT, BAND, io);
   if (wordBox)
     comeIn(bandWord, overStage(wordBox, from.word), WORD_AT, WORD, io);
-  for (const part of [
+  comeIn(
     parts.headline,
-    parts.who,
+    { opacity: 0, translate: "-90px 0px" },
+    HEADLINE_AT,
+    TEXT,
+    out,
+  );
+  comeIn(parts.who, { opacity: 0, translate: "90px 0px" }, WHO_AT, TEXT, out);
+  for (const part of parts.extras)
+    comeIn(part, { opacity: 0 }, EXTRAS_AT, TEXT, out);
+  parts.rows.forEach((row, i) =>
+    comeIn(
+      row,
+      { opacity: 0, translate: `${160 / zoom}px 0px` },
+      ROWS_AT + ROW_STEP * i,
+      ROW,
+      out,
+    ),
+  );
+  comeIn(
     parts.caption,
-    ...parts.rows,
-    ...parts.extras,
-  ])
-    comeIn(part, { opacity: 0 }, CLOSED_AT, JUMP, "linear");
+    { opacity: 0, translate: "0px 24px" },
+    CAPTION_AT,
+    TEXT,
+    out,
+  );
 }

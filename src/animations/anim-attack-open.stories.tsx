@@ -30,9 +30,18 @@ import {
 import { UndoGame } from "../fixtures/UndoGame";
 import { down, up } from "../fixtures/wire-reaction";
 import { t } from "../i18n";
-import { CARD_AT, CLOSED_AT, WORD, WORD_AT } from "./anim-attack-open.timing";
+import {
+  CARD_AT,
+  CLOSED_AT,
+  openingSeconds,
+  ROW_STEP,
+  ROWS_AT,
+  SHAKE_AT,
+  WORD_AT,
+} from "./anim-attack-open.timing";
 import { FLY_UP } from "./anim-card-play.timing";
 import { boardParts, wordIn } from "./attack-board";
+import { SHAKE } from "./motion";
 
 // Developer text, not game text. "Host" plays the story's next action, "Back"
 // is the real undo.
@@ -68,16 +77,19 @@ const opening = (root: HTMLElement) =>
   (picker(root)?.getAnimations().length ?? 0) > 0;
 const wait = (seconds: number) =>
   new Promise((resolve) => setTimeout(resolve, seconds * 1000));
-/** Until the opening's card has moved for `seconds`. */
-const opened = (root: HTMLElement, seconds = 0) =>
-  eventually(() =>
-    expect(
-      Number(picker(root)?.getAnimations()[0]?.currentTime ?? -1),
-    ).toBeGreaterThanOrEqual(seconds * 1000),
+/** How far the opening is, in seconds; -1 with none. A finished move's time stops. */
+const clock = (root: HTMLElement) =>
+  Math.max(
+    -1,
+    ...(picker(root)?.getAnimations() ?? []).map(
+      (move) => Number(move.currentTime) / 1000,
+    ),
   );
+const opened = (root: HTMLElement, seconds = 0) =>
+  eventually(() => expect(clock(root)).toBeGreaterThanOrEqual(seconds));
 /** What `read` finds with the opening at `seconds`, which then goes on. */
 const frameAt = <T,>(root: HTMLElement, seconds: number, read: () => T): T => {
-  const now = Number(picker(root)!.getAnimations()[0]!.currentTime) / 1000;
+  const now = clock(root);
   seek(root, seconds);
   const value = read();
   seek(root, now);
@@ -143,7 +155,8 @@ const opens =
     }));
     const top = frameAt(root, FLY_UP, () => centre(picker(root)!));
     const held = frameAt(root, WORD_AT, () => centre(word));
-    const end = frameAt(root, WORD_AT + WORD, () => ({
+    // Both have arrived, and the shake is over
+    const end = frameAt(root, SHAKE_AT + SHAKE, () => ({
       card: centre(picker(root)!),
       word: centre(word),
     }));
@@ -163,6 +176,22 @@ const opens =
     const middle = centre(board);
     await expect(Math.abs(top.x - middle.x)).toBeLessThan(middle.width * 0.01);
     await expect(top.width).toBeGreaterThan(end.card.width);
+
+    // The rows come one by one from the right, all the same way and distance,
+    // the dimmed and the shrunk ones too.
+    const rows = partsOf(root).rows as HTMLElement[];
+    const lefts = () => rows.map((el) => el.getBoundingClientRect().x);
+    const apart = frameAt(root, ROWS_AT, lefts);
+    const coming = frameAt(root, ROWS_AT + ROW_STEP * 1.5, () =>
+      rows.map((el) => Number(getComputedStyle(el).opacity)),
+    );
+    const last = openingSeconds(rows.length) - 0.001;
+    const there = frameAt(root, last, lefts);
+    const k = middle.width / 1920;
+    apart.forEach((x, i) =>
+      expect(Math.abs(x - there[i]! - 160 * k)).toBeLessThan(1),
+    );
+    await expect(coming.map((o) => o > 0)).toEqual(rows.map((_, i) => i < 2));
 
     await complete(root);
     await expect(near(centre(picker(root)!), end.card)).toBe(true);

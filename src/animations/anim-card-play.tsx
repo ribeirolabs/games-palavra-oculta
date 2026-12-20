@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { WaitingDouble } from "../components/StageFooter/wells";
 import type { AnimationProps } from ".";
-import { CARD_DOWN_AT, CLOSED_AT } from "./anim-attack-open.timing";
+import {
+  CARD_DOWN_AT,
+  CLOSED_AT,
+  openingSeconds,
+  SHAKE_AT,
+  WORD_AT,
+} from "./anim-attack-open.timing";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
 import { boardParts, closeBoard, wordIn } from "./attack-board";
 import {
@@ -14,6 +20,8 @@ import {
   partsRoot,
   place,
   reducedMotion,
+  shake,
+  SHAKE,
   slideHand,
   startFlight,
   timeline,
@@ -31,7 +39,7 @@ interface Scene {
 /**
  * Block, Curse, Toll and Card Steal: the card flies from its well to the
  * centre, then the attack board closes over the stage, whose own board is
- * already in place. The cleanup takes back every style this writes.
+ * already in place.
  */
 function openAttack(
   card: HTMLElement,
@@ -50,33 +58,30 @@ function openAttack(
     return;
   }
   const { play, after, stop } = timeline();
-  // The stage shows behind, down to a hand that a tall window puts below 1080 px
-  const stone = (background: string) => {
-    board.style.background = background;
-    overlay.style.background = background;
-  };
-  const restore = () => {
-    stone("");
-    board.style.height = "";
-    card.style.zIndex = "";
-  };
-  stone("none");
-  board.style.height = "100%";
-  // Above the band's word, which is drawn after it
-  card.style.zIndex = "1";
+  // Styles that last until `end`, then leave the parts as they are
+  const styles = timeline("none");
+  const hold = (el: Element, style: Keyframe, end: number) =>
+    styles.play(el, [style, style], 0, end);
+  const length = openingSeconds(parts.rows.length);
 
   closeBoard(play, parts, layer, {
     card: cardInWell(well, layer),
     word: toLayer(stageWord, layer),
   });
   // The band's word stands for it
-  play(stageWord.parentElement, [{ opacity: 0 }, { opacity: 0 }], 0, CLOSED_AT);
+  play(stageWord.parentElement, [{ opacity: 0 }, { opacity: 0 }], 0, WORD_AT);
   slideHand(play, main, layer, index, waiting, 0);
-  after(CLOSED_AT, () => stone(""));
-  after(CARD_DOWN_AT, onDone);
+  play(board, shake(5), SHAKE_AT, SHAKE);
+  // The stage shows behind, down to a hand that a tall window puts below 1080 px
+  hold(board, { background: "none" }, CLOSED_AT);
+  hold(overlay, { background: "none" }, CLOSED_AT);
+  hold(board, { height: "100%" }, length);
+  // Above the band's word, which is drawn after it
+  hold(card, { zIndex: 1 }, CARD_DOWN_AT);
+  after(length, onDone);
   return () => {
     stop();
-    restore();
+    styles.stop();
   };
 }
 

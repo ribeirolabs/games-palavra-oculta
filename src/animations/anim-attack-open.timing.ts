@@ -15,3 +15,20 @@ export const CLOSED_AT = HALVES_AT + HALVES;
 export const CARD_AT = 0.8;
 export const CARD = 0.5;
 export const CARD_DOWN_AT = 1.35;
+
+/** "Nina ataca", "Quem?", the caption, the turn time with Cancelar. */
+export const TEXT = 0.4;
+export const HEADLINE_AT = 1.1;
+export const WHO_AT = 1.15;
+export const EXTRAS_AT = 1.2;
+export const CAPTION_AT = 1.25;
+/** The halves' clash. */
+export const SHAKE_AT = 1.2;
+/** The player rows, one after the other. */
+export const ROWS_AT = 1.2;
+export const ROW_STEP = 0.07;
+export const ROW = 0.45;
+
+/** The whole scene: the last of `rows` players or the caption ends it. */
+export const openingSeconds = (rows: number) =>
+  Math.max(ROWS_AT + ROW_STEP * (rows - 1) + ROW, CAPTION_AT + TEXT);
