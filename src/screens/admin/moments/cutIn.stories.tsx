@@ -309,6 +309,8 @@ export const Guess: Story = {
     const note = canvas.getByText("Chuta agora");
     await expect(note).toBeVisible();
     await expect(getComputedStyle(note).color).toBe("rgb(169, 200, 221)");
+    const number = canvas.getByRole("timer").lastElementChild!;
+    await expect(getComputedStyle(number).color).toBe("rgb(196, 185, 161)");
     await expect(canvas.getByText("Em pausa")).toBeVisible();
     await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     await expect(args.dispatch).toHaveBeenCalledWith({

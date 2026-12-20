@@ -199,6 +199,7 @@ function Judge({
               timer={view.turnTimer}
               now={now}
               size="xs"
+              quiet
               className="[--ring:37px]"
             />
           )}
