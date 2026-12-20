@@ -225,7 +225,7 @@ export const Bans: Story = {
       letter: "B",
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
-    await expect(canvas.getByText("Vez de Nina")).toBeVisible();
+    await expect(canvas.getByText("Vez de")).toHaveTextContent(/^Vez de Nina$/);
     await expect(
       canvas.getByRole("img", { name: "B: proibida" }),
     ).toBeVisible();

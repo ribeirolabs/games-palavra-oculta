@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import type { CardId } from "../../engine/types";
 import { Card, type CardFace } from "./Card";
@@ -204,6 +204,46 @@ export const Row: Story = {
       </div>
     </div>
   ),
+};
+
+/** The hand of the admin's turn, in the narrowest column and stacked: every card, rare with pips, the backs, and not playable here. */
+export const Panel: Story = {
+  render: () => (
+    <div className="flex flex-col gap-6 p-8">
+      {[83, 108, 206].map((width) => (
+        <div
+          key={width}
+          className="grid gap-2.5"
+          style={{ gridTemplateColumns: `repeat(6, ${width}px)` }}
+        >
+          {rows
+            .flatMap((row) => row.cards)
+            .map((id) => (
+              <Card key={id} card={up(id)} size="panel" />
+            ))}
+          {[3, 2, 1].map((left) => (
+            <Card key={left} card={up("remove-3-letters", left)} size="panel" />
+          ))}
+          <Card card={{ faceDown: true }} size="panel" onClick={fn()} />
+          <Card card={{ faceDown: true, back: "common" }} size="panel" />
+          <Card card={{ faceDown: true, back: "uncommon" }} size="panel" />
+          <Card card={{ faceDown: true, back: "rare" }} size="panel" />
+          <Card card={up("double")} size="panel" disabled />
+          <Card card={up("toll", 1)} size="panel" disabled />
+        </div>
+      ))}
+    </div>
+  ),
+  // Every name fits under its medallion.
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const labels = canvasElement.querySelectorAll(".font-bold");
+    await expect(labels.length).toBeGreaterThan(60);
+    for (const label of labels) {
+      await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+      await expect(label.scrollHeight).toBeLessThanOrEqual(label.clientHeight);
+    }
+  },
 };
 
 export const FullHandMini: Story = {

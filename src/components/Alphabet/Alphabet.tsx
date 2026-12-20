@@ -8,7 +8,7 @@ const alphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as Letter[];
 
 interface AlphabetProps {
   letters: Record<Letter, LetterState>;
-  /** "stage": 13 per row (TV and single screen). "admin": 7 per row. */
+  /** "stage": 13 per row (TV and single screen). "admin": as wide as its place, 7 or 9 per row. */
   size?: "stage" | "admin";
   /** When given, unused keys are buttons that call it. */
   onLetter?: (letter: Letter) => void;

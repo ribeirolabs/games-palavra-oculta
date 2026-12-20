@@ -77,7 +77,7 @@ const judge = tv({
       false: { button: "cursor-pointer text-white shadow-drop-3" },
     },
   },
-  // The colours of adminTurn's guess buttons.
+  // The colours of adminButton's `correct` and `danger`.
   compoundVariants: [
     {
       tone: "correct",

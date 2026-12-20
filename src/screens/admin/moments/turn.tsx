@@ -3,7 +3,6 @@ import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
 import type { Moment } from "../../moment";
-import { AdminCenter } from "../AdminScreen";
 import { adminKeys } from "../shortcuts";
 
 /** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
@@ -29,38 +28,34 @@ const Turn: Moment = ({ view, dispatch }) => {
     !turnTimer || timeLeft(turnTimer, now) === 0 || !canCallLetters;
 
   return (
-    <AdminCenter>
-      <AdminTurn
-        playerName={player.name}
-        turnTimer={turnTimer}
-        now={now}
-        paused={paused}
-        locked={pauseReasons.some((r) => heldByHost.includes(r))}
-        canPass={canPass}
-        letters={view.letters}
-        canCallLetters={canCallLetters}
-        wordValue={view.wordValue}
-        hand={player.hand}
-        playable={view.playable}
-        shortcuts={adminKeys(view)}
-        onPause={() =>
-          dispatch({ type: "setPause", reason: "manual", paused: !paused })
-        }
-        onPass={() => dispatch({ type: "passTurn" })}
-        onLetter={(letter) => dispatch({ type: "callLetter", letter })}
-        onCorrect={() => dispatch({ type: "judgeGuess", correct: true })}
-        onWrong={() => dispatch({ type: "judgeGuess", correct: false })}
-        onPlay={(card) =>
-          dispatch({ type: "playCard", player: player.id, card })
-        }
-        onOpenCard={(index) =>
-          dispatch({
-            type: "openCardDetails",
-            details: { kind: "hand", owner: player.id, index },
-          })
-        }
-      />
-    </AdminCenter>
+    <AdminTurn
+      playerName={player.name}
+      turnTimer={turnTimer}
+      now={now}
+      paused={paused}
+      locked={pauseReasons.some((r) => heldByHost.includes(r))}
+      canPass={canPass}
+      letters={view.letters}
+      canCallLetters={canCallLetters}
+      wordValue={view.wordValue}
+      hand={player.hand}
+      playable={view.playable}
+      shortcuts={adminKeys(view)}
+      onPause={() =>
+        dispatch({ type: "setPause", reason: "manual", paused: !paused })
+      }
+      onPass={() => dispatch({ type: "passTurn" })}
+      onLetter={(letter) => dispatch({ type: "callLetter", letter })}
+      onCorrect={() => dispatch({ type: "judgeGuess", correct: true })}
+      onWrong={() => dispatch({ type: "judgeGuess", correct: false })}
+      onPlay={(card) => dispatch({ type: "playCard", player: player.id, card })}
+      onOpenCard={(index) =>
+        dispatch({
+          type: "openCardDetails",
+          details: { kind: "hand", owner: player.id, index },
+        })
+      }
+    />
   );
 };
 

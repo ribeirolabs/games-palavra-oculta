@@ -100,6 +100,21 @@ export const card = tv({
         pips: "gap-1.5",
         pip: "h-2.5 w-6.5 ring-2",
       },
+      panel: {
+        root: "h-28.5 w-full rounded-[11px]",
+        frame: "rounded-[11px] border-3 shadow-card-soft outline-2 outline-ink",
+        content: "inset-0",
+        medallion: "top-2 left-1/2 h-14.5 w-12 -translate-x-1/2 rounded-3xl",
+        icon: "size-8.5",
+        // The room under the medallion holds two lines.
+        label:
+          "inset-x-0.5 top-16.5 bottom-0 flex items-center justify-center text-[15px]/4 text-balance",
+        rays: "inset-x-0 top-0 bottom-[45%]",
+        // Centered on the medallion, and bigger than the widest card.
+        beams: "top-9.25 left-1/2 size-65 -translate-1/2 [--rays-fade:100%]",
+        pips: "gap-[3px]",
+        pip: "h-[7px] w-4 ring-1",
+      },
       detail: {
         root: "h-125 w-90 rounded-[30px]",
         frame: "rounded-[30px] to-88% shadow-card outline-3 outline-ink",
@@ -176,6 +191,18 @@ export const card = tv({
     },
     { size: "row", rare: true, class: { frame: "border-2" } },
     {
+      size: "panel",
+      rare: false,
+      disabled: false,
+      class: { frame: "border-card-border" },
+    },
+    {
+      size: "panel",
+      rare: false,
+      disabled: true,
+      class: { frame: "border-brass-700" },
+    },
+    {
       size: "hand",
       rare: false,
       disabled: false,
@@ -239,6 +266,14 @@ export const card = tv({
     },
     { size: "hand", rare: true, class: { medallion: "shadow-medallion-rare" } },
     {
+      size: "panel",
+      rare: true,
+      class: {
+        medallion:
+          "ring-2 ring-rare-ring outline-1 outline-offset-2 outline-rare-ring-edge",
+      },
+    },
+    {
       size: "detail",
       rare: true,
       class: { medallion: "shadow-medallion-rare-lg" },
@@ -275,7 +310,7 @@ export const card = tv({
     // Rays: a little brighter on a card at hand size than on the details card.
     {
       look: ["attack", "reaction", "advantage"],
-      size: "hand",
+      size: ["hand", "panel"],
       class: { beams: "[--rays-alpha:.28]" },
     },
   ],

@@ -18,8 +18,8 @@ export type CardFace =
 
 export interface CardProps {
   card: CardFace;
-  /** "row" is a card in the admin's player rows. */
-  size?: "mini" | "hand" | "detail" | "row";
+  /** The admin's: "row" in the player rows, and "panel", as wide as its place, in the turn's hand. */
+  size?: "mini" | "hand" | "detail" | "row" | "panel";
   disabled?: boolean;
   /** When given, the card is a button (open the card details). */
   onClick?: () => void;
@@ -90,17 +90,20 @@ export function Card({
           icon
         ) : (
           <div className={s.content()}>
-            {back && back !== "rare" && <CardHatch className={s.hatch()} />}
+            {back && back !== "rare" && size !== "panel" && (
+              <CardHatch className={s.hatch()} />
+            )}
             {rare && (
               <>
-                <RareFrame className={s.ornament()} />
+                {/* Under 180 px high the thin inner frame would be a blur. */}
+                {size !== "panel" && <RareFrame className={s.ornament()} />}
                 <div aria-hidden="true" className={s.rays()}>
                   <div className={s.beams()} />
                 </div>
               </>
             )}
             <div className={s.medallion()}>{icon}</div>
-            {(size === "hand" || !back) && (
+            {(size !== "detail" || !back) && (
               <div className={s.label()}>{name}</div>
             )}
             {size === "detail" && id && rarity && faceLook && (

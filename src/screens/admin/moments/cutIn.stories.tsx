@@ -19,6 +19,7 @@ import {
 } from "../../../fixtures";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -106,7 +107,7 @@ const pause: ActionInput = { type: "setPause", reason: "manual", paused: true };
 const meta = {
   title: "Screens/Admin/CutIn",
   component: Live,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { state: game(), then: [], dispatch: fn() },
 } satisfies Meta<typeof Live>;
 
@@ -200,6 +201,13 @@ export const SevenHolders: Story = {
       "Leo",
     ]);
   },
+};
+
+/** The same banner in a short window: everything can still be reached. */
+export const SevenHolders960x600: Story = {
+  args: SevenHolders.args,
+  globals: at("960x600"),
+  play: ({ canvasElement }) => expectPage(canvasElement),
 };
 
 const longNames = players.map((p) =>

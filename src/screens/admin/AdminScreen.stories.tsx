@@ -21,7 +21,7 @@ import {
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
-import { at, viewport } from "./pageCheck";
+import { at, expectPage, viewport } from "./pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -582,3 +582,75 @@ export const Live: Story = {
     );
   },
 };
+
+const longNames = [
+  "Maria Eduarda Albuquerque",
+  "João Pedro de Oliveira Santos",
+  "Ana Carolina Vasconcelos de Albuquerque",
+  "Guilherme Henrique Figueiredo",
+  "Maria Fernanda Cavalcanti",
+  "Pedro Henrique Wanderley",
+  "Luiz Felipe Nascimento",
+  "Teresa Cristina Guimarães",
+];
+const held = (card: CardId, roundsLeft: number): HeldCard => ({
+  ...up(card),
+  roundsLeft,
+});
+
+/** The longest content: eight long names, full hands, a curse, a block and the star at the end of the longest phrase. */
+const fullGame = (word = "água mole em pedra dura", prizePosition = 22) =>
+  game({
+    players: longNames.map((name, i) =>
+      makePlayer(`p${i + 1}`, {
+        name,
+        score: 117 - i,
+        roundPoints: 12,
+        streak: 2,
+        out: i === 4,
+        hand: [held("toll", 2), held("remove-3-letters", 1), down()],
+      }),
+    ),
+    settings: {
+      ...sampleSettings,
+      screenMode: "split",
+      maxWrongLetters: 3,
+      gameEnd: { kind: "points", target: 50 },
+    },
+    round: makeRound({
+      word,
+      category: "expressions",
+      called: ["A", "O", "T", "S"],
+      banned: [{ letter: "G", by: "p1" }],
+      prizePosition,
+      startingPlayer: "p1",
+    }),
+    turn: { player: "p3", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    effects: [
+      effect(1, "curse", "p3"),
+      effect(2, "block", "p3"),
+      effect(3, "curse", "p1"),
+    ],
+    lastAction: { type: "callLetter", letter: "S" },
+  });
+
+/** The longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0], state = fullGame()): Story => ({
+  args: { state },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page960x600: Story = pageAt("960x600");
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page2560x1080: Story = pageAt("2560x1080");
+/** A 1440×900 window at 50% zoom. */
+export const Page2880x1800: Story = pageAt("2880x1800");
+/** So short that the whole center scrolls. */
+export const VeryShort960x450: Story = pageAt("960x450");
+/** So narrow that a long word breaks in rows instead of being cut. */
+export const BrokenWord480x600: Story = pageAt(
+  "480x600",
+  fullGame("liquidificador", 13),
+);

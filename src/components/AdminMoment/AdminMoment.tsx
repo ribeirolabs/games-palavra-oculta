@@ -1,0 +1,87 @@
+import type { ReactNode } from "react";
+
+import type { PublicTimer } from "../../engine/types";
+import { CountdownRing } from "../CountdownRing/CountdownRing";
+import { adminMoment } from "./variants";
+
+export interface AdminMomentProps {
+  /** No ring when null. */
+  timer: PublicTimer | null;
+  now: number;
+  /** The ring turns red at this many seconds or fewer. */
+  warnSeconds?: number;
+  title: ReactNode;
+  subtitle: ReactNode;
+  /** The subtitle warns, in red. */
+  late?: boolean;
+  /** The buttons at the right of the head. */
+  actions?: ReactNode;
+  /** It scrolls under the head. */
+  children: ReactNode;
+}
+
+const s = adminMoment();
+
+/**
+ * A moment in the admin's center: a head that stays and a body that scrolls.
+ * The body can use container queries on the center's width.
+ */
+export function AdminMoment({
+  timer,
+  now,
+  warnSeconds,
+  title,
+  subtitle,
+  late = false,
+  actions,
+  children,
+}: AdminMomentProps) {
+  return (
+    <div className={s.root()}>
+      <div className={s.head()}>
+        {timer && (
+          <CountdownRing
+            timer={timer}
+            now={now}
+            size="xs"
+            warnSeconds={warnSeconds}
+            className={s.ring()}
+          />
+        )}
+        <div className={s.text()}>
+          <div className={s.title()}>{title}</div>
+          <div className={s.subtitle({ late })}>{subtitle}</div>
+        </div>
+        {actions && <div className={s.actions()}>{actions}</div>}
+      </div>
+      <div className={s.scroll()}>
+        <div className={s.body()}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A message with `{name}` in it: a long name is cut, never the words around it.
+ * The name can take a line of its own, unless `oneLine`.
+ */
+export function NamedText({
+  text,
+  name,
+  oneLine = false,
+}: {
+  text: string;
+  name: string;
+  oneLine?: boolean;
+}) {
+  const [before, after] = text.split("{name}");
+  return (
+    <span className={s.sentence({ oneLine })}>
+      {before}
+      <span data-cut title={name} className={s.name()}>
+        {name}
+      </span>
+      {after}
+    </span>
+  );
+}
