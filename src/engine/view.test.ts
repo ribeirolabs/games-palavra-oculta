@@ -216,7 +216,7 @@ describe("the word's value", () => {
     expect(next.players.find((p) => p.id === guesser)?.score).toBe(points);
   });
 
-  it("a wrong guess uses the Double up, and Second Chance keeps it so", () => {
+  it("a wrong guess leaves the Double in the value, and so does Second Chance", () => {
     const state = makeState({
       players: [
         makePlayer("ana", { hand: [toHeldCard("second-chance")] }),
@@ -226,7 +226,7 @@ describe("the word's value", () => {
     });
     const missed = act(state, { type: "judgeGuess", correct: false });
     expect(missed.phase.kind).toBe("afterMiss");
-    expect(value(missed)).toBe(22);
+    expect(value(missed)).toBe(44);
     const saved = act(missed, {
       type: "playCard",
       player: "ana",
@@ -234,7 +234,7 @@ describe("the word's value", () => {
     });
     expect(saved.phase.kind).toBe("turn");
     expect(saved.turn?.player).toBe("ana");
-    expect(value(saved)).toBe(22);
+    expect(value(saved)).toBe(44);
   });
 
   it("Toll doesn't lower the value", () => {

@@ -637,13 +637,13 @@ export const AdminDenseTallWindow: Story = {
   play: rowsFit(88),
 };
 
-/** A played Double waits as a plain card in its place, with no badge. */
+/** A played Double left the hand: only the held cards show. */
 export const AdminDoubleWaiting: Story = {
   args: {
     layout: "admin",
     role: "current",
     player: {
-      ...one({ name: "Nina", hand: [up("x-ray"), down()] }),
+      ...one({ name: "Nina", hand: [up("x-ray"), down(), up("block")] }),
       waitingDouble: { slot: 1, times: 2 },
     },
   },
@@ -658,12 +658,12 @@ export const AdminDoubleWaiting: Story = {
     ).getAllByRole("button");
     await expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual([
       "Raio-X",
-      "Dobro",
       "Verso da carta de defesa",
+      "Bloqueio",
     ]);
     await expect(canvas.queryByText("×2")).toBeNull();
     for (const card of cards) await userEvent.click(card);
     const { calls } = (args.onCardClick as ReturnType<typeof fn>).mock;
-    await expect(calls.map(([place]) => place)).toEqual([0, "waiting", 1]);
+    await expect(calls.map(([place]) => place)).toEqual([0, 1, 2]);
   },
 };

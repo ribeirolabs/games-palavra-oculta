@@ -10,18 +10,18 @@ import {
   FLY_DOWN,
   SIGN_POP,
 } from "./anim-ban-letter.timing";
+import { HAND_SLIDE } from "./anim-card-play.timing";
 import {
   backdropIn,
   cardFlight,
-  cardInWell,
   ease,
   flightBox,
-  handWell,
   home,
+  leftFrom,
+  moveHand,
   partsRoot,
   place,
   reducedMotion,
-  slideHand,
   tileOf,
   timeline,
   toLayer,
@@ -48,20 +48,23 @@ export default function BanLetterAnimation({
   const copy = useRef<HTMLDivElement>(null);
   const now = useNow();
   // Frozen at mount: only the timer follows the live view.
-  const [scene] = useState(() =>
-    event.kind === "letterBanned" && before?.phase.kind === "choosingLetter"
-      ? {
-          before,
-          letter: event.letter,
-          letters: view.letters,
-          waiting:
-            view.players.find((p) => p.id === event.player)?.waitingDouble ??
-            null,
-          // The letter was picked before the card reached the top.
-          flight: cardFlight(),
-        }
-      : null,
-  );
+  const [scene] = useState(() => {
+    if (
+      event.kind !== "letterBanned" ||
+      before?.phase.kind !== "choosingLetter"
+    )
+      return null;
+    const player = view.players.find((p) => p.id === event.player);
+    return {
+      before,
+      letter: event.letter,
+      letters: view.letters,
+      held: player?.hand.length ?? 0,
+      waiting: player?.waitingDouble ?? null,
+      // The letter was picked before the card reached the top.
+      flight: cardFlight(),
+    };
+  });
   const [landed, setLanded] = useState(false);
 
   useLayoutEffect(() => {
@@ -79,11 +82,13 @@ export default function BanLetterAnimation({
     let from = rest;
     if (scene.flight) {
       const { elapsed, index } = scene.flight;
-      const well = handWell(main, index, scene.waiting);
-      if (well) from = flightBox(cardInWell(well, layer), rest, elapsed);
+      const { held, waiting } = scene;
+      const well = leftFrom(main, layer, index, held, waiting);
+      if (well) from = flightBox(well, rest, elapsed);
       // They carry on from where they were.
       backdropIn(play, layer, -elapsed);
-      slideHand(play, main, layer, index, scene.waiting, -elapsed);
+      const change = { index, change: "out", held, waiting } as const;
+      moveHand(play, main, layer, change, -elapsed, HAND_SLIDE);
     }
     const to = toLayer(tile, layer);
     const s = to.h / 252;

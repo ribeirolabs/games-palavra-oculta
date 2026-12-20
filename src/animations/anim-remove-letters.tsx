@@ -5,7 +5,7 @@ import { Card } from "../components/Card/Card";
 import { HandSlots } from "../components/StageFooter/StageFooter";
 import type { AnimationProps } from ".";
 import { BACKDROP_OUT, CARD_FADE, FLY_DOWN } from "./anim-ban-letter.timing";
-import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
+import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
 import {
   BRIGHT_HOLD,
   CARD_GAP,
@@ -17,14 +17,16 @@ import {
 } from "./anim-remove-letters.timing";
 import { Over } from "./Before";
 import {
-  cardInWell,
   ease,
   handWell,
   home,
+  leftFrom,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
-  slideHand,
+  sizeName,
   tileOf,
   timeline,
   toLayer,
@@ -60,19 +62,19 @@ export default function RemoveLettersAnimation({
 }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount, so a later view doesn't start the scene again.
-  const [scene] = useState(() =>
-    event.kind === "lettersRemoved"
-      ? {
-          card: event.card,
-          index: event.index,
-          // The cards go to them from left to right.
-          letters: [...event.letters].sort(),
-          waiting:
-            view.players.find((p) => p.id === event.player)?.waitingDouble ??
-            null,
-        }
-      : null,
-  );
+  const [scene] = useState(() => {
+    if (event.kind !== "lettersRemoved") return null;
+    const player = view.players.find((p) => p.id === event.player);
+    return {
+      card: event.card,
+      index: event.index,
+      // The cards go to them from left to right.
+      letters: [...event.letters].sort(),
+      change: "out" as const,
+      held: player?.hand.length ?? 0,
+      waiting: player?.waitingDouble ?? null,
+    };
+  });
   const [parts, setParts] = useState<Parts | null>(null);
 
   // Measure the real screen first, then draw the copies over it.
@@ -129,9 +131,9 @@ export default function RemoveLettersAnimation({
     });
     if (parts.still) return stop;
 
-    const { index, waiting } = scene;
-    const well = handWell(main, index, waiting);
-    const from = well && cardInWell(well, layer);
+    const { index, held, waiting } = scene;
+    const from = leftFrom(main, layer, index, held, waiting);
+    const fromFour = placesChange(scene);
     all("card").forEach((card, i) => {
       const rest = home(card, layer);
       const to = parts.keys[i]!;
@@ -167,13 +169,14 @@ export default function RemoveLettersAnimation({
         from ? place(rest, from.x, from.y, from.w / 186) : top,
         steps,
       );
+      if (fromFour) sizeName(play, card, "fromFour", 0, FLY_UP, out);
       // Only the first shows until they spread.
       track(play, card, { opacity: i === 0 ? 1 : 0 }, [
         [FLY_UP, 0, { opacity: 1 }],
         [landsAt(i), CARD_FADE, { opacity: 0 }],
       ]);
     });
-    slideHand(play, main, layer, index, waiting, 0);
+    moveHand(play, main, layer, scene, 0, HAND_SLIDE);
 
     all("cover").forEach((cover, i) =>
       track(play, cover, { opacity: 1 }, [[landsAt(i), 0, { opacity: 0 }]]),

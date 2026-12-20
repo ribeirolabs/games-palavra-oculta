@@ -1,7 +1,12 @@
-import { wellOf, type WaitingDouble } from "../components/StageFooter/wells";
+import {
+  placeAt,
+  placesOf,
+  wellOf,
+  type WaitingDouble,
+} from "../components/StageFooter/wells";
 import type { Letter } from "../engine/types";
 import { t } from "../i18n";
-import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
+import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
 import { DROP, FLY, SCORE_POP } from "./anim-double.timing";
 
 // Shared timing and placement for the `anim-*` files. Times are in seconds
@@ -245,6 +250,19 @@ export const panelScore = (copy: Element | null, index: number) =>
 
 type Play = ReturnType<typeof timeline>["play"];
 
+/** A Double doubles something: its badge swells and comes back. */
+export const popBadge = (
+  play: Play,
+  pile: Element | null | undefined,
+  at: number,
+) =>
+  play(
+    pile?.querySelector('[data-part="double-badge"]'),
+    [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }],
+    at,
+    SCORE_POP,
+  );
+
 /** A Double that scores: its badge swells, then the pile flies to `to`, landing at `landAt`, and fades there. */
 export function flyDouble(
   play: Play,
@@ -258,12 +276,7 @@ export function flyDouble(
   const k = from.w / pile.offsetWidth;
   const dx = (to.x + to.w / 2 - from.x - from.w / 2) / k;
   const dy = (to.y + to.h / 2 - from.y - from.h / 2) / k;
-  play(
-    pile.querySelector('[data-part="double-badge"]'),
-    [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }],
-    landAt - FLY - SCORE_POP,
-    SCORE_POP,
-  );
+  popBadge(play, pile, landAt - FLY - SCORE_POP);
   play(
     pile,
     [
@@ -303,20 +316,64 @@ export const handWell = (
   index: number,
   waiting: WaitingDouble,
 ): HTMLElement | undefined =>
-  main.querySelector<HTMLElement>(
-    `[role="group"][aria-label="${t("ui-stage-footer.hand")}"]`,
-  )?.children[wellOf(index, waiting)] as HTMLElement | undefined;
+  handGroup(main)?.children[wellOf(index, waiting)] as HTMLElement | undefined;
 
-/** Where a card lies in `well`, 6 px inside it, in `layer`'s canvas px. */
-export function cardInWell(well: HTMLElement, layer: HTMLElement): Box {
-  const { x, y, w, h } = toLayer(well, layer);
-  return { x: x + 6, y: y + 6, w: w - 12, h: h - 12 };
+/** The box of a card in a well with this box, in from it as in the footer. */
+function inWell({ x, y, w, h }: Box): Box {
+  const pad = (w * 6) / 189;
+  return { x: x + pad, y: y + pad, w: w - 2 * pad, h: h - 2 * pad };
 }
 
-/** The card that is flying up to the top now, if any. */
+/** Where a card lies in `well`, in `layer`'s canvas px. */
+export const cardInWell = (well: HTMLElement, layer: HTMLElement): Box =>
+  inWell(toLayer(well, layer));
+
+/** The footer's hand. */
+const handGroup = (main: HTMLElement) =>
+  main.querySelector<HTMLElement>(
+    `[role="group"][aria-label="${t("ui-stage-footer.hand")}"]`,
+  );
+
+/**
+ * The `i`-th well's box when the hand had `places` of them, which the stage may
+ * no longer draw: they share the hand's width, 12 px apart, centred in height.
+ */
+function oldWell(hand: Box, places: 3 | 4, i: number): Box {
+  const k = hand.w / 591;
+  const w = ((591 - 12 * (places - 1)) / places) * k;
+  const h = (w * 252) / 189;
+  return {
+    x: hand.x + i * (w + 12 * k),
+    y: hand.y + (hand.h - h) / 2,
+    w,
+    h,
+  };
+}
+
+/** Where the card that left `index` of the hand lay. `held` cards are still in it. */
+export function leftFrom(
+  main: HTMLElement,
+  layer: HTMLElement,
+  index: number,
+  held: number,
+  waiting: WaitingDouble,
+): Box | undefined {
+  const hand = handGroup(main);
+  return hand
+    ? inWell(
+        oldWell(
+          toLayer(hand, layer),
+          placesOf(held + 1, waiting),
+          wellOf(index, waiting),
+        ),
+      )
+    : undefined;
+}
+
+/** The card that is flying up to the top now, or whose attack board is closing, if any. */
 let flight: { start: number; index: number } | null = null;
 
-/** Records that the card at `index` of the hand just left for the top. Call the result when its scene ends. */
+/** Records that the card at `index` of the hand just left for its pick. Call the result when its scene ends. */
 export function startFlight(index: number) {
   flight = { start: performance.now(), index };
   return () => {
@@ -337,7 +394,7 @@ export const cardFlight = (): { elapsed: number; index: number } | null =>
 
 /**
  * Where a card flying up is after `elapsed` seconds. `from` is the card's box in
- * its old well (`cardInWell`), not the well's, which is 6 px bigger on each side.
+ * its old well (`cardInWell`), not the well's, which is bigger.
  */
 export function flightBox(from: Box, rest: Box, elapsed: number): Box {
   const p = curve.out(Math.min(elapsed / FLY_UP, 1));
@@ -348,6 +405,22 @@ export function flightBox(from: Box, rest: Box, elapsed: number): Box {
     w: mix(from.w, rest.w),
     h: mix(from.h, rest.h),
   };
+}
+
+/** The shadow around a card, a ring or a glow, fades in place from `at`. */
+export function shadowIn(play: Play, card: Element, at: number) {
+  const shadow = getComputedStyle(card).boxShadow;
+  play(
+    card,
+    [
+      // The same shadows with every color clear
+      { boxShadow: shadow.replace(/[\w-]+\([^)]*\)/g, "transparent") },
+      { boxShadow: shadow },
+    ],
+    at,
+    BACKDROP_IN,
+    ease.io,
+  );
 }
 
 /** A pick's backdrop under `root` fades in from `at`: the veil, the text and the card's gold ring. */
@@ -361,44 +434,145 @@ export function backdropIn(play: Play, root: HTMLElement, at: number) {
       ease.io,
     );
   const card = root.querySelector('[data-part="pick-card"]');
-  if (!card) return;
-  const ring = getComputedStyle(card).boxShadow;
-  play(
-    card,
-    [
-      // The same shadows with every color clear, so the ring fades in place.
-      { boxShadow: ring.replace(/[\w-]+\([^)]*\)/g, "transparent") },
-      { boxShadow: ring },
-    ],
-    at,
-    BACKDROP_IN,
-    ease.io,
-  );
+  if (card) shadowIn(play, card, at);
 }
 
-/** The held cards right of the one that left `index` slide from their old wells, from `at`. */
-export function slideHand(
+/** How long the hand takes to open its fourth place. */
+export const GLIDE = 0.25;
+
+/** A name on one of four places is drawn this much bigger than on one of three. */
+const NARROW_NAME = 37 / 32;
+
+/** The name of a card in flight keeps the size it has on the other end of its way. */
+export const sizeName = (
+  play: Play,
+  card: Element,
+  way: "fromFour" | "toFour",
+  at: number,
+  duration: number,
+  easing: string,
+) =>
+  play(
+    card.querySelector('[data-part="card-name"]'),
+    way === "fromFour"
+      ? [{ scale: NARROW_NAME }, { scale: 1 }]
+      : [{ scale: 1 }, { scale: NARROW_NAME }],
+    at,
+    duration,
+    easing,
+  );
+
+/** One card left the hand or came into it, and `held` are in it now. */
+export interface HandChange {
+  /** The card's place in the hand: before it left, or now that it is in. */
+  index: number;
+  change: "out" | "in";
+  held: number;
+  waiting: WaitingDouble;
+}
+
+/** Whether the hand went from three places to four, or back. */
+export const placesChange = ({ change, held, waiting }: HandChange) =>
+  placesOf(held, waiting) !==
+  placesOf(held + (change === "out" ? 1 : -1), waiting);
+
+/**
+ * The hand's other cards move from where they were before the change. With as
+ * many places as before, only the cards move. Between three and four, the places
+ * move and change size with all they hold, and a new one opens from the gap.
+ * `reached` is how far an earlier move the other way had got.
+ */
+export function moveHand(
   play: Play,
   main: HTMLElement,
   layer: HTMLElement,
-  index: number,
-  waiting: WaitingDouble,
+  hand: HandChange,
   at: number,
+  duration: number,
+  reached = 1,
 ) {
-  for (let i = index; i < 3; i++) {
-    const well = handWell(main, i, waiting);
-    const old = handWell(main, i + 1, waiting);
-    const card = well?.firstElementChild;
-    if (!old || !(card instanceof HTMLElement)) continue;
-    // The card has its own zoom, and its translate is zoomed with it.
-    const k = toLayer(card, layer).w / card.offsetWidth;
-    const dx = (toLayer(old, layer).x - toLayer(well!, layer).x) / k;
+  const group = handGroup(main);
+  if (!group) return;
+  const { index, change, held, waiting } = hand;
+  const box = toLayer(group, layer);
+  const resized = placesChange(hand);
+  const now = placesOf(held, waiting);
+  const was = resized ? (now === 4 ? 3 : 4) : now;
+  const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
+
+  [...group.children].forEach((well, i) => {
+    const place = placeAt(i, waiting);
+    const isNew = change === "in" && place === index;
+    const before =
+      place === "waiting" || place < index
+        ? i
+        : wellOf(change === "out" ? place + 1 : place - 1, waiting);
+    const to = toLayer(well, layer);
+    if (!resized) {
+      const card = well.firstElementChild;
+      if (isNew || before === i || !(card instanceof HTMLElement)) return;
+      // The card has its own zoom, and its translate is zoomed with it.
+      const k = toLayer(card, layer).w / card.offsetWidth;
+      const dx = ((oldWell(box, was, before).x - to.x) / k) * reached;
+      play(
+        card,
+        [{ translate: `${dx}px 0px` }, { translate: "0px 0px" }],
+        at,
+        duration,
+        ease.io,
+      );
+      return;
+    }
+    const k = to.w / (well as HTMLElement).offsetWidth;
+    // A new place opens from between its neighbors.
+    const old = oldWell(box, was, isNew ? i : before);
+    const from = isNew
+      ? { x: old.x - 6 * k, y: centre(old).y, w: 0, h: 0 }
+      : old;
+    const [a, b] = [centre(from), centre(to)];
+    const scale = 1 + (from.w / to.w - 1) * reached;
+    // Above the next place, as the pile is while nothing moves.
+    const zIndex = place === "waiting" ? "1" : "0";
     play(
-      card,
-      [{ translate: `${dx}px 0` }, { translate: "0 0" }],
+      well,
+      [
+        {
+          translate: `${((a.x - b.x) / k) * reached}px ${((a.y - b.y) / k) * reached}px`,
+          scale,
+          zIndex,
+        },
+        { translate: "0px 0px", scale: 1, zIndex },
+      ],
       at,
-      HAND_SLIDE,
+      duration,
       ease.io,
     );
-  }
+    const inside = (name: string, from: Keyframe, rest: Keyframe) => {
+      for (const el of well.querySelectorAll(`[data-part="${name}"]`))
+        play(el, [from, rest], at, duration, ease.io);
+    };
+    const name = now === 4 ? 1 / NARROW_NAME : NARROW_NAME;
+    inside("card-name", { scale: 1 + (name - 1) * reached }, { scale: 1 });
+    if (place !== "waiting") return;
+    // The Double's lift, the second one's offset and the badge keep their size.
+    const keeps = (x: number, y: number) =>
+      `${x * (1 / scale - 1)}px ${y * (1 / scale - 1)}px`;
+    inside(
+      "waiting-double",
+      { translate: keeps(0, -28) },
+      { translate: "0 0" },
+    );
+    inside(
+      "second-double",
+      { translate: keeps(16, -14) },
+      { translate: "0 0" },
+    );
+    // From the card's corner, 22 px inside the badge's.
+    const transformOrigin = "calc(100% - 22px) 22px";
+    inside(
+      "double-badge",
+      { scale: 1 / scale, transformOrigin },
+      { scale: 1, transformOrigin },
+    );
+  });
 }

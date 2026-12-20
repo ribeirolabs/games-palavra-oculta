@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter
 - **Done when:** Set by its plan, once the owner settles the window.
 
-### anim-attack-open
-
-- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
-- **Covers:** design `animations` (`opening`)
-- **Files owned:** Set by its plan
-- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
-- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
-
 ### drop-turn-counters
 
 - **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
@@ -36,20 +28,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** cards-mid-turn (merged), and every other open branch being merged
 - **Done when:** The three fields are gone and all checks pass.
 
-### double-whole-turn
-
-- **Goal:** Once played, Double doubles every point the player makes until that turn ends. Earlier points stay as they were, and the card stays lifted in the hand until the turn is over.
-- **Covers:** cards.md (Double, X-Ray), screens.md (Word value), owner decisions of 2026-12-20
-- **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
-- **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
-- **Done when:** As the plan says.
-
 ### round-end-double
 
-- **Goal:** Show Double's points on the round-end pedestals. The engine must record how many letter points came from Double.
-- **Covers:** owner request of 2026-12-20
-- **Files owned:** Set by its plan
-- **Depends on:** double-whole-turn. Waits for the owner's pick in `inbox/design/round-end-double.md`
+- **Goal:** Give Double its own band on the three round-end pedestals: the points the player had only because of Double. The other bands show their points without Double, so the bands add up to the round's points. After a doubled word, Double's band opens before any Toll takes its share.
+- **Covers:** rules.md (Round end), cards.md (Double), owner request of 2026-12-20, the spec and the Toll answer in `inbox/dev/round-end-double.md`, the five Double frames of `docs/design/screens/tv-round-end-points.html` and `rd_dobro` in the animations
+- **Files owned:** As in its plan, `docs/plans/round-end-double.md`
+- **Depends on:** double-whole-turn (merged); the design wait is over. Approved and being built.
 - **Done when:** The three round ends show Double's points, with tests and stories.
 
 ### check-words
@@ -93,3 +77,19 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
 - **Done when:** Stories play one letter and three letters, with timings from exported constants (owner decision 101).
+
+### anim-attack-open
+
+- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
+- **Covers:** design `animations` (`opening`)
+- **Files owned:** Set by its plan
+- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
+- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
+
+### double-whole-turn
+
+- **Goal:** Once played, Double doubles every point the player makes until that turn ends. Earlier points stay as they were, and the card stays lifted in the hand until the turn is over.
+- **Covers:** cards.md (Double, X-Ray), screens.md (Word value), owner decisions of 2026-12-20
+- **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
+- **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
+- **Done when:** As the plan says.

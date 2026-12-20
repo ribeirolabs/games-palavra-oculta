@@ -41,7 +41,7 @@ describe("the word's value after real plays", () => {
   // "pão de queijo", 11 letters: P once, O twice.
   it.each([
     ["scores nothing keeps the Double in the value", 0, 40],
-    ["scores takes the Double out of the value", 2, 18],
+    ["scores keeps the Double in the value too", 2, 36],
   ])("an X-Ray that %s", (_, position, points) => {
     const start = makeState({ players: anaHolds("double", "x-ray") });
     const state = run(start, play("double"), ...xRay(position));

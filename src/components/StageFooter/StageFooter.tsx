@@ -6,6 +6,7 @@ import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
 import { footer } from "./variants";
 import {
   placeAt,
+  placesOf,
   waitingCard,
   type HandPlace,
   type WaitingDouble,
@@ -13,9 +14,9 @@ import {
 
 export interface StageFooterProps {
   letters: Record<Letter, LetterState>;
-  /** The current player's hand; up to 3, empty slots stay visible. */
+  /** The current player's hand; up to 3, empty places stay visible. */
   hand: PublicCard[];
-  /** Their played Double, lifted in its well until it scores or is lost. */
+  /** Their played Double, lifted in its own place until the turn ends. */
   waiting?: WaitingDouble;
   /** Single screen: unused letters become buttons, and banned ones while `dimmed`. */
   onLetter?: (letter: Letter) => void;
@@ -25,7 +26,7 @@ export interface StageFooterProps {
   dimmed?: boolean;
 }
 
-/** The bottom of the stage: the alphabet, a gold diagonal and the hand's three slots. */
+/** The bottom of the stage: the alphabet, a gold diagonal and the hand's places. */
 export function StageFooter({
   letters,
   hand,
@@ -69,20 +70,22 @@ export function StageFooter({
   );
 }
 
-/** The hand's three wells, also drawn by anim-letter's copy. */
+/** The hand's three or four wells, also drawn by anim-letter's copy. */
 export function HandSlots({
   hand,
   waiting = null,
   onCardClick,
 }: Pick<StageFooterProps, "hand" | "waiting" | "onCardClick">) {
-  const s = footer();
-  return [0, 1, 2].map((i) => {
+  const places = placesOf(hand.length, waiting);
+  const s = footer({ places });
+  return Array.from({ length: places }, (_, i) => {
     const place = placeAt(i, waiting);
     const card = place === "waiting" ? waitingCard : hand[place];
     const face = card && (
       <Card
         card={card}
         size="hand"
+        narrow={places === 4}
         className={s.card()}
         onClick={onCardClick && (() => onCardClick(place))}
       />
@@ -92,8 +95,17 @@ export function HandSlots({
         {waiting && place === "waiting" ? (
           <div data-part="waiting-double" className={s.pile()}>
             {waiting.times > 2 && (
-              <div aria-hidden="true" className={s.second()}>
-                <Card card={waitingCard} size="hand" className={s.card()} />
+              <div
+                data-part="second-double"
+                aria-hidden="true"
+                className={s.second()}
+              >
+                <Card
+                  card={waitingCard}
+                  size="hand"
+                  narrow={places === 4}
+                  className={s.card()}
+                />
               </div>
             )}
             {face}

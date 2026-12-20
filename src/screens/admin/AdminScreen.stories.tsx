@@ -914,7 +914,7 @@ export const BrokenWord480x600: Story = pageAt(
   fullGame("liquidificador", 13),
 );
 
-/** host-panel-responsive-double: Nina played Dobro, and it waits in her hand. */
+/** host-panel-responsive-double: Nina played Dobro, and it counts until her turn ends. */
 const waiting = (hand: HeldCard[], count = 1) =>
   game({
     players: players.map((p) =>
@@ -928,7 +928,7 @@ const waiting = (hand: HeldCard[], count = 1) =>
     lastAction: { type: "playCard", player: "nina", card: "double" },
   });
 
-/** Desfazer names the Dobro, and the player's row opens its details. */
+/** Desfazer names the Dobro. It left the player's row: its place in the turn opens its details. */
 export const DoubleWaiting1440x900: Story = {
   args: { state: waiting([up("x-ray"), down()]), dispatch: fn() },
   globals: at("1440x900"),
@@ -938,7 +938,15 @@ export const DoubleWaiting1440x900: Story = {
     ).toBeEnabled();
     await expectPage(canvasElement);
     const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
-    await userEvent.click(within(row).getByRole("button", { name: "Dobro" }));
+    await expect(
+      within(row).queryByRole("button", { name: "Dobro" }),
+    ).toBeNull();
+    // Another player holds one too
+    const [inTurn, ...more] = canvas
+      .getAllByRole("button", { name: "Dobro" })
+      .filter((card) => !card.closest("[data-hand]"));
+    await expect(more).toHaveLength(0);
+    await userEvent.click(inTurn!);
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "openCardDetails",
       details: { kind: "waiting", owner: "nina" },

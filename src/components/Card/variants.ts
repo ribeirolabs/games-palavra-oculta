@@ -92,7 +92,7 @@ export const card = tv({
         medallion: "top-6.25 left-10 h-32 w-26.5 rounded-[53px]",
         icon: "size-19",
         label:
-          "inset-x-3.25 top-39.5 flex h-18 items-center justify-center text-[32px]/[33px] text-balance",
+          "inset-x-3.25 top-39.5 flex h-18 items-center justify-center text-balance",
         rays: "inset-x-3 top-3 h-37.5 rounded-[13px]",
         beams: "-top-10.75 -left-7.25 h-60 w-55",
         ornament: "top-1.75 left-1.75 h-59.5 w-43",
@@ -108,7 +108,7 @@ export const card = tv({
         icon: "size-8.5",
         // The room under the medallion holds two lines.
         label:
-          "inset-x-0.5 top-16.5 bottom-0 flex items-center justify-center text-[15px]/4 text-balance",
+          "inset-x-0.5 top-16.5 bottom-0 flex items-center justify-center text-balance",
         rays: "inset-x-0 top-0 bottom-[45%]",
         // Centered on the medallion, and bigger than the widest card.
         beams: "top-9.25 left-1/2 size-65 -translate-1/2 [--rays-fade:100%]",
@@ -127,6 +127,8 @@ export const card = tv({
         pip: "h-4 w-10 ring-2",
       },
     },
+    // One of four places, for the name's size only.
+    narrow: { true: {}, false: {} },
     disabled: {
       true: { root: "opacity-32" },
     },
@@ -141,6 +143,12 @@ export const card = tv({
     },
   },
   compoundVariants: [
+    // Names: smaller in a narrow panel card, bigger on a hand card drawn smaller.
+    { size: "hand", narrow: false, class: { label: "text-[32px]/[33px]" } },
+    { size: "hand", narrow: true, class: { label: "text-[37px]/[37px]" } },
+    { size: "panel", narrow: false, class: { label: "text-[15px]/4" } },
+    { size: "panel", narrow: true, class: { label: "text-[14px]/4" } },
+
     // Frame gradient: attack and advantage are darker when rare.
     {
       look: "attack",
@@ -317,6 +325,7 @@ export const card = tv({
   defaultVariants: {
     size: "hand",
     rare: false,
+    narrow: false,
     disabled: false,
     filled: false,
   },

@@ -21,3 +21,10 @@ export function placeAt(well: number, waiting: WaitingDouble): HandPlace {
 /** The well a held card is in: `placeAt` the other way around. */
 export const wellOf = (index: number, waiting: WaitingDouble) =>
   waiting && index >= waiting.slot ? index + 1 : index;
+
+/**
+ * How many places the hand shows: three, or a fourth when three held cards sit
+ * beside an active Double, which no longer counts toward the hand's limit.
+ */
+export const placesOf = (held: number, waiting: WaitingDouble): 3 | 4 =>
+  waiting && held > 2 ? 4 : 3;

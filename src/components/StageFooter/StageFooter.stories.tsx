@@ -88,6 +88,8 @@ export const Dimmed: Story = {
 };
 
 export const InStage: Story = {
+  // The board is TV-sized, so the window must be too
+  globals: { viewport: { value: "1920x1080" } },
   render: (args) => (
     <div className="h-[1080px] w-[1920px]">
       <Stage
@@ -151,6 +153,38 @@ export const DoubleWaitingBesideDouble: Story = {
     await expect(args.onCardClick).toHaveBeenLastCalledWith("waiting");
     await userEvent.click(held!);
     await expect(args.onCardClick).toHaveBeenLastCalledWith(0);
+  },
+};
+
+/** tv-double-full-hand: a fourth place, all four as wide as the three. */
+export const FourPlaces: Story = {
+  ...InStage,
+  args: {
+    hand: [up("x-ray"), down, up("second-chance")],
+    waiting: { slot: 0, times: 2 },
+    onCardClick: fn(),
+  },
+  play: async ({ canvas }) => {
+    const hand = canvas.getByRole("group", { name: t("ui-stage-footer.hand") });
+    await expect(hand.children).toHaveLength(4);
+    await expect(hand.offsetWidth).toBe(591);
+    await expect(hand.offsetHeight).toBe(252);
+  },
+};
+export const FourPlacesTwoDoubles: Story = {
+  ...FourPlaces,
+  args: { ...FourPlaces.args, waiting: { slot: 0, times: 4 } },
+};
+/** Played from the last place, with the longest names. */
+export const FourPlacesDoubleLast: Story = {
+  ...FourPlaces,
+  args: {
+    hand: [
+      up("remove-3-letters"),
+      up("all-or-nothing", 2),
+      up("second-chance"),
+    ],
+    waiting: { slot: 2, times: 2 },
   },
 };
 

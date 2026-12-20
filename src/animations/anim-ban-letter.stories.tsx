@@ -133,6 +133,12 @@ export const LongPhraseSingle = single(LongPhrase);
 
 export const WithDouble = bans("B", { doubles: 1 });
 export const WithDoubleSingle = single(WithDouble);
+/** Played from four places. */
+export const FromFour = bans("B", {
+  doubles: 1,
+  hand: ["x-ray", "banned-letter", "second-chance"],
+});
+export const FromFourSingle = single(FromFour);
 
 const at = (story: Story, value: string): Story => ({
   ...story,

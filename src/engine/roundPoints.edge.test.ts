@@ -92,7 +92,7 @@ const tile = (state: GameState) => {
 };
 
 describe("round points by source when cards combine", () => {
-  it("a Double that a lone X-Ray letter leaves waiting goes to the word", () => {
+  it("a Double after a lone X-Ray letter goes to the word", () => {
     // U is alone, so the X-Ray scores 0. Five hidden: 10 doubled is 20.
     const next = run(
       game({ ana: ["double", "x-ray"] }),
@@ -104,15 +104,15 @@ describe("round points by source when cards combine", () => {
     expect(tile(next)).toBe(4);
   });
 
-  it("a Double spent by an X-Ray goes to the letters, and the word pays plain", () => {
+  it("a Double that an X-Ray scored with pays the word too", () => {
     const next = run(
       game({ ana: ["double", "x-ray"] }),
       play("double"),
       ...xRay(1),
       right,
     );
-    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 6 });
-    expect(tile(next)).toBe(2);
+    expect(bands(next).ana).toStrictEqual({ word: 12, letters: 6 });
+    expect(tile(next)).toBe(4);
   });
 
   it("a cursed player's X-Ray pays letters, the next letter nothing and the word in full", () => {
