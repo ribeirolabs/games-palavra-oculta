@@ -28,16 +28,19 @@ export interface CardDetailsProps {
 export function CardDetailsClose({
   layout,
   onClose,
+  showEsc = true,
 }: {
   layout: "stage" | "admin";
   onClose: () => void;
+  /** False while Esc isn't bound, as under the menu. */
+  showEsc?: boolean;
 }) {
   const s = cardDetails({ layout: "stage" });
   const stage = layout === "stage";
   return (
     <button
       type="button"
-      aria-keyshortcuts="Escape"
+      aria-keyshortcuts={showEsc ? "Escape" : undefined}
       aria-label={stage ? t("wire-card-details.close") : undefined}
       onClick={onClose}
       className={stage ? s.close() : adminButton({ tone: "gold" })}
@@ -57,9 +60,11 @@ export function CardDetailsClose({
       {!stage && (
         <>
           <span>{t("ui-card-details.close")}</span>
-          <span aria-hidden="true" className={keyChip}>
-            {t("ui-host-controls.keyEsc")}
-          </span>
+          {showEsc && (
+            <span aria-hidden="true" className={keyChip}>
+              {t("ui-host-controls.keyEsc")}
+            </span>
+          )}
         </>
       )}
     </button>

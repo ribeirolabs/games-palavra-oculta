@@ -45,7 +45,9 @@ function Details({
           name={owner}
         />
       }
-      actions={<CardDetailsClose layout="admin" onClose={close} />}
+      actions={
+        <CardDetailsClose layout="admin" onClose={close} showEsc={!covered} />
+      }
     >
       <CardDetails layout="admin" card={details.card} owner={owner} />
     </AdminMoment>

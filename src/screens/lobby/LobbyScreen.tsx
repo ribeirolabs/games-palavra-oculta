@@ -177,13 +177,19 @@ const warningLayout = {
 };
 
 /**
- * Before a split game with no TV tab: the notebook will show the word
- * (screens.md, Mode switch). Drawn with PeekWord's warning look.
+ * Before a split game with no TV tab, and before any switch to split during a
+ * game: the notebook will show the word (screens.md, Mode switch). Drawn with
+ * PeekWord's warning look.
  */
-function SplitWarning({
+export function SplitWarning({
+  startLabel = t("screen-lobby.startAnyway"),
+  tvOpen = false,
   onStart,
   onClose,
 }: {
+  startLabel?: string;
+  /** Nothing to open, and no word about a closed TV. */
+  tvOpen?: boolean;
   onStart: () => void;
   onClose: () => void;
 }) {
@@ -206,10 +212,15 @@ function SplitWarning({
             {t("screen-lobby.splitTitle")}
           </h2>
           <p className={s.subtitle({ class: warningLayout.subtitle })}>
-            {t("screen-lobby.splitBody")}
+            {t(
+              tvOpen
+                ? "wire-game-menu.splitBodyTvOpen"
+                : "screen-lobby.splitBody",
+            )}
           </p>
-          {/* Focused, so Enter presses it. */}
+          {/* Focused, so Enter presses it. The key focuses it again when "Abrir TV" goes. */}
           <button
+            key={String(tvOpen)}
             type="button"
             autoFocus
             className={peekWord({ showing: false }).button({
@@ -217,18 +228,20 @@ function SplitWarning({
             })}
             onClick={onStart}
           >
-            <span>{t("screen-lobby.startAnyway")}</span>
+            <span>{startLabel}</span>
             <span className={s.key()}>{t("ui-peek-word.enter")}</span>
           </button>
-          <button
-            type="button"
-            className={peekWord({ showing: true }).button({
-              class: [warningLayout.button, "from-iron-720 shadow-drop-3"],
-            })}
-            onClick={openTvWindow}
-          >
-            {t("screen-lobby.openTv")}
-          </button>
+          {!tvOpen && (
+            <button
+              type="button"
+              className={peekWord({ showing: true }).button({
+                class: [warningLayout.button, "from-iron-720 shadow-drop-3"],
+              })}
+              onClick={openTvWindow}
+            >
+              {t("screen-lobby.openTv")}
+            </button>
+          )}
         </div>
       </div>
       <div className={s.footer({ class: warningLayout.footer })}>

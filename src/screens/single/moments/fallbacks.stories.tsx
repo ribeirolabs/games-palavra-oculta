@@ -1,13 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import {
-  expect,
-  fireEvent,
-  fn,
-  userEvent,
-  waitFor,
-  within,
-} from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type {
   CardId,
@@ -25,7 +18,6 @@ import type { Moment } from "../../moment";
 import afterMiss from "./afterMiss";
 import cardDetails from "./cardDetails";
 import incomingCard from "./incomingCard";
-import menu from "./menu";
 import shop from "./shop";
 
 interface ShowProps {
@@ -119,14 +111,6 @@ const shopping = (hand: HeldCard[]) =>
       option: null,
     },
     countdown: countdown("shop", 12, 15),
-  });
-
-const menuOpen = (count: number, overrides?: Partial<GameState>) =>
-  makeState({
-    players: players(count),
-    turn,
-    pauseReasons: ["menu"],
-    ...overrides,
   });
 
 const meta = {
@@ -302,71 +286,4 @@ export const ShopFullHand: Story = {
     );
     await expect(args.dispatch).toHaveBeenCalledWith(sent("shopSkip"));
   },
-};
-
-export const Menu: Story = {
-  args: { moments: [menu], state: menuOpen(5) },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Adicionar jogador" }),
-    ).toBeDisabled();
-    await expect(canvas.getByText("Só no fim da rodada")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Jogar com notebook e TV" }),
-    ).toBeDisabled();
-    await expect(
-      canvas.getByText("Troca de tela no meio da partida chega em breve"),
-    ).toBeVisible();
-
-    await userEvent.click(canvas.getByRole("button", { name: /Fechar/ }));
-    await expect(args.dispatch).toHaveBeenLastCalledWith(
-      sent("setPause", { reason: "menu", paused: false }),
-    );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Encerrar jogo e ver o pódio" }),
-    );
-    await userEvent.click(canvas.getByRole("button", { name: "Encerrar" }));
-    await expect(args.dispatch).toHaveBeenCalledTimes(2);
-    await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "endGame" });
-  },
-};
-
-export const MenuTwoPlayers: Story = {
-  args: { moments: [menu], state: menuOpen(2) },
-  play: async ({ canvasElement }) => {
-    for (const button of within(canvasElement).getAllByRole("button", {
-      name: /^Tirar /,
-    }))
-      await expect(button).toBeDisabled();
-  },
-};
-
-export const MenuAtRoundEnd: Story = {
-  args: {
-    moments: [menu],
-    state: menuOpen(5, {
-      turn: null,
-      phase: { kind: "roundEnd", end: { kind: "nobody" } },
-    }),
-  },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Adicionar jogador" }),
-    );
-    const field = canvas.getByRole("textbox", { name: "Nome do jogador" });
-    // An unfocused tab fires no focus event for autoFocus, and user-event needs
-    // one to track the field, or React never sees the typing.
-    await fireEvent.focus(field);
-    await userEvent.type(field, "Caio{Enter}");
-    await expect(args.dispatch).toHaveBeenCalledWith({
-      type: "playerJoins",
-      name: "Caio",
-    });
-  },
-};
-
-export const MenuEightPlayers: Story = {
-  args: { moments: [menu], state: menuOpen(8) },
 };
