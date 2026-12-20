@@ -50,7 +50,7 @@ function end(state: GameState, player: PlayerId, scored: boolean): GameState {
 }
 
 /** Ends every Double silently; the same state when there is none. */
-function dropAll(state: GameState): GameState {
+export function dropDoubles(state: GameState): GameState {
   const effects = state.effects.filter((e) => e.card !== "double");
   return effects.length === state.effects.length
     ? state
@@ -109,7 +109,7 @@ const double: CardDefinition = {
     skip: false,
   }),
 
-  roundEnd: dropAll,
+  roundEnd: dropDoubles,
 };
 
 export default double;

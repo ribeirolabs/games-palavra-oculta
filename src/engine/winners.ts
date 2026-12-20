@@ -1,3 +1,4 @@
+import { dropDoubles } from "./cards/double";
 import type { GameState, Player, PlayerId } from "./types";
 
 /** Every player with the highest score, in turn order. Ties share the win. */
@@ -10,7 +11,8 @@ export function winners(players: Player[]): PlayerId[] {
 export function toPodium(state: GameState): GameState {
   const ids = winners(state.players);
   return {
-    ...state,
+    // Double lasts only for its turn, which ends here too.
+    ...dropDoubles(state),
     phase: { kind: "podium", winners: ids },
     events: [
       ...state.events,
