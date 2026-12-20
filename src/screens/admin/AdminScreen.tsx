@@ -55,7 +55,8 @@ const page = tv({
     word: [measure, "flex-none pt-3.5 [@media(max-height:700px)]:pt-2"],
     // The 8 px above the word are for a small tile's star and a pickable tile's lift.
     category: "mb-2 flex flex-wrap items-center gap-x-3.5",
-    onlyYou: "flex items-center gap-1.5 text-[15px]/5 text-brass-305",
+    onlyYou:
+      "flex cursor-pointer items-center gap-1.5 rounded text-[15px]/5 text-brass-305 hover:text-cream-130 focus-visible:outline-2 focus-visible:outline-brass-305",
     line: "mt-3 h-0.5 bg-brass-470 [@media(max-height:700px)]:mt-2",
     // Moments share the first row, one over the other; the Cut In and Pressure offers take the second.
     moments:
@@ -116,6 +117,11 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
       observer.disconnect();
     };
   }, [view.word]);
+
+  // Hidden until the host asks, and again on each new word, so someone
+  // walking by doesn't see it.
+  const [shownWord, setShownWord] = useState<string | null>(null);
+  const showWord = shownWord === view.word;
 
   const currentPlayer = view.turn?.player;
   const currentRef = useRef<HTMLDivElement>(null);
@@ -210,7 +216,9 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                   {t(`categories.${view.category}` as MessageKey)}
                 </div>
               )}
-              <div
+              <button
+                type="button"
+                onClick={() => setShownWord(showWord ? null : view.word)}
                 className={page.onlyYou({ onTv: phase.kind === "roundEnd" })}
               >
                 <svg
@@ -219,19 +227,25 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                   className="size-4 flex-none"
                 >
                   <path
-                    d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 21L20 3"
+                    d={
+                      showWord
+                        ? "M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 21L20 3"
+                        : "M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z"
+                    }
                     fill="none"
                     stroke="currentColor"
                     strokeWidth={2.4}
                   />
                 </svg>
-                {t("screen-admin.onlyYou")}
-              </div>
+                {t(
+                  showWord ? "screen-admin.hideWord" : "screen-admin.showWord",
+                )}
+              </button>
             </div>
             <div ref={wordRef}>
               <WordBoard
                 look="host"
-                word={view.word}
+                word={showWord ? view.word : ""}
                 tiles={view.tiles}
                 prizePosition={view.prizePosition}
                 onPick={

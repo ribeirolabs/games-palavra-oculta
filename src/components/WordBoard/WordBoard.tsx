@@ -35,7 +35,7 @@ type WordBoardProps = {
     }
   | {
       look: "host";
-      /** HostView.word, to show hidden letters dashed. The tiles are `--t` wide, 75 px when it isn't set. */
+      /** HostView.word, to show hidden letters dashed; "" leaves them blank. The tiles are `--t` wide, 75 px when it isn't set. */
       word: string;
     }
 );
@@ -217,7 +217,10 @@ function HostTile({
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
   const s = hostTile({ hidden, prize, pickable: pick !== undefined });
   const label = [
-    t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
+    // No letter: the admin panel has the word hidden.
+    letter === ""
+      ? t("ui-word.hidden", { n: slot.number })
+      : t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
     prize && t("ui-word.prize"),
   ]
     .filter(Boolean)

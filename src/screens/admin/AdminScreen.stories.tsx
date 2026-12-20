@@ -321,10 +321,25 @@ export const AfterALetter: Story = {
   },
 };
 
-/** Only the host sees the word during a turn. */
+/** The word starts hidden; the host clicks to see it and again to hide it. */
 export const PrivateWord: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(t("screen-admin.onlyYou"))).toBeVisible();
+  play: async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole("button", {
+      name: t("screen-admin.showWord"),
+    });
+    // Hidden tiles carry no letter at all, not just a hidden one.
+    await expect(
+      canvas.queryAllByRole("img", { name: /^\p{L}, escondida/u }),
+    ).toHaveLength(0);
+    for (const tile of canvas.queryAllByRole("img", { name: /escondida/ }))
+      await expect(tile.textContent).toMatch(/^\d+$/);
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAccessibleName(t("screen-admin.hideWord"));
+    await expect(
+      canvas.queryAllByRole("img", { name: /^\p{L}, escondida/u }).length,
+    ).toBeGreaterThan(0);
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAccessibleName(t("screen-admin.showWord"));
   },
 };
 
@@ -336,7 +351,7 @@ export const RoundEnd: Story = {
     }),
   },
   play: async ({ canvas }) => {
-    const note = canvas.getByText(t("screen-admin.onlyYou"));
+    const note = canvas.getByText(t("screen-admin.showWord"));
     await expect(note).not.toBeVisible();
     await expect(note.getBoundingClientRect().height).toBeGreaterThan(0);
   },

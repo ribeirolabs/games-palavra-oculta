@@ -108,10 +108,11 @@ export async function expectPage(root: HTMLElement) {
 
   // The words page has no word board.
   const word = root.querySelector(`[aria-label="${t("ui-word.board")}"]`);
+  // An invisible control can't be clicked, so it can't be covered either.
   const controls = [
     ...root.querySelectorAll("button"),
     ...(word?.querySelectorAll('[role="img"], svg') ?? []),
-  ];
+  ].filter((el) => el.checkVisibility({ visibilityProperty: true }));
   for (const el of controls) {
     el.scrollIntoView({ block: "nearest" });
     const r = el.getBoundingClientRect();
