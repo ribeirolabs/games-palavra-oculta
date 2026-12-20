@@ -1,0 +1,246 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import type { ActionInput } from "../engine/types";
+import {
+  act,
+  doubleLeaves,
+  eventually,
+  offers,
+  oldPile,
+  realHand,
+  realPile,
+  record,
+  results,
+  shown,
+  stageScore,
+  stageWord,
+  undo,
+} from "../fixtures/anim-double";
+import { DoubleGame } from "../fixtures/DoubleGame";
+import { t } from "../i18n";
+
+// Developer text, not game text. "Host" plays the story's action, "Back" undoes it.
+
+const playDouble: ActionInput = {
+  type: "playCard",
+  player: "nina",
+  card: "double",
+};
+const right: ActionInput = { type: "judgeGuess", correct: true };
+const wrong: ActionInput = { type: "judgeGuess", correct: false };
+const pass: ActionInput = { type: "passTurn" };
+
+const meta = {
+  title: "Animations/Double",
+  component: DoubleGame,
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof DoubleGame>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const single = (story: Story): Story => ({
+  ...story,
+  args: { ...story.args!, single: true } as Story["args"],
+});
+
+const badge = (root: HTMLElement) =>
+  realPile(root)?.querySelector('[data-part="double-badge"]');
+
+/** The card lifts, then "×2" pops. */
+export const Played: Story = {
+  args: {
+    setup: { doubles: 0, hand: ["double", "x-ray"] },
+    actions: [playDouble],
+  },
+  play: async ({ canvasElement }) => {
+    const badges = record(() => shown(badge(canvasElement)));
+    await act(canvasElement);
+    await eventually(() => expect(shown(realPile(canvasElement))).toBe(true));
+    await expect(shown(badge(canvasElement))).toBe(false);
+    await eventually(() => expect(shown(badge(canvasElement))).toBe(true));
+    await expect(badges.stop()).toEqual([false, true]);
+  },
+};
+export const PlayedSingle = single(Played);
+
+/** Another slides in behind it, and the badge pops again as "×4". */
+export const SecondPlayed: Story = {
+  args: { setup: { hand: ["double", "x-ray"] }, actions: [playDouble] },
+  play: async ({ canvasElement }) => {
+    await act(canvasElement);
+    await eventually(() =>
+      expect(badge(canvasElement)).toHaveTextContent("×4"),
+    );
+    await expect(
+      realPile(canvasElement)!.getAnimations({ subtree: true }),
+    ).not.toHaveLength(0);
+  },
+};
+
+/** Nina's pedestal in the round end's scene. */
+const pedestal = (root: HTMLElement) => {
+  const scene = root
+    .querySelector('[aria-hidden="true"] h2')
+    ?.closest('[aria-hidden="true"]');
+  const name = [...(scene?.querySelectorAll("*") ?? [])].find(
+    (el) => !el.children.length && el.textContent === "Nina",
+  );
+  return (
+    name?.parentElement?.parentElement?.children[2]?.children[1]?.textContent ??
+    ""
+  );
+};
+
+const wordHit: Story["play"] = async ({ canvasElement }) => {
+  const before = stageWord(canvasElement);
+  // While the Double is on the stage
+  const scores = record(() =>
+    oldPile(canvasElement) ? stageScore(canvasElement) : "17",
+  );
+  const words = record(() =>
+    oldPile(canvasElement) ? stageWord(canvasElement) : before,
+  );
+  const early = record(
+    () => !!oldPile(canvasElement) && shown(results(canvasElement)),
+  );
+  const pedestals = record(() => pedestal(canvasElement));
+  await act(canvasElement);
+  await doubleLeaves(canvasElement);
+  await eventually(() => expect(shown(results(canvasElement))).toBe(true));
+  // The round end counts this round's points, from 17 - 4
+  await eventually(() => expect(pedestals.seen.length).toBeGreaterThan(4));
+  await expect(scores.stop()).toEqual(["17"]);
+  await expect(words.stop()).toEqual([before]);
+  await expect(early.stop()).toEqual([false]);
+  await eventually(() =>
+    expect(canvasElement.querySelector('[aria-hidden="true"] h2')).toBeNull(),
+  );
+  const counted = pedestals.stop().filter(Boolean).map(parseFloat);
+  await expect(counted[0]).toBe(13);
+  await expect(counted).toEqual([...counted].sort((a, b) => a - b));
+};
+
+/** The card flies to the score, which keeps its number: the round end counts it once. */
+export const WordHit: Story = {
+  args: { setup: { hand: ["x-ray", "shield"] }, actions: [right] },
+  play: wordHit,
+};
+export const WordHitSingle = single(WordHit);
+
+export const WordHitTwo: Story = {
+  args: { setup: { doubles: 2 }, actions: [right] },
+  play: wordHit,
+};
+
+/** The next hand, and Cut In's offer on the single screen, wait for the drop. */
+const dropsFirst: Story["play"] = async ({ canvasElement }) => {
+  const early = record(
+    () =>
+      shown(oldPile(canvasElement)) &&
+      (shown(realHand(canvasElement)) || shown(offers(canvasElement))),
+  );
+  await act(canvasElement);
+  await doubleLeaves(canvasElement);
+  await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+  await expect(early.stop()).toEqual([false]);
+  await expect(realPile(canvasElement)).toBeNull();
+  await expect(realHand(canvasElement)!.textContent).toContain(
+    t("i18n-cards.toll.name"),
+  );
+};
+
+export const WordMiss: Story = {
+  args: { actions: [wrong] },
+  play: dropsFirst,
+};
+export const WordMissSingle = single(WordMiss);
+
+/** Nina was the last one in: the old word stays until the round end turns it over. */
+export const WordMissEndsRound: Story = {
+  args: { setup: { alone: true }, actions: [wrong] },
+  play: async ({ canvasElement }) => {
+    const before = stageWord(canvasElement);
+    const words = record(() =>
+      oldPile(canvasElement) ? stageWord(canvasElement) : before,
+    );
+    const early = record(
+      () => !!oldPile(canvasElement) && shown(results(canvasElement)),
+    );
+    await act(canvasElement);
+    await doubleLeaves(canvasElement);
+    await eventually(() => expect(shown(results(canvasElement))).toBe(true));
+    await expect(words.stop()).toEqual([before]);
+    await expect(early.stop()).toEqual([false]);
+  },
+};
+export const WordMissEndsRoundSingle = single(WordMissEndsRound);
+
+/** "Nina errou" comes only after the drop. */
+export const WordMissWithOffer: Story = {
+  args: { setup: { hand: ["second-chance"] }, actions: [wrong] },
+  play: async ({ canvasElement }) => {
+    const early = record(
+      () => shown(oldPile(canvasElement)) && shown(offers(canvasElement)),
+    );
+    await act(canvasElement);
+    await doubleLeaves(canvasElement);
+    await eventually(() => expect(shown(offers(canvasElement))).toBe(true));
+    await expect(early.stop()).toEqual([false]);
+  },
+};
+export const WordMissWithOfferSingle = single(WordMissWithOffer);
+
+/** Passed at zero, before any letter. */
+export const UnusedTurnEnd: Story = {
+  args: { setup: { timeUp: true }, actions: [pass] },
+  play: dropsFirst,
+};
+export const UnusedTurnEndSingle = single(UnusedTurnEnd);
+
+export const UnusedTurnEndTwo: Story = {
+  args: { setup: { timeUp: true, doubles: 2 }, actions: [pass] },
+  play: dropsFirst,
+};
+
+/** After the drop, the lifted card comes back with no movement. */
+export const Undo: Story = {
+  args: { setup: { timeUp: true }, actions: [pass] },
+  play: async ({ canvasElement }) => {
+    await act(canvasElement);
+    await doubleLeaves(canvasElement);
+    await undo(canvasElement);
+    await eventually(() => expect(shown(realPile(canvasElement))).toBe(true));
+    await expect(oldPile(canvasElement)).toBeNull();
+    await expect(
+      realPile(canvasElement)!.getAnimations({ subtree: true }),
+    ).toHaveLength(0);
+  },
+};
+
+/** The next hand is there at once. Only this query is faked, and only while the story runs. */
+export const ReducedMotion: Story = {
+  args: { setup: { timeUp: true }, actions: [pass] },
+  beforeEach: () => {
+    const real = window.matchMedia;
+    window.matchMedia = (query) =>
+      query === "(prefers-reduced-motion: reduce)"
+        ? ({ matches: true } as MediaQueryList)
+        : real.call(window, query);
+    return () => {
+      window.matchMedia = real;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const piles = record(() => !!oldPile(canvasElement));
+    await act(canvasElement);
+    await eventually(() =>
+      expect(realHand(canvasElement)!.textContent).toContain(
+        t("i18n-cards.toll.name"),
+      ),
+    );
+    await expect(shown(realHand(canvasElement))).toBe(true);
+    await expect(piles.stop()).toEqual([false]);
+  },
+};

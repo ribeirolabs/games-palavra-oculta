@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
+import { doubleEndedSeconds } from "../animations/anim-double.timing";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
@@ -54,6 +55,8 @@ function sceneSeconds(
             players: view.players.length,
             freeCard: (view.afterRound?.lastPlace.length ?? 0) > 0,
           }).length;
+    case "doubleEnded":
+      return reduced ? 0 : doubleEndedSeconds(event.scored);
     case "podium":
       return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
     default:
