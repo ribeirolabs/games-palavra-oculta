@@ -46,7 +46,6 @@ export function TurnControls({
     onClick: passTurn,
   });
   // Greyed out, not hidden, while no card can be played: the player still has them.
-  // wire-card-play adds the digit chips with their keys and reads the panel.
   const cards: HostAction[] = player?.hand.length
     ? [
         {
