@@ -29,11 +29,11 @@ These share files, so they run one after another:
 
 ### cards-mid-turn
 
-- **Goal:** Advantages can be played at any point of the player's turn, and Cut In at any point of another player's turn. Attacks stay before the first guess.
-- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159
+- **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
+- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159 and 172
 - **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
 - **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
-- **Done when:** Tests named after each rule pass, both screens offer advantages and Cut In after a letter, attacks are greyed out then, and no text still says "antes da primeira letra ou carta". rules-tester joins.
+- **Done when:** Tests named after each rule pass, both screens offer advantages, attacks and Cut In after a letter, and no text still says "antes da primeira letra ou carta". rules-tester joins.
 
 ### card-pressure-anytime
 
