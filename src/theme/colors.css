@@ -17,12 +17,13 @@
   --color-iron-475: #8d8782;
   --color-iron-480: #7f8988;
   --color-iron-540: #6b7f7a;
-  --color-iron-550: #6d7876;
+  --color-iron-550: #6d7876; /* also #6f7b78 */
   --color-iron-570: #68736f;
   --color-iron-595: #616d6b; /* also #626e6c */
   --color-iron-600: #6f6858;
   --color-iron-605: #62686b;
   --color-iron-620: #5d6466;
+  --color-iron-665: #505b58;
   --color-iron-685: #4b5654; /* also #4c5755, #4d5653 */
   --color-iron-715: #454d4c;
   --color-iron-720: #424c49;

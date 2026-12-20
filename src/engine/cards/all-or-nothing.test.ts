@@ -80,7 +80,7 @@ describe("all-or-nothing", () => {
     expect(player(next, "ana")).toMatchObject({ score: 66, roundPoints: 40 });
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 36 },
       revealed: expect.any(Array),
     });
   });

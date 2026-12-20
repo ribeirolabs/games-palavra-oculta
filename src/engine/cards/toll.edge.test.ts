@@ -572,6 +572,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "ana", points: 6 }],
     });
   });
@@ -586,6 +587,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [
         { player: "ana", points: 3 },
         { player: "carla", points: 6 },
@@ -603,6 +605,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "ana", points: 9 }],
     });
   });
@@ -617,6 +620,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(guess({ ...state, round }))).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 2,
       tolls: [{ player: "ana", points: 1 }],
     });
   });
@@ -629,6 +633,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "carla", points: 6 }],
     });
   });
@@ -644,6 +649,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "ana", points: 6 }],
     });
   });
@@ -662,6 +668,7 @@ describe("toll edge cases", () => {
       expect(roundEnd(guess(state))).toStrictEqual({
         kind: "guessed",
         by: "bruno",
+        points: 12,
       });
   });
 });

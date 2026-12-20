@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 1     | 23   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 6     | 2    |
+| [Later](roadmap/later.md)   | 5     | 3    |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,6 +75,7 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **Screen round-end stories show the old look.** The round-end stories in `src/screens/` don't pass `points`, so they look like an older save. The game isn't affected (round-end-points, 2026-12-20).
 - **Card short text overlaps the card** in the stage target picker and the attack scene, worst on Toll; Pressure's two lines touch it. Design. Untested suggestion for Pressure: "O alvo joga em até 5 segundos." (card-pressure-anytime, 2026-12-20)
 - **Four marks squeeze names.** A short name is cut in the stage target picker ("Rui" becomes "R..") and a long one sits against the score in the current player's panel. Design. (card-pressure-anytime, 2026-12-20)
 - **Flaky stories** `animations-double--played` (TV and single) and `animations-earncard--steal-beside-double-first`, on `main` too (card-pressure-anytime, 2026-12-20).

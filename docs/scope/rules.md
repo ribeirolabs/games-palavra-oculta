@@ -51,7 +51,17 @@ The host picks one of three modes in the lobby. The highest score wins in all of
 
 The host can end any game early. Ending it always shows the podium with the final scores.
 
-The end of each round shows the revealed word and one pedestal per player, as tall as their score. The podium uses the same pedestals with each player's place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
+The end of each round shows the revealed word and one pedestal per player. A pedestal is at least as tall as the player's score calls for, and taller when its content needs the room. A higher score never has a shorter pedestal than a lower one, and equal scores have equal heights.
+
+Each pedestal also shows where the player's points of the round came from. A source with no points isn't shown.
+
+- **Word:** the guesser's word points, after Double, All or Nothing and any Toll.
+- **Toll:** the points the player took with Toll.
+- **Letters:** the player's letter points, X-Ray's included, after Double and Curse. If All or Nothing wiped the round's points, only those earned later count.
+
+After a correct guess, each letter it turned over shows its part: the word points before any Toll, divided by the hidden letters.
+
+The podium uses the same pedestals, as tall as each player's score, with their place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
 
 Players who tie for first share the win.
 
