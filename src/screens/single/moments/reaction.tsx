@@ -8,6 +8,7 @@ import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
+import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
 import { undoAction } from "../undoAction";
 
@@ -22,32 +23,6 @@ const Reaction: Moment = (props) => {
 };
 
 export default Reaction;
-
-/** The line under the host's pause: only Continuar and Desfazer. */
-function PausedLine({
-  view,
-  dispatch,
-}: Pick<MomentProps, "view" | "dispatch">) {
-  return (
-    <HostControls
-      status={{ text: t("wire-card-position.gamePaused") }}
-      actions={[
-        {
-          label: t("ui-host-controls.resume"),
-          keys: [t("ui-host-controls.keySpace")],
-          shortcut: "Space",
-          tone: "gold",
-          onClick: () =>
-            dispatch({ type: "setPause", reason: "manual", paused: false }),
-        },
-        undoAction(view, dispatch),
-      ]}
-      onMenu={() =>
-        dispatch({ type: "setPause", reason: "menu", paused: true })
-      }
-    />
-  );
-}
 
 /** single-screen, "Ataque esperando a defesa". */
 function Countdown({

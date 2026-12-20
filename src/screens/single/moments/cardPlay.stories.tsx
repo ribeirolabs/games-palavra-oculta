@@ -310,9 +310,17 @@ export const AfterALetter: Story = {
   },
 };
 
+/** The paused line has no Cartas, but the footer's card still opens to be read. */
 export const Paused: Story = {
   args: { setup: { paused: true }, dispatch: fn() },
-  play: AfterALetter.play,
+  play: async ({ canvasElement }) => {
+    await expect(cartas(canvasElement)).toBeNull();
+    await openFromFooter(canvasElement, nameOf("double"));
+    await expect(jogar(canvasElement)).toBeDisabled();
+    await expect(
+      within(canvasElement).getByText(t("ui-host-controls.paused")),
+    ).toBeVisible();
+  },
 };
 
 /** The line has no Cartas, but the footer's card can still be played. */

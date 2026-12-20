@@ -6,6 +6,7 @@ import type { HostView } from "../../engine/types";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
 import { canUndo, undoAria, undoDetail } from "../undo";
+import { PausedLine } from "./PausedLine";
 import { togglePause, turnState } from "./turnState";
 
 /** The turn's control line while no word guess is open. */
@@ -83,7 +84,7 @@ export function TurnControls({
   const running: HostAction[] = [
     ...cards,
     {
-      label: t(paused ? "ui-host-controls.resume" : "ui-host-controls.pause"),
+      label: t("ui-host-controls.pause"),
       keys: [t("ui-host-controls.keySpace")],
       shortcut: "Space",
       onClick: () => togglePause(view, dispatch),
@@ -93,14 +94,7 @@ export function TurnControls({
   ];
 
   if (paused) {
-    return (
-      <HostControls
-        lead={guessAction("outline")}
-        status={{ text: t("ui-host-controls.paused"), tone: "quiet" }}
-        actions={running}
-        onMenu={onMenu}
-      />
-    );
+    return <PausedLine view={view} dispatch={dispatch} />;
   } else if (atZero) {
     return (
       <HostControls
