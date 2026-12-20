@@ -57,6 +57,9 @@ export function canUndo(view: PublicView): boolean {
 /** What Desfazer would undo, by kind: "letra", "Bloqueio". The one place labels gain detail. */
 export function undoDetail(view: PublicView): string | null {
   const { phase, lastActionType: type } = view;
+  // "Ver o pódio" sends nextRound, but no round started.
+  if (phase.kind === "podium" && type === "nextRound")
+    return t("wire-undo.podium");
   if (phase.kind === "cutInGuess" && type === "playCard")
     return t("i18n-cards.cut-in.name");
   if (type === "playCard" || type === "chooseTarget") {
