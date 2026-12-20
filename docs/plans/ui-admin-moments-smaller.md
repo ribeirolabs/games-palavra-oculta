@@ -94,7 +94,7 @@ Cancelar always shows, disabled when it can't undo the play or while a host hold
   - The card is drawn at 228×317, 48 px from the text. Text is 17/23, labels and defense texts 14/18, and the text wraps under the card when narrow.
 - **`cutIn` (judging):**
   - No ring on the left. The title is "{name} fura a fila!" through `NamedText`, and the subtitle is `missHint`.
-  - Actions: the stopped ring, with `--ring` at 37 px (number 16) or 52 px (see the question), and its two 14 px lines.
+  - Actions: the stopped ring, with `--ring` at 37 px (number 16), and its two 14 px lines.
   - Body: the lead card with "Carta de {name}", then "chutou a palavra" (22/26) and "Vale N" (24). Acertou and Errou are `adminButton` `lg` (54 px, 21 px), with 14 px key hints under them.
 - **`roundEnd`:**
   - No ring. Only a `guessed` end with a known name uses `t("ui-round-end.guessed", { name: "{name}" })` in `NamedText`. Other ends keep `roundEndLines`' title.
@@ -131,6 +131,7 @@ Every moment's stories file gets `Page1024x768`, `Page1440x900` and `Page960x600
 
 Each admin component (`AdminPick`, every `AdminChoice` export, `AfterMissPrompt`, `TargetPicker`, `StealPicker`, `CardDetails`) gets 640 and 460 px boxes. `CountdownRing` `xs` shows at 66, 52 and 37 px. The stage stories don't change.
 
-## Question for the owner
+## Owner's answers (2026-12-20)
 
-The stopped turn ring in Cut In judging is either 37 px (old × 0.72, with a 16 px number) or 52 px, as wave-7's ui-cut-in-judging says (with a 23 px number). The plan works either way, since only `--ring` changes. I recommend 37 px, and changing ui-cut-in-judging's block to match.
+- The plan is approved.
+- The stopped turn ring in Cut In judging is 37 px, with a 16 px number. The coordinator changes ui-cut-in-judging's block to match.
