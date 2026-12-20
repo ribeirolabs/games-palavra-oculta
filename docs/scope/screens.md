@@ -32,7 +32,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 - **Seeing the word:** it is in the game menu, behind a warning screen, and shows only while the host holds the button. It is offered only while a word is in play: it is greyed out at the round end, in the shop and at the podium. Closing it goes back to the game menu, with the clock still stopped.
 - **Pause from the menu:** the game menu has one Pausar/Continuar button, on both screens. It is how the host resumes a manual pause that an undo carried into the choice after a miss or a Cut In judgement.
 - **Choosing a target:** a split view like the attack countdown, with the attack card on the left and the players listed on the right.
-- **Round end and podium:** each round ends with the results, and the game ends with the podium, which offers play again and back to lobby.
+- **Round end and podium:** each round ends with the results, and the game ends with the podium, which offers play again and back to lobby. On the single screen, Enter does nothing at the podium until its animation ends, so a second Enter can't start a new game by accident; clicking works throughout.
 - **Mode switch:** the host can change between single screen and split during a game. Switching to split first shows a warning, like the one before seeing the word, because the notebook will show the word and the TV window still has to be opened.
 
 ## Card details
