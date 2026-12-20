@@ -23,20 +23,27 @@ function TargetMoment({
 }: MomentProps & { play: CardPlay }) {
   const now = useNow();
   const covered = isCovered(view);
+  // Only a pause carried in by undo: the engine refuses the pick until it ends.
+  const paused = view.pauseReasons.includes("manual");
   const pick = (target: PlayerId) => dispatch({ type: "chooseTarget", target });
   // Decision 110: Cancelar undoes the play, card and time back. Only that play,
   // never something else done while picking.
-  const canCancel = view.lastActionType === "playCard";
+  const canCancel = view.lastActionType === "playCard" && !paused;
   const cancel = () => dispatch({ type: "undo" });
+  const resume = () =>
+    dispatch({ type: "setPause", reason: "manual", paused: false });
   const openCard = () =>
     dispatch({ type: "openCardDetails", details: { kind: "attack" } });
 
   const shortcuts: Shortcuts = {};
   if (!covered) {
+    // Decision 127: Space resumes a pause, but never starts one during a pick.
+    if (paused) shortcuts.Space = resume;
     // The numbers TargetPicker draws: pickable rows in turn order.
-    view.targets.forEach((target, i) => {
-      shortcuts[String(i + 1)] = () => pick(target);
-    });
+    else
+      view.targets.forEach((target, i) => {
+        shortcuts[String(i + 1)] = () => pick(target);
+      });
     if (canCancel) shortcuts.Escape = cancel;
   }
   useShortcuts(shortcuts, { capture: true });
@@ -55,7 +62,7 @@ function TargetMoment({
           tiles={view.tiles}
           prizePosition={view.prizePosition}
           pickable={view.targets}
-          onPick={pick}
+          onPick={paused ? undefined : pick}
           onCancel={canCancel ? cancel : undefined}
           onOpenCard={openCard}
           turnTimer={view.turnTimer}
@@ -64,8 +71,26 @@ function TargetMoment({
       }
       controls={
         <HostControls
-          status={{ text: t("wire-card-target.hint") }}
-          actions={[]}
+          status={{
+            text: t(
+              paused
+                ? "wire-card-position.gamePaused"
+                : "wire-card-target.hint",
+            ),
+          }}
+          actions={
+            paused
+              ? [
+                  {
+                    label: t("ui-host-controls.resume"),
+                    keys: [t("ui-host-controls.keySpace")],
+                    shortcut: "Space",
+                    tone: "gold",
+                    onClick: resume,
+                  },
+                ]
+              : []
+          }
           onMenu={() =>
             dispatch({ type: "setPause", reason: "menu", paused: true })
           }

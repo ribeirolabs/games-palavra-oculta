@@ -148,6 +148,10 @@ const picks = (dispatch: unknown) =>
   (dispatch as ReturnType<typeof fn>).mock.calls.filter(
     ([action]) => (action as ActionInput).type === "chooseTarget",
   ).length;
+const pauses = (dispatch: unknown) =>
+  (dispatch as ReturnType<typeof fn>).mock.calls.filter(
+    ([action]) => (action as ActionInput).type === "setPause",
+  ).length;
 const undos = (dispatch: unknown) =>
   (dispatch as ReturnType<typeof fn>).mock.calls.filter(
     ([action]) => (action as ActionInput).type === "undo",
@@ -296,6 +300,52 @@ export const MenuOpen: Story = {
   play: async ({ args }) => {
     await userEvent.keyboard("3");
     await expect(picks(args.dispatch)).toBe(0);
+  },
+};
+
+/** A pause carried in by undo: no pick, key or Cancelar, only Continuar. */
+export const Paused: Story = {
+  args: {
+    setup: { card: "block", after: { pauseReasons: ["manual"] } },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Jogo pausado")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
+    await userEvent.keyboard("3");
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expect(
+      canvas.getByRole("button", { name: /Continuar/ }),
+    ).toHaveAttribute("aria-keyshortcuts", "Space");
+  },
+};
+
+/** Decision 127: Space resumes a manual pause, but never starts one during the pick. */
+export const SpaceResumesOnly: Story = {
+  args: {
+    setup: { card: "block", after: { pauseReasons: ["manual"] } },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).toHaveBeenLastCalledWith({
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Bia" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeVisible();
+    await userEvent.keyboard(" ");
+    await expect(pauses(args.dispatch)).toBe(1);
+    await expect(canvas.queryByText("Jogo pausado")).toBeNull();
   },
 };
 
