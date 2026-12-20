@@ -143,28 +143,6 @@ describe("cut-in edge cases", () => {
     expect(player(next, "bruno").roundPoints).toBe(1 + 22);
   });
 
-  it("a missed Cut In leaves the turn player's All or Nothing and points alone, and their guess still triples", () => {
-    const state = setup({
-      hands: { ana: ["all-or-nothing"], bruno: ["cut-in"] },
-      players: { ana: { roundPoints: 3, score: 3 } },
-    });
-    const bet = act(
-      state,
-      { type: "playCard", player: "ana", card: "all-or-nothing" },
-      1000,
-    );
-    const missed = judge(cutIn(bet), false);
-    expect(player(missed, "ana").roundPoints).toBe(3);
-    expect(missed.effects.some((e) => e.card === "all-or-nothing")).toBe(true);
-    const won = act(
-      missed,
-      { type: "guessWord", guess: "pão de queijo" },
-      31000,
-    );
-    expect(player(won, "ana").roundPoints).toBe(3 + 66);
-    expect(player(won, "bruno").roundPoints).toBe(0);
-  });
-
   it("a missed Cut In with Extra Life on the guesser keeps them in at the base limit", () => {
     const state = setup({
       players: { bruno: { wrongGuesses: 1 } },
@@ -395,5 +373,129 @@ describe("cut-in edge cases", () => {
       return state;
     };
     expect(run()).toEqual(run());
+  });
+
+  it("a Double closes the offer for that turn only: it is open again on the next player's turn", () => {
+    const state = setup({
+      hands: { ana: ["double"], bruno: ["cut-in"], carla: ["cut-in"] },
+    });
+    expect(hostView(state).cutIn).toEqual(["bruno", "carla"]);
+    const doubled = act(
+      state,
+      { type: "playCard", player: "ana", card: "double" },
+      1000,
+    );
+    expect(hostView(doubled).cutIn).toEqual([]);
+    expect(cutIn(doubled)).toBe(doubled);
+
+    const brunoTurn = pass(doubled);
+    expect(brunoTurn.turn?.player).toBe("bruno");
+    expect(hostView(brunoTurn).cutIn).toEqual(["carla"]);
+    expect(cutIn(brunoTurn, 61000, "carla").phase).toEqual({
+      kind: "cutInGuess",
+      player: "carla",
+    });
+  });
+
+  it("an attack closes the offer, and it stays closed once the attack has landed", () => {
+    const state = setup({ hands: { ana: ["block"], bruno: ["cut-in"] } });
+    const choosing = act(
+      state,
+      { type: "playCard", player: "ana", card: "block" },
+      1000,
+    );
+    const landed = act(
+      choosing,
+      { type: "chooseTarget", target: "carla" },
+      2000,
+    );
+    expect(landed.phase).toEqual({ kind: "turn" });
+    expect(landed.effects.some((e) => e.card === "block")).toBe(true);
+    expect(hostView(landed).cutIn).toEqual([]);
+    expect(cutIn(landed)).toBe(landed);
+  });
+
+  it("the offer stays closed when the attack card comes back because its target left", () => {
+    const state = setup({
+      hands: { ana: ["curse"], bruno: ["cut-in"], carla: ["shield"] },
+    });
+    const choosing = act(
+      state,
+      { type: "playCard", player: "ana", card: "curse" },
+      1000,
+    );
+    const attacked = act(
+      choosing,
+      { type: "chooseTarget", target: "carla" },
+      2000,
+    );
+    expect(attacked.phase.kind).toBe("reaction");
+    const back = act(attacked, { type: "playerLeaves", player: "carla" }, 3000);
+    expect(back.phase).toEqual({ kind: "turn" });
+    expect(player(back, "ana").hand.map((h) => h.card)).toEqual(["curse"]);
+    expect(hostView(back).cutIn).toEqual([]);
+    expect(cutIn(back)).toBe(back);
+  });
+
+  it("Second Chance doesn't reopen an offer that a card closed", () => {
+    const state = setup({
+      hands: { ana: ["double", "second-chance"], bruno: ["cut-in"] },
+    });
+    const doubled = act(
+      state,
+      { type: "playCard", player: "ana", card: "double" },
+      1000,
+    );
+    const missed = act(doubled, { type: "guessWord", guess: "batata" }, 5000);
+    const kept = act(
+      missed,
+      { type: "playCard", player: "ana", card: "second-chance" },
+      8000,
+    );
+    expect(kept.phase).toEqual({ kind: "turn" });
+    expect(kept.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
+    expect(hostView(kept).cutIn).toEqual([]);
+    expect(cutIn(kept)).toBe(kept);
+  });
+
+  it("after a missed Cut In, the turn player's card closes the offer to the second holder", () => {
+    const state = setup({
+      hands: { ana: ["double"], bruno: ["cut-in"], carla: ["cut-in"] },
+    });
+    const missed = judge(cutIn(state), false);
+    expect(hostView(missed).cutIn).toEqual(["carla"]);
+    const doubled = act(
+      missed,
+      { type: "playCard", player: "ana", card: "double" },
+      31000,
+    );
+    expect(doubled.turn).toMatchObject({ player: "ana", cardsPlayed: 1 });
+    expect(hostView(doubled).cutIn).toEqual([]);
+    expect(cutIn(doubled, 32000, "carla")).toBe(doubled);
+  });
+
+  it("the offer is open again when Blocks bring the turn straight back to the player whose card closed it", () => {
+    const state = setup({
+      hands: { ana: ["block"], bruno: ["cut-in"] },
+      effects: [{ card: "block", from: "bruno", on: "carla" }],
+    });
+    const choosing = act(
+      state,
+      { type: "playCard", player: "ana", card: "block" },
+      1000,
+    );
+    const blocked = act(
+      choosing,
+      { type: "chooseTarget", target: "bruno" },
+      2000,
+    );
+    expect(hostView(blocked).cutIn).toEqual([]);
+    const back = pass(blocked);
+    expect(back.turn).toMatchObject({ player: "ana", cardsPlayed: 0 });
+    expect(hostView(back).cutIn).toEqual(["bruno"]);
+    expect(cutIn(back, 61000).phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 });
