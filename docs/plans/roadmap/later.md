@@ -28,14 +28,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** cards-mid-turn (merged), and every other open branch being merged
 - **Done when:** The three fields are gone and all checks pass.
 
-### round-end-double
-
-- **Goal:** Give Double its own band on the three round-end pedestals: the points the player had only because of Double. The other bands show their points without Double, so the bands add up to the round's points. After a doubled word, Double's band opens before any Toll takes its share.
-- **Covers:** rules.md (Round end), cards.md (Double), owner request of 2026-12-20, the spec and the Toll answer in `inbox/dev/round-end-double.md`, the five Double frames of `docs/design/screens/tv-round-end-points.html` and `rd_dobro` in the animations
-- **Files owned:** As in its plan, `docs/plans/round-end-double.md`
-- **Depends on:** double-whole-turn (merged); the design wait is over. Approved and being built.
-- **Done when:** The three round ends show Double's points, with tests and stories.
-
 ## Done
 
 ### anim-ban-letter
@@ -93,3 +85,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** Set by its plan
 - **Done when:** The page works as the scope says, with tests and stories.
+
+### round-end-double
+
+- **Goal:** Give Double its own band on the three round-end pedestals: the points the player had only because of Double. The other bands show their points without Double, so the bands add up to the round's points. After a doubled word, Double's band opens before any Toll takes its share.
+- **Covers:** rules.md (Round end), cards.md (Double), owner request of 2026-12-20, the spec and the Toll answer in `inbox/dev/round-end-double.md`, the five Double frames of `docs/design/screens/tv-round-end-points.html` and `rd_dobro` in the animations
+- **Files owned:** As in its plan, `docs/plans/round-end-double.md`
+- **Depends on:** double-whole-turn (merged); the design wait is over. Approved and being built.
+- **Done when:** The three round ends show Double's points, with tests and stories.
