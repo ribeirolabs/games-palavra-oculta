@@ -252,7 +252,7 @@ export const CurseOnOutPlayer: Story = {
   },
 };
 
-/** Toll needs someone still in the round. Toll leaves no mark. */
+/** Toll needs someone still in the round. */
 export const TollOutPlayer: Story = {
   args: { setup: { card: "toll" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -267,6 +267,7 @@ export const TollOutPlayer: Story = {
       target: "bia",
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
+    await expect(marks(canvasElement, "toll")).toBe(1);
   },
 };
 

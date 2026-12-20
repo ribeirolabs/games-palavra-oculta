@@ -148,11 +148,12 @@ describe("types", () => {
     >().toEqualTypeOf<ShopOption | null>();
   });
 
-  it("lets a card mark a player cursed or blocked", () => {
+  it("lets a card mark a player cursed, blocked or tolled", () => {
     expectTypeOf<
       ReturnType<NonNullable<CardDefinition["mark"]>>
-    >().toEqualTypeOf<"cursed" | "blocked" | null>();
+    >().toEqualTypeOf<"cursed" | "blocked" | "tolled" | null>();
     expectTypeOf<PublicPlayer["cursed"]>().toEqualTypeOf<boolean>();
     expectTypeOf<PublicPlayer["blocked"]>().toEqualTypeOf<boolean>();
+    expectTypeOf<PublicPlayer["tolled"]>().toEqualTypeOf<boolean>();
   });
 });

@@ -50,7 +50,7 @@ function sceneSeconds(
       return reduced
         ? 0
         : roundEndSteps({
-            end: event.end.kind,
+            end: event.end,
             revealed: event.revealed.length,
             players: view.players.length,
             freeCard: (view.afterRound?.lastPlace.length ?? 0) > 0,

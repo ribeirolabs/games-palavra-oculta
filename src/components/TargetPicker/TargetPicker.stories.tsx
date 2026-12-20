@@ -45,9 +45,9 @@ interface Setup {
   players?: Player[];
   word?: string;
   revealed?: number[];
-  /** No Curse or Block card writes `mark` yet, so the marks are set on the view. */
   cursed?: PlayerId[];
   blocked?: PlayerId[];
+  tolled?: PlayerId[];
 }
 
 /** Props from the engine's own public view, so face-down cards are masked for real. */
@@ -57,6 +57,7 @@ function setup({
   revealed = [0, 3],
   cursed = ["leo"],
   blocked = [],
+  tolled = [],
 }: Setup = {}): TargetPickerProps {
   const view = publicView(
     makeState({
@@ -71,6 +72,7 @@ function setup({
       ...p,
       cursed: p.cursed || cursed.includes(p.id),
       blocked: p.blocked || blocked.includes(p.id),
+      tolled: p.tolled || tolled.includes(p.id),
     })),
     nextPlayer: "davi",
     tiles: view.tiles,
@@ -171,6 +173,79 @@ export const Unavailable: Story = {
   },
 };
 
+/** The Toll alone, with the Curse, on the next player and on Rui, who is out. */
+export const Tolled: Story = {
+  args: {
+    ...setup({ tolled: ["bia", "leo", "davi", "rui"] }),
+    ...host,
+    pickable: ["bia", "leo", "davi", "rui"],
+  },
+};
+
+const longName = "Maria Eduarda Albuquerque";
+const everyone = ["bia", "leo", "davi", "rui"];
+
+/** Three marks are smaller and closer, and all grey on a dimmed row. */
+export const AllMarks: Story = {
+  args: {
+    ...setup({
+      players: table.map((p) =>
+        p.id === "bia" ? { ...p, name: longName } : p,
+      ),
+      cursed: everyone,
+      blocked: everyone,
+      tolled: everyone,
+    }),
+    ...host,
+    pickable: ["bia", "leo", "davi"],
+  },
+};
+
+/** "Próximo" shows beside a short name, and is hidden, not the name, beside a long one. */
+export const NextGivesWay: Story = {
+  args: { ...setup({ tolled: ["davi"] }), ...host, pickable: everyone },
+  render: (args) => (
+    <>
+      <OnStage {...args} />
+      <OnStage
+        {...args}
+        players={args.players.map((p) =>
+          p.id === "davi" ? { ...p, name: longName } : p,
+        )}
+      />
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const shown = canvas.getAllByText("Próximo").map((label) => {
+      const box = label.parentElement!.getBoundingClientRect();
+      return label.getBoundingClientRect().top < box.bottom;
+    });
+    await expect(shown).toEqual([true, false]);
+  },
+};
+
+/** "Fora da rodada" gives way too, so Rui's name stays whole beside three marks. */
+export const OutGivesWay: Story = {
+  args: {
+    ...setup({ cursed: ["rui"], blocked: ["rui"], tolled: ["rui"] }),
+    ...host,
+    pickable: everyone,
+  },
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const name = canvas.getByText("Rui");
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    const label = canvas.getByText("Fora da rodada");
+    await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.parentElement!.getBoundingClientRect().bottom,
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Rui" }),
+    ).toHaveAttribute("aria-description", "Fora da rodada");
+  },
+};
+
 /** Owner decision 20: Toll can't target a player who is out. */
 export const TollOutPlayer: Story = {
   args: {
@@ -181,18 +256,18 @@ export const TollOutPlayer: Story = {
   },
 };
 
-/** Nina attacked; Rui can't be picked for another reason. */
+/** Nina, who attacked, is an ordinary pick; Rui can't take the attack. */
 async function reasons(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await expect(canvas.getByText("Atacou").parentElement).toHaveTextContent(
-    "Nina",
-  );
+  await expect(
+    canvas.getByRole("button", { name: "Mandar para Nina" }),
+  ).toBeEnabled();
   await expect(
     canvas.getByText("Não pode ser alvo").parentElement,
   ).toHaveTextContent("Rui");
 }
 
-/** Davi deflects Block: Nina, the attacker, can't get it back. No number keys, so no chips. */
+/** Davi deflects Nina's attack, which can go back to Nina. No number keys, so no chips. */
 export const Redirect: Story = {
   args: {
     ...setup(),
@@ -200,9 +275,8 @@ export const Redirect: Story = {
     card: "deflect",
     chooser: "davi",
     redirect: true,
-    attacker: "nina",
     nextPlayer: "bia",
-    pickable: ["bia", "leo"],
+    pickable: ["nina", "bia", "leo"],
   },
   play: async ({ args, canvasElement }) => {
     await reasons(canvasElement);
@@ -245,9 +319,16 @@ const eight: Player[] = [
   makePlayer("p7", { name: "Cecília", score: 0 }),
 ];
 
+const eightMarked: Setup = {
+  players: eight,
+  cursed: ["p3", "p6"],
+  blocked: ["p6"],
+  tolled: ["p1", "p3", "p5", "p6"],
+};
+
 export const EightPlayers: Story = {
   args: {
-    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...setup(eightMarked),
     ...host,
     nextPlayer: "p1",
     pickable: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
@@ -309,17 +390,46 @@ export const AdminRedirect: Story = {
     card: "deflect",
     chooser: "davi",
     redirect: true,
-    attacker: "nina",
     nextPlayer: "bia",
-    pickable: ["bia", "leo"],
+    pickable: ["nina", "bia", "leo"],
   },
   play: ({ canvasElement }) => reasons(canvasElement),
+};
+
+/** One label: Block, then Curse, then Toll, then the next player. */
+export const AdminTolled: Story = {
+  ...adminMeta,
+  args: {
+    ...setup({
+      players: eight,
+      cursed: ["p3", "p4"],
+      blocked: ["p4"],
+      tolled: ["p1", "p2", "p3", "p4"],
+    }),
+    ...host,
+    layout: "admin",
+    nextPlayer: "p2",
+    pickable: ["p1", "p2", "p3", "p4", "p6", "p7"],
+  },
+  play: async ({ canvas }) => {
+    const labels = canvas
+      .getAllByRole("button", { name: /^Atacar/ })
+      .map((tile) => tile.lastElementChild!.textContent);
+    await expect(labels).toEqual([
+      "Pedágio",
+      "Pedágio",
+      "Maldição",
+      "Bloqueio",
+      "",
+      "",
+    ]);
+  },
 };
 
 export const AdminEightPlayers: Story = {
   ...adminMeta,
   args: {
-    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...setup(eightMarked),
     ...host,
     layout: "admin",
     nextPlayer: "p1",
@@ -331,7 +441,7 @@ export const AdminEightPlayers: Story = {
 export const AdminLongChooserName: Story = {
   ...adminMeta,
   args: {
-    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...setup(eightMarked),
     ...host,
     layout: "admin",
     chooser: "p1",

@@ -196,6 +196,10 @@ export function RoundEnd({
                 </span>
               ) : undefined;
             const guesser = end.kind === "guessed" && p.id === end.by;
+            const toll =
+              end.kind === "guessed"
+                ? end.tolls?.find((taken) => taken.player === p.id)?.points
+                : undefined;
             return (
               <div key={p.id} style={{ width: COLUMN }}>
                 <Pedestal
@@ -205,6 +209,7 @@ export function RoundEnd({
                   size="round"
                   medal={guesser ? "gold" : undefined}
                   gain={guesser ? p.roundPoints : undefined}
+                  toll={toll}
                   badge={badge}
                 />
               </div>
