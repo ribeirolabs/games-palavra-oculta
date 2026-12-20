@@ -23,8 +23,12 @@ export const panel = tv({
     letterIcon: "",
     guessIcon: "",
     count: "font-ui font-bold",
+    marks: "flex flex-none items-center",
+    // The design crops the curse art to 74 of its 80 units: it is drawn larger,
+    // and the negative margin gives it the same room as the others.
     curse: "",
     block: "text-wrong-255",
+    toll: "",
   },
   variants: {
     layout: { tv: {}, admin: {} },
@@ -36,6 +40,8 @@ export const panel = tv({
     guessing: { true: {}, false: {} },
     /** Admin only: a shorter row in a short window. */
     dense: { true: {}, false: {} },
+    /** Three marks or more: smaller and closer, to leave the name some room. */
+    many: { true: {}, false: {} },
   },
   compoundVariants: [
     {
@@ -57,9 +63,6 @@ export const panel = tv({
         letterIcon: "size-11",
         guessIcon: "h-11 w-[62px]",
         count: "text-[46px]/11",
-        // The design crops the curse art to 74 of its 80 units.
-        curse: "-m-[1.5px] size-[39px]",
-        block: "size-9",
       },
     },
     {
@@ -78,8 +81,6 @@ export const panel = tv({
         letterIcon: "size-[42px]",
         guessIcon: "h-[42px] w-[59px]",
         count: "text-[47px]/[42px]",
-        curse: "-m-[2px] size-[50px]",
-        block: "size-[46px]",
       },
     },
     {
@@ -93,7 +94,7 @@ export const panel = tv({
         line: "bg-brass-470",
         well: "bg-iron-910 shadow-well",
         counters: "text-cream-145",
-        curse: "text-cream-300",
+        marks: "text-cream-300",
       },
     },
     {
@@ -107,7 +108,7 @@ export const panel = tv({
         line: "bg-iron-740",
         well: "bg-ink shadow-well-out",
         counters: "text-iron-480",
-        curse: "text-iron-480",
+        marks: "text-iron-480",
       },
     },
     {
@@ -133,6 +134,7 @@ export const panel = tv({
         count: "text-[17px]/5",
         curse: "-m-[0.5px] size-[18px]",
         block: "size-[17px]",
+        toll: "size-[17px]",
       },
     },
     {
@@ -193,7 +195,7 @@ export const panel = tv({
         score: "text-iron-480",
         well: "bg-ink shadow-well-sm-out",
         counters: "text-iron-480",
-        curse: "text-iron-480",
+        marks: "text-iron-480",
       },
     },
     {
@@ -204,8 +206,62 @@ export const panel = tv({
         score: "text-cream-145",
         well: "bg-iron-910 shadow-well-sm",
         counters: "text-cream-145",
-        curse: "text-cream-145",
+        marks: "text-cream-145",
       },
+    },
+    {
+      layout: "tv",
+      current: false,
+      many: false,
+      class: {
+        marks: "gap-2.5",
+        curse: "-m-[1.5px] size-[39px]",
+        block: "size-9",
+        toll: "size-9",
+      },
+    },
+    {
+      layout: "tv",
+      current: false,
+      many: true,
+      class: {
+        marks: "gap-1",
+        curse: "-m-[1.25px] size-[32.5px]",
+        block: "size-7.5",
+        toll: "size-7.5",
+      },
+    },
+    {
+      layout: "tv",
+      current: true,
+      many: false,
+      class: {
+        marks: "gap-3.5",
+        curse: "-m-[2px] size-[50px]",
+        block: "size-[46px]",
+        toll: "size-[46px]",
+      },
+    },
+    {
+      layout: "tv",
+      current: true,
+      many: true,
+      class: {
+        marks: "gap-1.5",
+        curse: "-m-[1.5px] size-[41px]",
+        block: "size-9.5",
+        toll: "size-9.5",
+      },
+    },
+    {
+      layout: "admin",
+      many: false,
+      class: { marks: "gap-1.5" },
+    },
+    {
+      layout: "admin",
+      many: true,
+      class: { marks: "gap-[3px]" },
     },
   ],
   defaultVariants: {
@@ -215,5 +271,6 @@ export const panel = tv({
     answering: false,
     guessing: false,
     dense: false,
+    many: false,
   },
 });
