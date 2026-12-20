@@ -43,3 +43,12 @@ export const Narrow: Story = {
   args: NotConnected.args,
   parameters: { boxWidth: 1024 },
 };
+
+/** Too narrow for one line: it wraps. */
+export const Wraps: Story = {
+  args: NotConnected.args,
+  parameters: { boxWidth: 360 },
+};
+
+/** Past 1440 px the content stays centered, over the page under it. */
+export const Wide: Story = { parameters: { boxWidth: 2560 } };

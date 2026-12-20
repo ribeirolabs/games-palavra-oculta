@@ -15,8 +15,9 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 3](roadmap/wave-3.md) | 0     | 39   |
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
-| [Wave 6](roadmap/wave-6.md) | 6     | 46   |
-| [Wave 7](roadmap/wave-7.md) | 12    | 0    |
+| [Wave 6](roadmap/wave-6.md) | 5     | 47   |
+| [Wave 7](roadmap/wave-7.md) | 9     | 0    |
+| [Wave 8](roadmap/wave-8.md) | 3     | 0    |
 | [Later](roadmap/later.md)   | 4     | 0    |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
@@ -63,8 +64,9 @@ Neither blocks a task.
 ## Risks
 
 - **Split mode before wave 6.** The admin and TV have no fallback moments. In the playable build, split mode can stop at an after-miss pause, a fourth card, card details, the menu or the podium until the matching `wire-*` task merges (wave 6, or wave 7 for the menu). Use single-screen mode until then.
-- **The shop before wire-shop.** With the shop on, the shopping round has no screen until `wire-shop`. Each player's 15 seconds run out on their own through `onExpire`, so nothing freezes, but the game waits with nothing shown. Keep the shop off until wire-shop merges, in wave 7 (owner decision 121).
+- **The shop before wire-shop.** With the shop on, the shopping round has no screen until `wire-shop`. Each player's 15 seconds run out on their own through `onExpire`, so nothing freezes, but the game waits with nothing shown. Keep the shop off until wire-shop merges, in wave 8 (owner decision 134).
 - **Cards before their wiring.** Between a card merging and its `wire-*` task, playing it can stop at a missing moment. Playtest cards only from wave 7.
+- **Playtest check: browser zoom.** The responsive admin panel was checked at window sizes equal to 50%, 100% and 150%, not with real Cmd +/- in Chrome and Safari. Try it.
 - **Animations as overlays.** The design wants "the same object travels from one screen to the next". Overlays driven by `events` may not reach that in every scene. Each animation plan checks this against the reference first. No animation library is assumed.
 - **GitHub Pages (deploy-pages).** The owner must enable Pages for the repo (source: GitHub Actions) before the workflow can deploy. Under the base `/games-palavra-oculta/`, every asset path in the app must be relative, imported, or built from `import.meta.env.BASE_URL`. A root path written in code (`fetch('/x')`, `src="/x.png"`) breaks; Vite rewrites the ones in `index.html`. Any task that adds a public asset (`fonts`, with `public/fonts/*`) checks it in `pnpm preview` after `deploy-pages` merges.
 - **Type changes after foundation.** Any change to `E/types.ts` is its own small task, done in order with the others and never two at once.

@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
 import type {
@@ -10,10 +8,11 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { AdminMoment, NamedText } from "../AdminMoment/AdminMoment";
+import { adminButton, keyChip } from "../AdminMoment/variants";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
-import { CountdownRing } from "../CountdownRing/CountdownRing";
-import { adminTurn as styles } from "./variants";
+import { turnBody } from "./variants";
 
 export interface AdminTurnProps {
   playerName: string;
@@ -48,46 +47,19 @@ export interface AdminTurnProps {
   shortcuts?: readonly string[];
 }
 
-const s = styles();
+const s = turnBody();
 
-function Icon({
-  d,
-  size,
-  stroke,
-}: {
-  d: string;
-  size: number;
-  stroke?: boolean;
-}) {
+function Icon({ d, stroke }: { d: string; stroke?: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
-      className="block shrink-0"
       {...(stroke
         ? { fill: "none", stroke: "currentColor", strokeWidth: 4 }
         : { fill: "currentColor" })}
     >
       <path d={d} />
     </svg>
-  );
-}
-
-function Key({ children }: { children: ReactNode }) {
-  return (
-    <span aria-hidden="true" className={s.key()}>
-      {children}
-    </span>
-  );
-}
-
-function SectionHead({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex h-8.5 items-center justify-between gap-4">
-      {children}
-    </div>
   );
 }
 
@@ -118,79 +90,74 @@ export function AdminTurn({
   onOpenCard,
   shortcuts = [],
 }: AdminTurnProps) {
-  const name = { name: playerName };
   const space = shortcuts.includes("Space");
   const late = turnTimer !== null && timeLeft(turnTimer, now) === 0;
+  const named = (key: "turnOf" | "whatDid" | "noCards") => (
+    <NamedText
+      text={t(`ui-admin-turn-controls.${key}`)}
+      name={playerName}
+      oneLine={key !== "turnOf"}
+    />
+  );
 
   return (
-    <div className={s.root()}>
-      <div className={s.head()}>
-        {turnTimer && (
-          <CountdownRing
-            timer={turnTimer}
-            now={now}
-            size="xs"
-            warnSeconds={config.timerWarningSeconds}
-          />
-        )}
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div title={playerName} className={s.title()}>
-            {t("ui-admin-turn-controls.turnOf", name)}
-          </div>
-          <div className={s.subtitle({ late })}>
-            {late
-              ? t("ui-admin-turn-controls.timeUp")
-              : t("ui-admin-turn-controls.whatDid", name)}
-          </div>
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-3">
+    <AdminMoment
+      timer={turnTimer}
+      now={now}
+      warnSeconds={config.timerWarningSeconds}
+      title={named("turnOf")}
+      subtitle={late ? t("ui-admin-turn-controls.timeUp") : named("whatDid")}
+      late={late}
+      actions={
+        <>
           <button
             type="button"
             aria-keyshortcuts={space ? "Space" : undefined}
             onClick={onPause}
-            className={s.button()}
+            className={adminButton()}
           >
             <Icon
-              size={22}
               d={paused ? "M7 4l13 8-13 8z" : "M6 4h4v16H6zM14 4h4v16h-4z"}
             />
             <span>
               {t(`ui-admin-turn-controls.${paused ? "resume" : "pause"}`)}
             </span>
-            {space && <Key>{t("ui-admin-turn-controls.keySpace")}</Key>}
+            {space && (
+              <span aria-hidden="true" className={keyChip}>
+                {t("ui-admin-turn-controls.keySpace")}
+              </span>
+            )}
           </button>
           <button
             type="button"
             disabled={!canPass}
             onClick={onPass}
-            className={s.button({
+            className={adminButton({
               tone: late ? "danger" : "plain",
               disabled: !canPass,
             })}
           >
-            <Icon size={22} d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
+            <Icon d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
             <span>{t("ui-admin-turn-controls.pass")}</span>
           </button>
-        </div>
-      </div>
-
-      <div className="flex justify-between gap-11">
-        <div className="flex flex-col gap-3">
-          <SectionHead>
+        </>
+      }
+    >
+      <div className={s.columns()}>
+        <div>
+          <div className={s.sectionHead()}>
             <div className={s.sectionTitle()}>
               {t("ui-admin-turn-controls.letters")}
             </div>
-            <div className="flex items-center gap-4">
+            <div className={s.legend()}>
               {legend.map(([swatch, label]) => (
-                <div key={swatch} className="flex items-center gap-1.75">
-                  <span className={s.legend({ swatch })} />
-                  <span className="text-base/5 whitespace-nowrap text-brass-305">
-                    {t(`ui-admin-turn-controls.${label}`)}
-                  </span>
+                <div key={swatch} className="flex items-center gap-[5px]">
+                  <span className={s.swatch({ swatch })} />
+                  {t(`ui-admin-turn-controls.${label}`)}
                 </div>
               ))}
             </div>
-          </SectionHead>
+          </div>
           <Alphabet
             letters={letters}
             size="admin"
@@ -198,63 +165,69 @@ export function AdminTurn({
           />
         </div>
 
-        <div className="flex w-94.5 shrink-0 flex-col">
-          <div className="flex flex-col gap-3">
-            <SectionHead>
+        <div className={s.side()}>
+          <div>
+            <div className={s.sectionHead()}>
               <div className={s.sectionTitle()}>
                 {t("ui-admin-turn-controls.guess")}
               </div>
-              <div className="text-[22px]/7 font-bold whitespace-nowrap text-gold-260">
+              <div className={s.worth()}>
                 {t("ui-admin-turn-controls.worth", { n: wordValue })}
               </div>
-            </SectionHead>
-            <div className="flex gap-4.5">
+            </div>
+            <div className={s.guess()}>
               {(
                 [
-                  ["correct", "M4 13l5 5L20 6", onCorrect],
-                  ["wrong", "M5 5l14 14M19 5L5 19", onWrong],
+                  ["correct", "correct", "M4 13l5 5L20 6", onCorrect],
+                  ["wrong", "danger", "M5 5l14 14M19 5L5 19", onWrong],
                 ] as const
-              ).map(([tone, d, onClick]) => (
+              ).map(([label, tone, d, onClick]) => (
                 <button
-                  key={tone}
+                  key={label}
                   type="button"
                   disabled={locked}
                   onClick={onClick}
-                  className={s.guessButton({ tone, disabled: locked })}
+                  className={adminButton({
+                    size: "lg",
+                    tone,
+                    disabled: locked,
+                  })}
                 >
-                  <Icon size={29} d={d} stroke />
-                  <span>{t(`ui-admin-turn-controls.${tone}`)}</span>
+                  <Icon d={d} stroke />
+                  <span>{t(`ui-admin-turn-controls.${label}`)}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="mt-5.5 flex flex-col gap-2.5">
-            <SectionHead>
+          <div>
+            <div className={s.sectionHead()}>
               <div className={s.sectionTitle()}>
                 {t("ui-admin-turn-controls.cards")}
               </div>
-            </SectionHead>
+            </div>
             {hand.length === 0 ? (
-              <div className={s.subtitle()}>
-                {t("ui-admin-turn-controls.noCards", name)}
-              </div>
+              <div className={s.noCards()}>{named("noCards")}</div>
             ) : (
               <>
-                <div className="flex gap-3.5">
+                <div className={s.hand()}>
                   {hand.map((card, i) => {
                     const off =
                       card.faceDown || locked || !playable.includes(card.card);
                     return (
-                      <div key={i} className={s.cardColumn()}>
+                      <div key={i} className={s.card()}>
                         <Card
                           card={card}
-                          size="hand"
+                          size="panel"
                           onClick={() => onOpenCard(i)}
-                          className="[zoom:0.62]"
                         />
                         {card.faceDown ? (
-                          <div className={s.playButton({ disabled: true })}>
+                          <div
+                            className={adminButton({
+                              size: "sm",
+                              disabled: true,
+                            })}
+                          >
                             {t("ui-admin-turn-controls.faceDown")}
                           </div>
                         ) : (
@@ -265,9 +238,12 @@ export function AdminTurn({
                               card: t(`i18n-cards.${card.card}.name`),
                             })}
                             onClick={() => onPlay(card.card)}
-                            className={s.playButton({ disabled: off })}
+                            className={adminButton({
+                              size: "sm",
+                              disabled: off,
+                            })}
                           >
-                            <span>{t("ui-admin-turn-controls.play")}</span>
+                            {t("ui-admin-turn-controls.play")}
                           </button>
                         )}
                       </div>
@@ -282,6 +258,6 @@ export function AdminTurn({
           </div>
         </div>
       </div>
-    </div>
+    </AdminMoment>
   );
 }

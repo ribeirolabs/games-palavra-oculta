@@ -49,6 +49,9 @@ export const Compact: Story = {
       <StreakTray streak={0} length={3} size="compact" />
       <StreakTray streak={1} length={3} size="compact" />
       <StreakTray streak={4} length={5} size="compact" />
+      <div className="flex w-[43px]">
+        <StreakTray streak={4} length={5} size="compact" />
+      </div>
     </div>
   ),
 };
