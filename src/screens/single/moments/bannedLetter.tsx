@@ -1,14 +1,10 @@
-import { Alphabet } from "../../../components/Alphabet/Alphabet";
 import {
   HostControls,
   type HostAction,
 } from "../../../components/HostControls/HostControls";
-import { stage } from "../../../components/Stage/variants";
-import { footer } from "../../../components/StageFooter/variants";
-import { WordBoard } from "../../../components/WordBoard/WordBoard";
-import { StagePick } from "../../../components/XRayPick/XRayPick";
+import { LetterPick } from "../../../components/LetterPick/LetterPick";
 import { heldByHost } from "../../../engine/reduce";
-import type { CardPlay, Letter } from "../../../engine/types";
+import type { Letter } from "../../../engine/types";
 import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
@@ -21,16 +17,12 @@ import { undoAction } from "../undoAction";
 /** Banned Letter was played: the host clicks or types a free letter. */
 const BannedLetter: Moment = (props) =>
   props.view.phase.kind === "choosingLetter" ? (
-    <BannedLetterMoment {...props} play={props.view.phase.play} />
+    <BannedLetterMoment {...props} />
   ) : null;
 
 export default BannedLetter;
 
-function BannedLetterMoment({
-  view,
-  dispatch,
-  play,
-}: MomentProps & { play: CardPlay }) {
+function BannedLetterMoment({ view, dispatch }: MomentProps) {
   const now = useNow();
   const covered = isCovered(view);
   const paused = view.pauseReasons.includes("manual");
@@ -85,40 +77,13 @@ function BannedLetterMoment({
       // The pick draws the word above the veil, so the stage's slot stays empty.
       word={<></>}
       overlay={
-        <>
-          <StagePick
-            card={play.card}
-            question={t("wire-card-letter.question")}
-            playerName={
-              view.players.find((p) => p.id === play.player)?.name ?? ""
-            }
-            turnTimer={view.turnTimer}
-            now={now}
-            word={
-              <WordBoard
-                look="stage"
-                tiles={view.tiles}
-                prizePosition={view.prizePosition}
-                dimmed={held}
-              />
-            }
-          />
-          {/* A copy of the footer's alphabet, over it and above the veil. */}
-          <div className={stage().footer()}>
-            <div className={footer().place()}>
-              <div className={footer().alphabet()}>
-                <Alphabet
-                  letters={view.letters}
-                  pick={held ? "paused" : "open"}
-                  onLetter={open ? choose : undefined}
-                  buttonLabel={(letter) =>
-                    t("wire-card-letter.ban", { letter })
-                  }
-                />
-              </div>
-            </div>
-          </div>
-        </>
+        <LetterPick
+          view={view}
+          now={now}
+          pick={held ? "paused" : "open"}
+          onLetter={open ? choose : undefined}
+          dimmed={held}
+        />
       }
       controls={
         paused ? (

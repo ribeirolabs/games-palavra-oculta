@@ -157,7 +157,7 @@ const cardsButton = (canvasElement: HTMLElement) =>
     name: t("ui-host-controls.cards"),
   });
 
-/** After a correct letter no card can be played: Cartas stays, greyed out. */
+/** After a correct letter cards can still be played. */
 export const CardsAfterALetter: Story = {
   args: {
     state: game({
@@ -167,7 +167,7 @@ export const CardsAfterALetter: Story = {
     }),
   },
   play: async ({ canvasElement }) => {
-    await expect(cardsButton(canvasElement)).toBeDisabled();
+    await expect(cardsButton(canvasElement)).toBeEnabled();
   },
 };
 

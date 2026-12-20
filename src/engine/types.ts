@@ -68,8 +68,9 @@ export interface HeldCard {
 }
 
 /**
- * When a card can be played: `turn` before a letter or guess, `afterMiss`
- * (Second Chance), `defense`, `outOfTurn` (Cut In).
+ * When a card can be played: `turn` at any point of your own turn, `afterMiss`
+ * (Second Chance), `defense`, `outOfTurn` at any point of another player's
+ * turn (Cut In).
  */
 export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
 
@@ -409,6 +410,15 @@ export type GameEvent = { id: number } & (
       revealed: number[];
     }
   | { kind: "podium"; winners: PlayerId[] }
+  /** A card left the hand and opened its choice. A card with nothing to choose sends none. */
+  | {
+      kind: "cardPlayed";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+    }
+  | { kind: "letterBanned"; player: PlayerId; letter: Letter }
   | { kind: "doublePlayed"; player: PlayerId }
   /**
    * Every waiting Double of the player ended outside a letter: `scored` on a
@@ -600,7 +610,7 @@ export interface PublicView {
   category: string | null;
   prizePosition: number | null;
   letters: Record<Letter, LetterState>;
-  /** Whose turn it is and what they did, e.g. `lettersCalled` for Cut In. */
+  /** Whose turn it is and what they did. */
   turn: TurnState | null;
   /** Computed by engine-public-view, so components never run rules. */
   nextPlayer: PlayerId | null;

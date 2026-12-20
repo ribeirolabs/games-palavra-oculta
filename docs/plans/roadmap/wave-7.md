@@ -19,29 +19,13 @@ These share files, so they run one after another:
 
 ## To do
 
-### cards-mid-turn
-
-- **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
-- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159 and 172
-- **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
-- **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
-- **Done when:** Tests named after each rule pass, both screens offer advantages, attacks and Cut In after a letter, and no text still says "antes da primeira letra ou carta". rules-tester joins.
-
 ### card-pressure-anytime
 
 - **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
 - **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169
 - **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/PlayerPanel/` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
-- **Depends on:** cards-mid-turn (same timing code). Needs design (inbox): how Pressure is offered out of turn on the single screen and the host panel, also when one player holds both it and Cut In, and the icon beside Block and Curse
+- **Depends on:** cards-mid-turn (merged; same timing code). Needs design (inbox): how Pressure is offered out of turn on the single screen and the host panel, also when one player holds both it and Cut In, and the icon beside Block and Curse
 - **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, and no text still says "o próximo jogador". rules-tester joins.
-
-### fix-toll-mark
-
-- **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
-- **Covers:** cards.md (Toll), owner decision 170
-- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name), `C/marks.ts` (new), `C/TargetPicker/` (component, variants, stories), `S/admin/moments/target.stories.tsx` and `S/single/moments/target.stories.tsx` (the target lists show the mark too)
-- **Depends on:** fix-block-landing (merged); fix-deflect-attacker is merged (same `TargetPicker` label chains)
-- **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.
 
 ### fix-last-place-card-wait
 
@@ -50,6 +34,14 @@ These share files, so they run one after another:
 - **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
 - **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
 - **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
+
+### all-or-nothing-closed
+
+- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden. Today Jogar is only greyed out. The owner asked for "some sort of like animation or explanation".
+- **Covers:** cards.md (All or Nothing), owner request of 2026-12-20
+- **Files owned:** Set by its plan
+- **Depends on:** cards-mid-turn (merged; the limit is now crossed mid-turn more often). Needs design (inbox): an animation, a text or both, on the TV, the host panel and the single screen
+- **Done when:** All three screens explain it for a card in the hand, with stories. Ask the owner first whether a bet already played that drops to a normal guess is shown too (not part of their request).
 
 ## Done
 
@@ -204,3 +196,19 @@ These share files, so they run one after another:
 - **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
 - **Depends on:** fix-word-points-inside (merged; same files)
 - **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
+
+### fix-toll-mark
+
+- **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
+- **Covers:** cards.md (Toll), owner decision 170
+- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name), `C/marks.ts` (new), `C/TargetPicker/` (component, variants, stories), `S/admin/moments/target.stories.tsx` and `S/single/moments/target.stories.tsx` (the target lists show the mark too), `E/winners.ts` (the podium drops Tolls) and `K/double.ts` (an unused export removed)
+- **Depends on:** fix-block-landing (merged); fix-deflect-attacker is merged (same `TargetPicker` label chains)
+- **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.
+
+### cards-mid-turn
+
+- **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
+- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159 and 172
+- **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
+- **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
+- **Done when:** Tests named after each rule pass, both screens offer advantages, attacks and Cut In after a letter, and no text still says "antes da primeira letra ou carta". rules-tester joins.

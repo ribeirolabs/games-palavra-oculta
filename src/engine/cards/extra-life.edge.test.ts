@@ -173,28 +173,10 @@ describe("extra-life edge cases", () => {
     expect(get(missed, "ana")).toMatchObject({ wrongGuesses: 2, out: false });
   });
 
-  it("can't be played after a correct letter, and can again on the next turn", () => {
+  it("can be played after a correct letter", () => {
     const s = act(turn(), { type: "callLetter", letter: "A" });
     expect(s.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
-    expect(hostView(s).playable).not.toContain("extra-life");
-    expect(play(s)).toBe(s);
-    const back = aroundTheTable(pass(s));
-    expect(hostView(back).playable).toContain("extra-life");
-    expect(maxWrongGuessesOf(play(back), "ana")).toBe(3);
-  });
-
-  it("an X-Ray doesn't count as a letter", () => {
-    const start = turn({
-      hand: [toHeldCard("x-ray"), toHeldCard("extra-life")],
-    });
-    const picking = act(start, {
-      type: "playCard",
-      player: "ana",
-      card: "x-ray",
-    });
-    const s = act(picking, { type: "choosePosition", position: 0 });
-    expect(s.round?.revealed).toEqual([0]);
-    expect(s.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
+    expect(hostView(s).playable).toContain("extra-life");
     expect(maxWrongGuessesOf(play(s), "ana")).toBe(3);
   });
 

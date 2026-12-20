@@ -1,4 +1,6 @@
+import { wellOf, type WaitingDouble } from "../components/StageFooter/wells";
 import { t } from "../i18n";
+import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
 import { DROP, FLY, SCORE_POP } from "./anim-double.timing";
 
 // Shared timing and placement for the `anim-*` files. Times are in seconds
@@ -287,4 +289,110 @@ export function dropDouble(play: Play, pile: HTMLElement | null, at: number) {
     DROP,
     ease.inn,
   );
+}
+
+/** The footer's well where the card at `index` of the current player's hand sits. */
+export const handWell = (
+  main: HTMLElement,
+  index: number,
+  waiting: WaitingDouble,
+): HTMLElement | undefined =>
+  main.querySelector<HTMLElement>(
+    `[role="group"][aria-label="${t("ui-stage-footer.hand")}"]`,
+  )?.children[wellOf(index, waiting)] as HTMLElement | undefined;
+
+/** Where a card lies in `well`, 6 px inside it, in `layer`'s canvas px. */
+export function cardInWell(well: HTMLElement, layer: HTMLElement): Box {
+  const { x, y, w, h } = toLayer(well, layer);
+  return { x: x + 6, y: y + 6, w: w - 12, h: h - 12 };
+}
+
+/** The card that is flying up to the top now, if any. */
+let flight: { start: number; index: number } | null = null;
+
+/** Records that the card at `index` of the hand just left for the top. Call the result when its scene ends. */
+export function startFlight(index: number) {
+  flight = { start: performance.now(), index };
+  return () => {
+    flight = null;
+  };
+}
+
+/**
+ * The seconds since the running flight up started, and the hand index the card
+ * left. `null` when none is running. A scene that takes over must read it while
+ * it first renders: the flight's own cleanup runs right after.
+ */
+export const cardFlight = (): { elapsed: number; index: number } | null =>
+  flight && {
+    elapsed: (performance.now() - flight.start) / 1000,
+    index: flight.index,
+  };
+
+/**
+ * Where a card flying up is after `elapsed` seconds. `from` is the card's box in
+ * its old well (`cardInWell`), not the well's, which is 6 px bigger on each side.
+ */
+export function flightBox(from: Box, rest: Box, elapsed: number): Box {
+  const p = curve.out(Math.min(elapsed / FLY_UP, 1));
+  const mix = (a: number, b: number) => a + (b - a) * p;
+  return {
+    x: mix(from.x, rest.x),
+    y: mix(from.y, rest.y),
+    w: mix(from.w, rest.w),
+    h: mix(from.h, rest.h),
+  };
+}
+
+/** A pick's backdrop under `root` fades in from `at`: the veil, the text and the card's gold ring. */
+export function backdropIn(play: Play, root: HTMLElement, at: number) {
+  for (const part of ["pick-veil", "pick-text"])
+    play(
+      root.querySelector(`[data-part="${part}"]`),
+      [{ opacity: 0 }, { opacity: 1 }],
+      at,
+      BACKDROP_IN,
+      ease.io,
+    );
+  const card = root.querySelector('[data-part="pick-card"]');
+  if (!card) return;
+  const ring = getComputedStyle(card).boxShadow;
+  play(
+    card,
+    [
+      // The same shadows with every color clear, so the ring fades in place.
+      { boxShadow: ring.replace(/[\w-]+\([^)]*\)/g, "transparent") },
+      { boxShadow: ring },
+    ],
+    at,
+    BACKDROP_IN,
+    ease.io,
+  );
+}
+
+/** The held cards right of the one that left `index` slide from their old wells, from `at`. */
+export function slideHand(
+  play: Play,
+  main: HTMLElement,
+  layer: HTMLElement,
+  index: number,
+  waiting: WaitingDouble,
+  at: number,
+) {
+  for (let i = index; i < 3; i++) {
+    const well = handWell(main, i, waiting);
+    const old = handWell(main, i + 1, waiting);
+    const card = well?.firstElementChild;
+    if (!old || !(card instanceof HTMLElement)) continue;
+    // The card has its own zoom, and its translate is zoomed with it.
+    const k = toLayer(card, layer).w / card.offsetWidth;
+    const dx = (toLayer(old, layer).x - toLayer(well!, layer).x) / k;
+    play(
+      card,
+      [{ translate: `${dx}px 0` }, { translate: "0 0" }],
+      at,
+      HAND_SLIDE,
+      ease.io,
+    );
+  }
 }

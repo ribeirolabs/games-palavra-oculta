@@ -63,6 +63,16 @@ const bannedLetter: CardDefinition = {
         ...round,
         banned: [...round.banned, { letter: choice.letter, by: player }],
       },
+      events: [
+        ...state.events,
+        {
+          id: state.nextId,
+          kind: "letterBanned",
+          player,
+          letter: choice.letter,
+        },
+      ],
+      nextId: state.nextId + 1,
     };
   },
 

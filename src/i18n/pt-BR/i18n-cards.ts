@@ -64,8 +64,7 @@ export default {
 
   "banned-letter.name": "Letra proibida",
   "banned-letter.short": "Proíba uma letra por uma volta.",
-  "banned-letter.when":
-    "Na sua vez, antes de pedir uma letra ou chutar a palavra.",
+  "banned-letter.when": "",
   "banned-letter.effect":
     "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.",
   "banned-letter.ifMiss": "",
@@ -104,9 +103,8 @@ export default {
     "Letras erradas não acabam com ela. Dura até uma letra certa, mesmo na próxima rodada.",
 
   "cut-in.name": "Fura-fila",
-  "cut-in.short": "Chute a palavra no começo da vez de outro jogador.",
-  "cut-in.when":
-    "Na vez de outro jogador, antes da primeira letra ou carta dele.",
+  "cut-in.short": "Chute a palavra na vez de outro jogador.",
+  "cut-in.when": "Na vez de outro jogador, mesmo depois de letras e cartas.",
   "cut-in.effect": "Você chuta a palavra.",
   "cut-in.ifMiss":
     "Conta como um chute errado seu. A vez do outro jogador continua.",

@@ -28,14 +28,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** wire-card-position, wire-card-target, wire-card-steal, wire-card-letter, anim-ban-letter (merges first)
 - **Done when:** Stories cancel each picker's card and play the reverse motion with these timings, from exported constants (owner decision 101).
 
-### anim-ban-letter
-
-- **Goal:** Animate a Banned Letter ban on the TV and the single screen, from design's answer to wire-card-letter: when played, the card flies from the hand to the top (0.55 s, `out`) while the backdrop comes in, with the word and the alphabet above it; when a letter is picked, the card flies down onto it and shrinks to the tile's size (0.45 s, `io`) and is gone, the letter turns banned and the sign pops in (scale 1.4 → 1, 0.24 s, `back`), then the backdrop lifts (0.3 s) and the same player's turn goes on (decision 117). X-Ray gets the same flight up, approved by design. Until it lands, the letter just turns banned when the backdrop lifts. It needs a ban event, which card-banned-letter doesn't emit today.
-- **Covers:** design `animations`, design answer to wire-card-letter (copied here and in its plan's "Not included")
-- **Files owned:** The "Files owned" list in `docs/plans/anim-ban-letter.md` (branch `anim-ban-letter` until it merges)
-- **Depends on:** wire-card-letter
-- **Done when:** Stories play the ban with these timings, from exported constants (owner decision 101).
-
 ### anim-attack-open
 
 - **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
@@ -44,10 +36,20 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
 - **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
 
-### drop-cards-played
+### drop-turn-counters
 
-- **Goal:** Remove `turn.cardsPlayed`, which has no reader after cards-mid-turn but stays in about 60 fixtures, tests and stories.
+- **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
 - **Covers:** cleanup, from the cards-mid-turn plan
 - **Files owned:** Set by its plan
-- **Depends on:** cards-mid-turn, and every other open branch being merged
-- **Done when:** The field is gone and all checks pass.
+- **Depends on:** cards-mid-turn (merged), and every other open branch being merged
+- **Done when:** The three fields are gone and all checks pass.
+
+## Done
+
+### anim-ban-letter
+
+- **Goal:** Animate a Banned Letter ban on the TV and the single screen, from design's answer to wire-card-letter: when played, the card flies from the hand to the top (0.55 s, `out`) while the backdrop comes in, with the word and the alphabet above it; when a letter is picked, the card flies down onto it and shrinks to the tile's size (0.45 s, `io`) and is gone, the letter turns banned and the sign pops in (scale 1.4 → 1, 0.24 s, `back`), then the backdrop lifts (0.3 s) and the same player's turn goes on (decision 117). X-Ray gets the same flight up, approved by design. Until it lands, the letter just turns banned when the backdrop lifts. It needs a ban event, which card-banned-letter doesn't emit today.
+- **Covers:** design `animations`, design answer to wire-card-letter (copied here and in its plan's "Not included")
+- **Files owned:** The "Files owned" list in `docs/plans/anim-ban-letter.md` (branch `anim-ban-letter` until it merges)
+- **Depends on:** wire-card-letter
+- **Done when:** Stories play the ban with these timings, from exported constants (owner decision 101).

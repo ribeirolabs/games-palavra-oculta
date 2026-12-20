@@ -78,6 +78,22 @@ describe("block", () => {
     expect(next.turn?.player).toBe("carla");
   });
 
+  it("the target's events come after the play's", () => {
+    const open = act(setup({ ana: ["block"], bruno: ["shield"] }), {
+      type: "playCard",
+      player: "ana",
+      card: "block",
+    });
+    expect(open.events).toMatchObject([
+      { kind: "cardPlayed", player: "ana", card: "block", index: 0 },
+    ]);
+    const hit = act(act(open, { type: "chooseTarget", target: "bruno" }), {
+      type: "letAttackThrough",
+    });
+    expect(hit.events).toMatchObject([{ kind: "attackHit" }]);
+    expect(hit.events[0]!.id).toBeGreaterThan(open.events[0]!.id);
+  });
+
   it("the view marks the player blocked until the lost turn", () => {
     const state = blockBruno(setup());
     expect(blocked(state, "bruno")).toBe(true);

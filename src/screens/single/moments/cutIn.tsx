@@ -25,7 +25,7 @@ function TabLayer({ children }: { children: ReactNode }) {
   return (
     <div
       ref={box}
-      // anim-letter hides it until a wrong letter passes the turn.
+      // anim-letter hides it until the letter's result shows.
       data-part="cut-in"
       className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-10 flex items-center justify-center overflow-hidden"
     >

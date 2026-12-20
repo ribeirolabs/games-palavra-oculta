@@ -411,6 +411,8 @@ describe("hidden defenses", () => {
   it("other events are passed as they are", () => {
     const events: GameState["events"] = [
       { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
+      { id: 2, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 },
+      { id: 3, kind: "letterBanned", player: "ana", letter: "B" },
     ];
     expect(publicView(makeState({ events })).events).toEqual(events);
   });
@@ -582,18 +584,18 @@ describe("playable cards", () => {
     expect(hostView(holding({}, ...anaHand)).playable).toEqual(["double"]);
   });
 
-  it("no turn card is playable after a letter or a word guess", () => {
+  it("turn cards stay playable after a letter or a word guess", () => {
     withCards();
     const letters = holding(
       { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
       ...anaHand,
     );
-    expect(hostView(letters).playable).toEqual([]);
+    expect(hostView(letters).playable).toEqual(["double"]);
     const guessed = holding(
       { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 } },
       ...anaHand,
     );
-    expect(hostView(guessed).playable).toEqual([]);
+    expect(hostView(guessed).playable).toEqual(["double"]);
   });
 
   it("the view agrees with the action", () => {

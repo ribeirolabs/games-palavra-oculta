@@ -107,7 +107,7 @@ describe("cut-in on the turn of a player at the wrong-letter limit", () => {
     },
   );
 
-  it("is refused when this turn's own wrong letter reaches the limit, even saved by Second Chance", () => {
+  it("is accepted when this turn's own wrong letter reaches the limit, saved by Second Chance", () => {
     const state = setup(
       { ana: ["second-chance"], bruno: ["cut-in"] },
       limit - 1,
@@ -117,7 +117,6 @@ describe("cut-in on the turn of a player at the wrong-letter limit", () => {
     expect(saved.phase).toEqual({ kind: "turn" });
     expect(saved.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
     expect(saved.players[0]?.wrongLetters).toBe(limit);
-    expect(hostView(saved).cutIn).toEqual([]);
-    expect(cutIn(saved, 10000)).toBe(saved);
+    expectOpen(saved, 10000);
   });
 });
