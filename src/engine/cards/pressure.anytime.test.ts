@@ -537,6 +537,65 @@ describe("who is under Pressure", () => {
   });
 });
 
+describe("who can play Pressure out of turn", () => {
+  const offered = (s: GameState) => hostView(s).pressure;
+  const all: Hands = {
+    ana: ["pressure"],
+    bruno: ["pressure"],
+    carla: ["pressure"],
+  };
+
+  it("every holder but the turn player, after letters too", () => {
+    expect(offered(table(all))).toEqual(["bruno", "carla"]);
+    expect(offered(call(table(all), "A"))).toEqual(["bruno", "carla"]);
+    expect(offered(pass(table(all)))).toEqual(["ana", "carla"]);
+  });
+
+  it("nobody without the card, nor a holder who is out", () => {
+    const s = table();
+    expect(offered(s)).toEqual(["bruno"]);
+    s.players[1]!.out = true;
+    expect(offered(s)).toEqual([]);
+  });
+
+  it("nobody with no one left to pick", () => {
+    const s = press(table(all, ["ana", "bruno"]), "ana");
+    s.players[1]!.hand = [up("pressure")];
+    expect(offered(s)).toEqual([]);
+  });
+
+  it("nobody during a pick and a countdown, then again once it lands", () => {
+    const s = table({ bruno: ["pressure"], carla: ["pressure", "shield"] });
+    const aimed = aim(s);
+    expect(offered(aimed)).toEqual([]);
+    const countdown = choose(aimed, "carla");
+    expect(countdown.phase.kind).toBe("reaction");
+    expect(offered(countdown)).toEqual([]);
+    expect(offered(letThrough(countdown))).toEqual(["carla"]);
+  });
+
+  it("nobody during a Cut In guess, a full-hand choice, open card details and the round's end", () => {
+    const refused: Partial<GameState>[] = [
+      { phase: { kind: "cutInGuess", player: "carla" } },
+      {
+        pendingCards: [
+          { id: 1, player: "ana", card: "block", source: "streak" },
+        ],
+      },
+      { cardDetails: { owner: "ana", index: 0 } },
+      { phase: { kind: "roundEnd", end: { kind: "nobody" } } },
+    ];
+    for (const overrides of refused)
+      expect(offered(table(all, undefined, overrides))).toEqual([]);
+  });
+
+  it("still lists the holders during the host's pause, which the screens grey out", () => {
+    const s = table(all, undefined, { pauseReasons: ["manual"] });
+    expect(offered(s)).toEqual(["bruno", "carla"]);
+    expect(aim(s)).toBe(s);
+  });
+});
+
 describe("players leaving around a Pressure", () => {
   const five = ["ana", "bruno", "carla", "dora", "eva"];
   const attackOn = (

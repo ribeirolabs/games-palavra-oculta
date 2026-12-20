@@ -246,6 +246,12 @@ export function hostView(state: GameState): HostView {
     cutIn: state.players
       .filter((p) => canPlayCard(state, p.id, "cut-in"))
       .map((p) => p.id),
+    pressure: state.players
+      .filter(
+        (p) =>
+          p.id !== state.turn?.player && canPlayCard(state, p.id, "pressure"),
+      )
+      .map((p) => p.id),
   };
 }
 

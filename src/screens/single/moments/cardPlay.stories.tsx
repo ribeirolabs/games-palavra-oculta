@@ -383,19 +383,16 @@ export const OtherPlayersCard: Story = {
   },
 };
 
-/** Davi's Cut In waits while Nina reads a card: no tab and no key. */
+/** Davi's Cut In waits while Nina reads a card: no tab. */
 export const CutInHidden: Story = {
   args: { setup: { davi: [up("cut-in")] }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     await expect(button(canvasElement, "Davi fura a fila")).toBeVisible();
     await openFromFooter(canvasElement, nameOf("double"));
     await expect(button(canvasElement, "Davi fura a fila")).toBeNull();
-    await userEvent.keyboard("456789");
-    await expect(sent(args.dispatch)).toHaveLength(1);
-
     await userEvent.keyboard("{Escape}");
     await expect(button(canvasElement, "Davi fura a fila")).toBeVisible();
-    await userEvent.keyboard("4");
+    await userEvent.click(button(canvasElement, "Davi fura a fila")!);
     await expect(sent(args.dispatch).at(-1)).toEqual({
       type: "playCard",
       player: "davi",

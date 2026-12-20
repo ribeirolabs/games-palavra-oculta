@@ -657,6 +657,8 @@ export type HostView = PublicView & {
   targets: PlayerId[];
   /** Computed by engine-public-view: players who can play Cut In now. */
   cutIn: PlayerId[];
+  /** Players who can play Pressure now, out of turn: never the turn player. */
+  pressure: PlayerId[];
 };
 
 // --- Translations ---
