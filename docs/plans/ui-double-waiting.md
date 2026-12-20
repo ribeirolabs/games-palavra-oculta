@@ -35,7 +35,7 @@ Stories beside a file are included. `C/`, `S/` and `AN/` are the roadmap's abbre
 
 - **`DoubleBadge`** takes `times` and has a stage and a panel size, with the theme's golds (`gold-260` to `gold-510`, text `gold-890`). On the stage it is an 84×56 px pill with a 3 px ink border and `shadow-drop-4`, in Share 700 at 38 px.
 - **`HandSlots`** gets `waiting`. The Double stays in well `slot`, lifted 28 px with the empty well under it. The badge sits at right −22, top −22, outside the card's overflow. Held cards fill the other wells in order.
-- **Two waiting** draw a second card behind, 16 px right and 14 px up, with one "×4". Three, after two steals, still draw one card behind, with "×8".
+- **Two waiting** draw a second card behind, 16 px right and 14 px up, with one "×4". Three can't happen.
 - **One helper**, `wells.ts` in `C/StageFooter/`, maps a hand index to its well. `anim-earn-card` uses it, so a stolen card lands in the right well. `useHiddenCards` skips the waiting card, which may be the last one in the footer.
 - **For `anim-double`:** the pile and `DoubleBadge` each get a `data-part` name, like the other parts animations look for.
 - **Old hand:** `anim-letter`'s `Before` copy passes `waiting` too, or the card would jump during a letter.
