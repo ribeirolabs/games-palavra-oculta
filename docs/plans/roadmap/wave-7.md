@@ -43,6 +43,14 @@ These share files, so they run one after another:
 - **Depends on:** nothing
 - **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
 
+### cards-mid-turn
+
+- **Goal:** Advantages can be played at any point of the player's turn, and Cut In at any point of another player's turn. Attacks stay before the first guess.
+- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159
+- **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
+- **Depends on:** anim-ban-letter, anim-cancel-play and fix-round-end-behind where its plan finds shared files
+- **Done when:** Tests named after each rule pass, both screens offer advantages and Cut In after a letter, attacks are greyed out then, and no text still says "antes da primeira letra ou carta". rules-tester joins.
+
 ## Done
 
 ### card-toll-combos
