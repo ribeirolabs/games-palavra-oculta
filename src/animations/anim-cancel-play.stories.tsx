@@ -14,6 +14,7 @@ import {
   act,
   doubleGame,
   eventually,
+  moves,
   realHand,
   record,
   shown,
@@ -26,7 +27,7 @@ import { t } from "../i18n";
 import { SingleScreen } from "../screens/single/SingleScreen";
 import { TvScreen } from "../screens/tv/TvScreen";
 import { followUp, noHistory, restore } from "../storage/history";
-import { FADE } from "./anim-cancel-play.timing";
+import { BACKDROP, CARD, FADE, WORD } from "./anim-cancel-play.timing";
 
 // Developer text, not game text. "Host" plays the story's next action, "Back"
 // is Cancelar: the real undo.
@@ -166,12 +167,11 @@ const heldCard = (root: HTMLElement, card: CardId) =>
   realHand(root)?.querySelector<HTMLElement>(
     `[aria-label="${t(`i18n-cards.${card}.name`)}"]`,
   );
+const pickCard = '[data-part="picker-card"], [data-part="pick-card"]';
 /** Every place the played card shows in: the pick, the flight, the hand. */
 const cardsShown = (root: HTMLElement, card: CardId) =>
   [
-    ...root.querySelectorAll(
-      '[data-part="picker-card"], [data-part="flying-card"]',
-    ),
+    ...root.querySelectorAll(`${pickCard}, [data-part="flying-card"]`),
     heldCard(root, card),
   ].filter(shown).length;
 const wordsShown = (root: HTMLElement) => stageWord(root).split("+").length;
@@ -206,9 +206,10 @@ const settled = async (root: HTMLElement, card: CardId) => {
 };
 
 /**
- * Cancelar: one card and one word in every frame, the card from the pick to
- * its well, the word from the band to the stage, and the rest of the hand from
- * its old wells.
+ * Cancelar: one card in every frame, from the pick to its well, and the rest
+ * of the hand from its old wells. An attack board shows one word in every
+ * frame, from the band to the stage. The other picks fade as one, over the same
+ * word and alphabet.
  */
 const flies =
   (
@@ -223,24 +224,38 @@ const flies =
           el.getAttribute("aria-label") !== t(`i18n-cards.${card}.name`) &&
           el.getAttribute("aria-label") !== t("ui-stage-footer.empty"),
       );
-    const pick = centre(root.querySelector('[data-part="picker-card"]')!);
+    const onBoard = !!root.querySelector('[data-part="picker-card"]');
+    const pick = centre(root.querySelector(pickCard)!);
     const before = others().map(centre);
     const cards = record(() => cardsShown(root, card));
-    const words = record(() => (scene(root) ? wordsShown(root) : 1));
+    const words = record(() => (onBoard && scene(root) ? wordsShown(root) : 1));
 
     await cancel(root);
     await eventually(() => expect(scene(root)).not.toBeNull());
     const flying = root.querySelector('[data-part="flying-card"]')!;
-    const [band, stage] = [
-      scene(root)!.querySelector(`[aria-label="${t("ui-word.board")}"]`)!,
-      root.querySelector(`[aria-label="${t("ui-word.board")}"]`)!,
-    ];
     const held = centre(heldCard(root, card)!);
-    const word = centre(stage);
+    const pairs = [t("ui-word.board"), t("ui-alphabet.group")].flatMap(
+      (label) => {
+        const copy = scene(root)!.querySelector(`[aria-label="${label}"]`);
+        return copy
+          ? [[copy, root.querySelector(`[aria-label="${label}"]`)!]]
+          : [];
+      },
+    );
+    const aligned = () => pairs.every(([a, b]) => near(centre(a!), centre(b!)));
+    const faded = () =>
+      getComputedStyle(scene(root)!.firstElementChild!).opacity;
     seek(root, 0);
-    const start = { card: centre(flying), hand: others().map(centre) };
-    seek(root, 0.599);
-    const end = { card: centre(flying), word: centre(band) };
+    const start = {
+      card: centre(flying),
+      hand: others().map(centre),
+      aligned: aligned(),
+      copy: faded(),
+    };
+    seek(root, BACKDROP);
+    const copy = faded();
+    seek(root, (onBoard ? WORD : CARD) - 0.001);
+    const end = { card: centre(flying), aligned: aligned() };
     seek(root, FADE);
 
     await expect(near(start.card, pick)).toBe(true);
@@ -250,11 +265,18 @@ const flies =
       start.hand.every((el) => before.some((old) => near(el, old))),
     ).toBe(true);
     await expect(near(end.card, held)).toBe(true);
-    await expect(near(end.word, word)).toBe(true);
+    await expect(pairs.length).toBeGreaterThan(0);
+    await expect(end.aligned).toBe(true);
+    await expect(start.aligned).toBe(!onBoard);
+    await expect([start.copy, copy]).toEqual(["1", onBoard ? "1" : "0"]);
     await settled(root, card);
     await expect(cards.stop()).toEqual([1]);
     await expect(words.stop()).toEqual([1]);
   };
+
+/** The flight up is over, and the card rests in the pick. */
+const settledPick = (root: HTMLElement) =>
+  eventually(() => expect(moves(root)).toHaveLength(0));
 
 /** No scene, up to `done` and some frames after it. */
 const snaps =
@@ -298,6 +320,37 @@ export const StealSingle: Story = {
   play: flies("card-steal", pressCancel),
 };
 
+/** Its word and alphabet stay lit while the rest fades. */
+export const XRay: Story = {
+  args: {
+    setup: { hand: ["x-ray", "block"] },
+    opened: [playCard("x-ray")],
+  },
+  play: flies("x-ray"),
+};
+/** With its tiles as buttons. */
+export const XRaySingle: Story = {
+  ...single(XRay),
+  play: flies("x-ray", pressCancel),
+};
+
+export const BannedLetter: Story = {
+  args: {
+    setup: {
+      hand: ["banned-letter", "block"],
+      word: "água mole em pedra dura",
+      called: "as",
+    },
+    opened: [playCard("banned-letter")],
+  },
+  play: flies("banned-letter"),
+};
+/** With the letters that can't be banned darkened. */
+export const BannedLetterSingle: Story = {
+  ...single(BannedLetter),
+  play: flies("banned-letter", pressCancel),
+};
+
 /** A guard state: no action leaves the pick open with nothing to take. */
 export const StealNothingSingle: Story = {
   args: { ...Steal.args!, late: { davi: [up("x-ray")] }, single: true },
@@ -327,6 +380,34 @@ export const PausedSingle: Story = {
   },
 };
 
+const pausedPick = (story: Story, card: CardId): Story => ({
+  args: {
+    ...story.args!,
+    opened: [playCard(card), pause("manual")],
+    single: true,
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    const asPaused = record(() => {
+      const copy = scene(root);
+      return copy
+        ? copy.textContent.includes(t("ui-x-ray-pick.stopped")) &&
+            !copy.querySelector("button")
+        : true;
+    });
+    await flies(card, () => userEvent.keyboard("{Control>}z{/Control}"))!(
+      context,
+    );
+    await expect(asPaused.stop()).toEqual([true]);
+  },
+});
+/** Grey tiles, and no letter to pick. */
+export const XRayPausedSingle = pausedPick(XRay, "x-ray");
+export const BannedLetterPausedSingle = pausedPick(
+  BannedLetter,
+  "banned-letter",
+);
+
 // ---------- The hand
 
 export const MiddleCard: Story = {
@@ -353,6 +434,13 @@ export const PassesDouble: Story = {
   play: flies("block"),
 };
 export const PassesDoubleSingle = single(PassesDouble);
+export const XRayPassesDouble: Story = {
+  args: {
+    setup: { hand: ["x-ray", "double", "block"] },
+    opened: [playCard("double"), playCard("x-ray")],
+  },
+  play: flies("x-ray"),
+};
 
 // ---------- Nothing plays
 
@@ -384,6 +472,26 @@ export const StealBackToCountdown: Story = {
   },
   play: snaps(countdown),
 };
+/** Davi deflected it to Rui, so Davi is the thief in Nina's turn. */
+export const RedirectedSteal: Story = {
+  args: {
+    ...Steal.args!,
+    hands: {
+      davi: [down("deflect"), up("toll")],
+      rui: [up("cut-in"), down("shield")],
+    },
+    opened: [
+      ...steal,
+      { type: "playDefense", card: "deflect" },
+      { type: "chooseRedirectTarget", target: "rui" },
+      { type: "letAttackThrough" },
+    ],
+  },
+  play: async (context) => {
+    await expect(context.canvasElement.querySelector(pickCard)).not.toBeNull();
+    await snaps(countdown)!(context);
+  },
+};
 export const RedirectBackToCountdown: Story = {
   args: {
     ...Target.args!,
@@ -400,6 +508,13 @@ export const RedirectBackToCountdown: Story = {
 export const TargetLeaves: Story = {
   args: { ...Steal.args!, then: [{ type: "playerLeaves", player: "davi" }] },
   play: snaps(inHand("card-steal"), act),
+};
+export const XRayFinished: Story = {
+  args: {
+    ...XRay.args!,
+    then: [{ type: "choosePosition", position: 1 }],
+  },
+  play: snaps((root) => !root.querySelector('[data-part="pick-card"]'), act),
 };
 /** Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
@@ -453,6 +568,30 @@ export const MenuMidSceneSingle: Story = {
   play: interrupted((root) => settled(root, "block")),
 };
 
+/** Its slot waits for the band's word with it, and it keeps the focus. */
+export const GuessMidSceneSingle: Story = {
+  ...TargetSingle,
+  play: async ({ canvasElement: root }) => {
+    await undo(root);
+    await eventually(() => expect(scene(root)).not.toBeNull());
+    // Off the story's own button
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard("{Enter}");
+    const input = document.activeElement;
+    await expect(input?.matches("input")).toBe(true);
+    await expect(scene(root)).not.toBeNull();
+    await expect(shown(input)).toBe(false);
+    await eventually(() => expect(scene(root)).toBeNull());
+    await expect(document.activeElement).toBe(input);
+    await expect(
+      getComputedStyle(
+        root.querySelector(`[aria-label="${t("ui-word.board")}"]`)!
+          .parentElement!,
+      ).opacity,
+    ).toBe("1");
+  },
+};
+
 /** The list is back, and Cancelar works again. */
 export const ReplayedMidScene: Story = {
   args: { ...Target.args!, then: [playCard("block")] },
@@ -464,11 +603,25 @@ export const ReplayedMidScene: Story = {
   },
 };
 export const ReplayedMidSceneSingle = single(ReplayedMidScene);
+/** Its own flight up starts from the well. */
+export const XRayReplayedMidScene: Story = {
+  args: { ...XRay.args!, then: [playCard("x-ray")] },
+  play: async (context) => {
+    await interrupted(async (root) => {
+      await expect(cardsShown(root, "x-ray")).toBe(1);
+      await settledPick(root);
+    })!(context);
+    await flies("x-ray")!(context);
+  },
+};
 
 // ---------- Shapes
 
 export const TallStage = at("1440x1080", Target);
 export const WideStage = at("2560x1080", Target);
+export const BannedLetterTall = at("1440x1080", BannedLetter);
+export const BannedLetterWide = at("2560x1080", BannedLetter);
+export const XRayWideSingle = at("2560x1080", XRaySingle);
 export const TallStageSingle = at("1280x1024", StealSingle);
 /** Eight players, and Nina with a long name. */
 export const Crowd: Story = {
