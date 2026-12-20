@@ -74,6 +74,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `single-screen-banned-letter-paused`   | Letra proibida: the pick while the game is paused                                            |
 | `host-panel-banned-letter`             | Letra proibida: the host picking on the alphabet                                             |
 | `card-cancel-window`                   | The 5 s window to cancel a played card: host bar, ring button on the stage                   |
+| `all-or-nothing-closed`                | Tudo ou nada: why Jogar is grey, and an active bet that drops to a normal guess              |
 | `cards-detail`                         | Every card with its text                                                                     |
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
