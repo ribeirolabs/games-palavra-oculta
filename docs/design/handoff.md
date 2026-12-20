@@ -72,6 +72,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   - When room runs out, things give way in this order: first the gaps between commands shrink, then the undo label shortens to "Desfazer", then the status text truncates with an ellipsis.
   - "Desfazer" is the last command on the right, before the menu, in every moment, so it doesn't move when a card opens a picker. It goes on the far left only when nothing else is there (the pause after a miss, the defense countdown). It stays enabled during a pause.
   - See `single-screen-control-line`. It wins over the keycaps drawn inside the `single-screen` frames.
+- **The Partida menu starts with Pausar, or a gold Continuar when the host has paused the game.** The clock is always stopped while the menu is open, so a note under the button says what happens next: "Ao fechar, o jogo continua" or "Ao fechar, o jogo fica pausado". The menu's head stays and the rest scrolls. In the host panel it opens at the panel's right edge, not the window's.
 - **Undo names what it undoes.**
   - Host panel: "Desfazer · letra O", with a dot.
   - Single screen: "Desfazer letra O", without one.
