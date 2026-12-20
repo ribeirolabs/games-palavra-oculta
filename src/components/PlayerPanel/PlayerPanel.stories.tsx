@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import type { ReactNode } from "react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import { publicView } from "../../engine/view";
 import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
@@ -513,4 +513,35 @@ export const AdminDenseTallWindow: Story = {
   ...AdminDense,
   globals: { viewport: { value: "1440x900", isRotated: false } },
   play: rowsFit(88),
+};
+
+/** A played Double waits as a plain card in its place, with no badge. */
+export const AdminDoubleWaiting: Story = {
+  args: {
+    layout: "admin",
+    role: "current",
+    player: {
+      ...one({ name: "Nina", hand: [up("x-ray"), down()] }),
+      waitingDouble: { slot: 1, times: 2 },
+    },
+  },
+  decorators: (Story) => (
+    <AdminColumn>
+      <Story />
+    </AdminColumn>
+  ),
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const cards = within(
+      canvasElement.querySelector<HTMLElement>("[data-hand]")!,
+    ).getAllByRole("button");
+    await expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual([
+      "Raio-X",
+      "Dobro",
+      "Verso da carta de defesa",
+    ]);
+    await expect(canvas.queryByText("×2")).toBeNull();
+    for (const card of cards) await userEvent.click(card);
+    const { calls } = (args.onCardClick as ReturnType<typeof fn>).mock;
+    await expect(calls.map(([place]) => place)).toEqual([0, "waiting", 1]);
+  },
 };

@@ -32,8 +32,12 @@ const down = (card: CardId): HeldCard => ({
   roundsLeft: null,
 });
 
-/** The letters, word value and masked hand the view gives for this round. */
-function view(hand: HeldCard[], banned: Letter[] = ["G"]) {
+/** The letters, word value, masked hand and waiting Doubles the view gives for this round. */
+function view(
+  hand: HeldCard[],
+  banned: Letter[] = ["G"],
+  { doubles = 0, slot = 0 } = {},
+) {
   const v = publicView(
     makeState({
       players: [makePlayer("nina", { name: "Nina", hand })],
@@ -45,12 +49,22 @@ function view(hand: HeldCard[], banned: Letter[] = ["G"]) {
         banned: banned.map((letter) => ({ letter, by: "bruno" })),
       }),
       turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      effects: Array.from({ length: doubles }, (_, i) => ({
+        id: i + 1,
+        card: "double" as const,
+        from: "nina",
+        on: "nina",
+        sinceRound: 1,
+        spent: false,
+        slot,
+      })),
     }),
   );
   return {
     letters: v.letters,
     wordValue: v.wordValue,
     hand: v.players[0]!.hand,
+    waiting: v.players[0]!.waitingDouble,
   };
 }
 
@@ -238,5 +252,97 @@ export const Clicks: Story = {
         name: t("ui-admin-turn-controls.faceDown"),
       }),
     ).toBeNull();
+  },
+};
+
+/** host-panel-responsive-double: Dobro lifted in its place, "Esperando", "Vale 16". */
+export const DoubleWaiting: Story = {
+  args: {
+    ...view([up("x-ray"), down("shield")], ["G"], { doubles: 1 }),
+    playable: ["x-ray"],
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(
+      canvas.getByRole("button", { name: t("ui-double-waiting.waiting") }),
+    ).toBeDisabled();
+    await expect(canvas.getByText("Vale 16")).toBeVisible();
+    await expect(canvas.getByText(t("ui-double-waiting.hint"))).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Dobro" }));
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith("waiting");
+    await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith(0);
+  },
+};
+
+/** Only the badges change: "×4", "Vale 32". */
+export const TwoDoublesWaiting: Story = {
+  args: {
+    ...view([down("shield")], ["G"], { doubles: 2 }),
+    playable: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("button", { name: "Dobro" })).toHaveLength(
+      1,
+    );
+    await expect(canvas.getAllByText("×4")).toHaveLength(3);
+    await expect(canvas.getByText("Vale 32")).toBeVisible();
+  },
+};
+
+/** No card held, and the Double played from the middle: it keeps its place. */
+export const DoubleWaitingAlone: Story = {
+  args: {
+    ...view([], ["G"], { doubles: 1, slot: 1 }),
+    playable: [],
+  },
+};
+
+export const DoubleWaitingPaused: Story = {
+  args: {
+    ...DoubleWaiting.args,
+    turnTimer: timer(45, true),
+    paused: true,
+    locked: true,
+  },
+};
+
+/** The boxes of the letters' title row: title, "Letra vale" and legend. */
+const lettersRow = (root: HTMLElement) => {
+  const row = root.querySelector(
+    `[aria-label="${t("ui-alphabet.group")}"]`,
+  )!.previousElementSibling!;
+  return {
+    row: row.getBoundingClientRect(),
+    parts: [...row.children].map((el) => el.getBoundingClientRect()),
+  };
+};
+
+const waitingLongest = {
+  ...longest,
+  ...view([up("remove-3-letters", 1), down("shield")], ["G"], { doubles: 1 }),
+};
+
+export const DoubleWaiting640: Story = {
+  args: waitingLongest,
+  parameters: { boxWidth: 640 },
+};
+
+export const DoubleWaiting460: Story = {
+  args: waitingLongest,
+  parameters: { boxWidth: 460 },
+};
+
+/** Too narrow for the row: only the legend drops, still at the right. */
+export const DoubleWaitingLegendDrops: Story = {
+  args: waitingLongest,
+  parameters: { boxWidth: 400 },
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const { row, parts } = lettersRow(canvasElement);
+    const [title, worth, legend] = parts;
+    await expect(worth!.top).toBeLessThan(title!.bottom);
+    await expect(worth!.left - title!.right).toBeCloseTo(12, 0);
+    await expect(legend!.top).toBeGreaterThanOrEqual(title!.bottom);
+    await expect(legend!.right).toBeCloseTo(row.right, 0);
   },
 };

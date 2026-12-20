@@ -9,17 +9,26 @@ export const turnBody = tv({
     sectionHead:
       "mb-2 flex min-h-6.5 flex-wrap items-center justify-between gap-x-3 gap-y-1",
     sectionTitle: "font-title text-[19px]/6 font-medium text-cream-130",
-    legend: "flex flex-wrap gap-x-2.5 text-sm/[18px] text-brass-305",
+    // On the right, on its second line too.
+    legend: "ml-auto flex flex-wrap gap-x-2.5 text-sm/[18px] text-brass-305",
     swatch: "size-3 rounded-[3px] border-2",
-    worth: "text-[17px]/5 font-bold text-gold-260",
+    // Beside the title when the legend drops.
+    letterWorth:
+      "mr-auto flex items-center gap-1.5 text-[15px]/5 text-brass-305",
+    worth: "flex items-center gap-1.5 text-[17px]/5 font-bold text-gold-260",
     guess: "grid grid-cols-2 gap-3 @max-[320px]:grid-cols-1",
     hand: "grid grid-cols-3 gap-2.5 @max-[320px]:grid-cols-2",
     // Clear of the expiry pips, which hang under a rare card.
     card: "flex min-w-0 flex-col gap-[11px]",
+    // A played Double, 8 px up.
+    waiting: "relative -top-2",
+    badge: "absolute -top-2.5 -right-2",
     noCards: "text-base/5 text-brass-305",
     hint: "mt-[7px] text-sm/[18px] text-brass-305",
   },
   variants: {
+    // Room for the lifted card and its badge.
+    raised: { true: { hand: "mt-3.5" } },
     swatch: {
       correct: { swatch: "border-correct-510 bg-correct-720" },
       wrong: { swatch: "border-wrong-630 bg-wrong-790" },

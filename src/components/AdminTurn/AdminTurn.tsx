@@ -12,6 +12,13 @@ import { AdminMoment, NamedText } from "../AdminMoment/AdminMoment";
 import { adminButton, keyChip } from "../AdminMoment/variants";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
+import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import {
+  placeAt,
+  waitingCard,
+  type HandPlace,
+  type WaitingDouble,
+} from "../StageFooter/wells";
 import { turnBody } from "./variants";
 
 export interface AdminTurnProps {
@@ -33,6 +40,8 @@ export interface AdminTurnProps {
   wordValue: number;
   /** The current player's hand, masked by the view. */
   hand: PublicCard[];
+  /** Their played Double, until it scores or is lost. */
+  waiting: WaitingDouble;
   /** `HostView.playable`. */
   playable: CardId[];
   onPause: () => void;
@@ -42,7 +51,7 @@ export interface AdminTurnProps {
   onWrong: () => void;
   onPlay: (card: CardId) => void;
   /** Open a card's details, which the TV mirrors. */
-  onOpenCard: (handIndex: number) => void;
+  onOpenCard: (place: HandPlace) => void;
   /** Combos the caller binds; in v1 only `Space` has a chip. */
   shortcuts?: readonly string[];
 }
@@ -80,6 +89,7 @@ export function AdminTurn({
   canCallLetters,
   wordValue,
   hand,
+  waiting,
   playable,
   onPause,
   onPass,
@@ -99,6 +109,8 @@ export function AdminTurn({
       oneLine={key !== "turnOf"}
     />
   );
+
+  const badge = waiting && <DoubleBadge times={waiting.times} size="panel" />;
 
   return (
     <AdminMoment
@@ -149,6 +161,12 @@ export function AdminTurn({
             <div className={s.sectionTitle()}>
               {t("ui-admin-turn-controls.letters")}
             </div>
+            {badge && (
+              <div className={s.letterWorth()}>
+                {t("ui-double-waiting.letterWorth")}
+                {badge}
+              </div>
+            )}
             <div className={s.legend()}>
               {legend.map(([swatch, label]) => (
                 <div key={swatch} className="flex items-center gap-[5px]">
@@ -172,6 +190,7 @@ export function AdminTurn({
                 {t("ui-admin-turn-controls.guess")}
               </div>
               <div className={s.worth()}>
+                {badge}
                 {t("ui-admin-turn-controls.worth", { n: wordValue })}
               </div>
             </div>
@@ -206,12 +225,46 @@ export function AdminTurn({
                 {t("ui-admin-turn-controls.cards")}
               </div>
             </div>
-            {hand.length === 0 ? (
+            {hand.length === 0 && !waiting ? (
               <div className={s.noCards()}>{named("noCards")}</div>
             ) : (
               <>
-                <div className={s.hand()}>
-                  {hand.map((card, i) => {
+                <div className={s.hand({ raised: waiting !== null })}>
+                  {[0, 1, 2].map((i) => {
+                    const place = placeAt(i, waiting);
+                    if (waiting && place === "waiting")
+                      return (
+                        <div key={i} className={s.card()}>
+                          <div className={s.waiting()}>
+                            <Card
+                              card={waitingCard}
+                              size="panel"
+                              onClick={() => onOpenCard(place)}
+                            />
+                            <DoubleBadge
+                              times={waiting.times}
+                              size="panel"
+                              className={s.badge()}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            disabled
+                            className={adminButton({
+                              size: "sm",
+                              disabled: true,
+                            })}
+                          >
+                            {t("ui-double-waiting.waiting")}
+                          </button>
+                        </div>
+                      );
+                    const card = place === "waiting" ? undefined : hand[place];
+                    // An empty place keeps the waiting card in its own.
+                    if (!card)
+                      return waiting && i < waiting.slot ? (
+                        <div key={i} />
+                      ) : null;
                     const off =
                       card.faceDown || locked || !playable.includes(card.card);
                     return (
@@ -219,7 +272,7 @@ export function AdminTurn({
                         <Card
                           card={card}
                           size="panel"
-                          onClick={() => onOpenCard(i)}
+                          onClick={() => onOpenCard(place)}
                         />
                         {card.faceDown ? (
                           <div
@@ -251,7 +304,11 @@ export function AdminTurn({
                   })}
                 </div>
                 <div className={s.hint()}>
-                  {t("ui-admin-turn-controls.cardsHint")}
+                  {t(
+                    waiting
+                      ? "ui-double-waiting.hint"
+                      : "ui-admin-turn-controls.cardsHint",
+                  )}
                 </div>
               </>
             )}

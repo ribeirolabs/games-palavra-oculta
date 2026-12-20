@@ -4,6 +4,7 @@ import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { placeAt, waitingCard, type HandPlace } from "../StageFooter/wells";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
 import { panel } from "./variants";
@@ -29,7 +30,7 @@ export interface PlayerPanelProps {
   /** Admin only: shorter in a window up to 860 px high, for seven or more players. */
   dense?: boolean;
   /** When given, every card in the panel opens its details. */
-  onCardClick?: (index: number) => void;
+  onCardClick?: (place: HandPlace) => void;
 }
 
 type Slots = ReturnType<typeof panel>;
@@ -191,20 +192,21 @@ function Hand({
   player: PublicPlayer;
   s: Slots;
   size: "mini" | "row";
-  onCardClick?: (index: number) => void;
+  onCardClick?: (place: HandPlace) => void;
 }) {
   return (
     // AnimationQueue finds it to hide cards whose reveal is still to come.
     <div data-hand={player.id} className={s.well()}>
       {[0, 1, 2].map((i) => {
-        const card = player.hand[i];
+        const place = placeAt(i, player.waitingDouble);
+        const card = place === "waiting" ? waitingCard : player.hand[place];
         return card ? (
           <Card
             key={i}
             card={card}
             size={size}
             disabled={player.out}
-            onClick={onCardClick && (() => onCardClick(i))}
+            onClick={onCardClick && (() => onCardClick(place))}
           />
         ) : (
           <div key={i} aria-hidden="true" className={s.empty()} />

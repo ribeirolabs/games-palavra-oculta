@@ -768,3 +768,42 @@ export const BrokenWord480x600: Story = pageAt(
   "480x600",
   fullGame("liquidificador", 13),
 );
+
+/** host-panel-responsive-double: Nina played Dobro, and it waits in her hand. */
+const waiting = (hand: HeldCard[], count = 1) =>
+  game({
+    players: players.map((p) =>
+      p.id === "nina" ? { ...p, hand, roundPoints: 4 } : p,
+    ),
+    effects: Array.from({ length: count }, (_, i) => ({
+      ...effect(i + 1, "double", "nina"),
+      from: "nina",
+      slot: 0,
+    })),
+    lastAction: { type: "playCard", player: "nina", card: "double" },
+  });
+
+/** Desfazer names the Dobro, and the player's row opens its details. */
+export const DoubleWaiting1440x900: Story = {
+  args: { state: waiting([up("x-ray"), down()]), dispatch: fn() },
+  globals: at("1440x900"),
+  play: async ({ args, canvas, canvasElement }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Desfazer · Dobro" }),
+    ).toBeEnabled();
+    await expectPage(canvasElement);
+    const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
+    await userEvent.click(within(row).getByRole("button", { name: "Dobro" }));
+    await expect(args.dispatch).toHaveBeenLastCalledWith({
+      type: "openCardDetails",
+      details: { kind: "waiting", owner: "nina" },
+    });
+  },
+};
+
+export const DoubleWaiting960x600: Story = pageAt(
+  "960x600",
+  waiting([up("remove-3-letters"), down()], 2),
+);
+export const DoubleWaiting2560x1080: Story = widePageAt("2560x1080");
+DoubleWaiting2560x1080.args = { state: waiting([up("double"), down()]) };

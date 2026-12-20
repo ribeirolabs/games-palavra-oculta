@@ -13,7 +13,7 @@ import { useTicker } from "../../hooks/useTicker";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
 import { openTvWindow, useTvConnected } from "../../tv/presence";
-import type { Moment, Panel } from "../moment";
+import { handDetails, type Moment, type Panel } from "../moment";
 import Undo from "./moments/undo";
 import { rowNote } from "./rowNote";
 import { useAdminShortcuts } from "./shortcuts";
@@ -188,10 +188,10 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                   onCardClick={
                     picking
                       ? undefined
-                      : (index) =>
+                      : (place) =>
                           dispatch({
                             type: "openCardDetails",
-                            details: { kind: "hand", owner: player.id, index },
+                            details: handDetails(player.id, place),
                           })
                   }
                 />

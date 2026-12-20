@@ -2,7 +2,7 @@ import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
-import type { Moment } from "../../moment";
+import { handDetails, type Moment } from "../../moment";
 import { adminKeys } from "../shortcuts";
 
 /** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
@@ -39,6 +39,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       canCallLetters={canCallLetters}
       wordValue={view.wordValue}
       hand={player.hand}
+      waiting={player.waitingDouble}
       playable={view.playable}
       shortcuts={adminKeys(view)}
       onPause={() =>
@@ -49,10 +50,10 @@ const Turn: Moment = ({ view, dispatch }) => {
       onCorrect={() => dispatch({ type: "judgeGuess", correct: true })}
       onWrong={() => dispatch({ type: "judgeGuess", correct: false })}
       onPlay={(card) => dispatch({ type: "playCard", player: player.id, card })}
-      onOpenCard={(index) =>
+      onOpenCard={(place) =>
         dispatch({
           type: "openCardDetails",
-          details: { kind: "hand", owner: player.id, index },
+          details: handDetails(player.id, place),
         })
       }
     />
