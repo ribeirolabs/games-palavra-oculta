@@ -22,7 +22,6 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `menu-split-warning-tv-open`           | That warning when the TV is already open                                                     |
 | `tv-round`                             | The TV during a round                                                                        |
 | `tv-card-details`                      | A card opened for everyone to read                                                           |
-| `tv-card-details-four-sections`        | Maldição's details, with four sections                                                       |
 | `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                    |
 | `tv-round-end`                         | End of a round and the podium, with their variations                                         |
 | `tv-round-end-toll`                    | A guess that paid a Toll: both shares                                                        |
