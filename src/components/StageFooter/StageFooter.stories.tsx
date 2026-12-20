@@ -88,6 +88,8 @@ export const Dimmed: Story = {
 };
 
 export const InStage: Story = {
+  // The board is TV-sized, so the window must be too
+  globals: { viewport: { value: "1920x1080" } },
   render: (args) => (
     <div className="h-[1080px] w-[1920px]">
       <Stage
