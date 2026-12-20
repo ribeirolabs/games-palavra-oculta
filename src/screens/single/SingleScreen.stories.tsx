@@ -83,7 +83,7 @@ function game({
       ...playerOverrides,
     }),
     round,
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
     nextId: 100,
     ...state,
   });
