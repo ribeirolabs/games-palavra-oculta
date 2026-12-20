@@ -43,6 +43,14 @@ These share files, so they run one after another:
 - **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
 - **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
 
+### all-or-nothing-closed
+
+- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden. Today Jogar is only greyed out. The owner asked for "some sort of like animation or explanation".
+- **Covers:** cards.md (All or Nothing), owner request of 2026-12-20
+- **Files owned:** Set by its plan
+- **Depends on:** cards-mid-turn (the limit is now crossed mid-turn more often). Needs design (inbox): an animation, a text or both, on the TV, the host panel and the single screen
+- **Done when:** All three screens explain it for a card in the hand, with stories. Ask the owner first whether a bet already played that drops to a normal guess is shown too (not part of their request).
+
 ## Done
 
 ### card-toll-combos
