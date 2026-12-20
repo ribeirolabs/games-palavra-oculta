@@ -79,7 +79,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   - Host panel: "Desfazer · letra O", with a dot.
   - Single screen: "Desfazer letra O", without one.
   - Undo is disabled while card details are open.
-- **Pickers can be backed out of, guesses can't.** A card that opens a picker (target, X-Ray position, Card Steal, Banned Letter) has a quiet "Cancelar" (Esc) that works as an undo: the card goes back to the hand and the turn timer gets back the seconds spent picking (owner decision 110). The Cut In guess has no Cancelar: Ctrl Z is the only way back.
+- **Pickers can be backed out of, guesses can't.** A card that opens a picker (target, X-Ray position, Card Steal, Banned Letter) has a quiet "Cancelar" (Esc) that works as an undo: the card goes back to the hand and the turn timer gets back the seconds spent picking (owner decision 110). The Cut In guess has no Cancelar: Ctrl Z is the only way back. Cancelar works only for the first 5 s of the turn timer (owner decisions 195 to 197); see `card-cancel-window`. On the host panel a bar empties on the button, which then greys out. On the single screen and the TV a ring "Cancelar" pill sits in the caption after the seconds (clickable on the single screen only), and disappears when the window closes. The single screen's control line has no Cancelar during a pick.
 
 ### Working with the owner
 
@@ -122,6 +122,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 | Eliminar 3 letras: cards spread from the left                                                         | Three cards centered on the stage                                        | They sat 28 px off center.                                                                                                                                                             |
 | Checking the next word once per round, at the round end                                               | Every word before the game, each with Sortear and Editar                 | The owner's pick (2026-12-20). They also asked to type a word by hand.                                                                                                                 |
 | Host card details open over the X-Ray pick                                                            | Details can't open during the pick                                       | Owner decision 111. The frame `host-panel-x-ray-position-details` stays but isn't built.                                                                                               |
+| Cancel window: a number in the label ("Cancelar 3"), or the same control on every screen              | Bar on the host button; ring pill in the stage caption                   | The owner's mix (2026-12-20). A second number beside the turn seconds competed with them; on the single screen the stage is where the player looks, so the control moved there.        |
 
 ## Unfinished or promised
 
