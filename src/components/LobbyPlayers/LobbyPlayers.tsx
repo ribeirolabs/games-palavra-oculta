@@ -46,11 +46,12 @@ export function LobbyPlayers({
       inputs?.[inputs.length - 1]?.select();
     }
     if (movedByKey.current !== null) {
-      list.current
-        ?.querySelector<HTMLButtonElement>(
-          `[data-handle="${CSS.escape(movedByKey.current)}"]`,
-        )
-        ?.focus();
+      const handle = list.current?.querySelector<HTMLButtonElement>(
+        `[data-handle="${CSS.escape(movedByKey.current)}"]`,
+      );
+      handle?.focus();
+      // Safari doesn't scroll to a handle that already had the focus.
+      handle?.scrollIntoView({ block: "nearest" });
       movedByKey.current = null;
     }
   }, [players]);
