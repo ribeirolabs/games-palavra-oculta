@@ -405,6 +405,11 @@ describe("leaving the page", () => {
     expect(open(podium)).toBe(podium);
   });
 
+  it("the screen mode can't change on the page", () => {
+    const state = page();
+    expect(act(state, { type: "setScreenMode", mode: "single" })).toBe(state);
+  });
+
   it("switching screens mid-game keeps the list", () => {
     const game = start(page());
     const single = act(game, { type: "setScreenMode", mode: "single" });
