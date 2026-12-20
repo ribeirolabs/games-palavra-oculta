@@ -26,8 +26,11 @@ const down = (card: CardId = "shield"): HeldCard => ({
   roundsLeft: null,
 });
 
-type Marks = Partial<Pick<PublicPlayer, "cursed" | "blocked" | "tolled">>;
-const allMarks: Marks = { cursed: true, blocked: true, tolled: true };
+type Marks = Partial<
+  Pick<PublicPlayer, "cursed" | "blocked" | "tolled" | "pressured">
+>;
+const threeMarks: Marks = { cursed: true, blocked: true, tolled: true };
+const allMarks: Marks = { ...threeMarks, pressured: true };
 
 // The tv-round sample. The marks are set on the view's players.
 const marks: Record<string, Marks> = {
@@ -94,13 +97,14 @@ function one(overrides: Partial<Player>, mark: Marks = {}) {
   };
 }
 
-/** One, two and three marks, the current player (the third) with three. */
+/** One to four marks, the current player (the third) with four. */
 const eightMarks: Marks[] = [
   { tolled: true },
   {},
   allMarks,
   { cursed: true, tolled: true },
-  allMarks,
+  threeMarks,
+  { pressured: true },
 ];
 
 const eight = ["Ana", "Bia", "Caio", "Davi", "Eva", "Gil", "Leo", "Nina"].map(
@@ -317,7 +321,16 @@ export const BlockedAndTolled: Story = {
   ),
 };
 
+export const Pressured: Story = {
+  render: (args) => <MarksRow args={args} mark={{ pressured: true }} />,
+};
+
 /** Three marks are smaller and closer. */
+export const ThreeMarks: Story = {
+  render: (args) => <MarksRow args={args} mark={threeMarks} />,
+};
+
+/** In the order Curse, Block, Toll, Pressure. */
 export const AllMarks: Story = {
   render: (args) => <MarksRow args={args} mark={allMarks} />,
 };
@@ -382,37 +395,40 @@ export const LongName: Story = {
   ),
 };
 
-/** One, two and three marks: the name is cut, nothing spills out of the panel. */
+/** One to four marks: the name is cut, nothing spills out of the panel. */
 export const LongNameMarks: Story = {
   render: (args) => (
     <div className="flex flex-col gap-5">
-      {[{ tolled: true }, { cursed: true, tolled: true }, allMarks].map(
-        (mark, i) => (
-          <div key={i} className="flex items-start gap-10">
-            <PlayerPanel {...args} player={{ ...long, ...mark }} />
+      {[
+        { pressured: true },
+        { cursed: true, tolled: true },
+        threeMarks,
+        allMarks,
+      ].map((mark, i) => (
+        <div key={i} className="flex items-start gap-10">
+          <PlayerPanel {...args} player={{ ...long, ...mark }} />
+          <PlayerPanel
+            {...args}
+            player={{ ...long, ...mark }}
+            role="current"
+            streak={<StreakTray streak={0} length={3} />}
+          />
+          <AdminColumn>
             <PlayerPanel
               {...args}
+              layout="admin"
               player={{ ...long, ...mark }}
               role="current"
-              streak={<StreakTray streak={0} length={3} />}
             />
-            <AdminColumn>
-              <PlayerPanel
-                {...args}
-                layout="admin"
-                player={{ ...long, ...mark }}
-                role="current"
-              />
-            </AdminColumn>
-          </div>
-        ),
-      )}
+          </AdminColumn>
+        </div>
+      ))}
     </div>
   ),
   play: async ({ canvas }) => {
     await document.fonts.ready;
     const names = canvas.getAllByText(long.name);
-    await expect(names).toHaveLength(9);
+    await expect(names).toHaveLength(12);
     for (const name of names) {
       const header = name.closest<HTMLElement>(".justify-between")!;
       const score = header.lastElementChild!.getBoundingClientRect();
@@ -544,7 +560,13 @@ function AdminWidths({ args, dense }: { args: Story["args"]; dense: boolean }) {
     { player: full, role: "current" },
     { player: full, role: "next" },
     {
-      player: { ...full, cursed: false, blocked: false, tolled: false },
+      player: {
+        ...full,
+        cursed: false,
+        blocked: false,
+        tolled: false,
+        pressured: false,
+      },
       answering: true,
     },
     {

@@ -150,6 +150,7 @@ describe("turn cards at any point of the turn", () => {
     const played = act(
       start,
       play("pressure"),
+      target("bruno"),
       play("double"),
       play("extra-life"),
     );

@@ -25,6 +25,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
 import { restore } from "../../storage/history";
@@ -553,6 +554,14 @@ export const CursedBlockedOut: Story = {
     }),
   },
 };
+
+function PressuredNina() {
+  const [state] = useState(() => davisPressure(game(), Date.now(), "nina"));
+  return <Playing state={state} />;
+}
+
+/** Davi's Pressure just landed on Nina, who plays: the mark, and 5 seconds. */
+export const PressuredTurn: Story = { render: () => <PressuredNina /> };
 
 export const FullHand: Story = {
   args: {

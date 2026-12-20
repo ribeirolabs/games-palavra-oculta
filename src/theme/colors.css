@@ -32,7 +32,7 @@
   --color-iron-750: #3d4343; /* also #3c4543 */
   --color-iron-760: #39423f;
   --color-iron-770: #34423f;
-  --color-iron-780: #343d3b; /* also #333c3a */
+  --color-iron-780: #343d3b; /* also #333c3a, #343a39 */
   --color-iron-800: #303735; /* also #2f3634, #2f3836, #313937 */
   --color-iron-805: #303436;
   --color-iron-820: #2b302f; /* also #2b3231 */
@@ -133,17 +133,21 @@
   --color-wrong-690: #7a2a23;
   --color-wrong-790: #4e211d;
 
+  --color-rust-85: #f3e6e0;
   --color-rust-115: #ffd0c4;
   --color-rust-330: #c79f8e;
+  --color-rust-350: #c09a8b;
   --color-rust-500: #8f7a70; /* also #8d7b72 */
-  --color-rust-535: #8a6e62;
+  --color-rust-535: #8a6e62; /* also #8a6b5f */
   --color-rust-545: #8f6a5f;
   --color-rust-555: #9a5c49;
-  --color-rust-605: #7a5c50;
+  --color-rust-605: #7a5c50; /* also #7a5f54 */
   --color-rust-660: #7a4334;
   --color-rust-690: #6b4a41;
   --color-rust-740: #5a352a;
-  --color-rust-795: #3f302a;
+  --color-rust-755: #4a3832;
+  --color-rust-795: #3f302a; /* also #3d2e28 */
+  --color-rust-860: #2b211d;
   --color-rust-870: #2b1c18;
   --color-rust-910: #1f1310;
   --color-rust-915: #1c1110;

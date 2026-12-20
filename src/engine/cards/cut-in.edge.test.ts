@@ -532,8 +532,12 @@ describe("cut-in edge cases", () => {
       });
       const pressed = pass(
         act(
-          carla,
-          { type: "playCard", player: "carla", card: "pressure" },
+          act(
+            carla,
+            { type: "playCard", player: "carla", card: "pressure" },
+            1000,
+          ),
+          { type: "chooseTarget", target: "ana" },
           1000,
         ),
       );

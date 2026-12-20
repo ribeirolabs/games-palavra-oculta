@@ -3,8 +3,10 @@ import { expect, within } from "storybook/test";
 
 import { defenses } from "../../../engine/deck";
 import { reduce } from "../../../engine/reduce";
+import { startTimer } from "../../../engine/timer";
 import type { CardId, GameState, HeldCard } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { davisPressure } from "../../../fixtures/card-pressure-anytime";
 import { t } from "../../../i18n";
 import { TvScreen } from "../TvScreen";
 
@@ -19,9 +21,9 @@ const down = (card: CardId): HeldCard => ({
   roundsLeft: null,
 });
 
-/** Nina plays `card`. Davi holds a face-down Shield, Leo is cursed, Rui is out. */
-function aiming(card: CardId): GameState {
-  const turn = makeState({
+/** Nina's turn, holding `card`. Davi holds a face-down Shield, Leo is cursed, Rui is out. */
+const turnWith = (card: CardId) =>
+  makeState({
     players: [
       makePlayer("nina", { name: "Nina", score: 8, hand: [up(card)] }),
       makePlayer("davi", {
@@ -51,14 +53,16 @@ function aiming(card: CardId): GameState {
     ],
     nextId: 10,
   });
-  return reduce(turn, {
+
+/** Nina plays `card`. */
+const aiming = (card: CardId): GameState =>
+  reduce(turnWith(card), {
     type: "playCard",
     player: "nina",
     card,
     now: Date.now(),
     seed: 1,
   });
-}
 
 const meta = {
   title: "Screens/TV/Target",
@@ -95,5 +99,29 @@ export const TollOutPlayer: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryByText("Não pode ser alvo")).toBeNull();
     await expect(canvas.getByText("Fora da rodada")).toBeVisible();
+  },
+};
+
+/** Davi's Pressure on Nina's turn: she is listed, he isn't. Her time is stopped, though the TV shows no timer here. */
+export const OutOfTurn: Story = {
+  args: {
+    state: davisPressure(
+      startTimer(
+        turnWith("block"),
+        "turnTimer",
+        { kind: "turn", owner: "nina", durationMs: 60_000 },
+        -22_000,
+      ),
+      0,
+    ),
+  },
+  play: async ({ canvasElement, args }) => {
+    const list = within(
+      within(canvasElement).getByRole("region", { name: "Escolha do alvo" }),
+    );
+    await expect(list.getByText("Nina")).toBeVisible();
+    // Only as the attacker in the headline
+    await expect(list.getAllByText("Davi")).toHaveLength(1);
+    await expect(args.state?.turnTimer?.endsAt).toBeNull();
   },
 };

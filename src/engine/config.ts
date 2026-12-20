@@ -62,6 +62,9 @@ export const config = {
   correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
   pressureSeconds: 5,
+  // Scope (owner's answer, 2026-12-20): seconds those 5 wait while a scene
+  // covers the word. They cover the lengths in the animations' timing files.
+  pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
   // Scope: cards.md (owner's answer to G1)

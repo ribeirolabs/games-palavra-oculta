@@ -61,6 +61,36 @@ export function addTurnTime(
   };
 }
 
+/**
+ * Cuts the turn timer, running or paused, to `ms` long with at most `ms` left
+ * (Pressure). Running, with all of `ms` left, it starts counting after
+ * `waitMs`; `timeLeft` shows `ms` until then, and a pause or a letter drops
+ * the wait. The new id makes the screens redraw the bar.
+ */
+export function capTurnTime(
+  state: GameState,
+  ms: number,
+  waitMs: number,
+  now: number,
+): GameState {
+  const timer = state.turnTimer;
+  if (!timer) return state;
+  const before = timeLeft(timer, now);
+  const left = Math.min(ms, before);
+  const wait = before < ms ? 0 : waitMs;
+  return {
+    ...state,
+    turnTimer: {
+      ...timer,
+      id: String(state.nextId),
+      durationMs: Math.min(timer.durationMs, ms),
+      endsAt: timer.endsAt === null ? null : now + wait + left,
+      remainingMs: left,
+    },
+    nextId: state.nextId + 1,
+  };
+}
+
 /** Replaces any timer in the slot; the new id makes the old one stale. */
 export function startTimer(
   state: GameState,

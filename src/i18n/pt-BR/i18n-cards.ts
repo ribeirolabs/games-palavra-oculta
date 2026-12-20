@@ -73,13 +73,15 @@ export default {
     "Defesas não a impedem, porque ela não tem um alvo só.",
 
   "pressure.name": "Pressão",
-  "pressure.short": "O próximo jogador tem 5 segundos para jogar.",
-  "pressure.when": "",
+  "pressure.short": "O alvo tem no máximo 5 segundos para jogar.",
+  "pressure.when":
+    "Na sua vez ou na de outro jogador, mesmo depois de letras e cartas.",
   "pressure.effect":
-    "O próximo jogador tem 5 segundos para jogar a vez dele. Depois, o tempo volta ao normal.",
+    "Escolha outro jogador. Se for a vez dele, ele fica com no máximo 5 segundos, na hora. Se não, ele tem 5 segundos na próxima vez.",
   "pressure.ifMiss": "",
   "pressure.points": "",
-  "pressure.limits": "",
+  "pressure.limits":
+    "Não vale em quem já está sob Pressão. Letras certas só devolvem tempo até 5 segundos.",
 
   "card-steal.name": "Roubo de carta",
   "card-steal.short": "Pegue uma carta aberta de outro jogador.",

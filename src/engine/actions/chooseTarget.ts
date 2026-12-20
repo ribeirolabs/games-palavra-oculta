@@ -26,6 +26,7 @@ export default {
       {
         card: play.card,
         from: play.player,
+        caster: play.player,
         target,
         chain: [],
         roundsLeft: play.roundsLeft ?? null,
