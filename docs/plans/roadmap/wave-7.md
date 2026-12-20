@@ -19,20 +19,12 @@ These share files, so they run one after another:
 
 ## To do
 
-### fix-word-points-inside
-
-- **Goal:** At the round end, the +2 of each hidden letter is always inside its tile. Today it sits below the tile on a one-row word and inside only when the word wraps. Owner decision 155.
-- **Covers:** owner decision 155, design `animations` (round end)
-- **Files owned:** `C/WordBoard/`, `C/RoundEnd/`, `AN/anim-round-end.tsx` and their stories
-- **Depends on:** nothing
-- **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
-
 ### fix-round-end-toll
 
 - **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
 - **Covers:** cards.md (Toll), owner decision 160
 - **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories
-- **Depends on:** fix-word-points-inside (same files)
+- **Depends on:** fix-word-points-inside (merged; same files)
 - **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
 
 ### cards-mid-turn
@@ -180,3 +172,11 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/SingleScreen.tsx`, `S/RoundResults.tsx`, `src/fixtures/round-end-behind.ts`, `S/single/moments/` (the layers over the round end) and their stories; the TV too if it has the same problem
 - **Depends on:** nothing
 - **Done when:** Stories show each of those layers over the round end.
+
+### fix-word-points-inside
+
+- **Goal:** At the round end, the +2 of each hidden letter is always inside its tile. Today it sits below the tile on a one-row word and inside only when the word wraps. Owner decision 155.
+- **Covers:** owner decision 155, design `animations` (round end)
+- **Files owned:** `C/WordBoard/`, `C/RoundEnd/`, `AN/anim-round-end.tsx` and their stories
+- **Depends on:** nothing
+- **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
