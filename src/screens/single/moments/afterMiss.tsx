@@ -78,6 +78,7 @@ function AfterMiss({
               label: t("ui-after-miss-prompt.decline"),
               keys: [t("ui-host-controls.keyEsc")],
               shortcut: "Escape",
+              tone: "neutral",
               onClick: decline,
             },
           ]}
