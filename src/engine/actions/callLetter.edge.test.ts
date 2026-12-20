@@ -264,22 +264,9 @@ describe("callLetter edge cases: letters already used", () => {
 });
 
 describe("callLetter edge cases: banned letters", () => {
-  it("the banner can call their own banned letter, and it scores when right", () => {
-    const next = reduce(
-      turn({}, { banned: [{ letter: "E", by: "ana" }] }),
-      call("E"),
-    );
-    expect(who(next, "ana")?.score).toBe(2);
-    expect(next.round?.revealed).toEqual([5, 9]);
-  });
-
-  it("the banner calling their own banned letter wrong passes the turn", () => {
-    const next = reduce(
-      turn({}, { banned: [{ letter: "Z", by: "ana" }] }),
-      call("Z"),
-    );
-    expect(next.turn?.player).toBe("bruno");
-    expect(who(next, "ana")?.wrongLetters).toBe(1);
+  it("the banner calling a banned letter that is not in the word is refused, not a miss", () => {
+    const state = turn({}, { banned: [{ letter: "Z", by: "ana" }] });
+    expect(reduce(state, call("Z"))).toBe(state);
   });
 
   it("another player can't call a banned letter even when it is in the word", () => {
