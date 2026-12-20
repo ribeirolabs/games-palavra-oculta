@@ -6,8 +6,9 @@ export const summary = tv({
   base: "flex h-14 cursor-pointer list-none items-center justify-between font-ui text-[22px] font-bold text-gold-260 [&::-webkit-details-marker]:hidden",
 });
 
+// On the path, not the svg: a turning box sticks out of the panel's row.
 export const chevron = tv({
-  base: "size-6 flex-none transition-transform group-open:rotate-180",
+  base: "origin-center transition-transform group-open:rotate-180",
 });
 
 export const row = tv({
