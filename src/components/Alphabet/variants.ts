@@ -30,6 +30,8 @@ export const key = tv({
       correct: "border-correct-510 bg-correct-720 text-correct-125",
       wrong: "border-wrong-630 bg-wrong-790 text-wrong-290",
       banned: "",
+      // A letter a card has just removed, while its scene shows it.
+      removing: "border-wrong-455 bg-wrong-680 text-white",
     },
     clickable: {
       true: "cursor-pointer active:translate-y-0.5",
@@ -44,7 +46,11 @@ export const key = tv({
   },
   compoundVariants: [
     { size: "stage", state: "unused", class: "border-3" },
-    { size: "stage", state: ["correct", "wrong"], class: "border-4" },
+    {
+      size: "stage",
+      state: ["correct", "wrong", "removing"],
+      class: "border-4",
+    },
     {
       size: "stage",
       state: "banned",

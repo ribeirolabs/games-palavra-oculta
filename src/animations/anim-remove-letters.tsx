@@ -1,0 +1,242 @@
+import { useLayoutEffect, useRef, useState } from "react";
+
+import { key } from "../components/Alphabet/variants";
+import { Card } from "../components/Card/Card";
+import { HandSlots } from "../components/StageFooter/StageFooter";
+import type { AnimationProps } from ".";
+import { BACKDROP_OUT, CARD_FADE, FLY_DOWN } from "./anim-ban-letter.timing";
+import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
+import {
+  BRIGHT_HOLD,
+  LEAVES_AT,
+  LETTER_POP,
+  RING,
+} from "./anim-remove-letters.timing";
+import { Over } from "./Before";
+import {
+  cardInWell,
+  ease,
+  handWell,
+  home,
+  partsRoot,
+  place,
+  reducedMotion,
+  slideHand,
+  tileOf,
+  timeline,
+  toLayer,
+  track,
+  type Box,
+} from "./motion";
+
+const { out, io, back } = ease;
+
+/** Where the real parts are. */
+interface Parts {
+  /** The removed letters' keys. */
+  keys: Box[];
+  /** The alphabet's free keys are buttons. */
+  clickable: boolean;
+  hand: Box;
+  footerTop: number;
+  /** Reduced motion: only the bright letters show. */
+  still: boolean;
+}
+
+/**
+ * Remove 1 Letter's card flies up and lands on the letter it removes, which
+ * stays big and bright for a moment. The real keys are already red, so a copy
+ * of the unused one covers each until its card lands. Clicks go through to the
+ * real letters.
+ */
+export default function RemoveLettersAnimation({
+  event,
+  view,
+  onDone,
+}: AnimationProps) {
+  const root = useRef<HTMLDivElement>(null);
+  // Frozen at mount, so a later view doesn't start the scene again.
+  const [scene] = useState(() =>
+    event.kind === "lettersRemoved" && event.letters.length === 1
+      ? {
+          card: event.card,
+          index: event.index,
+          letters: [...event.letters].sort(),
+          waiting:
+            view.players.find((p) => p.id === event.player)?.waitingDouble ??
+            null,
+        }
+      : null,
+  );
+  const [parts, setParts] = useState<Parts | null>(null);
+
+  // Measure the real screen first, then draw the copies over it.
+  useLayoutEffect(() => {
+    const layer = root.current;
+    const main = partsRoot(layer);
+    const hand = main && handWell(main, 0, null)?.parentElement;
+    const tiles = main && scene?.letters.map((l) => tileOf(main, l));
+    if (!layer || !hand || !tiles) {
+      onDone();
+      return;
+    }
+    setParts({
+      keys: tiles.flatMap((tile) => (tile ? [toLayer(tile, layer)] : [])),
+      clickable: !!tiles[0]?.parentElement?.querySelector("button"),
+      hand: toLayer(hand, layer),
+      footerTop: toLayer(hand.parentElement!, layer).y,
+      still: reducedMotion(),
+    });
+  }, [scene, onDone]);
+
+  useLayoutEffect(() => {
+    const layer = root.current;
+    const main = partsRoot(layer);
+    if (!layer || !main || !scene || !parts) return;
+    const { play, after, stop } = timeline();
+    const all = (name: string) =>
+      layer.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
+
+    const landsAt = () => (parts.still ? 0 : LEAVES_AT + FLY_DOWN);
+    const settlesAt = landsAt() + BRIGHT_HOLD;
+    after(settlesAt + BACKDROP_OUT, onDone);
+
+    all("bright").forEach((letter) => {
+      track(play, letter, { opacity: parts.still ? 1 : 0 }, [
+        [landsAt(), 0, { opacity: 1 }],
+        [settlesAt, BACKDROP_OUT, { opacity: 0 }, io],
+      ]);
+      if (!parts.still)
+        track(play, letter, { scale: 1 }, [
+          [landsAt(), LETTER_POP, { scale: 1.35 }, back],
+          [settlesAt, BACKDROP_OUT, { scale: 1 }, io],
+        ]);
+    });
+    if (parts.still) return stop;
+
+    const { index, waiting } = scene;
+    const well = handWell(main, index, waiting);
+    const from = well && cardInWell(well, layer);
+    all("card").forEach((card, i) => {
+      const rest = home(card, layer);
+      const to = parts.keys[i]!;
+      const s = to.h / 252;
+      const top = place(rest, 774, 200, 2);
+      track(
+        play,
+        card,
+        from ? place(rest, from.x, from.y, from.w / 186) : top,
+        [
+          [0, FLY_UP, top, out],
+          [
+            LEAVES_AT,
+            FLY_DOWN,
+            place(rest, to.x + to.w / 2 - 93 * s, to.y, s),
+            io,
+          ],
+        ],
+      );
+      track(play, card, { opacity: 1 }, [
+        [landsAt(), CARD_FADE, { opacity: 0 }],
+      ]);
+    });
+    slideHand(play, main, layer, index, waiting, 0);
+
+    all("cover").forEach((cover) =>
+      track(play, cover, { opacity: 1 }, [[landsAt(), 0, { opacity: 0 }]]),
+    );
+    for (const veil of all("veil"))
+      track(play, veil, { opacity: 0 }, [
+        [0, BACKDROP_IN, { opacity: 1 }, io],
+        [settlesAt, BACKDROP_OUT, { opacity: 0 }, io],
+      ]);
+    for (const ring of all("ring")) {
+      play(
+        ring,
+        [{ scale: 0.24 }, { scale: 0.24 * 1.35 }],
+        landsAt(),
+        RING,
+        out,
+      );
+      track(play, ring, { opacity: 0 }, [
+        [landsAt(), 0, { opacity: 0.9 }],
+        [landsAt(), RING, { opacity: 0 }, out],
+      ]);
+    }
+    return stop;
+  }, [scene, parts, onDone]);
+
+  const last = parts?.keys.at(-1);
+  return (
+    <div ref={root} className="absolute inset-0">
+      {scene && parts && last && (
+        <>
+          {!parts.still && (
+            <>
+              <div
+                data-part="veil"
+                className="absolute -inset-x-(--bleed) top-0 bg-iron-975/60"
+                style={{ height: parts.footerTop }}
+              />
+              {/* The waiting Double's badge rises out of the footer: never dimmed. */}
+              {scene.waiting && (
+                <div
+                  data-part="badge-strip"
+                  className="absolute inset-x-0 top-0 overflow-hidden"
+                  style={{ height: parts.footerTop }}
+                >
+                  {/* Three 189 px wells and two 12 px gaps, as in the footer. */}
+                  <Over box={parts.hand} w={591}>
+                    <div className="isolate flex gap-3">
+                      <HandSlots hand={[]} waiting={scene.waiting} />
+                    </div>
+                  </Over>
+                </div>
+              )}
+              {parts.keys.map((box, i) => (
+                <Over key={i} box={box} w={66}>
+                  <div
+                    data-part="cover"
+                    className={key({ clickable: parts.clickable })}
+                  >
+                    {scene.letters[i]}
+                  </div>
+                </Over>
+              ))}
+            </>
+          )}
+          {parts.keys.map((box, i) => (
+            <Over key={i} box={box} w={66}>
+              <div data-part="bright" className={key({ state: "removing" })}>
+                {scene.letters[i]}
+              </div>
+            </Over>
+          ))}
+          {!parts.still && (
+            <>
+              <div
+                data-part="ring"
+                className="absolute h-[504px] w-[372px] rounded-[44px] border-8 border-gold-260"
+                style={{
+                  left: last.x + last.w / 2 - 186,
+                  top: last.y + last.h / 2 - 252,
+                }}
+              />
+              {parts.keys.map((_, i) => (
+                <div key={i} data-part="card" className="absolute top-0 left-0">
+                  <Card
+                    card={{
+                      faceDown: false,
+                      card: scene.card,
+                      roundsLeft: null,
+                    }}
+                  />
+                </div>
+              ))}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
