@@ -21,6 +21,8 @@ export interface TargetPickerProps {
   chooser: PlayerId;
   /** Deflect: "Davi desvia" instead of "Nina ataca". */
   redirect?: boolean;
+  /** Deflect: who sent the attack. They can't be picked, and their label says why. */
+  attacker?: PlayerId;
   /** `PublicView.players`, in turn order. */
   players: PublicPlayer[];
   nextPlayer: PlayerId | null;
@@ -67,6 +69,7 @@ interface RowProps {
   choice: Choice;
   next: boolean;
   redirect: boolean;
+  attacked: boolean;
   onPick?: (player: PlayerId) => void;
 }
 
@@ -101,11 +104,18 @@ function Marks({
   );
 }
 
-function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
+function PlayerRow({
+  player,
+  choice,
+  next,
+  redirect,
+  attacked,
+  onPick,
+}: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
   const label = unavailable
-    ? t("ui-target-picker.unavailable")
+    ? t(attacked ? "ui-target-picker.attacked" : "ui-target-picker.unavailable")
     : player.out
       ? t("ui-target-picker.out")
       : next
@@ -187,13 +197,20 @@ function CancelIcon({ size }: { size: number }) {
   );
 }
 
-function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
+function AdminTile({
+  player,
+  choice,
+  next,
+  redirect,
+  attacked,
+  onPick,
+}: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
   const held = choice.kind === "pickable" && !onPick;
   const s = tile({ off: held ? "held" : dim ? "dim" : "no" });
   const label = unavailable
-    ? t("ui-target-picker.unavailable")
+    ? t(attacked ? "ui-target-picker.attacked" : "ui-target-picker.unavailable")
     : player.out
       ? t("ui-target-picker.isOut")
       : player.blocked
@@ -243,6 +260,7 @@ export function TargetPicker({
   card,
   chooser,
   redirect = false,
+  attacker,
   players,
   nextPlayer,
   pickable,
@@ -266,6 +284,7 @@ export function TargetPicker({
         choice={choiceOf(player.id, pickable, clickable)}
         next={player.id === nextPlayer}
         redirect={redirect}
+        attacked={player.id === attacker}
         onPick={onPick}
       />
     ));

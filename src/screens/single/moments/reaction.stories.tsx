@@ -416,7 +416,8 @@ export const DeflectPick: Story = {
     await expect(
       canvas.queryByRole("button", { name: "Mandar para Nina" }),
     ).toBeNull();
-    await expect(canvas.getByText("Não pode ser alvo")).toBeVisible();
+    await expect(canvas.getByText("Atacou")).toBeVisible();
+    await expect(canvas.queryByText("Não pode ser alvo")).toBeNull();
     const rui = button(canvasElement, "Mandar para Rui");
     await expect(rui).not.toHaveAttribute("aria-keyshortcuts");
     await expect(canvas.queryByRole("button", { name: "Desvio" })).toBeNull();

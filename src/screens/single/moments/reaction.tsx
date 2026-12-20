@@ -175,6 +175,7 @@ function DeflectPick({
           redirect
           card="deflect"
           chooser={attack.target}
+          attacker={attack.from}
           players={view.players}
           nextPlayer={view.nextPlayer}
           tiles={view.tiles}
