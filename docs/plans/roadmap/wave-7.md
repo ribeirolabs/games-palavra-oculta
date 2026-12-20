@@ -25,7 +25,7 @@ These share files, so they run one after another:
 - **Covers:** cards.md (All or Nothing), owner request of 2026-12-20
 - **Files owned:** Set by its plan
 - **Depends on:** cards-mid-turn (merged; the limit is now crossed mid-turn more often). Needs design (inbox): an animation, a text or both, on the TV, the host panel and the single screen
-- **Done when:** All three screens explain it for a card in the hand, with stories. Ask the owner first whether a bet already played that drops to a normal guess is shown too (not part of their request).
+- **Done when:** All three screens explain it for a card in the hand, with stories. A bet already played that drops to a normal guess is shown too (owner decision, 2026-12-20).
 
 ## Done
 
