@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { defaultSettings } from "../../engine/actions/lobby";
 import { reduce } from "../../engine/reduce";
@@ -494,6 +494,52 @@ export const LongestPhrase1024x768: Story = longestPhrase("1024x768");
 export const LongestPhrase1440x900: Story = longestPhrase("1440x900");
 export const LongestPhrase2560x1080: Story = longestPhrase("2560x1080");
 
+/** The same mounted screen: calling a letter swaps the long word for a short one. */
+function SwapWord() {
+  const withWord = (word: string) =>
+    game({ round: makeRound({ word, category: "objects" }) });
+  const [word, setWord] = useState("liquidificador");
+  return (
+    <div data-testid="window">
+      <AdminScreen
+        state={withWord(word)}
+        dispatch={(action) => {
+          if (action.type === "callLetter") setWord("sol");
+        }}
+      />
+    </div>
+  );
+}
+
+/** The tiles follow the page's width and the word, without a new mount. */
+export const WordRefits960x600: Story = {
+  render: () => <SwapWord />,
+  globals: at("960x600"),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const board = canvas.getByRole("group", { name: "Palavra" });
+    const tile = () =>
+      within(board).getAllByRole("img")[0]!.getBoundingClientRect().width;
+    const page = canvas.getByTestId("window");
+
+    // A background window delays the resize.
+    const slow = { timeout: 5000 };
+
+    const long = tile();
+    await expect(long).toBeLessThan(56);
+    page.style.width = "900px";
+    await waitFor(() => expect(tile()).toBeLessThan(long), slow);
+    page.style.width = "";
+    await waitFor(() => expect(tile()).toBe(long), slow);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Letra B" }));
+    await waitFor(() =>
+      expect(within(board).getAllByRole("img")).toHaveLength(3),
+    );
+    await expect(tile()).toBe(56);
+  },
+};
+
 export const HintsOff: Story = {
   args: {
     state: game({
@@ -662,12 +708,35 @@ const pageAt = (size: Parameters<typeof at>[0], state = fullGame()): Story => ({
   play: ({ canvasElement }) => expectPage(canvasElement),
 });
 
+/** In a wide window the columns stop at 1440 px, centered, and the center's content at 860. */
+const widePageAt = (size: Parameters<typeof at>[0]): Story => ({
+  ...pageAt(size),
+  play: async ({ canvas, canvasElement }) => {
+    await expectPage(canvasElement);
+    const columns = canvasElement.querySelector("main")!.lastElementChild!;
+    const { left, right, width } = columns.getBoundingClientRect();
+    await expect(width).toBeLessThanOrEqual(1440);
+    await expect(left).toBeCloseTo(window.innerWidth - right, 0);
+
+    const center = columns.lastElementChild!;
+    const word = canvas.getByRole("group", { name: "Palavra" });
+    const content = [
+      word.parentElement!,
+      ...center.querySelectorAll("button"),
+    ].map((el) => el.getBoundingClientRect());
+    await expect(
+      Math.max(...content.map((r) => r.right)) -
+        Math.min(...content.map((r) => r.left)),
+    ).toBeLessThanOrEqual(860);
+  },
+});
+
 export const Page960x600: Story = pageAt("960x600");
 export const Page1024x768: Story = pageAt("1024x768");
 export const Page1440x900: Story = pageAt("1440x900");
-export const Page2560x1080: Story = pageAt("2560x1080");
+export const Page2560x1080: Story = widePageAt("2560x1080");
 /** A 1440×900 window at 50% zoom. */
-export const Page2880x1800: Story = pageAt("2880x1800");
+export const Page2880x1800: Story = widePageAt("2880x1800");
 /** So short that the whole center scrolls. */
 export const VeryShort960x450: Story = pageAt("960x450");
 /** So narrow that a long word breaks in rows instead of being cut. */
