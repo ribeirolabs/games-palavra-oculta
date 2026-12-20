@@ -215,7 +215,15 @@ export interface Settings {
 }
 
 export type RoundEnd =
-  | { kind: "guessed"; by: PlayerId }
+  | {
+      kind: "guessed";
+      by: PlayerId;
+      /**
+       * What Tolls took from the guess: one entry per player, their Tolls added
+       * up, only above 0. Missing when nothing was taken and in older saves.
+       */
+      tolls?: { player: PlayerId; points: number }[];
+    }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }
   | { kind: "nobody" };

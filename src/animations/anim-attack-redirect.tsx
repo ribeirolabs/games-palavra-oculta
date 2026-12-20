@@ -75,7 +75,7 @@ export default function AttackRedirectAnimation({
       defense,
       chain: attack.chain.length > 0,
       hitFollows: hit !== undefined,
-      // A pick can never choose the attacker.
+      // Only without a pick: a picked target comes in a later action.
       fallback: link?.defense === "deflect" && link.to === attack.from,
       sender: attack.chain.at(-1)?.by ?? attack.from,
       props: {

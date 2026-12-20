@@ -12,6 +12,9 @@ export const TURN_AT = 0.3;
 /** After the pedestals land, the guesser's grows at GROW_AT for GROW. */
 export const GROW_AT = 0.45;
 export const GROW = 1.1;
+/** Under a Toll it holds, then the Toll's part moves to the players who took it. */
+export const TOLL_HOLD = 0.35;
+export const TOLL_MOVE = 0.8;
 /** The last-place card holds the bar back this long. */
 export const FREE_CARD = 1.5;
 /** The bar comes in, then everything holds. */
@@ -32,15 +35,17 @@ export function roundEndSteps({
   players,
   freeCard,
 }: {
-  end: RoundEnd["kind"];
+  end: RoundEnd;
   /** How many tiles it turns over. */
   revealed: number;
   players: number;
   /** Whether anyone gets a last-place card. */
   freeCard: boolean;
 }) {
-  const guessed = end === "guessed";
-  const turning = end !== "completed" && revealed > 0;
+  const { kind } = end;
+  const guessed = kind === "guessed";
+  const toll = end.kind === "guessed" && end.tolls ? TOLL_HOLD + TOLL_MOVE : 0;
+  const turning = kind !== "completed" && revealed > 0;
   const turnFor = guessed ? 0.5 : 0.65;
   const turnGap = guessed ? Math.min(0.4, 1.6 / (revealed - 1)) : 0.14;
   /** The tiles are done, and the word travels up. */
@@ -48,15 +53,15 @@ export function roundEndSteps({
     ? TURN_AT + turnGap * (revealed - 1) + turnFor + (guessed ? 0.7 : 1.03)
     : 0;
   const titleAt = turned + 0.8;
-  const riseAt = titleAt + RISE[end].after;
-  const { gap: riseGap, duration: riseFor } = RISE[end];
+  const riseAt = titleAt + RISE[kind].after;
+  const { gap: riseGap, duration: riseFor } = RISE[kind];
   /** Every pedestal is up. */
   const risen = riseAt + riseGap * (players - 1) + riseFor;
   /** The last-place card, or the bar without one. */
   const freeCardAt =
-    end === "guessed"
-      ? risen + GROW_AT + GROW + 0.8
-      : end === "completed"
+    kind === "guessed"
+      ? risen + GROW_AT + GROW + toll + 0.8
+      : kind === "completed"
         ? risen + 2.55
         : risen + 0.7;
   const barAt = freeCard ? freeCardAt + FREE_CARD : freeCardAt;

@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### fix-round-end-toll
-
-- **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
-- **Covers:** cards.md (Toll), owner decision 160
-- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
-- **Depends on:** fix-word-points-inside (merged; same files)
-- **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
-
 ### cards-mid-turn
 
 - **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
@@ -47,17 +39,9 @@ These share files, so they run one after another:
 
 - **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
 - **Covers:** cards.md (Toll), owner decision 170
-- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name)
-- **Depends on:** fix-block-landing (merged)
+- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name), `C/marks.ts` (new), `C/TargetPicker/` (component, variants, stories), `S/admin/moments/target.stories.tsx` and `S/single/moments/target.stories.tsx` (the target lists show the mark too)
+- **Depends on:** fix-block-landing (merged); fix-deflect-attacker is merged (same `TargetPicker` label chains)
 - **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.
-
-### fix-deflect-attacker
-
-- **Goal:** Deflect can send the attack to any other player who can take it, the attacker included. Today the attacker is left out of the pick, so with three players there is only one choice. Owner decision 171, which replaces "other than the attacker" in cards.md.
-- **Covers:** cards.md (Deflect), owner decision 171
-- **Files owned:** `K/deflect.ts` and its tests, `E/view.ts` (the pick's list), the Deflect texts in `src/i18n/pt-BR/i18n-cards.ts`, the Deflect pick moments and their stories, and the Deflect row and lines of `docs/scope/cards.md`
-- **Depends on:** nothing
-- **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
 
 ### fix-last-place-card-wait
 
@@ -204,3 +188,19 @@ These share files, so they run one after another:
 - **Files owned:** `AN/anim-attack-defend.tsx` and its stories
 - **Depends on:** nothing
 - **Done when:** In the direct and the defended scenes, for Block and Curse, the card ends over the icon. A small fix: no plan, code review only.
+
+### fix-deflect-attacker
+
+- **Goal:** Deflect can send the attack to any other player who can take it, the attacker included. Today the attacker is left out of the pick, so with three players there is only one choice. Owner decision 171, which replaces "other than the attacker" in cards.md.
+- **Covers:** cards.md (Deflect), owner decision 171
+- **Files owned:** `K/deflect.ts` and its tests, `E/view.ts` (the pick's list), the Deflect texts in `src/i18n/pt-BR/i18n-cards.ts`, the Deflect pick moments and their stories, and the Deflect row and lines of `docs/scope/cards.md`
+- **Depends on:** nothing
+- **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
+
+### fix-round-end-toll
+
+- **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
+- **Covers:** cards.md (Toll), owner decision 160
+- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
+- **Depends on:** fix-word-points-inside (merged; same files)
+- **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).

@@ -3,8 +3,8 @@ import { canRedirectTo, redirectAttack } from "../redirect";
 import type { ActionHandlers } from "../types";
 
 /**
- * The host sends a deflected attack on, to anyone but the player who sent it
- * (cards.md, Deflect). Only Deflect opens this step, and `playDefense` already
+ * The host sends a deflected attack on, to any other player, the one who sent
+ * it included (cards.md, Deflect). Only Deflect opens this step, and `playDefense` already
  * told the TV, so there is no event here.
  */
 export default {
@@ -17,8 +17,7 @@ export default {
     )
       return state;
     const { attack } = phase;
-    if (target === attack.from || !canRedirectTo(state, attack, target))
-      return state;
+    if (!canRedirectTo(state, attack, target)) return state;
     return startAttack(state, redirectAttack(attack, "deflect", target), {
       now,
       seed,

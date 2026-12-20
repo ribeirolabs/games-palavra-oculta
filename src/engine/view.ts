@@ -205,12 +205,10 @@ function targets(state: GameState): PlayerId[] {
     );
   }
   if (phase.kind === "choosingRedirectTarget") {
-    // cards.md: redirected to someone other than the attacker, within the
+    // cards.md: redirected to anyone else, the attacker included, within the
     // attack card's own limit, as chooseRedirectTarget accepts.
     const { attack } = phase;
-    return ids.filter(
-      (id) => id !== attack.from && canRedirectTo(state, attack, id),
-    );
+    return ids.filter((id) => canRedirectTo(state, attack, id));
   }
   return [];
 }

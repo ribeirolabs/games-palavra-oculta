@@ -724,7 +724,7 @@ describe("targets", () => {
     expect(hostView(makeState({ phase: choosing })).targets).toEqual(["bruno"]);
   });
 
-  it("a redirected attack skips the attacker and the player redirecting", () => {
+  it("a redirected attack can go to anyone but the player redirecting, the attacker included", () => {
     const state = makeState({
       phase: {
         kind: "choosingRedirectTarget",
@@ -732,7 +732,7 @@ describe("targets", () => {
       },
       players: ["ana", "bruno", "carla", "dani"].map((id) => makePlayer(id)),
     });
-    expect(hostView(state).targets).toEqual(["carla", "dani"]);
+    expect(hostView(state).targets).toEqual(["ana", "carla", "dani"]);
   });
 
   it("no targets outside a choosing step", () => {

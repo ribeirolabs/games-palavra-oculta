@@ -137,13 +137,40 @@ describe("deflect", () => {
     expect(block.play).not.toHaveBeenCalled();
   });
 
-  it("can't send the attack to the attacker", () => {
-    const state = reduce(open(), deflect);
+  it("can send the attack back to the attacker, with three players", () => {
+    const state = reduce(
+      open({
+        players: ["ana", "bruno", "carla"],
+        hands: { ana: [toHeldCard("shield")], bruno: [toHeldCard("deflect")] },
+      }),
+      deflect,
+    );
+    expect(hostView(state).targets).toEqual(["ana", "carla"]);
+    const next = reduce(state, choose("ana"));
+    expect(next.phase).toEqual({
+      kind: "reaction",
+      attack: {
+        card: "block",
+        from: "bruno",
+        target: "ana",
+        chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
+      },
+    });
+    expect(next.countdown?.owner).toBe("ana");
+    expect(hand(next, "ana")).toEqual([
+      { ...toHeldCard("shield"), faceUp: true },
+    ]);
+  });
+
+  it("can't send the attack back to an attacker the attack card refuses", () => {
+    const state = reduce(open({ attack: tollAttack, out: ["ana"] }), deflect);
+    expect(hostView(state).targets).toEqual(["carla", "dora"]);
     expect(reduce(state, choose("ana"))).toBe(state);
   });
 
-  it("the host view lists everyone but the attacker and the deflector", () => {
+  it("the host view lists everyone but the deflector", () => {
     expect(hostView(reduce(open(), deflect)).targets).toEqual([
+      "ana",
       "carla",
       "dora",
     ]);
@@ -322,13 +349,13 @@ describe("deflect", () => {
     });
   });
 
-  it("after a Reverse, avoids whoever sent the attack last", () => {
+  it("after a Reverse, can go back to whoever sent the attack last", () => {
     const reversed = redirectAttack(blockAttack, "reverse", "ana");
     const state = reduce(
       open({ attack: reversed, hands: { ana: [toHeldCard("deflect")] } }),
       deflect,
     );
-    expect(hostView(state).targets).toEqual(["carla", "dora"]);
+    expect(hostView(state).targets).toEqual(["bruno", "carla", "dora"]);
   });
 
   it("can be played by an out player", () => {
