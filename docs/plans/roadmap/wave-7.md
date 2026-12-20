@@ -15,29 +15,21 @@ These share files, so they run one after another:
 
 ## To do
 
-### card-toll-combos
-
-- **Goal:** Test Toll counted after Double and after All or Nothing.
-- **Covers:** cards.md (Toll)
-- **Files owned:** `K/toll.combos.test.ts`
-- **Depends on:** card-toll, card-double, card-all-or-nothing
-- **Done when:** Tests cover Toll with Double and Toll with All or Nothing.
-
 ### wire-reaction
 
 - **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
 - **Covers:** cards.md (hidden defenses, chaining)
-- **Files owned:** `{3}/reaction.tsx`
-- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller
+- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row only)
+- **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
 - **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### wire-card-play
 
-- **Goal:** Own the single-screen Cartas panel: open any card and dispatch `playCard`, then let the target, position and steal moments take over. While Cartas is open (`panel === "cardPlay"`), the Cut In offer hides, so a digit key 4 to 9 can't start a Cut In by accident.
+- **Goal:** Cartas opens the first playable card in the existing card details, which get a "Jogar" button that dispatches `playCard`; then let the target, position and steal moments take over. There is no Cartas panel. While a card is open, the Cut In offer hides, so a digit key 4 to 9 can't start a Cut In by accident. No new keys or key chips (owner decision 136).
 - **Covers:** cards.md (hand rules, card list, Cut In), screens.md (single-screen layout), design `single-screen`, wire-cut-in's follow-ups (Cut In offer hidden under Cartas; owner asked for them as roadmap tasks, 2026-12-18)
-- **Files owned:** `S/single/moments/cardPlay.tsx`, `S/single/moments/turn.tsx` (what shows and which keys work while `panel === "cardPlay"`, and the Cartas action's digit chips, only)
+- **Files owned:** `S/single/moments/turn.tsx` (what shows and which keys work while a card is open, and the Cartas action, only), `S/single/moments/cardDetails.tsx`, `S/single/TurnControls.tsx`, `src/screens/moment.ts`, `S/single/moments/cardPlay.stories.tsx`
 - **Depends on:** screen-single, engine-play-card, ui-card-details, ui-alphabet, wire-card-target, wire-card-position, wire-card-steal, card-remove-letters, card-double, card-extra-life, card-all-or-nothing, card-pressure, card-x-ray, card-block, card-steal, wire-cut-in, admin-space-pause (same file)
-- **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With Cartas open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing Cartas brings the offer back. The Cartas action shows the digit chips again, each one bound.
+- **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With a card open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing the card brings the offer back.
 
 ### wire-game-menu
 
@@ -45,23 +37,15 @@ These share files, so they run one after another:
 - **Covers:** screens.md (corrections, mode switch, seeing the word)
 - **Files owned:** `S/single/moments/menu.tsx`, `S/admin/moments/menu.tsx`, `S/admin/AdminScreen.tsx` (the `onOpenMenu` line only), `C/GameMenu/` (hiding the Esc chip on the admin only), `S/admin/moments/cardDetails.tsx` (hiding the close button's Esc chip under the menu only)
 - **Depends on:** screen-single, screen-admin, ui-game-menu, wire-peek-word, engine-player-leaves, engine-player-joins, engine-mode-switch, engine-end-game, engine-host-pause, ui-cut-in-judging (same file), ui-admin-smaller (same file), ui-admin-moments-smaller (same files)
-- **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound. Under the host's pause, the after-a-miss choice and Cut In judging have no Continuar, so the menu is the only way to resume there.
+- **Done when:** Each item works mid-game in both modes, the timer pauses while the menu is open, "see the word" opens the peek, switching to split shows the warning first, and Tirar is disabled with two players. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). The admin menu binds no Esc (admin-space-pause), so `GameMenu` hides its Esc chip there. The admin `CardDetailsClose` hides its Esc chip under the menu too, where Esc is unbound. Under the host's pause, the after-a-miss choice, Cut In judging and the defense countdown have no Continuar, so the menu is the only way to resume there.
 
 ### ui-single-paused
 
 - **Goal:** Under every manual pause (owner decision 97), the single screen's control line follows `single-screen-cut-in-paused`: "Jogo pausado" in the 32 px serif, then the gold "Continuar" with its Espaço keycap beside it, and on the right only Desfazer and the menu (no second Continuar, and no Cartas, Chutar a palavra or Passar a vez). `HostControls` gets a button after the status text. "O tempo está parado" stays where it belongs: the word peek and the card-details status.
 - **Covers:** screens.md (single-screen layout), design `single-screen-cut-in-paused`, `single-screen-x-ray-position-paused`, `single-screen-banned-letter-paused`
-- **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `C/HostControls/` (a button after the status text)
-- **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files)
+- **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `S/single/moments/reaction.tsx` (the paused lines only), `C/HostControls/` (a button after the status text)
+- **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files), wire-reaction (same file)
 - **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado".
-
-### ui-cut-in-judging
-
-- **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring (37 px with a 16 px number, owner, 2026-12-20; sized by ui-admin-moments-smaller) gets a grey (`iron-480`) arc and a brass (`brass-305`) number.
-- **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
-- **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the grey and brass look), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
-- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
-- **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 37 px with a grey arc and a brass 16 px number. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new ring look; the other rows and the `xs` ring look as before.
 
 ### single-guess-line
 
@@ -94,3 +78,21 @@ These share files, so they run one after another:
 - **Files owned:** `{3}/podium.tsx`. The admin moment uses `C/AdminMoment/` (`AdminCenter` is gone). The admin podium has no design yet: ask design for a frame first
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
+
+## Done
+
+### card-toll-combos
+
+- **Goal:** Test Toll counted after Double and after All or Nothing.
+- **Covers:** cards.md (Toll)
+- **Files owned:** `K/toll.combos.test.ts`
+- **Depends on:** card-toll, card-double, card-all-or-nothing
+- **Done when:** Tests cover Toll with Double and Toll with All or Nothing.
+
+### ui-cut-in-judging
+
+- **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring (37 px with a 16 px number, owner, 2026-12-20; sized by ui-admin-moments-smaller) gets a grey (`iron-480`) arc and a brass (`brass-305`) number.
+- **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
+- **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the grey and brass look), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
+- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
+- **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 37 px with a grey arc and a brass 16 px number. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new ring look; the other rows and the `xs` ring look as before.

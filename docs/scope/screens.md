@@ -36,7 +36,7 @@ A host enters every letter, guess and card. The game supports two setups, chosen
 
 ## Card details
 
-Cards on screen show only their name and art, so the interface stays light. Clicking any card opens a modal with its description, type and limits.
+Cards on screen show only their name and art, so the interface stays light. Clicking any card opens a modal with its description, type and limits. The one exception: the Deflect card doesn't open while its new target is being picked.
 
 - In split mode, the host clicks the card in the admin panel and the modal also opens on the TV, because the TV view is read-only.
 - The host closes it from the admin panel, with a "Fechar na TV" button in the card details header or the Esc key. The single screen has an X at the top right of the stage; the read-only TV has neither.
