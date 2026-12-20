@@ -55,11 +55,11 @@ These share files, so they run one after another:
 
 ### ui-cut-in-judging
 
-- **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring becomes a real 52 px `CountdownRing` size with a grey (`iron-480`) arc and a brass (`brass-305`) number at 23 px, replacing `size="xs"` shrunk with `[zoom:0.53]`.
+- **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring (37 px with a 16 px number, owner, 2026-12-20; sized by ui-admin-moments-smaller) gets a grey (`iron-480`) arc and a brass (`brass-305`) number.
 - **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
-- **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the new size), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
+- **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the grey and brass look), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
 - **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
-- **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 52 px with a grey arc and a brass 23 px number, with no `zoom`. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new size; the other rows and the `xs` ring look as before.
+- **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 37 px with a grey arc and a brass 16 px number. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new ring look; the other rows and the `xs` ring look as before.
 
 ### single-guess-line
 
