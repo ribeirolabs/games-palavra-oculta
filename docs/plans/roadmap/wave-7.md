@@ -51,6 +51,22 @@ These share files, so they run one after another:
 - **Depends on:** nothing
 - **Done when:** In the direct and the defended scenes, for Block and Curse, the card ends over the icon. A small fix: no plan, code review only.
 
+### fix-toll-mark
+
+- **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
+- **Covers:** cards.md (Toll), owner decision 170
+- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/`, `AN/anim-attack-defend.tsx` and their stories
+- **Depends on:** fix-block-landing (same animation)
+- **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.
+
+### fix-deflect-attacker
+
+- **Goal:** Deflect can send the attack to any other player who can take it, the attacker included. Today the attacker is left out of the pick, so with three players there is only one choice. Owner decision 171, which replaces "other than the attacker" in cards.md.
+- **Covers:** cards.md (Deflect), owner decision 171
+- **Files owned:** `K/deflect.ts` and its tests, `E/view.ts` (the pick's list), the Deflect texts in `src/i18n/pt-BR/i18n-cards.ts`, the Deflect pick moments and their stories, and the Deflect row and lines of `docs/scope/cards.md`
+- **Depends on:** nothing
+- **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
+
 ## Done
 
 ### card-toll-combos
