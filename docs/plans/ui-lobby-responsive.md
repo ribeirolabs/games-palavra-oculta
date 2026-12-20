@@ -89,7 +89,6 @@ Components, at their widths in a 960px window:
 - `LobbyMoreOptions` (in a 531px container): `NarrowPrices`, `NarrowStreak`.
 - `LobbyPlayers` (332px): `NarrowLongNames`.
 
-## Question
+## Decided
 
-**Owner** (design is asking): is the whole design OK, and can the columns stack below 960px? `screens.md` says "two columns".
-</content>
+The owner approved the plan, the design and stacking the columns below 960px on 2026-12-19. The `Wave 6` session updates `screens.md`.
