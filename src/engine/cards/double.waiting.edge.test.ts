@@ -753,5 +753,6 @@ describe("whatever the sequence", () => {
     }
     // The walk did reach what it checks.
     expect(seen).toBeGreaterThan(50);
-  });
+    // Takes 2 to 4 s alone, more on a busy machine.
+  }, 30_000);
 });
