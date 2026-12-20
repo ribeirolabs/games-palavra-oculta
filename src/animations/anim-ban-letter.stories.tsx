@@ -85,13 +85,16 @@ const lands = async (root: HTMLElement, letter: Letter) => {
   );
   await eventually(() => expect(isBanned(tile(copy, letter))).toBe(true));
   await expect(early.stop()).toEqual([false]);
-  const card = part(copy, "pick-card")!.getBoundingClientRect();
   const on = tile(root, letter).getBoundingClientRect();
-  await expect(card.height / on.height).toBeCloseTo(1, 1);
-  await expect(
-    Math.abs(card.x + card.width / 2 - on.x - on.width / 2),
-  ).toBeLessThan(2);
-  await expect(Math.abs(card.y - on.y)).toBeLessThan(2);
+  // A slow first frame lands the card a few px late.
+  await eventually(() => {
+    const card = part(copy, "pick-card")!.getBoundingClientRect();
+    expect(card.height / on.height).toBeCloseTo(1, 1);
+    expect(
+      Math.abs(card.x + card.width / 2 - on.x - on.width / 2),
+    ).toBeLessThan(2);
+    expect(Math.abs(card.y - on.y)).toBeLessThan(2);
+  });
   await gone(root, letter);
   await expect(bare.stop()).toEqual([false]);
 };
@@ -202,6 +205,16 @@ export const PickedEarlySingle = single(PickedEarly);
 export const PickedLate = early(0.35);
 export const PickedLateSingle = single(PickedLate);
 
+/** The ban's copy is gone, and anim-letter moves the called letter's own tile. */
+const letterPlays = async (root: HTMLElement, letter: Letter) => {
+  await eventually(() => {
+    const token = part(root, "token");
+    expect(token).toHaveTextContent(letter);
+    expect(token!.getAnimations()).not.toHaveLength(0);
+  });
+  await expect(copyOf(root)).toBeNull();
+};
+
 /** A letter called during the scene cuts it short. The click goes through the copy. */
 export const LetterDuring: Story = {
   args: {
@@ -213,8 +226,7 @@ export const LetterDuring: Story = {
     await act(canvasElement);
     await eventually(() => expect(copyOf(canvasElement)).not.toBeNull());
     await act(canvasElement);
-    await eventually(() => expect(copyOf(canvasElement)).toBeNull());
-    await expect(moves(canvasElement)).not.toHaveLength(0);
+    await letterPlays(canvasElement, "E");
   },
 };
 export const LetterDuringSingle: Story = {
@@ -233,8 +245,7 @@ export const LetterDuringSingle: Story = {
       button.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
     ).toBe(true);
     await userEvent.click(button);
-    await eventually(() => expect(copyOf(canvasElement)).toBeNull());
-    await expect(moves(canvasElement)).not.toHaveLength(0);
+    await letterPlays(canvasElement, "E");
   },
 };
 
@@ -256,6 +267,34 @@ export const Undone: Story = {
   },
 };
 export const UndoneSingle = single(Undone);
+
+/** Paused before the card lands: the stage is back at once, with the ban in place. */
+export const PausedDuringSingle: Story = {
+  args: {
+    setup: { doubles: 0, hand: ["banned-letter", "x-ray"] },
+    actions: [
+      ...ban("B"),
+      { type: "setPause", reason: "manual", paused: true },
+    ],
+    single: true,
+  },
+  play: async ({ canvasElement }) => {
+    const sign = () => tile(canvasElement, "B").querySelector("svg");
+    await picks(canvasElement);
+    await act(canvasElement);
+    await eventually(() => expect(copyOf(canvasElement)).not.toBeNull());
+    await expect(shown(sign())).toBe(false);
+    await act(canvasElement);
+    await expect(copyOf(canvasElement)).toBeNull();
+    await expect(shown(sign())).toBe(true);
+    await expect(moves(canvasElement)).toHaveLength(0);
+    await expect(
+      canvasElement.querySelector(
+        '[style*="visibility"], [style*="opacity"], [style*="translate"], [style*="scale"]',
+      ),
+    ).toBeNull();
+  },
+};
 
 /** The stage is back at once. Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
