@@ -9,6 +9,8 @@ These share files, so they run one after another:
 - `S/single/moments/turn.tsx`: `wire-card-play`, then `ui-single-paused`, then `single-guess-line`. The last two also share `C/HostControls/`.
 - `S/admin/AdminScreen.tsx`: `ui-cut-in-judging`, then `wire-game-menu`.
 
+- `S/single/moments/incomingCard.tsx`, `position.tsx` and `bannedLetter.tsx`: `single-undo-everywhere`, then `ui-single-paused`.
+
 `wire-card-play` doesn't wait for `ui-control-line-fit`'s design answer.
 
 ## To do
@@ -50,7 +52,7 @@ These share files, so they run one after another:
 - **Goal:** Under every manual pause (owner decision 97), the single screen's control line follows `single-screen-cut-in-paused`: "Jogo pausado" in the 32 px serif, then the gold "Continuar" with its Espaço keycap beside it, and on the right only Desfazer and the menu (no second Continuar, and no Cartas, Chutar a palavra or Passar a vez). `HostControls` gets a button after the status text. "O tempo está parado" stays where it belongs: the word peek and the card-details status.
 - **Covers:** screens.md (single-screen layout), design `single-screen-cut-in-paused`, `single-screen-x-ray-position-paused`, `single-screen-banned-letter-paused`
 - **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `C/HostControls/` (a button after the status text)
-- **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file)
+- **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files)
 - **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado".
 
 ### ui-cut-in-judging
