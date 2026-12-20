@@ -4,7 +4,7 @@ import type { PublicCard } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt } from "../CardArt/CardArt";
 import { Card } from "../Card/Card";
-import { key } from "../HostControls/variants";
+import { adminButton, keyChip } from "../AdminMoment/variants";
 import { cardDetails } from "./variants";
 
 export interface CardDetailsProps {
@@ -32,7 +32,7 @@ export function CardDetailsClose({
   layout: "stage" | "admin";
   onClose: () => void;
 }) {
-  const s = cardDetails({ layout });
+  const s = cardDetails({ layout: "stage" });
   const stage = layout === "stage";
   return (
     <button
@@ -40,9 +40,13 @@ export function CardDetailsClose({
       aria-keyshortcuts="Escape"
       aria-label={stage ? t("wire-card-details.close") : undefined}
       onClick={onClose}
-      className={s.close()}
+      className={stage ? s.close() : adminButton({ tone: "gold" })}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className={s.closeIcon()}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className={stage ? s.closeIcon() : undefined}
+      >
         <path
           d="M5 5l14 14M19 5L5 19"
           fill="none"
@@ -53,7 +57,7 @@ export function CardDetailsClose({
       {!stage && (
         <>
           <span>{t("ui-card-details.close")}</span>
-          <span aria-hidden="true" className={key()}>
+          <span aria-hidden="true" className={keyChip}>
             {t("ui-host-controls.keyEsc")}
           </span>
         </>

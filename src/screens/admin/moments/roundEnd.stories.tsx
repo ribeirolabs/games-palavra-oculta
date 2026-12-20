@@ -17,9 +17,15 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import {
+  crowd,
+  longNames,
+  longRound,
+} from "../../../fixtures/ui-admin-moments-smaller";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -87,7 +93,7 @@ function Live({ start, dispatch }: { start: GameState; dispatch: Dispatch }) {
 const meta = {
   title: "Screens/Admin/RoundEnd",
   component: Live,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { start: ended(guessed), dispatch: fn() },
 } satisfies Meta<typeof Live>;
 
@@ -209,6 +215,38 @@ export const LastPlaceTie: Story = {
     await expect(line).toHaveTextContent(/ganham uma carta cada$/);
     for (const el of [heading, line])
       await expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    await expectPage(canvasElement);
+  },
+};
+export const LastPlaceTie1024x768: Story = {
+  ...LastPlaceTie,
+  globals: at("1024x768"),
+};
+export const LastPlaceTie1440x900: Story = {
+  ...LastPlaceTie,
+  globals: at("1440x900"),
+};
+export const LastPlaceTie960x600: Story = {
+  ...LastPlaceTie,
+  globals: at("960x600"),
+};
+
+/** Only the guesser's name is cut, with all of it in its title. */
+export const LongGuesserCut: Story = {
+  args: {
+    start: ended(
+      { kind: "guessed", by: "bia" },
+      { players: crowd("block"), round: makeRound(longRound) },
+    ),
+  },
+  globals: at("480x600"),
+  play: async ({ canvasElement }) => {
+    const heading = within(canvasElement).getByRole("heading", {
+      name: `${longNames.bia} acertou a palavra!`,
+    });
+    const name = within(heading).getByTitle(longNames.bia);
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+    await expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth);
   },
 };
 
@@ -327,3 +365,19 @@ export const NextRoundFullHand: Story = {
     ).toBeVisible();
   },
 };
+
+/** The longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: {
+    start: ended(
+      { kind: "guessed", by: "bia" },
+      { players: crowd("block"), round: makeRound(longRound) },
+    ),
+  },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");

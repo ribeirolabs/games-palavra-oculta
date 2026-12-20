@@ -17,6 +17,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
 import { at, expectPage, viewport } from "../pageCheck";
@@ -302,7 +303,9 @@ export const Guess: Story = {
   args: { then: [cutIn] },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Davi fura a fila")).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "Davi fura a fila" }),
+    ).toBeVisible();
     await expect(canvas.getByText("Chuta agora")).toBeVisible();
     await expect(canvas.getByText("Em pausa")).toBeVisible();
     await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
@@ -340,5 +343,37 @@ export const UnderDetails: Story = {
     await expect(
       within(canvasElement).queryByText("Davi pode usar Fura-fila"),
     ).toBeNull();
+  },
+};
+
+/** Davi, with a long name, guesses among eight; the host's pause locks it. */
+const longGuess = {
+  state: game({
+    players: crowd("block").map((p) =>
+      p.id === "davi" ? { ...p, hand: [up("cut-in"), down()] } : p,
+    ),
+    round: makeRound({ ...longRound, startingPlayer: "nina" }),
+  }),
+  then: [cutIn],
+};
+
+/** Judging a long name's guess in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: longGuess,
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");
+
+export const GuessPaused960x600: Story = {
+  args: { ...longGuess, then: [cutIn, pause] },
+  globals: at("960x600"),
+  play: async ({ canvas, canvasElement }) => {
+    await expectPage(canvasElement);
+    for (const name of ["Acertou", "Errou"])
+      await expect(canvas.getByRole("button", { name })).toBeDisabled();
   },
 };

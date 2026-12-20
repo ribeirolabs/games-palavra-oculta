@@ -313,7 +313,9 @@ export const RowCardOpensDetails: Story = {
       type: "openCardDetails",
       details: { kind: "hand", owner: "bia", index: 1 },
     });
-    await expect(within(canvasElement).getByText(/Carta de Bia/)).toBeVisible();
+    await expect(
+      within(canvasElement).getByRole("heading", { name: "Dobro na TV" }),
+    ).toBeVisible();
   },
 };
 

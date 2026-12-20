@@ -27,30 +27,3 @@ export const turnBody = tv({
     },
   },
 });
-
-/** The old head and buttons, for the moments `AdminMoment` doesn't draw yet. */
-export const adminTurn = tv({
-  slots: {
-    root: "flex w-full flex-col gap-5 pt-4.5 font-ui",
-    head: "flex h-24 items-center gap-5",
-    title: "truncate font-title text-[42px]/[50px] font-medium text-cream-130",
-    subtitle: "truncate text-xl/[25px] text-brass-305",
-    button:
-      "flex h-13 shrink-0 items-center justify-center gap-2.5 rounded-[10px] border-2 px-3.5 text-xl leading-[1.1] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-  },
-  // Colors per state: tailwind-merge isn't installed, so no two classes set the same property.
-  variants: {
-    disabled: {
-      true: {
-        // Opacity too, so a disabled header button reads off without its colour.
-        button:
-          "cursor-default border-iron-800 bg-iron-910 text-iron-440 opacity-60",
-      },
-      false: {
-        button:
-          "cursor-pointer border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
-      },
-    },
-  },
-  defaultVariants: { disabled: false },
-});

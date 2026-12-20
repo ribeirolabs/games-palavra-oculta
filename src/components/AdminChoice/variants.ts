@@ -5,10 +5,6 @@ import { measure } from "../AdminMoment/variants";
 /** The admin's choices, as an `AdminMoment`'s body: the big option buttons, from `host-panel` and `host-panel-after-miss-locked`. */
 export const choice = tv({
   slots: {
-    // The old head, until the round end uses `AdminMoment`.
-    title:
-      "font-title text-[42px]/[50px] font-medium text-balance text-cream-130",
-    subtitle: "mt-0.5 text-xl/[25px] text-brass-305",
     // The lead card, the arrow and the options; one under the other in a very narrow center.
     body: "flex items-center gap-4 pt-2.5 @max-[480px]:flex-col",
     options:

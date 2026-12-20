@@ -15,7 +15,9 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: HeldCard["card"], roundsLeft: number | null = null) =>
   ({ card, faceUp: true, roundsLeft }) satisfies HeldCard;
@@ -73,13 +75,18 @@ const open = (state: GameState, details: CardDetails) =>
     seed: 0,
   });
 
+/** The line under the title. */
+const ownerLine = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("heading", { name: / na TV$/ })
+    .nextElementSibling;
+
 const sent = (type: string, rest: object = {}) =>
   expect.objectContaining({ type, ...rest });
 
 const meta = {
   title: "Screens/Admin/CardDetails",
   component: AdminScreen,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: {
     state: open(game(), { kind: "hand", owner: "davi", index: 0 }),
     dispatch: fn(),
@@ -94,9 +101,9 @@ export const HandCard: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Fura-fila na TV")).toBeVisible();
-    await expect(
-      canvas.getByText("Carta de Davi. O tempo da vez está parado"),
-    ).toBeVisible();
+    await expect(ownerLine(canvasElement)).toHaveTextContent(
+      "Carta de Davi. O tempo da vez está parado",
+    );
     // No turn controls under the details.
     await expect(canvas.queryByRole("button", { name: /Pausar/ })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: /Fechar na TV/ }));
@@ -135,9 +142,7 @@ export const AttackCard: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(/^Carta de Leo/),
-    ).toBeInTheDocument();
+    await expect(ownerLine(canvasElement)).toHaveTextContent(/^Carta de Leo/);
   },
 };
 
@@ -159,7 +164,7 @@ export const AtRoundEnd: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Carta de Nina")).toBeInTheDocument();
+    await expect(ownerLine(canvasElement)).toHaveTextContent(/^Carta de Nina$/);
     await expect(canvas.queryByRole("timer")).toBeNull();
   },
 };
@@ -190,4 +195,31 @@ export const OpenFromTurn: Story = {
       }),
     );
   },
+};
+
+const long = (details: CardDetails) =>
+  open(
+    game({
+      turnOf: "nina",
+      state: { players: crowd("block"), round: makeRound(longRound) },
+    }),
+    details,
+  );
+
+/** A rare card with its expiry and a long owner name in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: { state: long({ kind: "hand", owner: "davi", index: 0 }) },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");
+
+/** Nothing names the face-down Shield. */
+export const FaceDown960x600: Story = {
+  args: { state: long({ kind: "hand", owner: "davi", index: 2 }) },
+  globals: at("960x600"),
+  play: ({ canvasElement }) => expectPage(canvasElement),
 };

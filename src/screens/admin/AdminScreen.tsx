@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
@@ -37,17 +30,6 @@ const moments = Object.values(
     { eager: true, import: "default" },
   ),
 );
-
-/** The old 1000 px center, for the moments `AdminMoment` doesn't draw yet. It scrolls both ways. */
-export function AdminCenter({ children }: { children: ReactNode }) {
-  return (
-    <div className={`col-start-1 row-start-1 overflow-auto ${thinScrollbar}`}>
-      <div className="mx-auto box-content h-full w-[1000px] px-5">
-        {children}
-      </div>
-    </div>
-  );
-}
 
 // From host-panel-responsive. The word and a moment's head stay while its body
 // scrolls; a window too short for that scrolls the whole center, with its

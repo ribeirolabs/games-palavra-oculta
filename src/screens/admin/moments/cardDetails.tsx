@@ -1,19 +1,18 @@
-import { adminTurn } from "../../../components/AdminTurn/variants";
+import {
+  AdminMoment,
+  NamedText,
+} from "../../../components/AdminMoment/AdminMoment";
 import {
   CardDetails,
   CardDetailsClose,
 } from "../../../components/CardDetails/CardDetails";
 import { cardName } from "../../../components/CardDetails/cardName";
-import { CountdownRing } from "../../../components/CountdownRing/CountdownRing";
 import { config } from "../../../engine/config";
 import type { PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
-import { AdminCenter } from "../AdminScreen";
-
-const s = adminTurn();
 
 /** The card open on the TV, as host-panel's "Carta aberta na TV". */
 function Details({
@@ -30,35 +29,26 @@ function Details({
   const { turnTimer } = view;
 
   return (
-    <AdminCenter>
-      {/* Opaque, so a center moment that fails to hide can't show through. */}
-      <div className={`relative z-10 min-h-full bg-stone ${s.root()}`}>
-        <div className={s.head()}>
-          {turnTimer && (
-            <CountdownRing
-              timer={turnTimer}
-              now={now}
-              size="xs"
-              warnSeconds={config.timerWarningSeconds}
-            />
+    <AdminMoment
+      opaque
+      timer={turnTimer}
+      now={now}
+      warnSeconds={config.timerWarningSeconds}
+      title={t("wire-card-details.onTv", { card: cardName(details.card) })}
+      subtitle={
+        <NamedText
+          text={t(
+            turnTimer
+              ? "wire-card-details.ownerPaused"
+              : "ui-card-details.owner",
           )}
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <div className={s.title()}>
-              {t("wire-card-details.onTv", { card: cardName(details.card) })}
-            </div>
-            <div title={owner} className={s.subtitle()}>
-              {turnTimer
-                ? t("wire-card-details.ownerPaused", { name: owner })
-                : t("ui-card-details.owner", { name: owner })}
-            </div>
-          </div>
-          <div className="ml-auto">
-            <CardDetailsClose layout="admin" onClose={close} />
-          </div>
-        </div>
-        <CardDetails layout="admin" card={details.card} owner={owner} />
-      </div>
-    </AdminCenter>
+          name={owner}
+        />
+      }
+      actions={<CardDetailsClose layout="admin" onClose={close} />}
+    >
+      <CardDetails layout="admin" card={details.card} owner={owner} />
+    </AdminMoment>
   );
 }
 

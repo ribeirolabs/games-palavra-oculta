@@ -1,7 +1,15 @@
 import { tv } from "tailwind-variants";
 
-import { measure } from "../../../components/AdminMoment/variants";
-import { Card } from "../../../components/Card/Card";
+import {
+  AdminMoment,
+  NamedText,
+} from "../../../components/AdminMoment/AdminMoment";
+import { LeadCard } from "../../../components/AdminMoment/LeadCard";
+import {
+  adminButton,
+  measure,
+  pick,
+} from "../../../components/AdminMoment/variants";
 import { CardArt } from "../../../components/CardArt/CardArt";
 import { CountdownRing } from "../../../components/CountdownRing/CountdownRing";
 import { afterTurn } from "../../../components/CutInTab/order";
@@ -12,7 +20,6 @@ import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import type { Moment } from "../../moment";
-import { AdminCenter } from "../AdminScreen";
 
 // Colours from host-panel-cut-in-*, sizes from host-panel-responsive.
 // tailwind-merge isn't installed, so each state sets its colours once.
@@ -50,51 +57,6 @@ const banner = tv({
       },
     },
   },
-});
-
-const judge = tv({
-  slots: {
-    root: "flex flex-col pt-4.5 font-ui",
-    // Top-aligned in its 96 px, as in host-panel-cut-in-judging.
-    head: "flex items-center gap-5",
-    title: "font-title text-[42px]/[50px] font-medium text-cream-130",
-    subtitle: "mt-0.5 text-xl/[25px] text-brass-305",
-    aside: "ml-auto flex items-center gap-3",
-    body: "mt-19 flex items-start justify-between",
-    lead: "flex w-46.5 flex-col items-center gap-3.5",
-    caption: "text-xl/[25px] whitespace-nowrap text-brass-305",
-    column: "flex w-[688px] flex-col gap-4.5",
-    button:
-      "flex h-33 w-83 items-center justify-center gap-2.5 rounded-[10px] border-2 px-3.5 text-[40px] leading-[1.1] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-    hint: "w-83 text-center text-lg/[22px] whitespace-nowrap text-iron-320",
-  },
-  variants: {
-    tone: { correct: {}, wrong: {} },
-    disabled: {
-      true: {
-        button: "cursor-default border-iron-800 bg-iron-910 text-iron-440",
-      },
-      false: { button: "cursor-pointer text-white shadow-drop-3" },
-    },
-  },
-  // The colours of adminButton's `correct` and `danger`.
-  compoundVariants: [
-    {
-      tone: "correct",
-      disabled: false,
-      class: {
-        button:
-          "border-correct-265 bg-linear-to-b from-correct-595 to-correct-700",
-      },
-    },
-    {
-      tone: "wrong",
-      disabled: false,
-      class: {
-        button: "border-wrong-375 bg-linear-to-b from-wrong-585 to-wrong-690",
-      },
-    },
-  ],
 });
 
 const nameOf = (view: HostView, id: PlayerId | undefined) =>
@@ -219,84 +181,87 @@ function Judge({
   onJudge: (correct: boolean) => void;
 }) {
   const now = useNow();
-  const s = judge();
   const name = nameOf(view, guesser);
   const turnPlayer = nameOf(view, view.turn?.player);
 
   return (
-    <AdminCenter>
-      <div className={s.root()}>
-        <div className="h-24">
-          <div className={s.head()}>
-            <div className="flex min-w-0 flex-col">
-              <div className={s.title()}>
-                {t("wire-cut-in.cutsIn", { name })}
-              </div>
-              <div className={s.subtitle()}>
-                {t("wire-cut-in.missHint", { name: turnPlayer })}
-              </div>
+    <AdminMoment
+      timer={null}
+      now={now}
+      title={<NamedText text={t("wire-cut-in.cutsIn")} name={name} />}
+      subtitle={
+        <NamedText text={t("wire-cut-in.missHint")} name={turnPlayer} oneLine />
+      }
+      actions={
+        <div className="flex min-w-0 items-center gap-2.5">
+          {view.turnTimer && (
+            <CountdownRing
+              timer={view.turnTimer}
+              now={now}
+              size="xs"
+              className="[--ring:37px]"
+            />
+          )}
+          <div className="min-w-0 text-sm/[18px]">
+            <div className="text-brass-305">
+              <NamedText
+                text={t("wire-cut-in.turnPaused")}
+                name={turnPlayer}
+                oneLine
+              />
             </div>
-            <div className={s.aside()}>
-              {view.turnTimer && (
-                <CountdownRing
-                  timer={view.turnTimer}
-                  now={now}
-                  size="xs"
-                  className="[--ring:37px]"
-                />
-              )}
-              <div className="flex flex-col whitespace-nowrap">
-                <div className="text-lg/[22px] text-brass-305">
-                  {t("wire-cut-in.turnPaused", { name: turnPlayer })}
-                </div>
-                <div className="text-base/5 text-iron-440">
-                  {t("wire-cut-in.backAfterGuess")}
-                </div>
-              </div>
+            <div className="text-iron-440">
+              {t("wire-cut-in.backAfterGuess")}
             </div>
           </div>
         </div>
-
-        <div className={s.body()}>
-          <div className={s.lead()}>
-            <Card
-              card={{ card: "cut-in", faceDown: false, roundsLeft: null }}
-            />
-            <div className={s.caption()}>
-              {t("ui-target-picker.cardOf", { name })}
+      }
+    >
+      <div className={pick}>
+        <LeadCard card={{ card: "cut-in", faceDown: false, roundsLeft: null }}>
+          {t("ui-target-picker.cardOf", { name })}
+        </LeadCard>
+        <div className="min-w-0 flex-1">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="min-w-0 font-title text-[22px]/[26px] font-medium text-cream-130">
+              <NamedText text={t("wire-cut-in.guessedWord")} name={name} />
+            </div>
+            <div className="text-2xl font-bold whitespace-nowrap text-gold-260">
+              {t("ui-admin-turn-controls.worth", { n: view.wordValue })}
             </div>
           </div>
-          <div className={s.column()}>
-            <div className="flex h-11 items-center justify-between gap-4">
-              <div className="font-title text-[30px]/9 font-medium whitespace-nowrap text-cream-130">
-                {t("wire-cut-in.guessedWord", { name })}
-              </div>
-              <div className="text-[34px]/[42px] font-bold whitespace-nowrap text-gold-260">
-                {t("ui-admin-turn-controls.worth", { n: view.wordValue })}
-              </div>
-            </div>
-            <div className="flex gap-6">
-              {(
+          <div className="grid grid-cols-2 gap-4">
+            {(
+              [
                 [
-                  ["correct", "M4 13l5 5L20 6", "Shift+Enter"],
-                  ["wrong", "M5 5l14 14M19 5L5 19", "Shift+Backspace"],
-                ] as const
-              ).map(([tone, d, shortcut]) => (
+                  "correct",
+                  "correct",
+                  "M4 13l5 5L20 6",
+                  "Shift+Enter",
+                  "keyCorrect",
+                ],
+                [
+                  "wrong",
+                  "danger",
+                  "M5 5l14 14M19 5L5 19",
+                  "Shift+Backspace",
+                  "keyWrong",
+                ],
+              ] as const
+            ).map(([label, tone, d, shortcut, hint]) => (
+              <div key={label}>
                 <button
-                  key={tone}
                   type="button"
                   disabled={locked}
                   aria-keyshortcuts={shortcut}
-                  onClick={() => onJudge(tone === "correct")}
-                  className={s.button({ tone, disabled: locked })}
+                  onClick={() => onJudge(label === "correct")}
+                  className={adminButton({
+                    size: "lg",
+                    tone,
+                    disabled: locked,
+                  })}
                 >
-                  <svg
-                    aria-hidden="true"
-                    width="44"
-                    height="44"
-                    viewBox="0 0 24 24"
-                    className="block shrink-0"
-                  >
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
                     <path
                       d={d}
                       fill="none"
@@ -304,21 +269,19 @@ function Judge({
                       strokeWidth={4}
                     />
                   </svg>
-                  <span>{t(`ui-admin-turn-controls.${tone}`)}</span>
+                  <span>{t(`ui-admin-turn-controls.${label}`)}</span>
                 </button>
-              ))}
-            </div>
-            <div aria-hidden="true" className="flex gap-6">
-              <div className={s.hint()}>
-                {t("ui-admin-turn-controls.keyCorrect")}
+                <div
+                  aria-hidden="true"
+                  className="mt-2 text-center text-sm/[18px] text-iron-320"
+                >
+                  {t(`ui-admin-turn-controls.${hint}`)}
+                </div>
               </div>
-              <div className={s.hint()}>
-                {t("ui-admin-turn-controls.keyWrong")}
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>
-    </AdminCenter>
+    </AdminMoment>
   );
 }
