@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type { Letter, LetterState } from "../../engine/types";
 import { Alphabet } from "./Alphabet";
@@ -79,6 +79,47 @@ export const Admin: Story = {
     letters: letters({ ...round, G: "banned" }),
     size: "admin",
     onLetter: fn(),
+  },
+};
+
+const look = (el: Element) => {
+  const { color, backgroundColor, borderTopColor } = getComputedStyle(el);
+  return { color, backgroundColor, borderTopColor };
+};
+
+/** C, K and V were just removed: bright red, then they settle as any wrong letter. */
+export const AdminHighlighted: Story = {
+  args: {
+    letters: letters({
+      ...round,
+      G: "banned",
+      C: "removed",
+      K: "removed",
+      V: "removed",
+    }),
+    size: "admin",
+    highlight: ["V", "C", "K"],
+    onLetter: fn(),
+  },
+  play: async ({ canvas }) => {
+    const wrong = canvas.getByRole("img", { name: "M: errada" });
+    const keys = canvas.getAllByRole("img", { name: /: eliminada$/ });
+    await expect(keys).toHaveLength(3);
+    await expect(wrong.getAnimations()).toHaveLength(0);
+    for (const key of keys) {
+      const [fade] = key.getAnimations();
+      await expect(fade!.effect!.getComputedTiming()).toMatchObject({
+        delay: 2500,
+        duration: 300,
+      });
+      await expect(look(key)).not.toEqual(look(wrong));
+    }
+    await waitFor(
+      () => {
+        for (const key of keys) expect(look(key)).toEqual(look(wrong));
+      },
+      { timeout: 8000 },
+    );
   },
 };
 

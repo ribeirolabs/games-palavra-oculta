@@ -36,13 +36,21 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** cards-mid-turn (merged), and every other open branch being merged
 - **Done when:** The three fields are gone and all checks pass.
 
-### anim-remove-letters
+### double-whole-turn
 
-- **Goal:** Animate Eliminar 1 letra and Eliminar 3 letras on the TV and the single screen, so it's clear which letters the card removed. The host's panel also highlights them (owner decisions). Today they turn red in the same frame as the click. Needs a new engine event with the removed letters; the cards send none today.
-- **Covers:** cards.md (Remove 1 Letter, Remove 3 Letters), owner request of 2026-12-20, design's answer to `inbox/design/anim-remove-letters.md`
+- **Goal:** Once played, Double doubles every point the player makes until that turn ends. Earlier points stay as they were, and the card stays lifted in the hand until the turn is over.
+- **Covers:** cards.md (Double, X-Ray), screens.md (Word value), owner decisions of 2026-12-20
+- **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
+- **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
+- **Done when:** As the plan says.
+
+### round-end-double
+
+- **Goal:** Show Double's points on the round-end pedestals. The engine must record how many letter points came from Double.
+- **Covers:** owner request of 2026-12-20
 - **Files owned:** Set by its plan
-- **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
-- **Done when:** Stories play one letter and three letters, with timings from exported constants (owner decision 101).
+- **Depends on:** double-whole-turn. Waits for the owner's pick in `inbox/design/round-end-double.md`
+- **Done when:** The three round ends show Double's points, with tests and stories.
 
 ## Done
 
@@ -69,3 +77,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan. Likely `C/RoundEnd`, `C/Pedestal`, `C/WordBoard`, `AN/anim-round-end.tsx`, `E/types.ts`, `A/guessWord.ts`, `S/RoundResults.tsx` and the round-end texts
 - **Depends on:** Needs design (inbox). `E/types.ts` changes go one at a time (card-pressure-anytime, anim-remove-letters)
 - **Done when:** The three round ends show the bands for every player and the real points on the tiles, with tests and stories.
+
+### anim-remove-letters
+
+- **Goal:** Animate Eliminar 1 letra and Eliminar 3 letras on the TV and the single screen, so it's clear which letters the card removed. The host's panel also highlights them (owner decisions). Today they turn red in the same frame as the click. Needs a new engine event with the removed letters; the cards send none today.
+- **Covers:** cards.md (Remove 1 Letter, Remove 3 Letters), owner request of 2026-12-20, design's answer to `inbox/design/anim-remove-letters.md`
+- **Files owned:** Set by its plan
+- **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
+- **Done when:** Stories play one letter and three letters, with timings from exported constants (owner decision 101).
