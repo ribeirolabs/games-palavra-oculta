@@ -117,7 +117,8 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
 
   const content = (
     <>
-      {choice.kind !== "view" && (
+      {/* The Deflect pick binds no number keys. */}
+      {choice.kind !== "view" && !redirect && (
         <span aria-hidden="true" className={s.chip()}>
           {choice.kind === "pickable" ? choice.key : "–"}
         </span>
@@ -154,7 +155,7 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
-      aria-keyshortcuts={String(choice.key)}
+      aria-keyshortcuts={redirect ? undefined : String(choice.key)}
       onClick={() => onPick(player.id)}
       className={s.root()}
     >

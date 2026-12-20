@@ -105,6 +105,35 @@ async function lineFits(canvasElement: HTMLElement) {
   }
 }
 
+/**
+ * Davi deflects to Leo, who reverses. The attack goes back to Davi, not Nina,
+ * and his Shield opens a third countdown. Letting it through blocks Davi.
+ */
+export const Chain: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const duel = () => within(region(canvasElement)!);
+    await expect(duel().getByText("ataca")).toBeInTheDocument();
+    await click(canvasElement, "Usar Desvio");
+    await expect(args.dispatch).toHaveBeenLastCalledWith({
+      type: "playDefense",
+      card: "deflect",
+    });
+    await click(canvasElement, "Mandar para Leo");
+    await expect(args.dispatch).toHaveBeenLastCalledWith({
+      type: "chooseRedirectTarget",
+      target: "leo",
+    });
+    await expect(duel().getByText("desviou!")).toBeInTheDocument();
+    await expect(duel().getByText("Leo")).toBeInTheDocument();
+    await click(canvasElement, "Usar Reverso");
+    await expect(button(canvasElement, "Usar Escudo")).toBeEnabled();
+    await click(canvasElement, "Deixar passar");
+    await expect(phaseOf(canvasElement)).toBe("turn");
+    await expect(blockMarks(canvasElement)).toBe(1);
+  },
+};
+
 /** single-screen, "Ataque esperando a defesa": Davi is blocked, and his defenses stay face up. */
 export const LetThrough: Story = {
   args: { dispatch: fn() },
@@ -357,3 +386,86 @@ export const Paused: Story = {
   args: { setup: { path: "countdown", pause: "manual" }, dispatch: fn() },
   play: pausedPlay("Usar Desvio"),
 };
+
+export const PausedPick: Story = {
+  args: { setup: { path: "pick", pause: "manual" }, dispatch: fn() },
+  play: pausedPlay("Mandar para Leo"),
+};
+
+/** Nina, the attacker, can't be picked, and Rui, who is out, can. No number keys or chips (decision 141). */
+export const DeflectPick: Story = {
+  args: { setup: { path: "pick" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Clique no jogador")).toBeVisible();
+    await expect(
+      lineButtons(canvasElement).buttons.map((b) => b.textContent),
+    ).toEqual(["Desfazer defesaCtrl Z", ""]);
+    await expect(
+      canvas.queryByRole("button", { name: "Mandar para Nina" }),
+    ).toBeNull();
+    await expect(canvas.getByText("Não pode ser alvo")).toBeVisible();
+    const rui = button(canvasElement, "Mandar para Rui");
+    await expect(rui).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(canvas.queryByRole("button", { name: "Desvio" })).toBeNull();
+    await userEvent.keyboard("123 ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await userEvent.click(rui);
+    await expect(phaseOf(canvasElement)).toBe("turn");
+    await expect(blockMarks(canvasElement)).toBe(1);
+  },
+};
+
+/** Cancelar and Esc undo the Deflect: the countdown comes back at 3, not 5. */
+const cancelWith = (
+  cancel: (canvasElement: HTMLElement) => Promise<unknown>,
+): Story => ({
+  args: { setup: { path: "countdown", elapsedMs: 2_000 }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await click(canvasElement, "Usar Desvio");
+    await expect(phaseOf(canvasElement)).toBe("choosingRedirectTarget");
+    await cancel(canvasElement);
+    await expect(sent(args.dispatch, "undo")).toBe(1);
+    await expect(phaseOf(canvasElement)).toBe("reaction");
+    await expect(button(canvasElement, "Usar Desvio")).toBeEnabled();
+    await expect(seconds(canvasElement)).toBe("3");
+  },
+});
+export const CancelDeflect: Story = cancelWith((el) => click(el, "Cancelar"));
+export const EscCancelsDeflect: Story = cancelWith(() =>
+  userEvent.keyboard("{Escape}"),
+);
+
+/** Bia left during the pick, so undo would not undo the Deflect. */
+export const BystanderLeft: Story = {
+  args: { setup: { path: "pick", leaves: "bia" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", { name: "Cancelar" }),
+    ).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expect(button(canvasElement, "Mandar para Leo")).toBeEnabled();
+    await expect(
+      button(canvasElement, "Desfazer saída de jogador"),
+    ).toBeEnabled();
+  },
+};
+
+export const MenuHeldPick: Story = {
+  args: { setup: { path: "pick", pause: "menu" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      canvasElement.querySelector("[inert] [role=region]"),
+    ).not.toBeNull();
+    await userEvent.keyboard("1{Escape}");
+    await expect(sent(args.dispatch, "undo")).toBe(0);
+    await expect(sent(args.dispatch, "chooseRedirectTarget")).toBe(0);
+  },
+};
+
+/** Seven rows and the longest names and phrase. */
+export const LongPick1024x768: Story = fitsAt("1024x768", {
+  path: "pick",
+  long: true,
+});

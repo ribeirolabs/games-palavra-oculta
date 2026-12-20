@@ -1,5 +1,6 @@
 import { AttackCountdown } from "../../../components/AttackCountdown/AttackCountdown";
 import { HostControls } from "../../../components/HostControls/HostControls";
+import { TargetPicker } from "../../../components/TargetPicker/TargetPicker";
 import { isDefense } from "../../../engine/deck";
 import type { Attack, CardId, PublicTimer } from "../../../engine/types";
 import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
@@ -10,11 +11,13 @@ import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
 import { undoAction } from "../undoAction";
 
-/** An attack waits for its target: the host plays a defense or lets it through, also after zero. */
+/** An attack waits for its target: the host plays a defense or lets it through, also after zero, and picks where a Deflect sends it. */
 const Reaction: Moment = (props) => {
   const { phase, countdown } = props.view;
   if (phase.kind === "reaction" && countdown)
     return <Countdown {...props} attack={phase.attack} countdown={countdown} />;
+  if (phase.kind === "choosingRedirectTarget")
+    return <DeflectPick {...props} attack={phase.attack} />;
   return null;
 };
 
@@ -126,6 +129,74 @@ function Countdown({
                 onClick: letThrough,
               },
             ]}
+            onMenu={() =>
+              dispatch({ type: "setPause", reason: "menu", paused: true })
+            }
+          />
+        )
+      }
+    />
+  );
+}
+
+/** As the target pick, for a Deflect. */
+function DeflectPick({
+  view,
+  dispatch,
+  attack,
+}: MomentProps & { attack: Attack }) {
+  const now = useNow();
+  const covered = isCovered(view);
+  // The engine refuses the pick until it ends.
+  const paused = view.pauseReasons.includes("manual");
+  // Decision 110: Cancelar undoes the Deflect, back to the countdown. Only that
+  // play, never something else done while picking.
+  const canCancel = view.lastActionType === "playDefense" && !paused;
+  const cancel = () => dispatch({ type: "undo" });
+
+  const shortcuts: Shortcuts = {};
+  if (!covered) {
+    // Decision 127: Space resumes a pause, but never starts one during a pick.
+    if (paused)
+      shortcuts.Space = () =>
+        dispatch({ type: "setPause", reason: "manual", paused: false });
+    if (canCancel) shortcuts.Escape = cancel;
+  }
+  useShortcuts(shortcuts, { capture: true });
+
+  return (
+    <SingleStage
+      view={view}
+      inert={covered}
+      overlay={
+        // No onOpenCard: the Deflect already left the hand, so it has no details.
+        <TargetPicker
+          layout="stage"
+          redirect
+          card="deflect"
+          chooser={attack.target}
+          players={view.players}
+          nextPlayer={view.nextPlayer}
+          tiles={view.tiles}
+          prizePosition={view.prizePosition}
+          pickable={view.targets}
+          onPick={
+            paused
+              ? undefined
+              : (target) => dispatch({ type: "chooseRedirectTarget", target })
+          }
+          onCancel={canCancel ? cancel : undefined}
+          turnTimer={view.turnTimer}
+          now={now}
+        />
+      }
+      controls={
+        paused ? (
+          <PausedLine view={view} dispatch={dispatch} />
+        ) : (
+          <HostControls
+            status={{ text: t("wire-reaction.hint") }}
+            actions={[undoAction(view, dispatch)]}
             onMenu={() =>
               dispatch({ type: "setPause", reason: "menu", paused: true })
             }

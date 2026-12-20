@@ -181,7 +181,7 @@ export const TollOutPlayer: Story = {
   },
 };
 
-/** Davi deflects Block: Nina, the attacker, can't get it back. */
+/** Davi deflects Block: Nina, the attacker, can't get it back. No number keys, so no chips. */
 export const Redirect: Story = {
   args: {
     ...setup(),
@@ -191,6 +191,15 @@ export const Redirect: Story = {
     redirect: true,
     nextPlayer: "bia",
     pickable: ["bia", "leo", "rui"],
+  },
+  play: async ({ args, canvasElement }) => {
+    const bia = within(canvasElement).getByRole("button", {
+      name: "Mandar para Bia",
+    });
+    await expect(bia).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(bia.textContent).toMatch(/^Bia/);
+    await userEvent.click(bia);
+    await expect(args.onPick).toHaveBeenCalledWith("bia");
   },
 };
 
