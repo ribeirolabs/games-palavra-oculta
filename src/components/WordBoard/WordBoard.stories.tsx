@@ -495,7 +495,7 @@ export const RaisedNoPoints: Story = {
   decorators: [slot],
 };
 
-/** Two rows: the "+2" is a badge inside each lifted tile. */
+/** The same on two rows. */
 export const RaisedWrapped: Story = {
   args: {
     look: "stage",
