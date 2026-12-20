@@ -17,7 +17,7 @@ function scene(
   const view = publicView(
     makeState({
       players: [makePlayer("p1", { name, hand: hand.map(toHeldCard) })],
-      turn: { player: "p1", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "p1" },
       pendingCards: [{ id: 1, player: "p1", card, source }],
     }),
   );

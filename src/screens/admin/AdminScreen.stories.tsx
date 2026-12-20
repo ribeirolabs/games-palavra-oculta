@@ -83,7 +83,7 @@ function game(overrides?: Partial<GameState>): GameState {
       prizePosition: 6,
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     roundNumber: 3,
     nextId: 10,
     ...overrides,
@@ -306,7 +306,7 @@ export const AfterALetter: Story = {
       players: players.map((p) =>
         p.id === "nina" ? { ...p, hand: [up("double"), up("block")] } : p,
       ),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
     }),
   },
   play: async ({ canvas }) => {
@@ -497,7 +497,7 @@ function PassTurns() {
             hand: [up("double")],
           }),
         ),
-        turn: { player: "teo", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "teo" },
       }),
       "turnTimer",
       { kind: "turn", owner: "teo", durationMs: 60_000 },
@@ -852,7 +852,7 @@ const fullGame = (word = "água mole em pedra dura", prizePosition = 22) =>
       prizePosition,
       startingPlayer: "p1",
     }),
-    turn: { player: "p3", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "p3" },
     effects: [
       effect(1, "curse", "p3"),
       effect(2, "block", "p3"),

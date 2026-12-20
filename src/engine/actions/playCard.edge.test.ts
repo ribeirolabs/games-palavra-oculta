@@ -114,7 +114,7 @@ describe("turn cards at any point of the turn", () => {
     expect(again.phase).toMatchObject({ kind: "afterMiss", player: "ana" });
     const savedAgain = act(again, play("second-chance"));
     expect(savedAgain.phase).toEqual({ kind: "turn" });
-    expect(savedAgain.turn).toMatchObject({ player: "ana", lettersCalled: 3 });
+    expect(savedAgain.turn).toMatchObject({ player: "ana" });
     expectPlayable(savedAgain, "double");
   });
 

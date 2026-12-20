@@ -78,9 +78,7 @@ function after({
       ],
       roundNumber: next ? 3 : 4,
       round: makeRound(),
-      turn: next
-        ? null
-        : { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: next ? null : { player: "nina" },
       phase: next
         ? { kind: "shop", order: ["nina", "davi"], index: 1, option: null }
         : { kind: "turn" },

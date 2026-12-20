@@ -63,7 +63,7 @@ function setup(
       makePlayer("carla"),
     ],
     round: makeRound(over.round),
-    turn: { player: turn, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: turn },
   });
   return startTimer(
     state,
@@ -306,6 +306,5 @@ describe("banned letter", () => {
     const open = play(state);
     expect(open.phase.kind).toBe("choosingLetter");
     expect(player(open, "ana").hand).toEqual([]);
-    expect(open.turn?.cardsPlayed).toBe(1);
   });
 });

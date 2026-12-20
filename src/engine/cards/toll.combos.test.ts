@@ -28,7 +28,7 @@ function game(card: CardId): GameState {
       revealed: [0, 2, 6, 8],
       called: ["J", "B", "C"],
     }),
-    turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "bruno" },
     effects: [
       {
         id: 90,
@@ -103,7 +103,7 @@ function table(
         roundPoints: earned[id] ?? 0,
       }),
     ),
-    turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "ana" },
     effects: tolls.map(([from, on], i) => ({
       ...base.effects[0]!,
       id: 90 + i,

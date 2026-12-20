@@ -16,7 +16,6 @@ function setup(
     hands?: Partial<Record<string, CardId[]>>;
     players?: Partial<Record<string, Partial<Player>>>;
     phase?: Phase;
-    lettersCalled?: number;
   } = {},
 ): GameState {
   const hands = options.hands ?? { bruno: ["cut-in"] };
@@ -29,9 +28,6 @@ function setup(
     ),
     turn: {
       player: "ana",
-      lettersCalled: options.lettersCalled ?? 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     ...(options.phase && { phase: options.phase }),
   });
@@ -150,7 +146,9 @@ describe("cut-in", () => {
   });
 
   it("is accepted after a wrong letter kept by Second Chance", () => {
-    expect(cutIn(setup({ lettersCalled: 1 })).phase).toEqual({
+    expect(
+      cutIn(setup({ players: { ana: { wrongLetters: 1 } } })).phase,
+    ).toEqual({
       kind: "cutInGuess",
       player: "bruno",
     });

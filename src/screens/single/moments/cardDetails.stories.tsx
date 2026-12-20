@@ -58,7 +58,7 @@ function open(
       revealed: [0, 1, 2, 4, 5, 9, 12],
       called: ["P", "A", "O", "D", "E", "S"],
     }),
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     nextId: 100,
     ...state,
   });

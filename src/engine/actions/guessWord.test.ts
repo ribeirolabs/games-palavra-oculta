@@ -334,7 +334,6 @@ describe("a wrong word guess", () => {
     const [given, guesser] = vi.mocked(offerAfterMiss).mock.calls[0] ?? [];
     expect(guesser).toBe("ana");
     expect(player(given!, "ana")?.wrongGuesses).toBe(1);
-    expect(given?.turn?.guesses).toBe(1);
   });
 });
 

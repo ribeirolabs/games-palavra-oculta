@@ -29,7 +29,7 @@ function game(names = NAMES, overrides?: Partial<GameState>): GameState {
       }),
     ),
     round: makeRound({ revealed: [0, 1, 2], called: ["P", "A", "O"] }),
-    turn: { player: "p1", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "p1" },
     nextId: 100,
     ...overrides,
   });

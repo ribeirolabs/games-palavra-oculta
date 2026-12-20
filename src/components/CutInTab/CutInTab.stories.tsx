@@ -31,7 +31,7 @@ function players(names: string[]) {
   return publicView(
     makeState({
       players: list,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
     }),
   ).players;
 }

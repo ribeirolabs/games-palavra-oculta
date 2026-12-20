@@ -69,7 +69,7 @@ function game(overrides?: Partial<GameState>): GameState {
       prizePosition: 7,
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     roundNumber: 3,
     nextId: 10,
     lastAction: { type: "startRound" },
@@ -230,7 +230,7 @@ export const AfterFirstLetter: Story = {
   args: {
     state: {
       ...both,
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
     },
   },
   play: stillOffered,
@@ -241,7 +241,7 @@ export const AfterCard: Story = {
   args: {
     state: {
       ...both,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
     },
   },
   play: stillOffered,

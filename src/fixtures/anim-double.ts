@@ -116,7 +116,7 @@ export function doubleGame(
         startingPlayer: "bia",
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
       phase: picking
         ? {
             kind: "choosingPosition",

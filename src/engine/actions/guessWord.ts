@@ -135,10 +135,7 @@ function resolveGuess(
   if (correct) return scoreGuess(state, round, guesser, meta);
   // cards.md, Cut In: a miss counts as the guesser's own, and the turn
   // player's turn goes on untouched.
-  const missed = countMiss(
-    cutIn ? state : { ...state, turn: { ...turn, guesses: turn.guesses + 1 } },
-    guesser,
-  );
+  const missed = countMiss(state, guesser);
   // rules.md, Round end: the last player still in going out ends it.
   const end = roundOver(missed);
   if (end) return closeRound(missed, end);

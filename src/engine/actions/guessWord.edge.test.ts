@@ -304,7 +304,7 @@ describe("a wrong guess by the last player in", () => {
       judge(false),
     );
     expect(next.phase).toEqual({ kind: "turn" });
-    expect(next.turn).toMatchObject({ player: "ana", guesses: 0 });
+    expect(next.turn).toMatchObject({ player: "ana" });
     expect(player(next, "ana")).toMatchObject({
       wrongGuesses: 1,
       out: false,

@@ -82,7 +82,7 @@ function view(players: Player[] = sample) {
     makeState({
       players,
       settings: { ...sampleSettings, maxWrongLetters: 3 },
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
     }),
   ).players.map((p) => ({ ...p, ...marks[p.id] }));
 }

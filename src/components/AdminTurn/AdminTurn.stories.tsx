@@ -48,7 +48,7 @@ function view(
         revealed: [1, 2, 3, 8, 9],
         banned: banned.map((letter) => ({ letter, by: "bruno" })),
       }),
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: Array.from({ length: doubles }, (_, i) => ({
         id: i + 1,
         card: "double" as const,

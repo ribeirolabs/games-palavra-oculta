@@ -180,7 +180,7 @@ describe("all-or-nothing edge cases", () => {
       // The turn is ana's again, as if the others had played.
       const again: GameState = {
         ...give(missed, "ana", "all-or-nothing"),
-        turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "ana" },
       };
       expect(reduce(again, aon)).toBe(again);
       const earned: GameState = {

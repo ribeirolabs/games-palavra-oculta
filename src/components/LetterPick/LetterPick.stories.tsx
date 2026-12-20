@@ -23,7 +23,7 @@ const view = (round?: Partial<RoundState>, name = "Nina", stopped = false) =>
         startingPlayer: "bia",
         ...round,
       }),
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
       phase: {
         kind: "choosingLetter",
         play: { player: "nina", card: "banned-letter" },

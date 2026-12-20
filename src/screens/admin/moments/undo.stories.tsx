@@ -51,7 +51,7 @@ function game(overrides?: Partial<GameState>): GameState {
       called: ["S", "A", "L", "O"],
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     roundNumber: 3,
     nextId: 10,
     lastAction: { type: "callLetter", letter: "O" },

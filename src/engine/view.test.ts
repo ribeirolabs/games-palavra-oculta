@@ -592,20 +592,6 @@ describe("playable cards", () => {
     expect(hostView(holding({}, ...anaHand)).playable).toEqual(["double"]);
   });
 
-  it("turn cards stay playable after a letter or a word guess", () => {
-    withCards();
-    const letters = holding(
-      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
-      ...anaHand,
-    );
-    expect(hostView(letters).playable).toEqual(["double"]);
-    const guessed = holding(
-      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 } },
-      ...anaHand,
-    );
-    expect(hostView(guessed).playable).toEqual(["double"]);
-  });
-
   it("the view agrees with the action", () => {
     withCards();
     const states = [
