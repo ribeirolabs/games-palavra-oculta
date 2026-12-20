@@ -155,6 +155,13 @@ const player = (state: GameState, id: PlayerId) =>
 const score = (state: GameState, id: PlayerId) => player(state, id).score;
 const tolls = (state: GameState) =>
   state.effects.filter((e) => e.card === "toll");
+/** `end` of the round-end phase and of the event, which must match. */
+const roundEnd = (state: GameState) => {
+  const event = state.events.find((e) => e.kind === "roundEnded");
+  const end = state.phase.kind === "roundEnd" ? state.phase.end : undefined;
+  expect(event?.end).toStrictEqual(end);
+  return end;
+};
 const tollCard = (roundsLeft: number): HeldCard => ({
   card: "toll",
   faceUp: true,
@@ -552,5 +559,109 @@ describe("toll edge cases", () => {
         expect(score(next, "bruno")).toBeGreaterThan(0);
       }
     }
+  });
+
+  it("the round end tells what a Toll took", () => {
+    const next = guess(
+      game({
+        turn: "bruno",
+        effects: [toll("ana", "bruno")],
+        players: { ana: { score: 3, roundPoints: 3 } },
+      }),
+    );
+    expect(roundEnd(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      tolls: [{ player: "ana", points: 6 }],
+    });
+  });
+
+  it("the round end tells what each of two Toll players took", () => {
+    const next = guess(
+      game({
+        turn: "bruno",
+        effects: [toll("carla", "bruno", 90), toll("ana", "bruno", 91)],
+      }),
+    );
+    expect(roundEnd(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      tolls: [
+        { player: "ana", points: 3 },
+        { player: "carla", points: 6 },
+      ],
+    });
+  });
+
+  it("the round end adds up two Tolls by the same player", () => {
+    const next = guess(
+      game({
+        turn: "bruno",
+        effects: [toll("ana", "bruno", 90), toll("ana", "bruno", 91)],
+      }),
+    );
+    expect(roundEnd(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      tolls: [{ player: "ana", points: 9 }],
+    });
+  });
+
+  it("a Toll that took 0 is left out of the round end", () => {
+    const state = game({
+      turn: "bruno",
+      effects: [toll("ana", "bruno", 90), toll("carla", "bruno", 91)],
+    });
+    // Only the T is hidden: a guess is worth 2.
+    const round = { ...state.round!, revealed: [0, 1, 2, 3, 5, 6, 7, 8, 9] };
+    expect(roundEnd(guess({ ...state, round }))).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      tolls: [{ player: "ana", points: 1 }],
+    });
+  });
+
+  it("a Cut In guess under a Toll tells the share too", () => {
+    const next = guess({
+      ...game({ turn: "ana", effects: [toll("carla", "bruno")] }),
+      phase: { kind: "cutInGuess", player: "bruno" },
+    });
+    expect(roundEnd(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      tolls: [{ player: "carla", points: 6 }],
+    });
+  });
+
+  it("a Toll player who is out still shows their share", () => {
+    const next = guess(
+      game({
+        turn: "bruno",
+        effects: [toll("ana", "bruno")],
+        players: { ana: { out: true, wrongGuesses: 2 } },
+      }),
+    );
+    expect(roundEnd(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      tolls: [{ player: "ana", points: 6 }],
+    });
+  });
+
+  it("without a Toll on the guesser the round end has no tolls", () => {
+    const left = act(game({ effects: [toll("ana", "bruno")] }), {
+      type: "playerLeaves",
+      player: "ana",
+    });
+    expect(left.turn?.player).toBe("bruno");
+    for (const state of [
+      game({ turn: "bruno" }),
+      game({ turn: "bruno", effects: [toll("carla", "ana")] }),
+      left,
+    ])
+      expect(roundEnd(guess(state))).toStrictEqual({
+        kind: "guessed",
+        by: "bruno",
+      });
   });
 });
