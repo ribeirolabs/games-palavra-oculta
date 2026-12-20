@@ -49,6 +49,14 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     dispatch({ type: "callLetter", letter });
   const passTurn = () => dispatch({ type: "passTurn" });
   const startGuess = () => setGuess("");
+  // The first card that can be played now; a click in the footer opens the others.
+  const openCards = () => {
+    const index = player?.hand.findIndex(
+      (card) => !card.faceDown && view.playable.includes(card.card),
+    );
+    if (player && index !== undefined && index >= 0)
+      onCardClick?.(player.id, index);
+  };
   const submit = () => {
     if (guess === null || guess.length !== hidden) return;
     dispatch({ type: "guessWord", guess: fillGuess(view.tiles, guess) });
@@ -137,7 +145,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
         now={now}
         dispatch={dispatch}
         onGuess={startGuess}
-        onCards={() => setPanel("cardPlay")}
+        onCards={openCards}
       />
     );
   }
