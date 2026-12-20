@@ -8,14 +8,6 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
-### wire-round-end-split
-
-- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
-- **Covers:** rules.md (round end), owner decisions 81 and 132, design `host-panel-round-end`
-- **Files owned:** with their stories: `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`, `S/RoundResults.tsx` (new) and `S/single/moments/roundEnd.tsx` (one copy of the results for both screens), `C/RoundEnd/lines.ts` (new) and `C/RoundEnd/RoundEnd.tsx` (its texts move out, unchanged), `S/tv/TvScreen.stories.tsx` (its outdated `RoundEnd` story goes). Not `S/admin/AdminScreen.tsx`: ui-admin-smaller hides "Só você vê a palavra" there. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
-- **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
-- **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
-
 ### wire-podium
 
 - **Goal:** Show the podium in all views, with play again and back to lobby, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
@@ -66,13 +58,21 @@ Nothing beyond each task's own "Depends on".
 
 ### ui-admin-moments-smaller
 
-- **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130).
+- **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130). `roundEnd` moves from `AdminCenter` to `AdminMoment`, with the responsive sizes of design `host-panel-round-end`, and cuts a long name with "…" (`NamedText`).
 - **Covers:** screens.md (admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-after-miss-locked`
 - **Files owned:** with their stories: the admin layouts of `C/XRayPick/`, `C/TargetPicker/`, `C/StealPicker/`, `C/AfterMissPrompt/` and `C/CardDetails/`; `C/AdminChoice/`; `C/AdminMoment/`; `C/CountdownRing/` (`xs` becomes 66 px, and the zoom goes); `C/AdminTurn/variants.ts`; `S/admin/AdminScreen.tsx`; `S/admin/moments/`: `position`, `bannedLetter`, `target`, `steal`, `afterMiss`, `incomingCard`, `cardDetails` and `cutIn` (judging), plus `roundEnd` and `podium` if they merged first
 - **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
 ## Done
+
+### wire-round-end-split
+
+- **Goal:** Show the round end on the TV and in the admin, with its next-round button, passing the raised letters (`phase.revealed`) as the single screen does. The admin round end hides while a card waits for a discard choice (`pendingCards`), so the incoming-card moment takes the center. On the TV the results stay hidden until their scene, as on the single screen: the same `data-part="round-end"` wrapper, word as it was left and hands without the cards just earned (`S/single/moments/roundEnd.tsx`, owner decision 126).
+- **Covers:** rules.md (round end), owner decisions 81 and 132, design `host-panel-round-end`
+- **Files owned:** with their stories: `S/admin/moments/roundEnd.tsx`, `S/tv/moments/roundEnd.tsx`, `S/RoundResults.tsx` (new) and `S/single/moments/roundEnd.tsx` (one copy of the results for both screens), `C/RoundEnd/lines.ts` (new) and `C/RoundEnd/RoundEnd.tsx` (its texts move out, unchanged), `S/tv/TvScreen.stories.tsx` (its outdated `RoundEnd` story goes). Not `S/admin/AdminScreen.tsx`: ui-admin-smaller hides "Só você vê a palavra" there. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
+- **Depends on:** screen-admin, screen-tv, ui-round-end, engine-next-round, ui-round-end-raised
+- **Done when:** In split mode a round ends on the TV and the admin starts the next one, and the TV shows the letters the end turned over raised as the single screen does ("+2" after a guess, none on "Ninguém acertou"). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
 ### engine-turn-cards-first
 
