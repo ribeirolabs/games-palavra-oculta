@@ -282,3 +282,23 @@ export const AdminEightPlayers: Story = {
     pickable: ["p1", "p2", "p3", "p4", "p6", "p7"],
   },
 };
+
+/** A long chooser name wraps inside the card's 186 px column. */
+export const AdminLongChooserName: Story = {
+  ...adminMeta,
+  args: {
+    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...host,
+    layout: "admin",
+    chooser: "p1",
+    nextPlayer: "p2",
+    pickable: ["nina", "p2", "p3", "p4", "p7"],
+  },
+  play: async ({ canvasElement }) => {
+    const owner = within(canvasElement).getByText(
+      "Carta de Maria Eduarda Albuquerque",
+    );
+    await expect(owner.offsetWidth).toBe(186);
+    await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
+  },
+};
