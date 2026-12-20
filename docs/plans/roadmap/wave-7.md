@@ -21,7 +21,7 @@ These share files, so they run one after another:
 
 - **Goal:** Wire the defense countdown, including the Deflect target and chains. Clicking the countdown's attack card opens its details.
 - **Covers:** cards.md (hidden defenses, chaining)
-- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row only)
+- **Files owned:** `{3}/reaction.tsx`, `C/TargetPicker/` (the number chip of a redirect row, a disabled Cancelar on the stage, and "Atacou" on the attacker's tile in a Deflect pick), `src/i18n/pt-BR/ui-target-picker.ts` (if needed)
 - **Depends on:** screens, ui-attack-countdown, ui-target-picker, engine-attack-redirect, card-block, card-deflect, card-reverse, wire-card-target, ui-admin-choice, wire-card-details, ui-admin-moments-smaller, single-undo-everywhere (single-screen steps only)
 - **Done when:** A Block, then Deflect, then Reverse chain plays out from the admin in split mode, and from a sample state in single mode. Its admin moment uses `C/AdminMoment/`. Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 

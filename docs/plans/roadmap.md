@@ -84,3 +84,6 @@ Found during wave 6. Not tasks yet.
 - **Failing story `HostControls / No Letters 1200`.** It fails on main and did before ui-admin-moments-smaller. Cause not looked into.
 - **Resume on the admin's defense countdown.** `AdminCountdown` (`C/AdminChoice/`) needs an `onResume`. While it is paused, the only way out is another undo. Found by wire-reaction.
 - **Empty `Answering` story.** In `S/admin/AdminScreen.stories.tsx` it has no countdown, so its center stays empty, and its comment goes stale once wire-reaction merges. Give it a countdown or delete it.
+- **Cancelar hidden instead of greyed.** `S/single/moments/target.tsx` hides it, against owner decision 133, and can use the disabled Cancelar wire-reaction adds. `steal.tsx`, `position.tsx` and `bannedLetter.tsx` may do the same; not checked.
+- **The attack scenes' ring always shows 3.** A fixed 2.6 s in `AN/anim-attack-redirect.tsx`, and the same value in `AN/anim-attack-defend.timing.ts`. After an answer at zero, the TV ring jumps from 0 to 3 as the redirect scene starts.
+- **Playtest check: the Reverse scene** covers about 2 of the new target's 5 seconds on the TV.
