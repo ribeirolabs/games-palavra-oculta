@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
 - **Done when:** As its plan says.
 
-### drop-turn-counters
-
-- **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
-- **Covers:** cleanup, from the cards-mid-turn plan
-- **Files owned:** Set by its plan
-- **Depends on:** cards-mid-turn (merged), and every other open branch being merged
-- **Done when:** The three fields are gone and all checks pass.
-
 ## Done
 
 ### anim-ban-letter
@@ -93,3 +85,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/round-end-double.md`
 - **Depends on:** double-whole-turn (merged); the design wait is over. Approved and being built.
 - **Done when:** The three round ends show Double's points, with tests and stories.
+
+### drop-turn-counters
+
+- **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
+- **Covers:** cleanup, from the cards-mid-turn plan
+- **Files owned:** Set by its plan
+- **Depends on:** cards-mid-turn (merged), and every other open branch being merged
+- **Done when:** The three fields are gone and all checks pass.
