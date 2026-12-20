@@ -20,9 +20,11 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import type { Dispatch } from "../../../storage/useGame";
 import { undoAria } from "../../undo";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -166,7 +168,7 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
 const meta = {
   title: "Screens/Admin/BannedLetter",
   component: Live,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { setup: {}, dispatch: fn() },
 } satisfies Meta<typeof Live>;
 
@@ -189,6 +191,8 @@ const free = (canvasElement: HTMLElement) =>
     .queryAllByRole("button", { name: /^Proibir a letra/ })
     .map((b) => b.getAttribute("aria-label")!.at(-1))
     .join("");
+const ringArc = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("timer").querySelectorAll("circle")[2];
 const cancelButton = (canvasElement: HTMLElement) =>
   within(canvasElement).getByRole("button", { name: "Cancelar" });
 
@@ -290,10 +294,12 @@ export const Resumes: Story = {
 
 /** Held by the menu, which Continuar can't clear. */
 export const MenuHeld: Story = {
-  args: { setup: { pause: "menu" } },
-  play: async ({ canvasElement }) => {
+  args: { setup: { pause: "menu" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
     await expect(free(canvasElement)).toBe("");
     await expect(cancelButton(canvasElement)).toBeDisabled();
+    cancelButton(canvasElement).click();
+    await expect(args.dispatch).not.toHaveBeenCalled();
     await expect(
       within(canvasElement).queryByRole("button", { name: "Continuar" }),
     ).toBeNull();
@@ -333,3 +339,36 @@ export const NoCancelAfterOtherAction: Story = {
 };
 
 export const EightPlayers: Story = { args: { setup: { players: eight } } };
+
+/** Red from 15 s on, as in the turn. */
+export const LastFifteenSeconds: Story = {
+  args: { setup: { leftMs: 15_000 } },
+  play: async ({ canvasElement }) => {
+    await expect(ringArc(canvasElement)).toHaveClass("stroke-wrong-375");
+  },
+};
+
+/** Still gold at 16 s. */
+export const SixteenSeconds: Story = {
+  // One second to look before 15.
+  args: { setup: { leftMs: 16_900 } },
+  play: async ({ canvasElement }) => {
+    await expect(ringArc(canvasElement)).toHaveClass("stroke-gold-260");
+  },
+};
+
+/** The longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: {
+    setup: {
+      players: crowd("banned-letter"),
+      round: longRound,
+    },
+  },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");

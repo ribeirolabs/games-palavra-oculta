@@ -1,4 +1,4 @@
-import type { CardId, HeldCard, Player } from "../engine/types";
+import type { CardId, HeldCard, Player, RoundState } from "../engine/types";
 import { makePlayer } from ".";
 
 const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
@@ -23,6 +23,15 @@ export const longNames = {
   lia: "Luiz Felipe Nascimento",
   teo: "Teresa Cristina Guimarães",
 } as const;
+
+/** The longest phrase in the list, with the star at its end. */
+export const longRound: Partial<RoundState> = {
+  word: "água mole em pedra dura",
+  category: "expressions",
+  revealed: [0, 3, 17, 22],
+  called: ["A", "S"],
+  prizePosition: 22,
+};
 
 /**
  * Eight players with long names and full hands, in turn order from `nina`,

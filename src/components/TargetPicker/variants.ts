@@ -86,48 +86,39 @@ export const stage = tv({
   },
 });
 
-/** The admin moment, from `host-panel` ("Escolhendo o alvo de um ataque", "Desvio"): the 1000×636 center under its header row. */
-export const admin = tv({
-  slots: {
-    root: "relative h-[636px] w-[1000px] font-ui",
-    cancel:
-      "absolute top-10 right-0 flex h-13 cursor-pointer items-center gap-2.5 rounded-[10px] border-2 border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 px-3.5 text-[20px] leading-[1.1] font-bold whitespace-nowrap text-cream-100 shadow-drop-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-    card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
-    owner:
-      "w-full text-center text-[20px] leading-[25px] text-balance wrap-break-word text-brass-305",
-    tiles: "absolute top-[140px] left-[240px] w-[760px]",
-  },
-});
+/** The admin's tiles, beside the card: as many columns as fit, from `host-panel-responsive-target`. */
+export const tiles =
+  "grid flex-1 grid-cols-[repeat(auto-fit,minmax(124px,1fr))] gap-2.5";
 
 export const tile = tv({
   slots: {
-    root: "flex h-[404px] w-[178px] flex-none flex-col items-center justify-between rounded-[14px] border-2 p-5 font-ui",
-    name: "max-w-full truncate font-title text-[36px] leading-[43px] font-medium whitespace-nowrap",
-    score: "text-[72px] leading-[90px] font-bold whitespace-nowrap",
-    label: "max-w-full truncate text-[18px] leading-[22px] whitespace-nowrap",
-    spacer: "h-6",
+    root: "flex min-h-32.5 min-w-0 flex-col items-center gap-1 rounded-[9px] border-2 px-2 pt-3 pb-2.5 font-ui",
+    name: "max-w-full truncate font-title text-xl/6 font-medium",
+    score: "my-auto text-[34px]/[38px] font-bold",
+    label: "min-h-4.5 text-center text-sm/[18px]",
   },
   variants: {
-    dim: {
-      true: {
+    off: {
+      no: {
+        root: "cursor-pointer border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 shadow-drop-4 focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
+        name: "text-cream-100",
+        score: "text-white",
+        label: "text-cream-300",
+      },
+      // Out of the round, or can't be a target.
+      dim: {
         root: "border-iron-800 bg-stone",
         name: "text-iron-440",
         score: "text-iron-440",
         label: "text-iron-440",
       },
-      false: {
-        root: "border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 text-cream-100 shadow-drop-4",
-        name: "text-cream-100",
-        score: "text-white",
-        label: "text-cream-300",
+      // Decision 35: a disabled button is flat, grey and at 60%.
+      held: {
+        root: "cursor-default border-iron-800 bg-iron-910 opacity-60",
+        name: "text-iron-440",
+        score: "text-iron-440",
+        label: "text-iron-440",
       },
-    },
-    pickable: {
-      true: {
-        root: "cursor-pointer focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
-      },
-      false: {},
     },
   },
-  defaultVariants: { dim: false, pickable: false },
 });

@@ -1,4 +1,3 @@
-import { choice } from "../../../components/AdminChoice/variants";
 import { Alphabet } from "../../../components/Alphabet/Alphabet";
 import { AdminPick } from "../../../components/XRayPick/XRayPick";
 import { heldByHost } from "../../../engine/reduce";
@@ -6,7 +5,6 @@ import type { CardPlay } from "../../../engine/types";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
-import { AdminCenter } from "../AdminScreen";
 
 /** host-panel-banned-letter: the host clicks a free letter. Clicks only: no keys (screens.md, Admin keyboard). */
 const BannedLetter: Moment = (props) => {
@@ -37,37 +35,33 @@ function BannedLetterMoment({
   const name = view.players.find((p) => p.id === play.player)?.name ?? "";
 
   return (
-    <AdminCenter>
-      <AdminPick
-        card={play.card}
-        title={t("wire-card-letter.title")}
-        hint={t("wire-card-letter.adminHint")}
-        playerName={name}
-        turnTimer={view.turnTimer}
-        now={now}
-        paused={paused}
-        onCancel={canCancel ? () => dispatch({ type: "undo" }) : undefined}
-        onResume={() =>
-          dispatch({ type: "setPause", reason: "manual", paused: !paused })
+    <AdminPick
+      card={play.card}
+      title={t("wire-card-letter.title")}
+      hint={t("wire-card-letter.adminHint")}
+      playerName={name}
+      turnTimer={view.turnTimer}
+      now={now}
+      paused={paused}
+      onCancel={canCancel ? () => dispatch({ type: "undo" }) : undefined}
+      onResume={() =>
+        dispatch({ type: "setPause", reason: "manual", paused: !paused })
+      }
+    >
+      <Alphabet
+        letters={view.letters}
+        size="admin"
+        pick={held ? "paused" : "open"}
+        onLetter={
+          held
+            ? undefined
+            : (letter) => dispatch({ type: "chooseLetter", letter })
         }
-      >
-        <Alphabet
-          letters={view.letters}
-          size="admin"
-          pick={held ? "paused" : "open"}
-          onLetter={
-            held
-              ? undefined
-              : (letter) => dispatch({ type: "chooseLetter", letter })
-          }
-          buttonLabel={(letter) => t("wire-card-letter.ban", { letter })}
-        />
-        <div className="pt-4">
-          <div className={choice().subtitle()}>
-            {t("wire-card-letter.until")}
-          </div>
-        </div>
-      </AdminPick>
-    </AdminCenter>
+        buttonLabel={(letter) => t("wire-card-letter.ban", { letter })}
+      />
+      <div className="pt-3 font-ui text-base/5 text-brass-305">
+        {t("wire-card-letter.until")}
+      </div>
+    </AdminPick>
   );
 }

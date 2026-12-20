@@ -233,10 +233,16 @@ export const LongPhrase: Story = {
   args: setup({ word: "cada macaco no seu galho", revealed: [0, 2, 5] }),
 };
 
-/** The 1000×636 center of the admin panel, under the moment's header. */
+/** The admin's center, under the moment's head. */
 const adminMeta = {
-  render: (args: TargetPickerProps) => (
-    <div className="inline-block texture-stone p-6">
+  render: (
+    args: TargetPickerProps,
+    { parameters }: { parameters: Record<string, unknown> },
+  ) => (
+    <div
+      className="@container texture-stone p-5"
+      style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+    >
       <TargetPicker {...args} />
     </div>
   ),
@@ -283,7 +289,7 @@ export const AdminEightPlayers: Story = {
   },
 };
 
-/** A long chooser name wraps inside the card's 186 px column. */
+/** A long chooser name wraps inside the card's 134 px column. */
 export const AdminLongChooserName: Story = {
   ...adminMeta,
   args: {
@@ -298,7 +304,32 @@ export const AdminLongChooserName: Story = {
     const owner = within(canvasElement).getByText(
       "Carta de Maria Eduarda Albuquerque",
     );
-    await expect(owner.offsetWidth).toBe(186);
+    await expect(owner.offsetWidth).toBe(134);
     await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
+  },
+};
+
+export const AdminNarrow640: Story = {
+  ...AdminLongChooserName,
+  parameters: { boxWidth: 640 },
+  play: undefined,
+};
+
+export const AdminNarrow460: Story = {
+  ...AdminLongChooserName,
+  parameters: { boxWidth: 460 },
+  play: undefined,
+};
+
+/** Held by a pause or the menu: every tile that could be picked is a disabled button. */
+export const AdminHeld: Story = {
+  ...adminMeta,
+  args: { ...AdminEightPlayers.args, onPick: undefined },
+  play: async ({ canvasElement }) => {
+    const tiles = within(canvasElement).getAllByRole("button", {
+      name: /^Atacar/,
+    });
+    await expect(tiles).toHaveLength(6);
+    for (const tile of tiles) await expect(tile).toBeDisabled();
   },
 };

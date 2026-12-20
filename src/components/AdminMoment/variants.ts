@@ -12,7 +12,14 @@ export const keyChip =
   "flex-none rounded-sm border border-current px-[5px] font-ui text-sm/[18px] font-normal whitespace-nowrap opacity-80";
 
 /** The card a moment is about: a hand card at 134×181, or 96×130 in a narrow center. */
-export const leadCard = "[zoom:0.72] @max-[680px]:[zoom:0.516]";
+export const lead = tv({
+  slots: {
+    root: "flex w-33.5 flex-none flex-col items-center gap-2.5 font-ui @max-[680px]:w-24",
+    card: "[zoom:0.72] @max-[680px]:[zoom:0.516]",
+    caption:
+      "w-full text-center text-sm/[18px] text-balance wrap-break-word text-brass-305",
+  },
+});
 
 /** A hand card inside an option: 104×141. */
 export const optionCard = "[zoom:0.56]";

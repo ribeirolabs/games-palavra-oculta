@@ -3,16 +3,33 @@ import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
-import type { ActionInput } from "../../../engine/types";
+import type { ActionInput, GameState } from "../../../engine/types";
+import { makeRound } from "../../../fixtures";
+import {
+  crowd,
+  longNames,
+  longRound,
+} from "../../../fixtures/ui-admin-moments-smaller";
 import { stealing, type StealSetup } from "../../../fixtures/wire-card-steal";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
+
+type Setup = StealSetup & {
+  /** What is left of the turn, instead of 38 s. */
+  leftMs?: number;
+};
+
+function open({ leftMs, ...setup }: Setup, now: number): GameState {
+  const state = stealing(setup, "split", now);
+  return leftMs === undefined || !state.turnTimer
+    ? state
+    : { ...state, turnTimer: { ...state.turnTimer, endsAt: now + leftMs } };
+}
 
 /** Keeps the game in story state; `undo` only reaches the spy, as reduce ignores it. */
-function Live({ setup, dispatch }: { setup: StealSetup; dispatch: Dispatch }) {
-  const [state, setState] = useState(() =>
-    stealing(setup, "split", Date.now()),
-  );
+function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
+  const [state, setState] = useState(() => open(setup, Date.now()));
   return (
     <AdminScreen
       state={state}
@@ -26,10 +43,19 @@ function Live({ setup, dispatch }: { setup: StealSetup; dispatch: Dispatch }) {
   );
 }
 
+/** Nina takes from Davi among eight long names and full hands, under the longest phrase. */
+const longest: Setup = {
+  path: "take",
+  after: {
+    players: crowd("toll"),
+    round: makeRound({ ...longRound, startingPlayer: "nina" }),
+  },
+};
+
 const meta = {
   title: "Screens/Admin/Steal",
   component: Live,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { setup: { path: "take" }, dispatch: fn() },
 } satisfies Meta<typeof Live>;
 
@@ -42,6 +68,10 @@ const sent = (dispatch: unknown, type: ActionInput["type"]) =>
   (dispatch as ReturnType<typeof fn>).mock.calls.filter(
     ([action]) => (action as ActionInput).type === type,
   ).length;
+const ringArc = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("timer").querySelectorAll("circle")[2];
+const title = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("heading", { name: /^Qual carta de/ });
 const region = (canvasElement: HTMLElement) =>
   within(canvasElement).getByRole("region", {
     name: "Escolha da carta roubada",
@@ -62,7 +92,7 @@ export const Take: Story = {
   args: { dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Qual carta de Davi?")).toBeVisible();
+    await expect(title(canvasElement)).toHaveTextContent("Qual carta de Davi?");
     await expect(
       canvas.getByText("Pegue uma carta aberta de outro jogador"),
     ).toBeVisible();
@@ -106,7 +136,7 @@ export const Reversed: Story = {
   args: { setup: { path: "reversed" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Qual carta de Nina?")).toBeVisible();
+    await expect(title(canvasElement)).toHaveTextContent("Qual carta de Nina?");
     await expect(canvas.getByText("Carta de Rui")).toBeVisible();
     await cancels(canvasElement, args.dispatch);
   },
@@ -117,7 +147,7 @@ export const Deflected: Story = {
   args: { setup: { path: "deflected" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Qual carta de Davi?")).toBeVisible();
+    await expect(title(canvasElement)).toHaveTextContent("Qual carta de Davi?");
     await expect(canvas.getByText("Carta de Leo")).toBeVisible();
     await cancels(canvasElement, args.dispatch);
   },
@@ -128,8 +158,10 @@ export const PlayerLeft: Story = {
   args: { setup: { path: "playerLeft" }, dispatch: fn() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Qual carta de Davi?")).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    await expect(title(canvasElement)).toHaveTextContent("Qual carta de Davi?");
+    await expect(
+      canvas.getByRole("button", { name: "Cancelar" }),
+    ).toBeDisabled();
   },
 };
 
@@ -157,23 +189,50 @@ export const CardDetailsOpen: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).queryByText("Qual carta de Davi?"),
+      within(canvasElement).queryByRole("heading", { name: /^Qual carta/ }),
     ).toBeNull();
   },
 };
 
-/** A long title is cut before it reaches Cancelar. */
+/** A long title wraps or cuts its name before it reaches Cancelar. */
 export const LongNames: Story = {
   args: { setup: { path: "take", longNames: true }, dispatch: fn() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const title = canvas.getByText(/^Qual carta de Maria Eduarda/);
-    // One line, ending in "…".
-    await expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
-    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(
+    await expect(
+      title(canvasElement).getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(
       canvas.getByRole("button", { name: "Cancelar" }).getBoundingClientRect()
         .left,
     );
+  },
+};
+
+/** Only the name is cut, with all of it in its title. */
+export const LongNameCut: Story = {
+  args: { setup: longest },
+  globals: at("480x600"),
+  play: async ({ canvasElement }) => {
+    const name = within(title(canvasElement)).getByTitle(longNames.davi);
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+  },
+};
+
+/** Held by the menu, which Continuar can't clear: the cards are dimmed and Cancelar is off. */
+export const MenuHeld: Story = {
+  args: { setup: { path: "take", pause: "menu" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      within(region(canvasElement)).queryAllByRole("button"),
+    ).toHaveLength(0);
+    await expect(
+      canvas.queryByRole("button", { name: "Continuar" }),
+    ).toBeNull();
+    const cancel = canvas.getByRole("button", { name: "Cancelar" });
+    await expect(cancel).toBeDisabled();
+    cancel.click();
+    await expect(args.dispatch).not.toHaveBeenCalled();
   },
 };
 
@@ -200,3 +259,31 @@ export const Paused: Story = {
     ).toBeVisible();
   },
 };
+
+/** Red from 15 s on, as in the turn. */
+export const LastFifteenSeconds: Story = {
+  args: { setup: { path: "take", leftMs: 15_000 } },
+  play: async ({ canvasElement }) => {
+    await expect(ringArc(canvasElement)).toHaveClass("stroke-wrong-375");
+  },
+};
+
+/** Still gold at 16 s. */
+export const SixteenSeconds: Story = {
+  // One second to look before 15.
+  args: { setup: { path: "take", leftMs: 16_900 } },
+  play: async ({ canvasElement }) => {
+    await expect(ringArc(canvasElement)).toHaveClass("stroke-gold-260");
+  },
+};
+
+/** The longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: { setup: longest },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");

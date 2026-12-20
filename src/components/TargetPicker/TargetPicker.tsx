@@ -7,10 +7,12 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { LeadCard } from "../AdminMoment/LeadCard";
+import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
-import { admin, row, stage, tile } from "./variants";
+import { row, stage, tile, tiles as adminTiles } from "./variants";
 
 export interface TargetPickerProps {
   /** The card being aimed: the attack, or Deflect when `redirect`. */
@@ -24,11 +26,13 @@ export interface TargetPickerProps {
   nextPlayer: PlayerId | null;
   /** `HostView.targets`. Absent on the TV: nothing is clickable. */
   pickable?: PlayerId[];
+  /** Admin: left out with `pickable` given while the game is held, so every tile is disabled. */
   onPick?: (player: PlayerId) => void;
-  /** The design's Cancelar; the wire task dispatches undo. Absent on the TV: no button. */
+  /** Stage only: Cancelar, which undoes the play. Absent on the TV: no button. */
   onCancel?: () => void;
   /** A click on the attack card opens its details. Absent on the TV. */
   onOpenCard?: () => void;
+  /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
   layout?: "stage" | "admin";
   /** Stage only: the bottom strip. */
   tiles?: (string | null)[];
@@ -183,7 +187,8 @@ function CancelIcon({ size }: { size: number }) {
 function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
-  const s = tile({ dim, pickable: choice.kind === "pickable" });
+  const held = choice.kind === "pickable" && !onPick;
+  const s = tile({ off: held ? "held" : dim ? "dim" : "no" });
   const label = unavailable
     ? t("ui-target-picker.unavailable")
     : player.out
@@ -194,25 +199,27 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
           ? t("i18n-cards.curse.name")
           : next
             ? t("ui-target-picker.nextToPlay")
-            : "\u00a0";
+            : null;
 
   const content = (
     <>
-      <span className={s.name()}>{player.name}</span>
+      <span data-cut title={player.name} className={s.name()}>
+        {player.name}
+      </span>
       <span className={s.score()}>{player.score}</span>
       <span className={s.label()}>{label}</span>
-      <span className={s.spacer()} />
     </>
   );
 
-  return choice.kind === "pickable" && onPick ? (
+  return choice.kind === "pickable" ? (
     <button
       type="button"
+      disabled={held}
       aria-label={t(
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
-      onClick={() => onPick(player.id)}
+      onClick={() => onPick?.(player.id)}
       className={s.root()}
     >
       {content}
@@ -221,11 +228,6 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
     <div className={s.root()}>{content}</div>
   );
 }
-
-// The admin tiles' room right of the card, and their pitch: four fit, more shrink.
-const TILES_WIDTH = 760;
-const TILE_PITCH = 190;
-const TILE_GAP = 12;
 
 // The rows' box and pitch in `tv-attack`: four rows fill the 580 px above the band.
 const ROWS_WIDTH = 780;
@@ -252,12 +254,12 @@ export function TargetPicker({
 }: TargetPickerProps) {
   const listed = players.filter((p) => p.id !== chooser);
   const chooserName = players.find((p) => p.id === chooser)?.name ?? chooser;
-  const listItem = (Item: typeof PlayerRow) =>
+  const listItem = (Item: typeof PlayerRow, clickable: boolean) =>
     listed.map((player) => (
       <Item
         key={player.id}
         player={player}
-        choice={choiceOf(player.id, pickable, onPick !== undefined)}
+        choice={choiceOf(player.id, pickable, clickable)}
         next={player.id === nextPlayer}
         redirect={redirect}
         onPick={onPick}
@@ -265,42 +267,22 @@ export function TargetPicker({
     ));
 
   if (layout === "admin") {
-    const a = admin();
-    const tilesZoom = Math.min(
-      1,
-      TILES_WIDTH / (TILE_PITCH * listed.length - TILE_GAP),
-    );
     return (
       <div
         role="region"
         aria-label={t("ui-target-picker.region")}
-        className={a.root()}
+        className={pick}
       >
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={a.cancel()}>
-            <CancelIcon size={22} />
-            <span>{t("ui-target-picker.cancel")}</span>
-          </button>
-        )}
-        <div className={a.card()}>
-          <Card
-            card={{ faceDown: false, card, roundsLeft: null }}
-            onClick={onOpenCard}
-          />
-          <div className={a.owner()}>
-            {t(
-              redirect
-                ? "ui-target-picker.defenseOf"
-                : "ui-target-picker.cardOf",
-              { name: chooserName },
-            )}
-          </div>
-        </div>
-        <div className={a.tiles()}>
-          <div className="flex gap-3" style={{ zoom: tilesZoom }}>
-            {listItem(AdminTile)}
-          </div>
-        </div>
+        <LeadCard
+          card={{ faceDown: false, card, roundsLeft: null }}
+          onOpen={onOpenCard}
+        >
+          {t(
+            redirect ? "ui-target-picker.defenseOf" : "ui-target-picker.cardOf",
+            { name: chooserName },
+          )}
+        </LeadCard>
+        <div className={adminTiles}>{listItem(AdminTile, true)}</div>
       </div>
     );
   }
@@ -362,7 +344,7 @@ export function TargetPicker({
           className={s.rowsZoom()}
           style={{ zoom, width: ROWS_WIDTH / zoom }}
         >
-          {listItem(PlayerRow)}
+          {listItem(PlayerRow, onPick !== undefined)}
         </div>
       </div>
 

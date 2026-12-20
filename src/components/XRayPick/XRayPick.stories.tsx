@@ -263,8 +263,11 @@ const inAdmin: AdminStory = {
     onResume: fn(),
     children: <XRayRules />,
   },
-  render: (args) => (
-    <div className="inline-block texture-stone p-6">
+  render: (args, { parameters }) => (
+    <div
+      className="@container texture-stone"
+      style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+    >
       <AdminPick {...args} />
     </div>
   ),
@@ -326,13 +329,15 @@ export const AdminNoCancel: AdminStory = {
   },
 };
 
+/** A long name wraps inside the card's 134 px column. */
 export const AdminLongName: AdminStory = {
   ...inAdmin,
   args: { ...inAdmin.args, playerName: LONG_NAME },
   play: async ({ canvas, canvasElement }) => {
     await noKeys(canvasElement);
     const owner = canvas.getByText(`Carta de ${LONG_NAME}`);
-    await expect(owner.scrollWidth).toBeGreaterThan(owner.clientWidth);
+    await expect(owner.offsetWidth).toBe(134);
+    await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
   },
 };
 
@@ -360,10 +365,27 @@ export const AdminBannedLetter: AdminStory = {
     children: (
       <>
         <Alphabet letters={letters} size="admin" onLetter={fn()} />
-        <div className="mt-4.5 text-xl/[25px] text-brass-305">
+        <div className="pt-3 text-base/5 text-brass-305">
           Ninguém pede a letra por uma volta
         </div>
       </>
     ),
   },
+};
+
+export const AdminNarrow640: AdminStory = {
+  ...AdminBannedLetter,
+  parameters: { boxWidth: 640 },
+};
+
+/** The buttons go under the title. */
+export const AdminNarrow460: AdminStory = {
+  ...inAdmin,
+  args: {
+    ...inAdmin.args,
+    playerName: LONG_NAME,
+    paused: true,
+    turnTimer: turn(38, true),
+  },
+  parameters: { boxWidth: 460 },
 };

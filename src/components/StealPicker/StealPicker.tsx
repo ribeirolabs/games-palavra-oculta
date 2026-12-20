@@ -7,9 +7,11 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { LeadCard } from "../AdminMoment/LeadCard";
+import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
 import { Card } from "../Card/Card";
-import { admin, stage } from "../TargetPicker/variants";
+import { stage } from "../TargetPicker/variants";
 import { steal } from "./variants";
 
 export interface StealPickerProps {
@@ -23,8 +25,9 @@ export interface StealPickerProps {
   pickable?: CardId[];
   /** Left out with `pickable` given: paused, so every card is dimmed and the reasons stay. */
   onPick?: (card: CardId) => void;
-  /** Cancelar, as in `TargetPicker`. Absent on the TV. */
+  /** Stage only: Cancelar, as in `TargetPicker`. Absent on the TV. */
   onCancel?: () => void;
+  /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
   layout?: "stage" | "admin";
   /** Stage only: the word band. */
   tiles?: (string | null)[];
@@ -35,7 +38,7 @@ export interface StealPickerProps {
 }
 
 // Copied from `TargetPicker`, which doesn't export it.
-export function CancelIcon({ size }: { size: number }) {
+function CancelIcon({ size }: { size: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -116,10 +119,7 @@ export function StealPicker({
       </span>
     ) : (
       // The chip's room, so nothing moves without it.
-      <span
-        aria-hidden="true"
-        className={layout === "stage" ? "h-16" : "h-6"}
-      />
+      layout === "stage" && <span aria-hidden="true" className="h-16" />
     );
     return onPick ? (
       <button
@@ -155,26 +155,16 @@ export function StealPicker({
   );
 
   if (layout === "admin") {
-    const a = admin();
     return (
       <div
         role="region"
         aria-label={t("ui-steal-picker.region")}
-        className={a.root()}
+        className={pick}
       >
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={a.cancel()}>
-            <CancelIcon size={22} />
-            <span>{t("ui-target-picker.cancel")}</span>
-          </button>
-        )}
-        <div className={a.card()}>
-          <Card card={stealCard} />
-          <div className={a.owner()}>
-            {t("ui-target-picker.cardOf", { name: thiefName })}
-          </div>
-        </div>
-        <div className={a.tiles()}>{choice}</div>
+        <LeadCard card={stealCard}>
+          {t("ui-target-picker.cardOf", { name: thiefName })}
+        </LeadCard>
+        {choice}
       </div>
     );
   }

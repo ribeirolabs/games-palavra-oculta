@@ -10,13 +10,16 @@ import type {
   CardId,
   GameState,
   HeldCard,
+  PauseReason,
   Player,
   PlayerId,
 } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -42,8 +45,12 @@ interface Setup {
   /** Over the cast's Leo curse. */
   effects?: ActiveEffect[];
   out?: PlayerId[];
-  /** Eight players instead of the cast. */
-  eight?: boolean;
+  /** Eight players with long names and full hands, and the longest phrase, instead of the cast. */
+  long?: boolean;
+  /** What is left of the turn's 60 s. 38 s, as in the design frame. */
+  leftMs?: number;
+  /** A pause added after the play. */
+  pause?: PauseReason;
   /** Builds the phase by hand, for a pick `canPlay` would refuse. */
   byHand?: boolean;
   /** Applied after the play. */
@@ -54,8 +61,8 @@ interface Setup {
  * In turn order: Nina (to play, holding `card`), Davi (next, with a face-down
  * Shield), Leo (cursed), Bia, Rui (out of the round).
  */
-function cast(card: CardId, out: PlayerId[], eight: boolean): Player[] {
-  const players = [
+function cast(card: CardId): Player[] {
+  return [
     makePlayer("nina", { name: "Nina", score: 8, hand: [up(card)] }),
     makePlayer("davi", {
       name: "Davi",
@@ -66,26 +73,23 @@ function cast(card: CardId, out: PlayerId[], eight: boolean): Player[] {
     makePlayer("bia", { name: "Bia", score: 6, hand: [up("x-ray")] }),
     makePlayer("rui", { name: "Rui", score: 3 }),
   ];
-  if (eight)
-    players.push(
-      makePlayer("maria", { name: "Maria Eduarda Albuquerque", score: 5 }),
-      makePlayer("caio", { name: "Caio", score: 1 }),
-      makePlayer("lia", { name: "Lia", score: 7 }),
-    );
-  return players.map((p) => ({ ...p, out: out.includes(p.id) }));
 }
 
-/** Nina plays `card` with 38 s left, as in the design frame. */
+/** Nina plays `card` on her turn. */
 function aiming(setup: Setup, now: number): GameState {
-  const { card, out = ["rui"], eight = false } = setup;
+  const { card, out = ["rui"], long = false } = setup;
   const turn = startTimer(
     makeState({
       settings: { ...makeState().settings, screenMode: "split" },
-      players: cast(card, out, eight),
+      players: (long ? crowd(card) : cast(card)).map((p) => ({
+        ...p,
+        out: out.includes(p.id),
+      })),
       round: makeRound({
         revealed: [0, 1, 2, 4, 5, 9, 12],
         called: ["P", "A", "O", "D", "E"],
         startingPlayer: "nina",
+        ...(long && longRound),
       }),
       turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
       effects: [effect("curse", "leo", 1), ...(setup.effects ?? [])],
@@ -93,7 +97,7 @@ function aiming(setup: Setup, now: number): GameState {
     }),
     "turnTimer",
     { kind: "turn", owner: "nina", durationMs: 60_000 },
-    now - 22_000,
+    now - 60_000 + (setup.leftMs ?? 38_000),
   );
   const play: ActionInput = { type: "playCard", player: "nina", card };
   const played = setup.byHand
@@ -109,7 +113,20 @@ function aiming(setup: Setup, now: number): GameState {
         lastAction: { ...play, now, seed: 1 },
       }
     : reduce(turn, { ...play, now, seed: 1 });
-  return { ...played, ...setup.after };
+  const paused = setup.pause
+    ? {
+        ...reduce(played, {
+          type: "setPause",
+          reason: setup.pause,
+          paused: true,
+          now,
+          seed: 1,
+        }),
+        // As useGame keeps it.
+        lastAction: played.lastAction,
+      }
+    : played;
+  return { ...paused, ...setup.after };
 }
 
 /** Keeps the game in story state; `undo` only reaches the spy, as reduce ignores it. */
@@ -120,9 +137,17 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
       state={state}
       dispatch={(action) => {
         dispatch(action);
-        setState((s) =>
-          reduce(s, { ...action, now: Date.now(), seed: Math.random() }),
-        );
+        setState((s) => {
+          const next = reduce(s, {
+            ...action,
+            now: Date.now(),
+            seed: Math.random(),
+          });
+          // As useGame keeps it.
+          return action.type === "setPause"
+            ? { ...next, lastAction: s.lastAction }
+            : next;
+        });
       }}
     />
   );
@@ -131,7 +156,7 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
 const meta = {
   title: "Screens/Admin/Target",
   component: Live,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { setup: { card: "block" }, dispatch: fn() },
 } satisfies Meta<typeof Live>;
 
@@ -144,6 +169,21 @@ const marks = (canvasElement: HTMLElement, card: CardId) =>
   within(canvasElement).queryAllByRole("img", {
     name: t(`i18n-cards.${card}.name`),
   }).length;
+const ringArc = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("timer").querySelectorAll("circle")[2];
+const cancelButton = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("button", { name: "Cancelar" });
+/** Every tile and Cancelar are off, and clicks send nothing. */
+async function allOff(canvasElement: HTMLElement, dispatch: unknown) {
+  const tiles = within(canvasElement).getAllByRole("button", {
+    name: /^Atacar/,
+  });
+  for (const button of [...tiles, cancelButton(canvasElement)]) {
+    await expect(button).toBeDisabled();
+    button.click();
+  }
+  await expect(dispatch).not.toHaveBeenCalled();
+}
 const picks = (dispatch: unknown) =>
   (dispatch as ReturnType<typeof fn>).mock.calls.filter(
     ([action]) => (action as ActionInput).type === "chooseTarget",
@@ -311,3 +351,85 @@ export const CardDetailsOpen: Story = {
     await expect(picks(args.dispatch)).toBe(0);
   },
 };
+
+/** The host's pause: nothing to pick or cancel until Continuar. */
+export const Paused: Story = {
+  args: { setup: { card: "block", pause: "manual" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await allOff(canvasElement, args.dispatch);
+    await expect(
+      canvas.getByRole("button", { name: "Continuar" }),
+    ).toBeVisible();
+  },
+};
+
+/** Continuar gives the tiles and Cancelar back. */
+export const Resumes: Story = {
+  args: { setup: { card: "block", pause: "manual" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Continuar" }));
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Bia" }),
+    ).toBeEnabled();
+    await expect(cancelButton(canvasElement)).toBeEnabled();
+  },
+};
+
+/** Held by the menu, which Continuar can't clear. */
+export const MenuHeld: Story = {
+  args: { setup: { card: "block", pause: "menu" }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await allOff(canvasElement, args.dispatch);
+    await expect(
+      within(canvasElement).queryByRole("button", { name: "Continuar" }),
+    ).toBeNull();
+  },
+};
+
+/** Something else was done while picking, so undo would not undo the play. */
+export const NoCancelAfterOtherAction: Story = {
+  args: {
+    setup: {
+      card: "block",
+      after: { lastAction: { type: "playerLeaves", player: "rui" } },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(cancelButton(canvasElement)).toBeDisabled();
+  },
+};
+
+/** Red from 15 s on, as in the turn. */
+export const LastFifteenSeconds: Story = {
+  args: { setup: { card: "block", leftMs: 15_000 } },
+  play: async ({ canvasElement }) => {
+    await expect(ringArc(canvasElement)).toHaveClass("stroke-wrong-375");
+  },
+};
+
+/** Still gold at 16 s. */
+export const SixteenSeconds: Story = {
+  // One second to look before 15.
+  args: { setup: { card: "block", leftMs: 16_900 } },
+  play: async ({ canvasElement }) => {
+    await expect(ringArc(canvasElement)).toHaveClass("stroke-gold-260");
+  },
+};
+
+/** Seven tiles and the longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: { setup: { card: "block", long: true } },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");

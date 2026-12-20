@@ -4,11 +4,13 @@ import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
 import type { CardId, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
-import { adminTurn } from "../AdminTurn/variants";
+import { AdminMoment } from "../AdminMoment/AdminMoment";
+import { LeadCard } from "../AdminMoment/LeadCard";
+import { PickActions } from "../AdminMoment/PickActions";
+import { pick } from "../AdminMoment/variants";
 import { Card } from "../Card/Card";
-import { CountdownRing } from "../CountdownRing/CountdownRing";
 import { stage } from "../Stage/variants";
-import { adminPick, stagePick } from "./variants";
+import { stagePick } from "./variants";
 
 export interface StagePickProps {
   card: CardId;
@@ -83,7 +85,7 @@ export interface AdminPickProps {
   /** When missing, Cancelar is disabled. */
   onCancel?: () => void;
   onResume: () => void;
-  /** The body right of the card: a 760 px wide box at the card's top. */
+  /** The body, beside the card. */
   children: ReactNode;
 }
 
@@ -100,79 +102,28 @@ export function AdminPick({
   onResume,
   children,
 }: AdminPickProps) {
-  const s = adminPick({ paused });
-  const turn = adminTurn();
-  const cancelOff = paused || !onCancel;
-  const owner = t("ui-target-picker.cardOf", { name: playerName });
-
   return (
-    <div className={s.root()}>
-      <div className={s.head()}>
-        <div className={turn.head()}>
-          {turnTimer && (
-            <CountdownRing
-              timer={turnTimer}
-              now={now}
-              size="xs"
-              warnSeconds={config.timerWarningSeconds}
-            />
-          )}
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <div className={turn.title()}>{title}</div>
-            <div className={s.hint()}>{hint}</div>
-          </div>
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            {paused && (
-              <button
-                type="button"
-                onClick={onResume}
-                className={turn.button()}
-              >
-                <svg
-                  aria-hidden="true"
-                  width={22}
-                  height={22}
-                  viewBox="0 0 24 24"
-                  className="block shrink-0"
-                >
-                  <path d="M7 4l13 8-13 8z" fill="currentColor" />
-                </svg>
-                <span>{t("ui-host-controls.resume")}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={cancelOff}
-              onClick={onCancel}
-              className={turn.button({ disabled: cancelOff })}
-            >
-              <svg
-                aria-hidden="true"
-                width={22}
-                height={22}
-                viewBox="0 0 24 24"
-                className="block shrink-0"
-              >
-                <path
-                  d="M5 5l14 14M19 5L5 19"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={4}
-                />
-              </svg>
-              <span>{t("ui-target-picker.cancel")}</span>
-            </button>
-          </div>
-        </div>
+    <AdminMoment
+      timer={turnTimer}
+      now={now}
+      warnSeconds={config.timerWarningSeconds}
+      title={title}
+      subtitle={hint}
+      paused={paused}
+      actions={
+        <PickActions
+          onResume={paused ? onResume : undefined}
+          onCancel={paused ? undefined : onCancel}
+        />
+      }
+    >
+      <div className={pick}>
+        <LeadCard card={{ faceDown: false, card, roundsLeft: null }}>
+          {t("ui-target-picker.cardOf", { name: playerName })}
+        </LeadCard>
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
-      <div className={s.card()}>
-        <Card card={{ faceDown: false, card, roundsLeft: null }} />
-        <div title={owner} className={s.owner()}>
-          {owner}
-        </div>
-      </div>
-      <div className={s.body()}>{children}</div>
-    </div>
+    </AdminMoment>
   );
 }
 
@@ -185,13 +136,13 @@ const rules = [
 /** X-Ray's three rules, as `AdminPick`'s children. */
 export function XRayRules() {
   return (
-    <dl className="flex flex-col gap-5.5 pt-2.5 font-ui">
+    <dl className="flex flex-col gap-4 pt-1.5 font-ui">
       {rules.map(([label, text]) => (
-        <div key={label} className="flex flex-col gap-1">
-          <dt className="text-lg/[22px] font-bold text-brass-305">
+        <div key={label} className="flex flex-col gap-0.5">
+          <dt className="text-sm/[18px] font-bold text-brass-305">
             {t(label)}
           </dt>
-          <dd className="text-[22px]/7 text-cream-100">{t(text)}</dd>
+          <dd className="text-base/5 text-cream-100">{t(text)}</dd>
         </div>
       ))}
     </dl>

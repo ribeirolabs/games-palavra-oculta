@@ -206,10 +206,16 @@ export const Clicks: Story = {
   },
 };
 
-/** The 1000×636 center of the admin panel, under the moment's header. */
+/** The admin's center, under the moment's head. */
 const adminMeta = {
-  render: (args: StealPickerProps) => (
-    <div className="inline-block texture-stone p-6">
+  render: (
+    args: StealPickerProps,
+    { parameters }: { parameters: Record<string, unknown> },
+  ) => (
+    <div
+      className="@container texture-stone p-5"
+      style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+    >
       <StealPicker {...args} />
     </div>
   ),
@@ -239,7 +245,7 @@ export const AdminEmptyChoice: Story = {
   args: { ...setup(nothingToTake), ...host, layout: "admin", pickable: [] },
 };
 
-/** A long thief name wraps inside the card's 186 px column. */
+/** A long thief name wraps inside the card's 134 px column. */
 export const AdminLongNames: Story = {
   ...adminMeta,
   args: {
@@ -252,7 +258,19 @@ export const AdminLongNames: Story = {
     const owner = within(canvasElement).getByText(
       "Carta de Maria Eduarda Albuquerque",
     );
-    await expect(owner.offsetWidth).toBe(186);
+    await expect(owner.offsetWidth).toBe(134);
     await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
   },
+};
+
+export const AdminNarrow640: Story = {
+  ...AdminLongNames,
+  parameters: { boxWidth: 640 },
+  play: undefined,
+};
+
+export const AdminNarrow460: Story = {
+  ...AdminLongNames,
+  parameters: { boxWidth: 460 },
+  play: undefined,
 };
