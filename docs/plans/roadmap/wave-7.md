@@ -6,7 +6,7 @@ Abbreviations and rules: [roadmap](../roadmap.md).
 
 These share files, so they run one after another:
 
-- `S/single/moments/turn.tsx`: `wire-card-play`, then `ui-single-paused`, then `single-guess-line`. The last two also share `C/HostControls/`.
+- `S/single/moments/turn.tsx`: `wire-card-play`, then `ui-single-paused`, then `single-typing-paused`, then `single-guess-line`. The last two also share `C/HostControls/`.
 - `S/admin/AdminScreen.tsx`: `ui-cut-in-judging`, then `wire-game-menu`.
 
 - `S/single/moments/incomingCard.tsx`, `position.tsx` and `bannedLetter.tsx`: `single-undo-everywhere`, then `ui-single-paused`.
@@ -25,12 +25,20 @@ These share files, so they run one after another:
 - **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files), wire-reaction (same file)
 - **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado". The story `components-hostcontrols--no-letters-1200`, which already fails on main (it expects "Desfazer entrada de jogador" at 1200 px and gets "Desfazer"; seen only in headless Chromium, cause unknown), passes, and the `cardOpen` sample in `HostControls.stories.tsx` drops Jogar's Enter chip and its outdated comment about `cardDetails.tsx` (from wire-card-play).
 
+### single-typing-paused
+
+- **Goal:** Pausing from the Partida menu while a word guess is typed (the turn's or a Cut In) shows "Jogo pausado" with Continuar and keeps the typed letters. Today the guess line has no Continuar, and in the turn Conferir loses the letters because the engine refuses the guess. Owner decision 149.
+- **Covers:** screens.md (single-screen word guess), owner decisions 148 and 149
+- **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` line only), and their stories
+- **Depends on:** ui-single-paused (same files), wire-game-menu
+- **Done when:** Stories pause while a guess is typed, in the turn and in a Cut In: the line reads "Jogo pausado" with Continuar, and after continuing the typed letters are still there.
+
 ### single-guess-line
 
 - **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
 - **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
 - **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
-- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
+- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards", and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
 ### ui-double-waiting
