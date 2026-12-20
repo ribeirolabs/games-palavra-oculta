@@ -16,9 +16,12 @@ export const FALL_SHAKE_AT = FALL_AT + 0.42;
 export const REVERSE_FADE_AT = CLASH + 0.95;
 export const DEFLECT_FADE_AT = CLASH + 1;
 export const FALLBACK_FADE_AT = CLASH + 1.3;
+/** The fall-back with no countdown: the hit's own scene drops the attack. */
+export const FALLBACK_HIT_FADE_AT = CLASH + 0.55;
 export const FADE = 0.3;
 
 /** The scene's length, per case. */
 export const REVERSE_LENGTH = REVERSE_FADE_AT + FADE;
 export const DEFLECT_LENGTH = DEFLECT_FADE_AT + FADE;
 export const FALLBACK_LENGTH = FALLBACK_FADE_AT + FADE;
+export const FALLBACK_HIT_LENGTH = FALLBACK_HIT_FADE_AT + FADE;

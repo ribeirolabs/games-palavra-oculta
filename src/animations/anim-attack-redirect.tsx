@@ -15,6 +15,8 @@ import {
   FALL_AT,
   FALL_SHAKE_AT,
   FALLBACK_FADE_AT,
+  FALLBACK_HIT_FADE_AT,
+  FALLBACK_HIT_LENGTH,
   FALLBACK_LENGTH,
   REVERSE_FADE_AT,
   REVERSE_LENGTH,
@@ -43,8 +45,9 @@ const halves = (a: number) => [
  * and the attack lunges. Reverse spins both cards round each other and swaps
  * the board; Deflect glances the attack off screen and puts the Deflect card
  * where the target list draws it. With nobody to pick, the board swaps as in
- * Reverse and the attack falls back in on the attacker. Scenes "Reverso" and
- * "Desvio" of the design's animations, from 7.3 s.
+ * Reverse and the attack falls back in on the attacker, or the scene fades for
+ * the hit to drop it. Scenes "Reverso" and "Desvio" of the design's
+ * animations, from 7.3 s.
  */
 export default function AttackRedirectAnimation({
   event,
@@ -117,6 +120,7 @@ export default function AttackRedirectAnimation({
     const { play, after, stop } = timeline("forwards");
     const { chain, fallback } = copy;
     const deflect = copy.defense === "deflect";
+    const lands = fallback && !copy.hitFollows;
 
     // Parts of the copy, found by the names it renders
     const cards = (id: CardId) => [
@@ -242,7 +246,7 @@ export default function AttackRedirectAnimation({
       move(attack, mirrored(800, -560, 2, -70), h, 0.42);
       nameOut(copy.sender, h + 0.15);
       nameOut(copy.attack.target, h + 0.15);
-      if (fallback) {
+      if (lands) {
         // The other defenses would cover the attack where it lands.
         const column = defense?.parentElement;
         for (const other of column?.parentElement?.children ?? [])
@@ -253,6 +257,9 @@ export default function AttackRedirectAnimation({
         play(el, shake(4), FALL_SHAKE_AT, SHAKE);
         end = FALLBACK_FADE_AT;
         length = FALLBACK_LENGTH;
+      } else if (fallback) {
+        end = FALLBACK_HIT_FADE_AT;
+        length = FALLBACK_HIT_LENGTH;
       } else {
         // Deflect takes the attack's place, where the target list draws it
         move(defense, [348, 176, 2, -4], h + 0.55, 0.45, io);
@@ -261,7 +268,7 @@ export default function AttackRedirectAnimation({
       }
     }
 
-    if (!deflect || fallback) {
+    if (!deflect || lands) {
       // The board swaps: all green, mirrored unseen, then the attack's red
       // comes in from the right
       const split = (a: number, b: number, at: number, easing: string) => {

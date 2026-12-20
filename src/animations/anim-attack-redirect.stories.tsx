@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
 
 import { AttackCountdown } from "../components/AttackCountdown/AttackCountdown";
+import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
 import { Stage } from "../components/Stage/Stage";
 import { TargetPicker } from "../components/TargetPicker/TargetPicker";
 import { startAttack } from "../engine/reaction";
@@ -22,6 +23,7 @@ import { publicView } from "../engine/view";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { t } from "../i18n";
 import { AnimationLayer } from ".";
+import AttackDefendAnimation from "./anim-attack-defend";
 import AttackRedirectAnimation from "./anim-attack-redirect";
 
 // Developer text, not game text.
@@ -119,17 +121,31 @@ interface Size {
   height?: number;
 }
 
-function Replay({ width = 1920, height = 1080, ...setup }: Setup & Size) {
+interface Frame extends Size {
+  /** Play the hit that follows too, on the players row it flies to. */
+  thenHit?: boolean;
+}
+
+function Replay({
+  width = 1920,
+  height = 1080,
+  thenHit = false,
+  ...setup
+}: Setup & Frame) {
   const [view] = useState(() => viewAfter(setup));
   const [run, setRun] = useState(0);
-  const [done, setDone] = useState(false);
+  const [redirected, setRedirected] = useState(false);
+  const [landed, setLanded] = useState(false);
+  const done = redirected && (landed || !thenHit);
   const event = view.events.find((e) => e.kind === "attackRedirected");
+  const hit = view.events.find((e) => e.kind === "attackHit");
   return (
     <div>
       <button
         type="button"
         onClick={() => {
-          setDone(false);
+          setRedirected(false);
+          setLanded(false);
           setRun(run + 1);
         }}
       >
@@ -138,19 +154,39 @@ function Replay({ width = 1920, height = 1080, ...setup }: Setup & Size) {
       {done && "done"}
       <main className="relative" style={{ width, height }}>
         <Stage
-          players={null}
+          players={
+            thenHit && (
+              <PlayerRow>
+                {view.players.map((player) => (
+                  <PlayerPanel
+                    key={player.id}
+                    player={player}
+                    layout="tv"
+                    maxWrongLetters={null}
+                  />
+                ))}
+              </PlayerRow>
+            )
+          }
           word={null}
           info={null}
           footer={null}
-          overlay={<After view={view} />}
+          overlay={!thenHit && <After view={view} />}
         />
         <AnimationLayer>
-          {event && !done && (
+          {event && !redirected && (
             <AttackRedirectAnimation
               key={run}
               event={event}
               view={view}
-              onDone={() => setDone(true)}
+              onDone={() => setRedirected(true)}
+            />
+          )}
+          {hit && redirected && !done && (
+            <AttackDefendAnimation
+              event={hit}
+              view={view}
+              onDone={() => setLanded(true)}
             />
           )}
         </AnimationLayer>
@@ -364,6 +400,20 @@ export const DeflectFallback: Story = {
     actions: [{ type: "playDefense", card: "deflect" }],
   },
   play: ({ canvasElement }) => expectLanding(canvasElement),
+};
+
+/** Nina holds no defense: the hit's own scene drops the attack on her name. */
+export const DeflectFallbackIntoHit: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: { davi: [up("deflect")] },
+    actions: [{ type: "playDefense", card: "deflect" }],
+    thenHit: true,
+  },
+  play: ({ canvasElement }) =>
+    waitFor(() => expect(canvasElement.textContent).toContain("done"), {
+      timeout: 4000,
+    }),
 };
 
 /** Davi's Shield fades before the attack lands where it was. */
