@@ -19,17 +19,16 @@ import {
   roundEndSteps,
   TURN_AT,
 } from "./anim-round-end.timing";
-import { ease, extraHeight, reducedMotion, timeline, toLayer } from "./motion";
+import {
+  curve,
+  ease,
+  extraHeight,
+  reducedMotion,
+  timeline,
+  toLayer,
+} from "./motion";
 
 const { out, io, inn, back } = ease;
-
-// The design's easings as functions, for the moves drawn frame by frame.
-const curve = {
-  out: (p: number) => 1 - (1 - p) ** 3,
-  io: (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
-  inn: (p: number) => p ** 3,
-  back: (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2,
-};
 
 const GLOW = "var(--shadow-glow-gold)";
 const NO_GLOW = "0 0 24px 3px transparent";
@@ -99,7 +98,7 @@ export default function RoundEndAnimation({
     }
     const { revealed, props } = scene;
     const { end, players } = props;
-    const { play, after, stop } = timeline();
+    const { play, after, count, stop } = timeline();
     const cleanups: (() => void)[] = [];
 
     // ---------- measure first: every play() moves its target at once
@@ -360,7 +359,6 @@ export default function RoundEndAnimation({
     });
 
     // ---------- "O pedestal cresce": the guesser's grows by the points won
-    let frame = 0;
     const grower =
       end.kind === "guessed"
         ? columns.find((col) => col.player.id === end.by)
@@ -425,18 +423,7 @@ export default function RoundEndAnimation({
       );
       if (score) {
         // The score counts up with the growth
-        score.nodeValue = String(from);
-        after(f, () => {
-          const start = performance.now();
-          const count = (now: number) => {
-            const p = Math.min(Math.max(now - start, 0) / 1000 / grow, 1);
-            score.nodeValue = String(
-              Math.round(from + player.roundPoints * curve.io(p)),
-            );
-            if (p < 1) frame = requestAnimationFrame(count);
-          };
-          count(start);
-        });
+        count(score, from, player.score, f, grow);
         cleanups.push(() => (score.nodeValue = String(player.score)));
       }
     }
@@ -505,7 +492,6 @@ export default function RoundEndAnimation({
 
     return () => {
       stop();
-      cancelAnimationFrame(frame);
       cleanups.forEach((fn) => fn());
     };
   }, [scene, onDone]);

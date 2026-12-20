@@ -1,3 +1,6 @@
+import { t } from "../i18n";
+import { DROP, FLY, SCORE_POP } from "./anim-double.timing";
+
 // Shared timing and placement for the `anim-*` files. Times are in seconds
 // and positions in canvas px, as in docs/design/animations/index.html.
 
@@ -10,11 +13,24 @@ export const ease = {
   back: "cubic-bezier(0.3333, 1.4667, 0.6667, 1)",
 };
 
+/** The design's easings as functions, for the moves drawn frame by frame. */
+export const curve = {
+  out: (p: number) => 1 - (1 - p) ** 3,
+  io: (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
+  inn: (p: number) => p ** 3,
+  back: (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2,
+};
+
 /** Moves and timers for one effect, all cancelled by `stop()`. */
 export function timeline(fill: FillMode = "both") {
   const running: Animation[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];
+  let frame = 0;
+  const after = (at: number, fn: () => void) => {
+    timers.push(setTimeout(fn, at * 1000));
+  };
   return {
+    after,
     play(
       target: Element | null | undefined,
       keyframes: Keyframe[],
@@ -32,10 +48,21 @@ export function timeline(fill: FillMode = "both") {
           }),
         );
     },
-    after(at: number, fn: () => void) {
-      timers.push(setTimeout(fn, at * 1000));
+    /** Shows `from`, then counts up to `to`. One per timeline. */
+    count(text: Node, from: number, to: number, at: number, duration: number) {
+      text.nodeValue = String(from);
+      after(at, () => {
+        const start = performance.now();
+        const step = (now: number) => {
+          const p = Math.min(Math.max(now - start, 0) / 1000 / duration, 1);
+          text.nodeValue = String(Math.round(from + (to - from) * curve.io(p)));
+          if (p < 1) frame = requestAnimationFrame(step);
+        };
+        step(start);
+      });
     },
     stop() {
+      cancelAnimationFrame(frame);
       running.forEach((animation) => animation.cancel());
       timers.forEach(clearTimeout);
     },
@@ -163,3 +190,100 @@ export const shake = (a: number): Keyframe[] => [
     translate: `${a * m}px ${-0.4 * a * m}px`,
   })),
 ];
+
+/** The stage's parts that a scene covers with the view from before. */
+export interface StageParts {
+  board?: HTMLElement;
+  boardBox?: Box;
+  /** The row of panels. */
+  row?: HTMLElement;
+  players?: Box;
+  infoLine?: HTMLElement;
+  info?: Box;
+  hand?: Box;
+  /** The hand and the offers, which already show the action's result. */
+  early: Element[];
+}
+
+/** Finds them in the real screen, `main`, with their boxes in `layer`. */
+export function stageParts(main: HTMLElement, layer: HTMLElement): StageParts {
+  const find = (selector: string) =>
+    main.querySelector<HTMLElement>(selector) ?? undefined;
+  const group = (label: string) =>
+    find(`[role="group"][aria-label="${label}"]`);
+  const box = (el?: HTMLElement) => el && toLayer(el, layer);
+  const board = group(t("ui-word.board"));
+  const row = find('[data-part="players"]');
+  const infoLine = find('[data-part="info"]');
+  const hand = group(t("ui-stage-footer.hand"));
+  return {
+    board,
+    boardBox: box(board),
+    row,
+    players: box(row),
+    infoLine,
+    info: box(infoLine),
+    hand: box(hand),
+    early: [
+      ...(hand ? [hand] : []),
+      ...main.querySelectorAll(
+        '[data-part="after-miss"], [data-part="cut-in"]',
+      ),
+    ],
+  };
+}
+
+/** The score in the `index`-th panel of a copied row, by PlayerPanel's TV layout. */
+export const panelScore = (copy: Element | null, index: number) =>
+  copy?.querySelector<HTMLElement>(
+    `[data-part="players"] > :nth-child(${index + 1}) > :first-child > :last-child > :first-child`,
+  ) ?? undefined;
+
+type Play = ReturnType<typeof timeline>["play"];
+
+/** A Double that scores: its badge swells, then the pile flies to `to`, landing at `landAt`, and fades there. */
+export function flyDouble(
+  play: Play,
+  pile: HTMLElement | null,
+  to: Box,
+  layer: HTMLElement,
+  landAt: number,
+) {
+  if (!pile) return;
+  const from = toLayer(pile, layer);
+  const k = from.w / pile.offsetWidth;
+  const dx = (to.x + to.w / 2 - from.x - from.w / 2) / k;
+  const dy = (to.y + to.h / 2 - from.y - from.h / 2) / k;
+  play(
+    pile.querySelector('[data-part="double-badge"]'),
+    [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }],
+    landAt - FLY - SCORE_POP,
+    SCORE_POP,
+  );
+  play(
+    pile,
+    [
+      { translate: "0 0", scale: 1 },
+      // As small as a card that anim-earn-card flies to a panel
+      { translate: `${dx}px ${dy}px`, scale: 0.3 },
+    ],
+    landAt - FLY,
+    FLY,
+    ease.io,
+  );
+  play(pile, [{ opacity: 1 }, { opacity: 0 }], landAt - 0.05, 0.06);
+}
+
+/** A Double that is lost: the pile drops from its 28 px lift to 40 px under its slot, fading. */
+export function dropDouble(play: Play, pile: HTMLElement | null, at: number) {
+  play(
+    pile,
+    [
+      { translate: "0 0", opacity: 1 },
+      { translate: "0 68px", opacity: 0 },
+    ],
+    at,
+    DROP,
+    ease.inn,
+  );
+}

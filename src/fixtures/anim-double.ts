@@ -1,0 +1,202 @@
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { panelScore } from "../animations/motion";
+import { positionsOf } from "../engine/word";
+import { startTimer } from "../engine/timer";
+import type {
+  ActiveEffect,
+  CardId,
+  GameState,
+  Letter,
+  Player,
+  PlayerId,
+  ScreenMode,
+} from "../engine/types";
+import { t } from "../i18n";
+import { makePlayer, makeRound, makeState, sampleSettings } from ".";
+import { down, up } from "./wire-reaction";
+
+// Games with a played Double, and what their scenes show, for the stories of
+// anim-double and anim-letter.
+
+export interface DoubleSetup {
+  /** Doubles already waiting. */
+  doubles?: number;
+  /** Nina's held cards. */
+  hand?: CardId[];
+  /** Letters already called on "aeroporto". */
+  called?: string;
+  prizePosition?: number;
+  cursed?: boolean;
+  /** Only Nina still plays, with one wrong guess left. */
+  alone?: boolean;
+  /** Nina picks X-Ray's position. */
+  picking?: boolean;
+  /** Nina's clock is at zero. */
+  timeUp?: boolean;
+  nina?: Partial<Player>;
+}
+
+/** Nina to play "aeroporto" with 17 points, 4 of them from this round. */
+export function doubleGame(
+  {
+    doubles = 1,
+    hand = ["x-ray"],
+    called = "aotms",
+    prizePosition,
+    cursed = false,
+    alone = false,
+    picking = false,
+    timeUp = false,
+    nina,
+  }: DoubleSetup,
+  screenMode: ScreenMode,
+  now: number,
+): GameState {
+  const letters = [...called.toUpperCase()] as Letter[];
+  const others = { out: alone };
+  const effect = (
+    id: number,
+    card: CardId,
+    from: PlayerId,
+    slot?: number,
+  ): ActiveEffect => ({
+    id,
+    card,
+    from,
+    on: "nina",
+    sinceRound: 3,
+    spent: false,
+    slot,
+  });
+  return startTimer(
+    makeState({
+      settings: { ...sampleSettings, screenMode },
+      players: [
+        makePlayer("bia", { name: "Bia", score: 14, ...others }),
+        makePlayer("leo", { name: "Leo", score: 9, ...others }),
+        makePlayer("nina", {
+          name: "Nina",
+          score: 17,
+          roundPoints: 4,
+          streak: 1,
+          wrongGuesses: alone ? 1 : 0,
+          hand: hand.map(up),
+          ...nina,
+        }),
+        // Next: a hand that differs from Nina's, with a Cut In to offer
+        makePlayer("davi", {
+          name: "Davi",
+          score: 6,
+          hand: [up("toll"), up("block")],
+          ...others,
+        }),
+        makePlayer("rui", {
+          name: "Rui",
+          score: 12,
+          hand: [up("cut-in"), down("shield")],
+          ...others,
+        }),
+      ],
+      round: makeRound({
+        word: "aeroporto",
+        category: "places",
+        called: letters,
+        revealed: letters.flatMap((l) => positionsOf("aeroporto", l)),
+        prizePosition: prizePosition ?? null,
+        startingPlayer: "bia",
+      }),
+      roundNumber: 3,
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+      phase: picking
+        ? {
+            kind: "choosingPosition",
+            play: { player: "nina", card: "x-ray" },
+          }
+        : { kind: "turn" },
+      effects: [
+        ...Array.from({ length: doubles }, (_, i) =>
+          effect(i + 1, "double", "nina", 0),
+        ),
+        ...(cursed ? [effect(9, "curse", "leo")] : []),
+      ],
+      nextId: 100,
+    }),
+    "turnTimer",
+    { kind: "turn", owner: "nina", durationMs: 60_000 },
+    now - (timeUp ? 61_000 : 15_000),
+  );
+}
+
+/** Visible, at its own opacity and its parents'. */
+export const shown = (el: Element | null | undefined) =>
+  !!el?.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+const hands = (root: HTMLElement) => [
+  ...root.querySelectorAll(`[aria-label="${t("ui-stage-footer.hand")}"]`),
+];
+/** The stage's own parts, not the scene's copies. */
+export const realHand = (root: HTMLElement) => hands(root)[0];
+export const realPile = (root: HTMLElement) =>
+  realHand(root)?.querySelector('[data-part="waiting-double"]');
+/** The used Double, in the old hand's copy. */
+export const oldPile = (root: HTMLElement) =>
+  root.querySelector('[data-part="before"] [data-part="waiting-double"]');
+export const offers = (root: HTMLElement) =>
+  root.querySelector('[data-part="after-miss"], [data-part="cut-in"]');
+export const results = (root: HTMLElement) =>
+  root.querySelector('[data-part="round-end"]');
+
+/** Nina's score as the stage shows it: the real one or a scene's. */
+export const stageScore = (root: HTMLElement) =>
+  [
+    ...[...root.querySelectorAll('[data-part="players"]')].map((row) =>
+      panelScore(row.parentElement, 2),
+    ),
+    root.querySelector('[data-part="score"]'),
+  ]
+    .filter(shown)
+    .map((el) => el!.textContent)
+    .join("+");
+
+/** The letters on the boards that show. */
+export const stageWord = (root: HTMLElement) =>
+  [...root.querySelectorAll(`[aria-label="${t("ui-word.board")}"]`)]
+    .filter(shown)
+    .map((el) => el.textContent)
+    .join("+");
+
+/** Reads the screen on every frame until `stop()`, which returns each new value in order. */
+export function record<T>(read: () => T) {
+  const seen: T[] = [];
+  let frame = 0;
+  const tick = () => {
+    const value = read();
+    if (seen.at(-1) !== value) seen.push(value);
+    frame = requestAnimationFrame(tick);
+  };
+  tick();
+  return {
+    seen,
+    stop: () => {
+      cancelAnimationFrame(frame);
+      return seen;
+    },
+  };
+}
+
+/** Plays the story's next action. */
+export const act = (root: HTMLElement) =>
+  userEvent.click(within(root).getByRole("button", { name: "Host" }));
+export const undo = (root: HTMLElement) =>
+  userEvent.click(within(root).getByRole("button", { name: "Back" }));
+
+/** A scene takes seconds, and a background window slows it. */
+export const eventually = (check: () => void) =>
+  waitFor(check, { timeout: 15_000, interval: 16 });
+
+/** Waits for the used Double to show, then to leave. */
+export async function doubleLeaves(root: HTMLElement) {
+  await eventually(() => expect(shown(oldPile(root))).toBe(true));
+  await eventually(() => expect(shown(oldPile(root))).toBe(false));
+}
