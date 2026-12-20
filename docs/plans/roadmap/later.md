@@ -25,13 +25,13 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Goal:** Play a card's play in reverse when Cancelar undoes it (decision 110), on the TV and the single screen. From design's answer to wire-card-position: the card travels from the top of the backdrop back into its hand slot in 0.5 s, `io` (the play is 0.55 s, `out`); the slot opens as it arrives and the card doesn't fade; the caption and the backdrop fade out together in 0.3 s; the timer number jumps back with no count-up. X-Ray first, then every picker's Cancelar. Until it lands, Cancelar snaps back with no motion. Owner's choice, 2026-12-19.
 - **Covers:** owner decision 110, design `animations` (the play), design answer in `inbox/dev/wire-card-position.md` (copied here, since inbox files are deleted after a merge)
 - **Files owned:** Set by its plan
-- **Depends on:** wire-card-position, wire-card-target, wire-card-steal, wire-card-letter
+- **Depends on:** wire-card-position, wire-card-target, wire-card-steal, wire-card-letter, anim-ban-letter (merges first)
 - **Done when:** Stories cancel each picker's card and play the reverse motion with these timings, from exported constants (owner decision 101).
 
 ### anim-ban-letter
 
-- **Goal:** Animate a Banned Letter ban on the TV and the single screen, from design's answer to wire-card-letter: when played, the card flies from the hand to the top (0.55 s, `out`) while the backdrop comes in, with the word and the alphabet above it; when a letter is picked, the card flies down onto it and shrinks to the tile's size (0.45 s, `io`) and is gone, the letter turns banned and the sign pops in (scale 1.4 → 1, 0.24 s, `back`), then the backdrop lifts (0.3 s) and the turn passes. Until it lands, the letter just turns banned when the backdrop lifts. It needs a ban event, which card-banned-letter doesn't emit today.
+- **Goal:** Animate a Banned Letter ban on the TV and the single screen, from design's answer to wire-card-letter: when played, the card flies from the hand to the top (0.55 s, `out`) while the backdrop comes in, with the word and the alphabet above it; when a letter is picked, the card flies down onto it and shrinks to the tile's size (0.45 s, `io`) and is gone, the letter turns banned and the sign pops in (scale 1.4 → 1, 0.24 s, `back`), then the backdrop lifts (0.3 s) and the same player's turn goes on (decision 117). X-Ray gets the same flight up, approved by design. Until it lands, the letter just turns banned when the backdrop lifts. It needs a ban event, which card-banned-letter doesn't emit today.
 - **Covers:** design `animations`, design answer to wire-card-letter (copied here and in its plan's "Not included")
-- **Files owned:** Set by its plan
+- **Files owned:** The "Files owned" list in `docs/plans/anim-ban-letter.md` (branch `anim-ban-letter` until it merges)
 - **Depends on:** wire-card-letter
 - **Done when:** Stories play the ban with these timings, from exported constants (owner decision 101).
