@@ -35,22 +35,19 @@ export type ReactionPath =
   /** Leo sends it back to Davi, whose second countdown opens. */
   | "reversed";
 
-const countdown: ActionInput[] = [
-  { type: "playCard", player: "nina", card: "block" },
+const attack = (card: CardId): ActionInput[] => [
+  { type: "playCard", player: "nina", card },
   { type: "chooseTarget", target: "davi" },
 ];
-const pick: ActionInput[] = [
-  ...countdown,
-  { type: "playDefense", card: "deflect" },
-];
+const pick: ActionInput[] = [{ type: "playDefense", card: "deflect" }];
 const deflected: ActionInput[] = [
   ...pick,
   { type: "chooseRedirectTarget", target: "leo" },
 ];
 
-/** The actions that reach each path. */
+/** The actions after the attack that reach each path. */
 const steps: Record<ReactionPath, ActionInput[]> = {
-  countdown,
+  countdown: [],
   pick,
   deflected,
   reversed: [...deflected, { type: "playDefense", card: "reverse" }],
@@ -60,7 +57,7 @@ const davi = [down("deflect"), down("shield")];
 const leo = [down("reverse")];
 
 const cast: Player[] = [
-  makePlayer("nina", { name: "Nina", score: 8, hand: [up("block")] }),
+  makePlayer("nina", { name: "Nina", score: 8 }),
   makePlayer("davi", { name: "Davi", score: 4, hand: davi }),
   makePlayer("leo", { name: "Leo", score: 2, hand: leo }),
   makePlayer("bia", { name: "Bia", score: 6 }),
@@ -69,7 +66,9 @@ const cast: Player[] = [
 
 export interface ReactionSetup {
   path: ReactionPath;
-  /** Hands that replace the cast's. Nina needs Block to attack. */
+  /** The attack, instead of Block. Nina holds it, unless `hands` has hers. */
+  card?: CardId;
+  /** Hands that replace the cast's. */
   hands?: Record<PlayerId, HeldCard[]>;
   /** A player who already carries a waiting Block. */
   blocked?: PlayerId;
@@ -92,6 +91,7 @@ export interface ReactionSetup {
 export function reacting(
   {
     path,
+    card = "block",
     hands = {},
     blocked,
     elapsedMs = 0,
@@ -104,12 +104,12 @@ export function reacting(
   now: number,
 ): GameState {
   const all = long
-    ? crowd("block").map((p) => ({
+    ? crowd(card).map((p) => ({
         ...p,
         hand: { davi, leo }[p.id] ?? p.hand,
         out: p.id === "rui",
       }))
-    : cast;
+    : cast.map((p) => (p.id === "nina" ? { ...p, hand: [up(card)] } : p));
   const players = (two ? all.slice(0, 2) : all).map((p) => ({
     ...p,
     hand: hands[p.id] ?? p.hand,
@@ -146,7 +146,7 @@ export function reacting(
   );
   const play = (state: GameState, action: ActionInput, at: number) =>
     reduce(state, { ...action, now: at, seed: 1 });
-  const played = steps[path].reduce(
+  const played = [...attack(card), ...steps[path]].reduce(
     (state, action) => play(state, action, playedAt),
     start,
   );
