@@ -48,7 +48,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
 ### How states are shown
 
-- **Disabled:** stays visible, never hidden, so the layout doesn't jump. It uses the `off` button style. It is flat, grey and at 60% opacity (owner decision 35), also when a pause, the menu or the word peek disables it. Only the Cut In banner's buttons are dashed and at `opacity: .45` while paused.
+- **Disabled:** stays visible, never hidden, so the layout doesn't jump. It uses the `off` button style. It is flat, grey and at 60% opacity (owner decision 35), also when a pause, the menu or the word peek disables it. The control line's quiet commands have no frame, so they only get the grey `#8a9390` and the 60%, keycaps included. Only the Cut In banner's buttons are dashed and at `opacity: .45` while paused.
 - **Paused:** greyed. Panels become flat `#1a1d1c` with a grey border, text goes grey, and the timer ring turns grey. A gold "Continuar" (Espaço) is the one live control. Countdowns show "parado".
 - **Colors carry meaning, and nothing else uses them:**
 

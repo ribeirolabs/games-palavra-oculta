@@ -573,7 +573,10 @@ export interface PublicView {
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
-  /** What a correct guess scores now: double the hidden letters. Computed by engine-public-view. */
+  /**
+   * What a correct guess scores now: double the hidden letters, with the
+   * guesser's waiting Doubles and All or Nothing counted, and Toll not.
+   */
   wordValue: number;
   /**
    * At a round end: who gets the last-place card and whether the podium comes
