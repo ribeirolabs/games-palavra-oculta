@@ -79,10 +79,13 @@ const meta = {
     onOpenCard: fn(),
     shortcuts: ["Space"],
   },
-  // The center column of host-panel.html, under the word.
+  // The admin's center, under the word.
   decorators: [
-    (Story) => (
-      <div className="w-[1000px] texture-stone px-6 pb-8">
+    (Story, { parameters }) => (
+      <div
+        className="texture-stone"
+        style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+      >
         <Story />
       </div>
     ),
@@ -167,6 +170,39 @@ export const EmptyHand: Story = { args: { ...view([]), playable: [] } };
 
 export const LongName: Story = {
   args: { playerName: "Maria Eduarda Albuquerque" },
+};
+
+/** The letter keys in the first row. */
+const firstRow = (root: HTMLElement) => {
+  const keys = [
+    ...root.querySelector(`[aria-label="${t("ui-alphabet.group")}"]`)!.children,
+  ];
+  const top = keys[0]!.getBoundingClientRect().top;
+  return keys.filter((key) => key.getBoundingClientRect().top === top).length;
+};
+
+const longest = {
+  playerName: "João Pedro de Oliveira Santos",
+  ...view([up("toll", 2), up("remove-3-letters", 1), down("shield")]),
+  playable: ["toll", "remove-3-letters"] as CardId[],
+};
+
+/** Stacked: the letters on top, nine per row. */
+export const Stacked640: Story = {
+  args: longest,
+  parameters: { boxWidth: 640 },
+  play: async ({ canvasElement }) => {
+    await expect(firstRow(canvasElement)).toBe(9);
+  },
+};
+
+/** Narrower: seven per row again, and the buttons under the title. */
+export const Narrow460: Story = {
+  args: longest,
+  parameters: { boxWidth: 460 },
+  play: async ({ canvasElement }) => {
+    await expect(firstRow(canvasElement)).toBe(7);
+  },
 };
 
 export const Clicks: Story = {

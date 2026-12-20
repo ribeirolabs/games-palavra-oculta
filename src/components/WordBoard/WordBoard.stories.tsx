@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import type { Letter } from "../../engine/types";
@@ -235,6 +235,70 @@ export const PickHostPaused: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};
+
+/**
+ * The star on tile 13, hidden, open and hidden but pickable, as the tiles
+ * shrink: inside the tile from 48 px, on its corner under that, never under
+ * the next tile.
+ */
+export const HostPrizeSizes: Story = {
+  args: {
+    look: "host",
+    word: "liquidificador",
+    tiles: called("liquidificador", ["D"]),
+    prizePosition: 12,
+  },
+  decorators: [
+    (Story) => (
+      <div className="flex flex-col gap-5">
+        {[75, 48, 47, 34].map((width) => (
+          <div key={width} style={{ "--t": `${width}px` } as CSSProperties}>
+            <Story />
+          </div>
+        ))}
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const stars = [...canvasElement.querySelectorAll("svg")];
+    await expect(stars).toHaveLength(4);
+    for (const [i, star] of stars.entries()) {
+      const tile = star.parentElement!;
+      const r = star.getBoundingClientRect();
+      const box = tile.getBoundingClientRect();
+      await expect(r.right > box.right && r.top < box.top).toBe(i >= 2);
+      const at = (x: number) =>
+        document.elementFromPoint(x, r.top + r.height / 2);
+      await expect(star.contains(at(r.left + r.width / 2))).toBe(true);
+      // A star on the corner isn't under the next tile either.
+      await expect(tile.contains(at(r.right - 4))).toBe(true);
+    }
+  },
+};
+
+export const HostPrizeSizesOpen: Story = {
+  ...HostPrizeSizes,
+  args: {
+    ...HostPrizeSizes.args,
+    look: "host",
+    word: "liquidificador",
+    tiles: called("liquidificador", ["O"]),
+    prizePosition: 12,
+  },
+};
+
+export const HostPrizeSizesPickable: Story = {
+  ...HostPrizeSizes,
+  args: {
+    ...HostPrizeSizes.args,
+    look: "host",
+    word: "liquidificador",
+    tiles: called("liquidificador", ["D"]),
+    prizePosition: 12,
+    ...picks,
   },
 };
 

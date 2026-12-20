@@ -20,7 +20,7 @@ const git = async (cwd, ...args) =>
 
 async function readTasks() {
   const tasks = [];
-  for (const wave of ["1", "2", "3", "4", "5", "6", "7", "later"]) {
+  for (const wave of ["1", "2", "3", "4", "5", "6", "7", "8", "later"]) {
     const file = wave === "later" ? "later.md" : `wave-${wave}.md`;
     let done = false;
     for (const line of (await readFile(path.join(roadmap, file), "utf8")).split(

@@ -5,7 +5,9 @@ export const grid = tv({
   variants: {
     size: {
       stage: "grid-cols-[repeat(13,66px)] gap-x-[11px] gap-y-4",
-      admin: "grid-cols-[repeat(7,74px)] gap-x-2.5 gap-y-3",
+      // Nine per row where a moment's body is stacked, then fewer, so no key is under 32 px.
+      admin:
+        "w-full max-w-[640px] grid-cols-7 gap-2 @max-[680px]:grid-cols-9 @max-[480px]:grid-cols-7 @max-[320px]:grid-cols-4",
     },
   },
 });
@@ -20,7 +22,7 @@ export const key = tv({
   variants: {
     size: {
       stage: "h-[104px] w-[66px] rounded-[13px] text-[44px]",
-      admin: "h-[78px] w-[74px] rounded-[10px] border-2 text-[38px]",
+      admin: "h-13.5 w-full rounded-lg border-2 text-[27px]",
     },
     state: {
       unused:
@@ -61,8 +63,8 @@ export const key = tv({
     {
       size: "admin",
       clickable: true,
-      // ponytail: the theme has no 2 px drop; add --shadow-drop-2 if another key needs it.
-      class: "shadow-drop-4 active:shadow-[0_2px_0_var(--color-ink)]",
+      // ponytail: the theme has no 1 px drop; add --shadow-drop-1 if another key needs it.
+      class: "shadow-drop-3 active:shadow-[0_1px_0_var(--color-ink)]",
     },
     {
       size: "stage",
@@ -74,7 +76,7 @@ export const key = tv({
       size: "admin",
       pickable: true,
       class:
-        "shadow-drop-4 group-hover/pick:-translate-y-1.5 group-hover/pick:border-3 group-focus-visible/pick:-translate-y-1.5 group-focus-visible/pick:border-3",
+        "shadow-drop-3 group-hover/pick:-translate-y-1.5 group-hover/pick:border-3 group-focus-visible/pick:-translate-y-1.5 group-focus-visible/pick:border-3",
     },
   ],
   defaultVariants: {
@@ -97,7 +99,7 @@ export const sign = tv({
     size: {
       stage:
         "-right-[9px] -bottom-[9px] size-[30px] rounded-full bg-wood-905 stroke-wrong-260 [&>svg]:size-7",
-      admin: "top-[3px] right-[3px] stroke-wrong-375 [&>svg]:size-[22px]",
+      admin: "top-0.5 right-0.5 stroke-wrong-375 [&>svg]:size-4",
     },
   },
 });

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import type { ReactNode } from "react";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { publicView } from "../../engine/view";
 import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
@@ -99,17 +99,17 @@ const eight = ["Ana", "Bia", "Caio", "Davi", "Eva", "Gil", "Leo", "Nina"].map(
     }),
 );
 
-/** host-panel's player column. */
+/** The admin's player column: 264 to 300 px wide. */
 function AdminColumn({
   children,
-  className = "w-[372px]",
+  className = "w-[300px]",
 }: {
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div
-      className={`flex flex-none flex-col gap-2 bg-iron-910 p-5 ${className}`}
+      className={`flex flex-none flex-col gap-1.5 bg-iron-895 p-3 ${className}`}
     >
       {children}
     </div>
@@ -400,12 +400,11 @@ export const AdminAnswering: Story = {
   ),
 };
 
-/** Eight rows scroll inside a column the height of the admin panel (844 px in host-panel). */
+/** Eight rows scroll inside a short column. */
 export const AdminEightPlayers: Story = {
   args: { layout: "admin" },
   render: (args) => (
-    // Wider by the scrollbar, so the rows keep their 332 px.
-    <AdminColumn className="h-[844px] w-fit overflow-y-auto">
+    <AdminColumn className="h-[600px] w-[300px] overflow-y-auto">
       {eight.map((p, i) => (
         <PlayerPanel
           key={i}
@@ -417,4 +416,85 @@ export const AdminEightPlayers: Story = {
       ))}
     </AdminColumn>
   ),
+};
+
+/** The widest a row gets: a long name, a full hand with a rare card, both marks, the longest streak. */
+const full = one(
+  {
+    name: "Maria Eduarda Albuquerque",
+    score: 117,
+    roundPoints: 12,
+    hand: [up("toll", 2), up("x-ray"), down()],
+  },
+  { cursed: true, blocked: true },
+);
+
+/** The admin's column at its narrowest and its widest. */
+function AdminWidths({ args, dense }: { args: Story["args"]; dense: boolean }) {
+  const rows = [
+    { player: full, role: "current" },
+    { player: full, role: "next" },
+    { player: { ...full, cursed: false, blocked: false }, answering: true },
+    { player: { ...full, name: "Ana Luísa" }, note: "Chuta agora" },
+    { player: rui! },
+    { player: bia!, role: "next" },
+    { player: leo!, role: "current" },
+  ] as const;
+  return (
+    <div className="flex items-start gap-10">
+      {["w-[264px]", "w-[300px]"].map((width) => (
+        <AdminColumn key={width} className={width}>
+          {rows.map((row, i) => (
+            <PlayerPanel
+              key={i}
+              {...args}
+              layout="admin"
+              maxWrongLetters={3}
+              dense={dense}
+              {...row}
+              streak={
+                <StreakTray streak={2} length={i < 2 ? 5 : 3} size="compact" />
+              }
+            />
+          ))}
+        </AdminColumn>
+      ))}
+    </div>
+  );
+}
+
+/** Nothing in a row spills out, and each row is `height` px. */
+const rowsFit =
+  (height: number): Story["play"] =>
+  async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const rows = [...canvasElement.querySelectorAll("[data-hand]")].map(
+      (hand) => hand.parentElement!.parentElement!,
+    );
+    await expect(rows).toHaveLength(14);
+    for (const row of rows) {
+      await expect(row.offsetHeight).toBe(height);
+      await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    }
+  };
+
+/** The note gives way first, then the name is cut; a streak of five takes two lines at 264 px. */
+export const AdminLongest: Story = {
+  render: (args) => <AdminWidths args={args} dense={false} />,
+  globals: { viewport: { value: "1440x900", isRotated: false } },
+  play: rowsFit(88),
+};
+
+/** Seven or more players in a window up to 860 px high. */
+export const AdminDense: Story = {
+  render: (args) => <AdminWidths args={args} dense />,
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  play: rowsFit(74),
+};
+
+/** The same rows in a taller window. */
+export const AdminDenseTallWindow: Story = {
+  ...AdminDense,
+  globals: { viewport: { value: "1440x900", isRotated: false } },
+  play: rowsFit(88),
 };

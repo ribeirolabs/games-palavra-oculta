@@ -42,8 +42,8 @@ export const tile = tv({
         oval: "fill-iron-740",
         ovalBack: "fill-iron-845",
       },
-      // The two purples below appear only in the animations reference
-      // (docs/design/animations, the hidden prize tile), not in colors.css.
+      // The two purples below are the hidden prize tile's, from the animations
+      // reference and `single-screen-x-ray-position-wrapped`, not in colors.css.
       hiddenPrize: {
         root: "overflow-hidden border-brass-420 from-prize-480 to-prize-775",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
@@ -108,42 +108,72 @@ export const shade = tv({
   },
 });
 
-/** A flat tile of the word on the host panel, from `host-panel`. */
+/**
+ * A flat tile of the word on the host panel, from `host-panel-responsive`. Its
+ * height and letter follow its width, `--tile` on the board.
+ */
 export const hostTile = tv({
   slots: {
-    root: "relative flex h-[112px] w-[104px] flex-none items-center justify-center rounded-[11px] border-3 bg-linear-to-b pt-4 font-letter text-[56px] leading-none font-extrabold",
-    number:
-      "absolute top-[3px] left-[7px] font-position text-[18px] leading-[22px] font-normal",
+    // Container queries measure inside the 2 px borders: 44 px is a 48 px tile.
+    root: "@container relative flex h-[calc(var(--tile)*0.6+35px)] w-(--tile) flex-none items-center justify-center rounded-lg border-2 bg-linear-to-b pt-[11px] font-letter text-[calc(var(--tile)*0.36+13px)] leading-none font-extrabold",
+    number: "absolute top-px left-1 font-position text-sm/[17px] font-normal",
     /** Instead of the number on a pickable tile, from `host-panel-x-ray-position`. */
-    tab: "absolute -top-[3px] -left-[3px] h-[30px] min-w-[30px] rounded-[10px_0_10px_0] bg-linear-to-b from-gold-260 to-gold-465 px-1.5 text-center font-position text-[20px] leading-[30px] font-normal text-wood-900",
-    star: "absolute top-[5px] right-1.5 size-5 fill-prize-480 stroke-prize-480",
+    tab: "absolute -top-0.5 -left-0.5 h-5.5 min-w-5.5 rounded-[8px_0_8px_0] bg-linear-to-b from-gold-260 to-gold-465 px-0.5 text-center font-position text-sm/5.5 font-normal text-wood-900",
+    // On a small tile it hangs on the corner with a dark outline, clear of a two-digit number.
+    star: "absolute top-1 right-1 w-[15px] @max-[44px]:-top-2 @max-[44px]:-right-2 @max-[44px]:w-[17px] @max-[44px]:overflow-visible @max-[44px]:stroke-ink @max-[44px]:[paint-order:stroke] @max-[44px]:*:[stroke-width:8]",
     /** Around a pickable tile, as on the stage look. */
     button: "group/pick flex-none cursor-pointer outline-none",
   },
   variants: {
     hidden: {
-      false: {
-        root: "border-brass-420 from-tile-50 from-60% to-tile-200 text-iron-750",
-        number: "text-brass-610",
-      },
       true: {
-        root: "border-dashed border-brass-535 from-iron-685 to-iron-845 text-iron-200",
-        number: "text-iron-260",
+        root: "border-dashed from-iron-685 to-iron-845 text-iron-200",
+        number: "text-brass-305",
       },
+      false: { root: "border-brass-420" },
     },
     prize: {
-      true: {
-        root: "from-prize-55 from-55% to-prize-235 text-prize-700",
-        number: "text-prize-515",
-      },
+      // Over the next tile, which would cover the star on the corner.
+      true: { root: "z-1" },
+      false: {},
     },
     // A hidden tile the host can click to pick its position.
     pickable: {
       true: {
-        root: "group-hover/pick:-translate-y-[10px] group-hover/pick:border-solid group-hover/pick:border-gold-260 group-focus-visible/pick:-translate-y-[10px] group-focus-visible/pick:border-solid group-focus-visible/pick:border-gold-260",
+        root: "group-hover/pick:z-10 group-hover/pick:-translate-y-1.5 group-hover/pick:border-solid group-hover/pick:border-gold-260 group-focus-visible/pick:z-10 group-focus-visible/pick:-translate-y-1.5 group-focus-visible/pick:border-solid group-focus-visible/pick:border-gold-260",
       },
     },
   },
+  // tailwind-merge isn't installed, so no two classes set the same property.
+  compoundVariants: [
+    {
+      hidden: false,
+      prize: false,
+      class: {
+        root: "from-tile-50 from-60% to-tile-200 text-iron-750",
+        number: "text-brass-610",
+      },
+    },
+    {
+      hidden: false,
+      prize: true,
+      class: {
+        root: "from-prize-55 from-55% to-prize-235 text-prize-700",
+        number: "text-prize-515",
+        star: "fill-prize-480 stroke-prize-480",
+      },
+    },
+    { hidden: true, prize: false, class: { root: "border-brass-535" } },
+    // The two purples below are from `host-panel-responsive`, not in colors.css.
+    {
+      hidden: true,
+      prize: true,
+      class: {
+        root: "border-[#9d7fb5]",
+        star: "fill-[#b79acb] stroke-[#b79acb]",
+      },
+    },
+  ],
 });
 
 /**

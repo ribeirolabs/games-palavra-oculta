@@ -20,33 +20,17 @@ Nothing beyond each task's own "Depends on".
 
 - **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it. Second Chance is the exception: it doesn't close the offer (owner decision 131).
 - **Covers:** cards.md (Cut In), owner decisions 106 and 131
-- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the line that marks the turn as committed only, if the rule needs one)
+- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the `outOfTurn` case of `inTime` only) and `A/playCard.test.ts`, `src/i18n/pt-BR/i18n-cards.ts` (`cut-in.when` only), `src/i18n/pt-BR/wire-cut-in.ts` (`untilFirstLetter` and `untilGuessOrPass` only), `S/admin/moments/cutIn.tsx` (one comment only), `S/admin/moments/cutIn.stories.tsx` (two expected texts, one comment and one new story), `S/single/moments/cutIn.stories.tsx` (one new story)
 - **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
 - **Done when:** Tests show a Cut In refused after the turn player plays any turn card, still allowed before her first letter or card and after Second Chance saves her wrong word guess, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
 
 ### banned-letter-cleanup
 
-- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta." (using the sentence on the card too is assumed). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.". It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
 - **Covers:** cards.md (Banned Letter), owner decisions 117, 119 and 128
 - **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect`, `card-steal.limits`, `remove-1-letter.limits` and `remove-3-letters.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
-
-### fix-fallback-stories
-
-- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
-- **Covers:** none (tooling)
-- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
-- **Depends on:** none
-- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
-
-### ui-admin-smaller
-
-- **Goal:** Make the admin panel a normal page that fills the window and obeys the browser's zoom, instead of a 1440×900 board zoomed to it, with smaller pieces: the page, header, players, word, turn and Cut In banner. The other center moments keep their old layout until ui-admin-moments-smaller. The word's cut ("COMPUTADO") is already fixed on main. Plan: `docs/plans/ui-admin-smaller.md`, on its branch until it merges.
-- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-responsive-full`, owner decision 130
-- **Files owned:** with their stories: `S/admin/AdminScreen.tsx`, `C/AdminHeader/`, `C/AdminTurn/`, `C/AdminMoment/` (new), `S/admin/pageCheck.ts` (new), `C/Card/` (new sizes `row` and `panel`), the admin look only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/` (`variants.ts` and the host branch of `WordBoard.tsx`); in `S/admin/moments/`: `turn.tsx`, `undo.tsx`, the banner in `cutIn.tsx`, and the `position` and `cutIn` stories. Not `src/hooks/useFit.ts`: the stage keeps it
-- **Depends on:** fix-early-panel-cards (same file), wire-admin-card-play (same `turn.tsx`)
-- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. "Só você vê a palavra" is `invisible` while the phase is `roundEnd`, as in design `host-panel-round-end`. The other moments still work, and the TV and the single screen look as before.
 
 ### ui-admin-moments-smaller
 
@@ -58,13 +42,29 @@ Nothing beyond each task's own "Depends on".
 
 ### fix-flaky-stories
 
-- **Goal:** Two stories whose checks fail without any related change pass every time: `screens-single--right-letter-keeps-the-secret` fails on and off ("expected 29 to be greater than 30"), and `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
-- **Covers:** found while building engine-turn-cards-first
-- **Files owned:** `S/single/SingleScreen.stories.tsx` and `S/admin/moments/position.stories.tsx` (those two stories only), plus the screen they show if the failure is a real bug there
-- **Depends on:** engine-turn-cards-first (same files)
-- **Done when:** Both stories pass five runs in a row in the Storybook test runner.
+- **Goal:** Five stories whose checks depend on timing or focus pass every time. `Screens/Single` `RightLetterKeepsTheSecret` ("expected 29 to be greater than 30") and `WrongLetterKeepsTheSecret` sleep a fixed time and then read the panel. `Screens/Single/Fallbacks` `AfterMissUnderDetails` and `CardDetailsRare` pass in the dev Storybook and fail in a built one (`dispatch` never called after Escape, likely pressed before the key listener exists). `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
+- **Covers:** found while building engine-turn-cards-first and fix-fallback-stories
+- **Files owned:** `S/single/SingleScreen.stories.tsx`, `S/single/moments/fallbacks.stories.tsx` and `S/admin/moments/position.stories.tsx` (those five stories only). Game code only with the owner's OK.
+- **Depends on:** engine-turn-cards-first (same files); banned-letter-cleanup, for the two Fallbacks stories only
+- **Done when:** All five pass five times in a row, in both the dev and a built Storybook, and the other single-screen stories still pass.
 
 ## Done
+
+### ui-admin-smaller
+
+- **Goal:** Make the admin panel a normal page that fills the window and obeys the browser's zoom, instead of a 1440×900 board zoomed to it, with smaller pieces: the page, header, players, word, turn and Cut In banner. The other center moments keep their old layout until ui-admin-moments-smaller. The word's cut ("COMPUTADO") is already fixed on main. Plan: `docs/plans/ui-admin-smaller.md`, on its branch until it merges.
+- **Covers:** screens.md (admin panel, admin layout), technical.md (Screen sizes), design `host-panel-responsive` and `host-panel-responsive-full`, owner decision 130
+- **Files owned:** with their stories: `S/admin/AdminScreen.tsx`, `C/AdminHeader/`, `C/AdminTurn/`, `C/AdminMoment/` (new), `S/admin/pageCheck.ts` (new), `C/Card/` (new sizes `row` and `panel`), the admin look only in `C/PlayerPanel/`, `C/StreakTray/`, `C/Alphabet/` and `C/WordBoard/` (`variants.ts` and the host branch of `WordBoard.tsx`); in `S/admin/moments/`: `turn.tsx`, `undo.tsx`, the banner in `cutIn.tsx`, and the `position` and `cutIn` stories. Not `src/hooks/useFit.ts`: the stage keeps it
+- **Depends on:** fix-early-panel-cards (same file), wire-admin-card-play (same `turn.tsx`)
+- **Done when:** `AdminScreen` no longer calls `useFit`. Stories show "computador", "liquidificador" and the longest phrase in `src/words/` whole at 1024×768, 1440×900, 2560×1080 and 960×600, and the turn passes the plan's page check with eight long names and full hands. From 50% to 150% zoom on a 1440×900 window, every control on the turn can be reached, with nothing cut or overlapping. The page stops at 1440 px, centered. "Só você vê a palavra" is `invisible` while the phase is `roundEnd`, as in design `host-panel-round-end`. The other moments still work, and the TV and the single screen look as before.
+
+### fix-fallback-stories
+
+- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
+- **Covers:** none (tooling)
+- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
+- **Depends on:** none
+- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
 ### anim-deflect-fallback
 

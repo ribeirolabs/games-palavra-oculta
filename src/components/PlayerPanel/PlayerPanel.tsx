@@ -24,6 +24,8 @@ export interface PlayerPanelProps {
   note?: string;
   /** Admin only: this player is choosing a defense ("Responde agora"). */
   answering?: boolean;
+  /** Admin only: shorter in a window up to 860 px high, for seven or more players. */
+  dense?: boolean;
   /** When given, every card in the panel opens its details. */
   onCardClick?: (index: number) => void;
 }
@@ -41,6 +43,7 @@ export function PlayerPanel({
   streak,
   note,
   answering = false,
+  dense = false,
   onCardClick,
 }: PlayerPanelProps) {
   const admin = layout === "admin";
@@ -50,6 +53,7 @@ export function PlayerPanel({
     current,
     out: player.out,
     answering: admin && answering,
+    dense,
   });
   const { letters, guesses } = counters(player, maxWrongLetters, s);
   const gain = current && player.roundPoints > 0 && (
@@ -67,11 +71,17 @@ export function PlayerPanel({
       <div className={s.header()}>
         <div className={s.title()}>
           <Marks player={player} s={s} />
-          <div className={s.name()}>{player.name}</div>
-          {admin && (
-            <div className={s.label()}>
-              {note ?? label(role, player, answering)}
+          {admin ? (
+            <div data-cut className={s.who()}>
+              <div title={player.name} className={s.name()}>
+                {player.name}
+              </div>
+              <div className={s.label()}>
+                {note ?? label(role, player, answering)}
+              </div>
             </div>
+          ) : (
+            <div className={s.name()}>{player.name}</div>
           )}
         </div>
         <div className={s.points()}>
@@ -84,7 +94,7 @@ export function PlayerPanel({
       {admin ? (
         // The admin row always shows the hand, the current player's too.
         <div className={s.body()}>
-          <Hand player={player} s={s} onCardClick={onCardClick} />
+          <Hand player={player} s={s} size="row" onCardClick={onCardClick} />
           {streak}
           <div className={s.counters()}>
             {letters}
@@ -100,7 +110,7 @@ export function PlayerPanel({
         </div>
       ) : (
         <div className={s.body()}>
-          <Hand player={player} s={s} onCardClick={onCardClick} />
+          <Hand player={player} s={s} size="mini" onCardClick={onCardClick} />
           <div className="flex min-w-0 flex-1">
             <div className={s.counters()}>
               {letters}
@@ -171,10 +181,12 @@ function Marks({ player, s }: { player: PublicPlayer; s: Slots }) {
 function Hand({
   player,
   s,
+  size,
   onCardClick,
 }: {
   player: PublicPlayer;
   s: Slots;
+  size: "mini" | "row";
   onCardClick?: (index: number) => void;
 }) {
   return (
@@ -186,8 +198,7 @@ function Hand({
           <Card
             key={i}
             card={card}
-            size="mini"
-            className={s.card()}
+            size={size}
             disabled={player.out}
             onClick={onCardClick && (() => onCardClick(i))}
           />

@@ -7,7 +7,7 @@ export const panel = tv({
     root: "relative flex flex-none flex-col",
     header: "flex items-center justify-between",
     title: "flex min-w-0 flex-1 items-center",
-    name: "min-w-0 truncate",
+    name: "truncate",
     points: "flex flex-none items-baseline font-ui font-bold",
     score: "",
     gain: "text-gold-260",
@@ -15,8 +15,8 @@ export const panel = tv({
     body: "",
     well: "flex flex-none items-center",
     empty: "flex-none",
-    card: "",
-    label: "flex-none font-ui text-base/5 whitespace-nowrap",
+    who: "",
+    label: "flex-none font-ui text-sm/6 whitespace-nowrap",
     counters: "flex",
     counter: "flex items-center",
     letterBox: "flex flex-none justify-center",
@@ -32,6 +32,8 @@ export const panel = tv({
     out: { true: {}, false: {} },
     /** Admin only: the attack's target, choosing a defense. */
     answering: { true: {}, false: {} },
+    /** Admin only: a shorter row in a short window. */
+    dense: { true: {}, false: {} },
   },
   compoundVariants: [
     {
@@ -41,7 +43,7 @@ export const panel = tv({
         root: "h-47 w-80 border-b-6 border-ink px-[15px] pt-2 shadow-panel",
         header: "h-12 gap-3",
         title: "gap-2.5",
-        name: "flex-1 font-title text-[38px]/12 font-medium",
+        name: "min-w-0 flex-1 font-title text-[38px]/12 font-medium",
         score: "text-[46px]/12",
         line: "mt-1.5 mb-[9px]",
         body: "flex items-stretch gap-[11px]",
@@ -64,7 +66,7 @@ export const panel = tv({
       class: {
         root: "h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float",
         title: "gap-3.5",
-        name: "flex-1 text-[50px]/[58px] font-bold",
+        name: "min-w-0 flex-1 text-[50px]/[58px] font-bold",
         points: "gap-3",
         score: "text-[60px]/[58px]",
         gain: "text-[40px]/[58px]",
@@ -109,26 +111,42 @@ export const panel = tv({
     {
       layout: "admin",
       class: {
-        root: "h-31 w-83 justify-between rounded-[10px] border-l-5 py-2.5 pr-3.5 pl-[18px]",
-        header: "gap-2",
-        title: "gap-[9px]",
-        name: "font-title text-[26px]/[31px] font-medium",
-        points: "ml-auto gap-2",
-        score: "text-[36px]/[45px]",
-        gain: "text-[20px]/[25px]",
+        root: "justify-between rounded-lg border-l-4 pr-2.5 pl-3",
+        header: "gap-1.5",
+        title: "gap-1.5",
+        // When the name and its note don't fit on one line, the note gives way:
+        // it wraps onto a hidden second line. Then the name is cut.
+        who: "flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden",
+        name: "max-w-full font-title text-xl/6 font-medium",
+        points: "gap-1.5",
+        gain: "text-[15px]/5",
         line: "hidden",
-        body: "flex items-center gap-3",
-        well: "gap-1 rounded-[9px] p-[5px]",
-        // host-panel draws the mini cards at 27×44.
-        empty: "h-11 w-[27px]",
-        card: "[zoom:.6]",
-        counters: "ml-auto gap-3",
-        counter: "gap-1.5",
-        letterIcon: "size-6",
-        guessIcon: "h-6 w-[34px]",
-        count: "text-[22px]/7",
-        curse: "-m-px size-[26px]",
-        block: "size-6",
+        body: "flex items-center gap-[7px]",
+        well: "gap-[3px] rounded-[7px] p-1",
+        empty: "h-8.5 w-5.5",
+        counters: "ml-auto flex-none gap-[7px]",
+        counter: "gap-1",
+        letterIcon: "size-[17px]",
+        guessIcon: "h-[17px] w-[25px]",
+        count: "text-[17px]/5",
+        curse: "-m-[0.5px] size-[18px]",
+        block: "size-[17px]",
+      },
+    },
+    {
+      layout: "admin",
+      dense: false,
+      class: {
+        root: "min-h-22 gap-0.5 py-[7px]",
+        score: "text-[27px]/[30px]",
+      },
+    },
+    {
+      layout: "admin",
+      dense: true,
+      class: {
+        root: "min-h-22 gap-0.5 py-[7px] [@media(max-height:860px)]:min-h-18.5 [@media(max-height:860px)]:gap-0 [@media(max-height:860px)]:py-[3px]",
+        score: "text-[27px]/[30px] [@media(max-height:860px)]:leading-6",
       },
     },
     {
@@ -186,5 +204,6 @@ export const panel = tv({
     current: false,
     out: false,
     answering: false,
+    dense: false,
   },
 });

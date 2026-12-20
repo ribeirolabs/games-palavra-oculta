@@ -1,24 +1,27 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { tv } from "tailwind-variants";
 
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
+import { measure, thinScrollbar } from "../../components/AdminMoment/variants";
 import { PlayerPanel } from "../../components/PlayerPanel/PlayerPanel";
 import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { heldByHost } from "../../engine/reduce";
 import type { GameState, MessageKey } from "../../engine/types";
 import { hostView } from "../../engine/view";
-import { useFit } from "../../hooks/useFit";
 import { useTicker } from "../../hooks/useTicker";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
 import { openTvWindow, useTvConnected } from "../../tv/presence";
 import type { Moment, Panel } from "../moment";
+import Undo from "./moments/undo";
 import { rowNote } from "./rowNote";
 import { useAdminShortcuts } from "./shortcuts";
 
@@ -27,34 +30,86 @@ export interface AdminScreenProps {
   dispatch: Dispatch;
 }
 
-const WIDTH = 1440;
-const HEIGHT = 900;
-/** Tried in order until the word fits; the last one is used anyway. */
-// The box under the category is 130 px, 10 px of it above the word for a
-// pickable tile's lift: one row of 112 px tiles at 1, two rows (236 px) at 0.5
-// or below. Below 0.45 the area clips.
-const WORD_ZOOMS = [1, 0.8, 0.66, 0.5, 0.45];
-
 const moments = Object.values(
-  import.meta.glob<Moment>(["./moments/*.tsx", "!./moments/*.stories.tsx"], {
-    eager: true,
-    import: "default",
-  }),
+  import.meta.glob<Moment>(
+    // Desfazer sits under the players, not in the center.
+    ["./moments/*.tsx", "!./moments/*.stories.tsx", "!./moments/undo.tsx"],
+    { eager: true, import: "default" },
+  ),
 );
 
-/** The space under the word for every center moment, as in `host-panel`. */
+/** The old 1000 px center, for the moments `AdminMoment` doesn't draw yet. It scrolls both ways. */
 export function AdminCenter({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute top-[264px] bottom-0 left-[calc(50%-312px)] w-[1000px] overflow-y-auto">
-      {children}
+    <div className={`col-start-1 row-start-1 overflow-auto ${thinScrollbar}`}>
+      <div className="mx-auto box-content h-full w-[1000px] px-5">
+        {children}
+      </div>
     </div>
   );
+}
+
+// From host-panel-responsive. The word and a moment's head stay while its body
+// scrolls; a window too short for that scrolls the whole center, with its
+// scrollbar always there, so the word's width never depends on it.
+const page = tv({
+  slots: {
+    base: "flex h-dvh flex-col overflow-hidden texture-stone font-ui text-cream-145",
+    columns: "mx-auto flex min-h-0 w-full max-w-[1440px] flex-1",
+    // --side is the column without its left border, which only a wider window has.
+    players:
+      "flex w-(--side) flex-none flex-col gap-2.5 border-r-2 border-iron-750 bg-iron-895 p-3 [--side:clamp(264px,21vw,300px)] min-[1441px]:w-[calc(var(--side)+2px)] min-[1441px]:border-l-2",
+    // Over the column's right padding, so a scrollbar fits beside the rows.
+    list: [
+      thinScrollbar,
+      "-mr-3 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto",
+    ],
+    row: "w-[calc(var(--side)-26px)] flex-none",
+    center: [
+      thinScrollbar,
+      "flex min-w-0 flex-1 flex-col [@media(max-height:480px),(max-height:700px)_and_(max-width:860px)]:overflow-y-scroll",
+    ],
+    word: [measure, "flex-none pt-3.5 [@media(max-height:700px)]:pt-2"],
+    // The 8 px above the word are for a small tile's star and a pickable tile's lift.
+    category: "mb-2 flex flex-wrap items-center gap-x-3.5",
+    onlyYou: "flex items-center gap-1.5 text-[15px]/5 text-brass-305",
+    line: "mt-3 h-0.5 bg-brass-470 [@media(max-height:700px)]:mt-2",
+    // Moments share the first row, one over the other; the Cut In banner takes the second.
+    moments:
+      "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] [@media(max-height:480px),(max-height:700px)_and_(max-width:860px)]:flex-none",
+  },
+  variants: {
+    // At the round's end the TV shows the word too. The note keeps its space.
+    onTv: { true: { onlyYou: "invisible" } },
+    // Seven players or more.
+    dense: { true: { list: "[@media(max-height:860px)]:gap-[5px]" } },
+  },
+})();
+
+/**
+ * Sets the word's tile width: 75 px, or 56 in a short window. It shrinks, down
+ * to 34, only when a word is wider than the center or the phrase needs a third
+ * row. Past that a word breaks in two rows, so it is never cut.
+ */
+function fitWord(box: HTMLElement) {
+  const words = [...box.firstElementChild!.children];
+  const rowsOf = (parts: Element[]) =>
+    new Set(
+      parts
+        .flatMap((part) => [...part.children])
+        .map((tile) => (tile as HTMLElement).offsetTop),
+    ).size;
+  for (let width = window.innerHeight <= 700 ? 56 : 75; width >= 34; width--) {
+    box.style.setProperty("--t", `${width}px`);
+    if (rowsOf(words) <= 2 && words.every((word) => rowsOf([word]) <= 1))
+      return;
+  }
 }
 
 /** Until `wire-game-menu`. */
 const noop = () => {};
 
-/** The host's panel in split mode: a 1440×900 board zoomed to fit the window, growing to its shape. */
+/** The host's panel in split mode: a page of 1440 px at most, centered. */
 export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const view = useMemo(() => hostView(state), [state]);
   useTicker(view, dispatch);
@@ -62,39 +117,31 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const tvConnected = useTvConnected();
   const [panel, setPanel] = useState<Panel>(null);
 
-  const areaRef = useRef<HTMLElement>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  useFit(areaRef, canvasRef, WIDTH, HEIGHT, "both");
-
-  // A long phrase wraps but a single word doesn't; shrink either until it fits
-  // the word box, in width and height. Again once the fonts load and whenever the word's size changes.
-  const wordAreaRef = useRef<HTMLDivElement>(null);
+  // The page's size never depends on the tiles, so fitting them can't loop.
+  const pageRef = useRef<HTMLElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const area = wordAreaRef.current;
     const word = wordRef.current;
-    if (!area || !word) return;
+    if (!pageRef.current || !word) return;
     let live = true;
     const fit = () => {
-      if (!live) return;
-      for (const zoom of WORD_ZOOMS) {
-        word.style.zoom = String(zoom);
-        const fits =
-          word.scrollWidth <= word.clientWidth &&
-          word.getBoundingClientRect().height <=
-            area.getBoundingClientRect().height;
-        if (fits) break;
-      }
+      if (live) fitWord(word);
     };
     fit();
     void document.fonts.ready.then(fit);
     const observer = new ResizeObserver(fit);
-    observer.observe(word);
+    observer.observe(pageRef.current);
     return () => {
       live = false;
       observer.disconnect();
     };
   }, [view.word]);
+
+  const currentPlayer = view.turn?.player;
+  const currentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ block: "nearest" });
+  }, [currentPlayer]);
 
   const { phase } = view;
   const answering =
@@ -102,40 +149,35 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
       ? phase.attack.target
       : null;
   const picking = phase.kind === "choosingPosition";
+  const dense = view.players.length >= 7;
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
   const { maxWrongLetters, streakLength } = view.settings;
 
-  return (
-    <main
-      ref={areaRef}
-      data-phase={phase.kind}
-      className="flex h-dvh w-full items-center justify-center overflow-hidden bg-stone"
-    >
-      <div
-        ref={canvasRef}
-        className="relative h-[900px] w-[1440px] shrink-0 overflow-hidden bg-stone font-ui text-cream-145"
-      >
-        <div className="absolute inset-x-0 top-0">
-          <AdminHeader
-            roundNumber={view.roundNumber}
-            gameEnd={view.settings.gameEnd}
-            tvConnected={tvConnected}
-            onOpenTv={openTvWindow}
-            onOpenMenu={noop}
-          />
-        </div>
+  const moment = { view, dispatch, panel, setPanel };
 
-        <div className="absolute top-14 bottom-0 left-0 flex w-[372px] flex-col border-r-2 border-iron-750 bg-iron-910 py-5 pl-5">
-          {/* The list takes the column's right padding, so a scrollbar fits beside the 332 px rows.
-              The 4 px around them keep the current row's lift and focus ring unclipped. */}
-          <div className="-my-1 -ml-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 pl-1">
+  return (
+    <main ref={pageRef} data-phase={phase.kind} className={page.base()}>
+      <AdminHeader
+        roundNumber={view.roundNumber}
+        gameEnd={view.settings.gameEnd}
+        tvConnected={tvConnected}
+        onOpenTv={openTvWindow}
+        onOpenMenu={noop}
+      />
+      <div className={page.columns()}>
+        <div className={page.players()}>
+          <div className={page.list({ dense })}>
             {view.players.map((player) => (
-              <div key={player.id} className="w-[332px] flex-none">
+              <div
+                key={player.id}
+                ref={player.id === currentPlayer ? currentRef : undefined}
+                className={page.row()}
+              >
                 <PlayerPanel
                   player={player}
                   layout="admin"
                   role={
-                    player.id === view.turn?.player
+                    player.id === currentPlayer
                       ? "current"
                       : player.id === view.nextPlayer
                         ? "next"
@@ -152,6 +194,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                     )
                   }
                   answering={player.id === answering}
+                  dense={dense}
                   note={rowNote(view, player.id)}
                   // Decision 111: no card details during the X-Ray pick.
                   onCardClick={
@@ -167,38 +210,36 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
               </div>
             ))}
           </div>
-          {/* Room for Desfazer (wire-undo). */}
-          <div className="h-16 flex-none" />
+          <Undo {...moment} />
         </div>
 
-        <div className="absolute top-[76px] left-[calc(50%-312px)] flex h-[170px] w-[1000px] flex-col gap-3.5">
-          <div className="flex items-center gap-5">
-            {view.category !== null && (
-              <div className="font-title text-[30px]/9 font-medium whitespace-nowrap text-cream-130">
-                {/* The category is a plain string in the state; t() falls back to the key. */}
-                {t(`categories.${view.category}` as MessageKey)}
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-lg/[22px] whitespace-nowrap text-brass-305">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-5 flex-none"
+        <div className={page.center()}>
+          <div className={page.word()}>
+            <div className={page.category()}>
+              {view.category !== null && (
+                <div className="font-title text-[22px]/[26px] font-medium text-cream-130">
+                  {/* The category is a plain string in the state; t() falls back to the key. */}
+                  {t(`categories.${view.category}` as MessageKey)}
+                </div>
+              )}
+              <div
+                className={page.onlyYou({ onTv: phase.kind === "roundEnd" })}
               >
-                <path
-                  d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 21L20 3"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.4}
-                />
-              </svg>
-              {t("screen-admin.onlyYou")}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4 flex-none"
+                >
+                  <path
+                    d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 21L20 3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.4}
+                  />
+                </svg>
+                {t("screen-admin.onlyYou")}
+              </div>
             </div>
-          </div>
-          <div
-            ref={wordAreaRef}
-            className="-mt-2.5 min-h-0 flex-1 overflow-hidden pt-2.5"
-          >
             <div ref={wordRef}>
               <WordBoard
                 look="host"
@@ -214,19 +255,14 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                 dimmed={picking && held}
               />
             </div>
+            <div className={page.line()} />
+          </div>
+          <div className={page.moments()}>
+            {moments.map((Moment, i) => (
+              <Moment key={i} {...moment} />
+            ))}
           </div>
         </div>
-        <div className="absolute top-[262px] left-[calc(50%-312px)] h-0.5 w-[1000px] bg-brass-470" />
-
-        {moments.map((Moment, i) => (
-          <Moment
-            key={i}
-            view={view}
-            dispatch={dispatch}
-            panel={panel}
-            setPanel={setPanel}
-          />
-        ))}
       </div>
     </main>
   );

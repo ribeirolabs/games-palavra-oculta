@@ -35,7 +35,7 @@ type WordBoardProps = {
     }
   | {
       look: "host";
-      /** HostView.word, to show hidden letters dashed. */
+      /** HostView.word, to show hidden letters dashed. The tiles are `--t` wide, 75 px when it isn't set. */
       word: string;
     }
 );
@@ -277,7 +277,7 @@ export function WordBoard(props: WordBoardProps) {
       <div
         role="group"
         aria-label={t("ui-word.board")}
-        className="flex flex-wrap items-center gap-x-8 gap-y-3"
+        className="flex flex-wrap items-center gap-x-[calc(var(--tile)*0.32)] gap-y-1.5 [--tile:var(--t,75px)]"
       >
         {parts.map((part, i) =>
           part.kind === "gap" ? (
@@ -286,7 +286,7 @@ export function WordBoard(props: WordBoardProps) {
                 key={i}
                 aria-hidden="true"
                 className={[
-                  "-mx-5 font-letter text-[40px] leading-none text-brass-305",
+                  "-mx-[calc(var(--tile)*0.2)] font-letter text-[calc(var(--tile)*0.38)] leading-none text-brass-305",
                   shadeOf(null),
                 ]
                   .filter(Boolean)
@@ -296,7 +296,8 @@ export function WordBoard(props: WordBoardProps) {
               </div>
             )
           ) : (
-            <div key={i} className="flex flex-none gap-2">
+            // Wraps only when the tiles can't get any smaller.
+            <div key={i} className="flex flex-wrap gap-1.5">
               {part.slots.map((slot) => (
                 <HostTile
                   key={slot.index}
