@@ -137,7 +137,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   - the host panel paused during an X-Ray or Banned Letter pick (described in words)
   - the Banned Letter card landing on the alphabet after the pick (motion only, in `inbox/dev/anim-ban-letter.md` until that task closes)
   - Cancelar on a picker: the card travelling back into the hand (described as motion only, in `inbox/dev/anim-cancel-play.md` until that task closes)
-  - the active Double popping on a hit and dropping at the turn's end, and the hand going from three places to four (motion only, in `inbox/dev/round-end-double.md` until that task closes)
+  - the active Double popping on a hit and dropping at the turn's end, the hand going from three places to four, and a doubled word under a Toll (Double opens first, then the Toll takes from both bands) (motion only, in `inbox/dev/round-end-double.md` until that task closes)
 
   I promised to draw any of these if the design reviewer asks.
 
