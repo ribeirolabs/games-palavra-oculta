@@ -55,6 +55,8 @@ Some refusals still pass, but only because a letter or guess came first. They ar
 
 Owner, approving this plan: something present but not available is disabled, not hidden, because hiding it says you don't have it anymore. So in `TurnControls.tsx` Cartas shows whenever the turn player's hand isn't empty, face-down defenses included. It is disabled while the game is locked (as today) or when no card in the hand is playable. With an empty hand it stays hidden. The line at time zero is unchanged: it has no Cartas today.
 
+Design answer (decisions 35 and 133): in `src/components/HostControls/variants.ts`, every disabled text button gets `opacity-60` too, as `single-screen-control-line.html` draws in "Cartas indisponível".
+
 **Check:** the stories below, and the line still fits with the longest labels (`LongLabel`).
 
 ## State
