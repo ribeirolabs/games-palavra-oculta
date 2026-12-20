@@ -396,6 +396,15 @@ export type GameEvent = { id: number } & (
       revealed: number[];
     }
   | { kind: "podium"; winners: PlayerId[] }
+  /** A card left the hand and opened its choice. A card with nothing to choose sends none. */
+  | {
+      kind: "cardPlayed";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+    }
+  | { kind: "letterBanned"; player: PlayerId; letter: Letter }
   | { kind: "doublePlayed"; player: PlayerId }
   /**
    * Every waiting Double of the player ended outside a letter: `scored` on a

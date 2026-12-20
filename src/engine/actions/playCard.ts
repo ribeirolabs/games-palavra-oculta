@@ -126,6 +126,11 @@ export default {
     return {
       ...removed,
       phase: { kind: choosing[definition.needs], play },
+      events: [
+        ...removed.events,
+        { id: removed.nextId, kind: "cardPlayed", player, card, index },
+      ],
+      nextId: removed.nextId + 1,
     };
   },
 } satisfies ActionHandlers;
