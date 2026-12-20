@@ -365,4 +365,5 @@ const twoHeld = players.map((p) =>
   p.id === "nina" ? { ...p, hand: [up("block"), up("second-chance")] } : p,
 );
 export const StealToFourthPlace: Story = stealBeside(0, 3, twoHeld);
-export const StealBetweenFour: Story = stealBeside(3, 2, twoHeld);
+/** The Double was played from the last of three. */
+export const StealToFourthPlaceDoubleLast: Story = stealBeside(2, 3, twoHeld);

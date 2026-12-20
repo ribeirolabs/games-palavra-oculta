@@ -39,6 +39,7 @@ import {
   realPile,
   record,
   results,
+  settled,
   shown,
   stageScore,
   staysPut,
@@ -551,6 +552,47 @@ export const DoubleFourthPlace: DoubleStory = {
   },
 };
 export const DoubleFourthPlaceSingle = onSingle(DoubleFourthPlace);
+
+/** The letter completes the streak and turns the star: two cards, from one held card to three. */
+export const DoubleEarnsTwo: DoubleStory = {
+  ...DoubleHit,
+  args: {
+    setup: { streak: 2, prizePosition: 4, hand: ["second-chance"] },
+    actions: [call("P")],
+  },
+  play: async ({ canvasElement }) => {
+    const card = () => handCards(canvasElement).get("Segunda chance")!;
+    const old = card().getBoundingClientRect();
+    const wells = () => [...realHand(canvasElement)!.children];
+    await act(canvasElement);
+    await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await expect(near(atStart(card()), old)).toBe(true);
+    await expect(wells()).toHaveLength(4);
+    // One card at a time fills its place, each when it lands.
+    const filled = record(() =>
+      wells()
+        .map((well) => (shown(well.firstElementChild) ? "x" : "-"))
+        .join(""),
+    );
+    const lands = async (place: number) => {
+      const target = wells()[place]!.firstElementChild!;
+      await eventually(() => {
+        const a = canvasElement
+          .querySelector(".transform-3d")!
+          .getBoundingClientRect();
+        const b = target.getBoundingClientRect();
+        for (const side of ["left", "top", "width"] as const)
+          expect(Math.abs(a[side] - b[side])).toBeLessThan(2);
+      });
+    };
+    await lands(2);
+    await lands(3);
+    await eventually(() => expect(filled.seen.at(-1)).toBe("xxxx"));
+    await settled(canvasElement);
+    await expect(filled.stop()).toEqual(["xx--", "xxx-", "xxxx"]);
+  },
+};
+export const DoubleEarnsTwoSingle = onSingle(DoubleEarnsTwo);
 
 /** The last letter: the old row and hand stay until the round end's scene. */
 export const DoubleHitCompletes: DoubleStory = {
