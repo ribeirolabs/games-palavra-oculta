@@ -311,6 +311,18 @@ async function call(canvasElement: HTMLElement, letter: string) {
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+/**
+ * Waits for `check`, then makes sure the letter's scene is still playing: the
+ * panels must tell before it ends. No fixed wait: its animations fall behind
+ * the clock when the browser draws few frames. Its end is on a real timer.
+ */
+async function duringScene(canvasElement: HTMLElement, check: () => unknown) {
+  await waitFor(check, { timeout: 5000 });
+  await expect(
+    canvasElement.querySelector('[data-part="before"]'),
+  ).not.toBeNull();
+}
+
 /** The 10 seconds back wait for the letter to land as right. */
 export const RightLetterKeepsTheSecret: Story = {
   args: { state: game({ seconds: 30 }) },
@@ -320,9 +332,10 @@ export const RightLetterKeepsTheSecret: Story = {
     await wait(250);
     await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
     await expect(panels().seconds).toBeLessThanOrEqual(30);
-    await wait(800);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
-    await expect(panels().seconds).toBeGreaterThan(30);
+    await duringScene(canvasElement, async () => {
+      await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
+      await expect(panels().seconds).toBeGreaterThan(30);
+    });
   },
 };
 
@@ -335,8 +348,9 @@ export const WrongLetterKeepsTheSecret: Story = {
     await wait(500);
     await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
     await expect(panels().seconds).toBeLessThanOrEqual(30);
-    await wait(1200);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Davi" });
+    await duringScene(canvasElement, () =>
+      expect(panels()).toMatchObject({ rows: 1, current: "Davi" }),
+    );
   },
 };
 
