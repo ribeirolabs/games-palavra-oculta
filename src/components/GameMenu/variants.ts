@@ -1,8 +1,16 @@
 import { tv } from "tailwind-variants";
 
+import { thinScrollbar } from "../AdminMoment/variants";
+
 export const panel = tv({
   slots: {
-    root: "flex h-full w-100 flex-col border-l-3 border-brass-420 bg-iron-870 px-6 py-5.5 font-ui shadow-drawer",
+    root: "flex h-full w-100 max-w-full flex-col border-l-3 border-brass-420 bg-iron-870 font-ui shadow-drawer outline-none",
+    /** The title and Fechar stay; the rest scrolls in a short box. */
+    head: "flex flex-none flex-col gap-3.25 px-6 pt-5.5",
+    scroll: [
+      thinScrollbar,
+      "flex min-h-0 flex-1 scroll-py-3.25 flex-col overflow-y-auto px-6 pt-3.25 pb-5.5",
+    ],
     body: "flex flex-col gap-3.25",
     header: "flex items-center gap-3",
     title:
@@ -11,7 +19,7 @@ export const panel = tv({
     label: "text-[18px]/[22px] font-bold whitespace-nowrap text-brass-305",
     note: "text-[16px]/[20px] text-iron-320",
     list: "flex flex-col",
-    foot: "mt-auto",
+    foot: "mt-auto pt-3.25",
   },
 });
 

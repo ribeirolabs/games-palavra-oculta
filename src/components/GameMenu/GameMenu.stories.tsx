@@ -57,7 +57,10 @@ type Story = StoryObj<typeof meta>;
 export const SingleScreenRoundEnd: Story = {};
 
 export const AdminNoPeek: Story = {
-  args: { screenMode: "split", onPeek: undefined },
+  args: { screenMode: "split", onPeek: undefined, showEsc: false },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByText("Esc")).toBeNull();
+  },
 };
 
 export const AddingOffMidRound: Story = {
@@ -66,6 +69,56 @@ export const AddingOffMidRound: Story = {
 
 export const AddingOffInShop: Story = {
   args: { addBlocked: "shop" },
+};
+
+/** No word in play. */
+export const PeekOff: Story = {
+  args: { canPeek: false },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "Ver a palavra" }),
+    ).toBeDisabled();
+  },
+};
+
+export const AtPodium: Story = {
+  args: {
+    currentPlayer: null,
+    canPeek: false,
+    canRemove: false,
+    addBlocked: "podium",
+    onEndGame: undefined,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const button of [
+      ...canvas.getAllByRole("button", { name: /^Tirar / }),
+      canvas.getByRole("button", { name: "Adicionar jogador" }),
+      canvas.getByRole("button", { name: "Encerrar jogo e ver o pódio" }),
+    ])
+      await expect(button).toBeDisabled();
+    await expect(canvas.getByText("O jogo acabou")).toBeVisible();
+  },
+};
+
+/** The panel takes the focus, so no key presses a button by accident. */
+export const OpensOnDialog: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("dialog")).toHaveFocus();
+    await userEvent.keyboard(" {Enter}");
+    for (const call of [
+      args.onClose,
+      args.onPeek,
+      args.onRemove,
+      args.onAddPlayer,
+      args.onSwitchMode,
+      args.onEndGame,
+    ])
+      await expect(call).not.toHaveBeenCalled();
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: /^Fechar/ })).toHaveFocus();
+  },
 };
 
 /** The single screen's fallback until the switch gets its warning. */
@@ -92,6 +145,33 @@ export const EightPlayers: Story = {
     currentPlayer: "p8",
     isNameFree: freeIn(eight),
     addBlocked: "full",
+  },
+};
+
+/** In a short box the title and Fechar stay while the rest scrolls. */
+export const ShortBox: Story = {
+  args: EightPlayers.args,
+  decorators: [
+    (Story) => (
+      <div className="h-100">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const close = canvas.getByRole("button", { name: /^Fechar/ });
+    const { top } = close.getBoundingClientRect();
+    const end = canvas.getByRole("button", {
+      name: "Encerrar jogo e ver o pódio",
+    });
+    end.scrollIntoView({ block: "nearest" });
+    const box = canvas.getByRole("dialog").getBoundingClientRect();
+    await expect(box.height).toBe(400);
+    await expect(end.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      box.bottom,
+    );
+    await expect(close.getBoundingClientRect().top).toBe(top);
   },
 };
 
