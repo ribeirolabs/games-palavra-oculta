@@ -3,7 +3,7 @@ import { tv } from "tailwind-variants";
 // Sizes from the "Mais opções" boards in docs/design/screens/lobby.html.
 
 export const summary = tv({
-  base: "flex h-14 cursor-pointer list-none items-center justify-between font-ui text-[22px] font-bold text-gold-260 [&::-webkit-details-marker]:hidden",
+  base: "flex h-14 cursor-pointer list-none items-center justify-between font-ui text-[22px] font-bold text-gold-260 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260 [&::-webkit-details-marker]:hidden",
 });
 
 // On the path, not the svg: a turning box sticks out of the panel's row.
@@ -26,6 +26,7 @@ export const row = tv({
 });
 
 /** Four in a row, or two by two: never three and one. */
+// The 780px switch, here and in row, needs an ancestor @container: the panel.
 export const prices = tv({
   base: "grid grid-cols-[repeat(4,auto)] gap-x-3.5 gap-y-2 @max-[780px]:grid-cols-[repeat(2,auto)]",
 });

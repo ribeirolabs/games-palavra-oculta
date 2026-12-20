@@ -26,7 +26,8 @@ const page = tv({
   slots: {
     base: "flex h-dvh flex-col texture-stone [--pad:clamp(20px,4.4vh,40px)]",
     // A size container without padding, so 100cqh is the room above the bar.
-    scroll: "[container-type:size] min-h-0 flex-1 overflow-y-auto",
+    // scroll-py leaves room for the focus ring of a control scrolled to.
+    scroll: "[container-type:size] min-h-0 flex-1 scroll-py-2 overflow-y-auto",
     // min-h, not h: content taller than the room grows down, so its top is never cut.
     center: [measure, "flex min-h-[100cqh] flex-col justify-center py-(--pad)"],
     // Side by side, down to the bar up to 780px; stacked in a narrow window.
@@ -83,7 +84,7 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   const first = players[0]?.name.trim() ?? "";
   const needPlayers = players.length < config.minPlayers;
   const [before, after] = t("screen-lobby.starts").split("{name}");
-  const p = page();
+  const layout = page();
   const b = bar({ need: needPlayers });
 
   const start = () => dispatch({ type: "createGame" });
@@ -92,10 +93,10 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
     dispatch({ type: "updateSettings", settings: changes });
 
   return (
-    <main className={p.base()}>
-      <div className={p.scroll()}>
-        <div className={p.center()}>
-          <div className={p.panels()}>
+    <main className={layout.base()}>
+      <div className={layout.scroll()}>
+        <div className={layout.center()}>
+          <div className={layout.panels()}>
             <LobbyPlayers
               players={players}
               invalid={invalid}
@@ -161,16 +162,21 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   );
 }
 
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260";
+
 // PeekWord's look in lobby-split-warning.html's layout: the text scrolls above
 // the footer, and m-auto centers it without cutting its top.
 const warningLayout = {
   root: "flex flex-col",
-  text: "relative flex min-h-0 flex-1 overflow-y-auto px-5 py-6",
+  text: "relative flex min-h-0 flex-1 scroll-py-2 overflow-y-auto px-5 py-6",
   column: "static m-auto px-0 text-center text-balance",
   title: "text-[clamp(40px,6.4vw,64px)]/[1.2]",
   subtitle: "mb-[clamp(16px,4vh,36px)] text-[clamp(22px,2.8vw,28px)]/[1.25]",
-  button:
+  button: [
     "h-auto min-h-[78px] w-[min(430px,100%)] [@media(max-height:700px)]:min-h-15 [@media(max-height:700px)]:text-2xl",
+    focusRing,
+  ],
   footer:
     "relative h-auto min-h-[90px] flex-none p-0 [@media(max-height:700px)]:min-h-16",
 };
@@ -232,7 +238,11 @@ function SplitWarning({
       </div>
       <div className={s.footer({ class: warningLayout.footer })}>
         <div className={measure}>
-          <button type="button" className={s.close()} onClick={onClose}>
+          <button
+            type="button"
+            className={s.close({ class: focusRing })}
+            onClick={onClose}
+          >
             <span>{t("screen-lobby.back")}</span>
             <span className={s.key()}>{t("ui-peek-word.esc")}</span>
           </button>
