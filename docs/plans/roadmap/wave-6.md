@@ -56,14 +56,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
 
-### picker-space-resume-only
-
-- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
-- **Covers:** screens.md (Space during a card pick), owner decision 127
-- **Files owned:** `S/single/moments/position.tsx`, `S/single/moments/target.tsx`, and their stories
-- **Depends on:** wire-card-steal (the pattern to copy)
-- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo. The X-Ray pick is dimmed behind the open menu.
-
 ### fix-fallback-stories
 
 - **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
@@ -89,6 +81,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
 ## Done
+
+### picker-space-resume-only
+
+- **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
+- **Covers:** screens.md (Space during a card pick), owner decision 127
+- **Files owned:** `S/single/moments/position.tsx`, `S/single/moments/target.tsx`, and their stories
+- **Depends on:** wire-card-steal (the pattern to copy)
+- **Done when:** In both picks' stories, Space with no pause on does nothing, and under a manual pause it resumes; while paused, the target pick sends no target and no undo. The X-Ray pick is dimmed behind the open menu.
 
 ### ui-decline-button
 
