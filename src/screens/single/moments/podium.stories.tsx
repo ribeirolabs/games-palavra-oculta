@@ -186,6 +186,41 @@ export const DoubleClick: Story = {
   },
 };
 
+/** A second Enter on "Ver o pódio" does nothing: Enter works once the scene ends. */
+export const EnterDuringTheScene: Story = {
+  args: { start: roundEnd({ kind: "rounds", rounds: 5 }), dispatch: fn() },
+  play: async ({ args, canvasElement }) => {
+    // A built Storybook starts `play` just before React adds the key listener.
+    await waitFor(async () => {
+      await userEvent.keyboard("{Enter}");
+      await expect(title(canvasElement)).not.toBeNull();
+    });
+    const started = Date.now();
+    const calls = () => (args.dispatch as ReturnType<typeof fn>).mock.calls;
+    await userEvent.keyboard("{Enter}");
+    await expect(calls()).toEqual([[{ type: "nextRound" }]]);
+    await expect(again(canvasElement)).toHaveTextContent(/^Jogar de novo$/);
+    await expect(again(canvasElement)).not.toHaveAttribute("aria-keyshortcuts");
+
+    const copies = () =>
+      within(canvasElement).queryAllByText("Nina venceu!").length;
+    await expect(copies()).toBe(2);
+    await waitFor(
+      () =>
+        expect(again(canvasElement)).toHaveAttribute(
+          "aria-keyshortcuts",
+          "Enter",
+        ),
+      { timeout: 15_000 },
+    );
+    // Off for the whole scene, three groups and the winner, not a moment less.
+    await expect(Date.now() - started).toBeGreaterThan(9000);
+    await waitFor(() => expect(copies()).toBe(1));
+    await userEvent.keyboard("{Enter}");
+    await expect(args.dispatch).toHaveBeenLastCalledWith(playAgain);
+  },
+};
+
 const covered = (reason: PauseReason): Story => ({
   ...still([31, 24, 18, 9], { pauseReasons: [reason] }),
   play: async ({ args, canvasElement }) => {

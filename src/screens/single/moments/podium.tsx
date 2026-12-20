@@ -1,16 +1,23 @@
 import { HostControls } from "../../../components/HostControls/HostControls";
 import { Podium } from "../../../components/Podium/Podium";
 import { Stage } from "../../../components/Stage/Stage";
+import { useRevealing } from "../../../hooks/useRevealing";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
 
-/** The final places and the two ways out. */
-function GameEnd({ view, dispatch }: MomentProps) {
+/** The final places and the two ways out. Enter waits for the scene, so a second press on "Ver o pódio" doesn't start a new game. */
+function GameEnd({
+  view,
+  dispatch,
+  revealing,
+}: MomentProps & { revealing: boolean }) {
   const covered = isCovered(view);
   const playAgain = () => dispatch({ type: "playAgain" });
-  useShortcuts(covered ? {} : { Enter: playAgain }, { capture: true });
+  useShortcuts(covered || revealing ? {} : { Enter: playAgain }, {
+    capture: true,
+  });
 
   return (
     <div
@@ -38,8 +45,8 @@ function GameEnd({ view, dispatch }: MomentProps) {
               },
               {
                 label: t("wire-podium.playAgain"),
-                keys: [t("ui-host-controls.keyEnter")],
-                shortcut: "Enter",
+                keys: revealing ? undefined : [t("ui-host-controls.keyEnter")],
+                shortcut: revealing ? undefined : "Enter",
                 tone: "gold",
                 onClick: playAgain,
               },
@@ -54,7 +61,12 @@ function GameEnd({ view, dispatch }: MomentProps) {
   );
 }
 
-const PodiumMoment: Moment = (props) =>
-  props.view.phase.kind === "podium" ? <GameEnd {...props} /> : null;
+const PodiumMoment: Moment = (props) => {
+  // Before the phase check: it must be mounted when the podium arrives.
+  const revealing = useRevealing(props.view);
+  return props.view.phase.kind === "podium" ? (
+    <GameEnd {...props} revealing={revealing} />
+  ) : null;
+};
 
 export default PodiumMoment;
