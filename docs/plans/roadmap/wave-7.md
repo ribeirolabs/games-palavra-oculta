@@ -25,11 +25,11 @@ These share files, so they run one after another:
 
 ### wire-card-play
 
-- **Goal:** Own the single-screen Cartas panel: open any card and dispatch `playCard`, then let the target, position and steal moments take over. While Cartas is open (`panel === "cardPlay"`), the Cut In offer hides, so a digit key 4 to 9 can't start a Cut In by accident.
+- **Goal:** Cartas opens the first playable card in the existing card details, which get a "Jogar" button that dispatches `playCard`; then let the target, position and steal moments take over. There is no Cartas panel. While a card is open, the Cut In offer hides, so a digit key 4 to 9 can't start a Cut In by accident. No new keys or key chips (owner decision 136).
 - **Covers:** cards.md (hand rules, card list, Cut In), screens.md (single-screen layout), design `single-screen`, wire-cut-in's follow-ups (Cut In offer hidden under Cartas; owner asked for them as roadmap tasks, 2026-12-18)
-- **Files owned:** `S/single/moments/cardPlay.tsx`, `S/single/moments/turn.tsx` (what shows and which keys work while `panel === "cardPlay"`, and the Cartas action's digit chips, only)
+- **Files owned:** `S/single/moments/turn.tsx` (what shows and which keys work while a card is open, and the Cartas action, only), `S/single/moments/cardDetails.tsx`, `S/single/TurnControls.tsx`, `src/screens/moment.ts`, `S/single/moments/cardPlay.stories.tsx`
 - **Depends on:** screen-single, engine-play-card, ui-card-details, ui-alphabet, wire-card-target, wire-card-position, wire-card-steal, card-remove-letters, card-double, card-extra-life, card-all-or-nothing, card-pressure, card-x-ray, card-block, card-steal, wire-cut-in, admin-space-pause (same file)
-- **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With Cartas open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing Cartas brings the offer back. The Cartas action shows the digit chips again, each one bound.
+- **Done when:** In single mode, Double, Extra Life, All or Nothing, Pressure and Block (each on a player with no defense), Remove 1 and 3 Letters, X-Ray and Card Steal all play from Cartas, and removed letters show on the alphabet. With a card open at a turn's start, the Cut In tabs are gone and 4 to 9 send nothing; closing the card brings the offer back.
 
 ### wire-game-menu
 
