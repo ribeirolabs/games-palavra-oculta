@@ -68,7 +68,8 @@ export function undoDetail(view: PublicView): string | null {
         ? phase.play.card
         : phase.kind === "reaction"
           ? phase.attack.card
-          : null;
+          : // It resolved at once.
+            view.lastCard;
     if (card) return t(`i18n-cards.${card}.name`);
   }
   const key = type && what[type];
