@@ -42,7 +42,7 @@ In `anim-attack-redirect.tsx`:
 - **The target's other defenses fade** with their captions at `h + 0.15`, with the names. Otherwise they would cover the landing attack.
 - **The copy fades** at `h + 1.3` for `FADE`, showing the real countdown with both cards in the same place.
 - **In a chain** (Deflect answering a Reverse), the glance is already `mirrored`. The jump, the fall and the slot never are. The old used card sits inside the attack's tilt and is gone by `h + 0.72`, before the fall, so it never comes back in with the attack.
-- **The look is derived.** No design draws the glance followed by the board swap. It joins `Desvio` and `Reverso` with the design's own poses.
+- **The look is derived.** No design draws the glance followed by the board swap. It joins `Desvio` and `Reverso` with the design's own poses. The design session approved deriving it (2026-12-19), with three things to keep: the attack is fully off screen from `h + 0.42` to `h + 0.75`, the Deflect card stays in front of the attack, and no text is added.
 - **The move to the target list's place** (`h + 0.55`) now runs only when `fallback` is false.
 - Update the component's doc comment.
 
