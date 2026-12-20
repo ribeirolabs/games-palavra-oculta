@@ -5,11 +5,11 @@ import {
 import type { HostView } from "../../engine/types";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
-import { canUndo, undoAria, undoDetail } from "../undo";
 import { PausedLine } from "./PausedLine";
 import { togglePause, turnState } from "./turnState";
+import { undoAction } from "./undoAction";
 
-/** The turn's control line while no word guess is open. */
+/** The turn's control line. */
 export function TurnControls({
   view,
   now,
@@ -56,31 +56,7 @@ export function TurnControls({
         },
       ]
     : [];
-  // Its keys are the undo moment's.
-  const what = undoDetail(view);
-  const undoAction: HostAction = {
-    label: what ? t("wire-undo.undoWhat", { what }) : t("wire-undo.undo"),
-    shortLabel: what ? t("wire-undo.undo") : undefined,
-    keys: [t("ui-host-controls.keyUndo")],
-    shortcut: undoAria,
-    icon: (
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-        <path
-          d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-        />
-      </svg>
-    ),
-    disabled: !canUndo(view),
-    onClick: () => {
-      dispatch({ type: "undo" });
-      // A focused Desfazer would take the next Space or Enter as another undo.
-      if (document.activeElement instanceof HTMLButtonElement)
-        document.activeElement.blur();
-    },
-  };
+  const undo = undoAction(view, dispatch);
   const running: HostAction[] = [
     ...cards,
     {
@@ -90,7 +66,7 @@ export function TurnControls({
       onClick: () => togglePause(view, dispatch),
     },
     passAction(),
-    undoAction,
+    undo,
   ];
 
   if (paused) {
@@ -103,7 +79,7 @@ export function TurnControls({
           text: t("ui-host-controls.timeUp", { name }),
           tone: "danger",
         }}
-        actions={[guessAction("accent"), passAction("danger"), undoAction]}
+        actions={[guessAction("accent"), passAction("danger"), undo]}
         onMenu={onMenu}
       />
     );

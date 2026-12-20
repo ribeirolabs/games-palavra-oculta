@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
 import { afterTurn } from "../../../components/CutInTab/order";
 import { HostControls } from "../../../components/HostControls/HostControls";
+import { UndoIcon } from "../../../components/HostControls/UndoIcon";
 import { WordBoard } from "../../../components/WordBoard/WordBoard";
 import { fillGuess } from "../../../components/WordGuessInput/fillGuess";
 import { WordGuessInput } from "../../../components/WordGuessInput/WordGuessInput";
@@ -198,16 +199,7 @@ function Guess({
           shortLabel: what ? t("wire-undo.undo") : undefined,
           keys: [t("ui-host-controls.keyUndo")],
           shortcut: undoAria,
-          icon: (
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-              <path
-                d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-            </svg>
-          ),
+          icon: <UndoIcon />,
           disabled: !canUndo(view),
           onClick: undo,
         },
