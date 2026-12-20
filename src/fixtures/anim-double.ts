@@ -23,7 +23,9 @@ export interface DoubleSetup {
   doubles?: number;
   /** Nina's held cards. */
   hand?: CardId[];
-  /** Letters already called on "aeroporto". */
+  /** Instead of "aeroporto". */
+  word?: string;
+  /** Letters already called on the word. */
   called?: string;
   prizePosition?: number;
   cursed?: boolean;
@@ -37,11 +39,12 @@ export interface DoubleSetup {
   crowd?: boolean;
 }
 
-/** Nina to play "aeroporto" with 17 points, 4 of them from this round. */
+/** Nina to play with 17 points, 4 of them from this round. */
 export function doubleGame(
   {
     doubles = 1,
     hand = ["x-ray"],
+    word = "aeroporto",
     called = "aotms",
     prizePosition,
     cursed = false,
@@ -101,10 +104,10 @@ export function doubleGame(
         ),
       ],
       round: makeRound({
-        word: "aeroporto",
+        word,
         category: "places",
         called: letters,
-        revealed: letters.flatMap((l) => positionsOf("aeroporto", l)),
+        revealed: letters.flatMap((l) => positionsOf(word, l)),
         prizePosition: prizePosition ?? null,
         startingPlayer: "bia",
       }),
@@ -148,6 +151,41 @@ export const offers = (root: HTMLElement) =>
   root.querySelector('[data-part="after-miss"], [data-part="cut-in"]');
 export const results = (root: HTMLElement) =>
   root.querySelector('[data-part="round-end"]');
+
+/** The cards in the stage's hand, the waiting Double too, by name. */
+export const handCards = (root: HTMLElement) =>
+  new Map(
+    [...(realHand(root)?.querySelectorAll("[aria-label]") ?? [])]
+      // Not an empty well
+      .filter((el) => el.matches("button, [role=group]"))
+      .map((el) => [el.getAttribute("aria-label"), el as HTMLElement]),
+  );
+/** A named part of the pick on the stage, or of a scene's copy while that is the only one. */
+export const part = (root: HTMLElement, name: string) =>
+  root.querySelector<HTMLElement>(`[data-part="${name}"]`);
+
+/** Where `el` is in the first frame of its moves. */
+export function atStart(el: HTMLElement) {
+  const running = el.getAnimations();
+  const times = running.map((move) => move.currentTime);
+  for (const move of running) move.currentTime = 0;
+  const box = el.getBoundingClientRect();
+  running.forEach((move, i) => (move.currentTime = times[i]!));
+  return box;
+}
+/** The same place and size, give or take a px. */
+export const near = (a: DOMRect, b: DOMRect) =>
+  (["x", "y", "width", "height"] as const).every(
+    (side) => Math.abs(a[side] - b[side]) < 1,
+  );
+/** The scenes' running moves. The turn's clock has a CSS transition of its own. */
+export const moves = (root: HTMLElement) =>
+  root
+    .getAnimations({ subtree: true })
+    .filter((move) => !(move instanceof CSSTransition));
+/** Waits until the scenes end and no move of theirs left a style behind. */
+export const settled = (root: HTMLElement) =>
+  eventually(() => expect(moves(root)).toHaveLength(0));
 
 /** Nina's score as the stage shows it: the real one or a scene's. */
 export const stageScore = (root: HTMLElement) =>
