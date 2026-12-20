@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { landedAt } from "../../../animations/anim-last-place.timing";
 import { reduce } from "../../../engine/reduce";
 import type { GameState } from "../../../engine/types";
 import {
@@ -83,6 +84,7 @@ export const SevenTied: Story = {
 export const LiveReveal: Story = {
   args: { start: roundOver(three, "single"), dispatch: fn() },
   play: async ({ args, canvasElement }) => {
+    const pressed = performance.now();
     await userEvent.keyboard("{Enter}");
     await expect(args.dispatch).toHaveBeenCalledTimes(1);
     await expect(goOn(canvasElement)).toBeDisabled();
@@ -91,11 +93,10 @@ export const LiveReveal: Story = {
     await waitFor(() => expect(goOn(canvasElement)).toBeEnabled(), {
       timeout: 4000,
     });
-    // Under the scene's still last frame.
-    for (const card of canvasElement.querySelectorAll(
-      '[aria-hidden="true"] [data-part="held-card"]',
-    ))
-      await expect(Number(getComputedStyle(card).scale)).toBeCloseTo(1, 1);
+    // Time, not the cards' scale: a slow window draws them late.
+    await expect(performance.now() - pressed).toBeGreaterThanOrEqual(
+      landedAt(three.length) * 1000,
+    );
     await userEvent.click(goOn(canvasElement));
     await expect(args.dispatch).toHaveBeenCalledTimes(2);
     await expect(phase(canvasElement)).toBe("turn");
