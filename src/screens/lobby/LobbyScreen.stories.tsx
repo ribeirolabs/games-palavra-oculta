@@ -115,6 +115,10 @@ async function checkPage(scrolling: Element, fixed: Element) {
       if (!visible(el)) continue;
       if (el.matches(":disabled")) el.scrollIntoView({ block: "nearest" });
       else el.focus();
+      // Safari scrolls to the focused control a frame later.
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve)),
+      );
       const r = el.getBoundingClientRect();
       if (
         r.left < -1 ||
@@ -249,8 +253,8 @@ export const SplitTvOff: Story = {
 
 /** Reduces every action, so the whole lobby can be played up to the start. */
 export const Live: Story = {
-  render: function Render() {
-    const [state, setState] = useState(() => lobby([]));
+  render: function Render(args) {
+    const [state, setState] = useState(args.state);
     if (state.phase.kind === "lobby")
       return (
         <LobbyScreen
@@ -332,6 +336,42 @@ const pageAt = (size: string): Story => ({
 export const Page1024x768: Story = pageAt("1024x768");
 export const Page1440x900: Story = pageAt("1440x900");
 export const Page2560x1080: Story = pageAt("2560x1080");
+
+/** The narrowest window with the panels side by side. */
+export const Page960x600: Story = pageAt("960x600");
+/** 1024x768 at 150% zoom: stacked. */
+export const Page683x512: Story = pageAt("683x512");
+
+/** The bar's longest text. */
+export const OnePlayer683x512: Story = {
+  args: OnePlayer.args,
+  globals: pageAt("683x512").globals,
+};
+
+/** Arrow keys take the last player to the top, and the page follows. */
+export const KeyboardMove683x512: Story = {
+  ...pageAt("683x512"),
+  render: Live.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const handle = () =>
+      canvas.getByRole("button", { name: "Arrastar Luiz Felipe Nascimento" });
+    handle().focus();
+    for (let i = 0; i < 7; i++) {
+      await userEvent.keyboard("{ArrowUp}");
+      await expect(handle()).toHaveFocus();
+      const { top, bottom } = handle().getBoundingClientRect();
+      const [scroll] = canvasElement.querySelector("main")!.children;
+      const room = scroll!.getBoundingClientRect();
+      await expect(top).toBeGreaterThanOrEqual(room.top - 1);
+      await expect(bottom).toBeLessThanOrEqual(room.bottom + 1);
+    }
+    await expect(
+      canvas.getByRole("textbox", { name: "Nome do jogador 1" }),
+    ).toHaveValue("Luiz Felipe Nascimento");
+    await checkLobby(canvasElement);
+  },
+};
 
 export const SplitWarning683x512: Story = {
   ...pageAt("683x512"),
