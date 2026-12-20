@@ -9,7 +9,7 @@ export const thinScrollbar =
 
 /** A shortcut chip beside a button's label. */
 export const keyChip =
-  "flex-none rounded-sm border border-current px-[5px] font-ui text-sm/[18px] font-normal opacity-80";
+  "flex-none rounded-sm border border-current px-[5px] font-ui text-sm/[18px] font-normal whitespace-nowrap opacity-80";
 
 /** A moment's layout, from `host-panel-responsive`. */
 export const adminMoment = tv({

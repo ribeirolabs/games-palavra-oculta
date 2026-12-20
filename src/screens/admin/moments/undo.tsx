@@ -7,10 +7,10 @@ import type { Moment } from "../../moment";
 import { canUndo, undoAria, undoDetail, undoKeys } from "../../undo";
 
 const button = tv({
-  base: "flex min-h-10 w-full flex-none items-center justify-center gap-2 rounded-lg border-2 px-2.5 font-ui text-[15px]/5 font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+  base: "flex min-h-10 w-full flex-none items-center justify-center gap-2 rounded-lg border-2 px-2.5 py-1 font-ui text-[15px]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
   variants: {
     disabled: {
-      false: "cursor-pointer border-iron-685 text-cream-300",
+      false: "cursor-pointer border-iron-685 text-brass-305",
       true: "cursor-default border-iron-800 bg-iron-910 text-iron-440",
     },
   },
@@ -54,19 +54,12 @@ const Undo: Moment = ({ view, dispatch }) => {
           strokeWidth="3"
         />
       </svg>
-      <span className="truncate">
-        {t("wire-undo.undo")}
-        {/* The space outside the span, so the button's name keeps it too. */}
-        {detail && (
-          <>
-            {" "}
-            <span
-              className={enabled ? "font-normal text-brass-305" : "font-normal"}
-            >
-              {`· ${detail}`}
-            </span>
-          </>
-        )}
+      {/* A long action takes a second line: it is never cut. */}
+      <span className="min-w-0">
+        <b className={enabled ? "text-cream-145" : undefined}>
+          {t("wire-undo.undo")}
+        </b>
+        {detail && <> {`· ${detail}`}</>}
       </span>
       <span aria-hidden="true" className={keyChip}>
         {t("ui-host-controls.keyUndo")}

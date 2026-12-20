@@ -15,6 +15,7 @@ import {
   sampleSettings,
 } from "../../../fixtures";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -68,7 +69,7 @@ const undos = (dispatch: unknown) =>
 const meta = {
   title: "Screens/Admin/Undo",
   component: AdminScreen,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { state: game(), dispatch: fn() },
 } satisfies Meta<typeof AdminScreen>;
 
@@ -170,6 +171,27 @@ export const EightPlayers: Story = {
     }),
   },
   play: shows("Desfazer · letra"),
+};
+
+/** The longest action in the narrowest column: on two lines, never cut. */
+export const LongestAction960x600: Story = {
+  args: {
+    state: game({
+      ...EightPlayers.args!.state,
+      ...last({ type: "playerJoins", name: "Teo" }),
+    }),
+  },
+  globals: at("960x600"),
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole("button", {
+      name: "Desfazer · entrada de jogador",
+    });
+    const { top, bottom, height } = button.getBoundingClientRect();
+    await expect(height).toBeGreaterThan(40);
+    await expect(top).toBeGreaterThan(0);
+    await expect(bottom).toBeLessThanOrEqual(window.innerHeight);
+    await expectPage(canvasElement);
+  },
 };
 
 export const Clicks: Story = {
