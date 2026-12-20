@@ -16,14 +16,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### anim-deflect-fallback
-
-- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
-- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
-- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`, `AN/anim-attack-defend.tsx` (`startOf` only: where the hit's card starts after a redirect) and its stories
-- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
-- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
-
 ### card-cut-in-on-card
 
 - **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it. Second Chance is the exception: it doesn't close the offer (owner decision 131).
@@ -73,6 +65,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Both stories pass five runs in a row in the Storybook test runner.
 
 ## Done
+
+### anim-deflect-fallback
+
+- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
+- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
+- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`, `AN/anim-attack-defend.tsx` (`startOf` only: where the hit's card starts after a redirect) and its stories
+- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
+- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
 
 ### wire-round-end-split
 
