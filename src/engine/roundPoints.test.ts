@@ -231,6 +231,41 @@ describe("Double's own band", () => {
     expect(bands(next).ana).toStrictEqual({ word: 4, letters: 4, double: 5 });
   });
 
+  it("the design's example: two Doubles on a letter of 3 and on a word of 8 under a Toll of half", () => {
+    const doubles = (state: GameState): GameState => ({
+      ...state,
+      effects: [
+        ...state.effects,
+        ...[0, 1].map((i) => ({
+          id: 80 + i,
+          card: "double" as const,
+          from: "ana",
+          on: "ana",
+          sinceRound: 1,
+          spent: false,
+        })),
+      ],
+    });
+    // A appears three times: 3 at ×4 is 12.
+    const letter = run(doubles(game()), call("A"));
+    expect(letter.players[0]).toMatchObject({
+      roundPoints: 12,
+      doublePoints: 9,
+    });
+    // U and I first, without Double: four hidden make a word of 8, 32 at ×4.
+    const open = run(
+      game({}, [["toll", "carla", "ana"]]),
+      call("U"),
+      call("I"),
+    );
+    const next = run(doubles(open), right);
+    expect(bands(next)).toStrictEqual({
+      ana: { word: 4, letters: 2, double: 12 },
+      bruno: {},
+      carla: { toll: 16 },
+    });
+  });
+
   it("two Doubles leave a quarter on the other bands", () => {
     const next = run(
       game({}, [

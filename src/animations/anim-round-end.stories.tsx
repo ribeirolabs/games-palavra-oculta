@@ -529,6 +529,20 @@ export const DoubleToll: Story = {
   },
 };
 
+/** The design's exact example: a word of 8 at ×4, Nina's letters not doubled. Gold +8 and Double +24, then gold +4, Double +12 and Leo +16. */
+export const DoubleTollExample: Story = {
+  args: {
+    ...DoubleToll.args,
+    players: [
+      ["Bia", 14, 1],
+      ["Nina", 37, 19],
+      ["Rui", 12],
+      ["Leo", 25, 16],
+      ["Davi", 6],
+    ],
+  },
+};
+
 /** The same 32 under two Tolls, which take 16 and 8: gold +8 to +2, Double +24 to +6. */
 export const DoubleTwoTolls: Story = {
   args: {

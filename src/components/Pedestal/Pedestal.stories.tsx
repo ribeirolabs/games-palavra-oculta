@@ -113,9 +113,10 @@ export const RoundGuesserLettersDouble: Story = {
   },
 };
 
-/** A Toll player whose own letters were doubled. */
+/** A Toll player whose own letters were doubled, at the height three bands need. */
 export const RoundTollLettersDouble: Story = {
   args: {
+    height: 274,
     name: "Leo",
     score: 22,
     topScore: 49,
