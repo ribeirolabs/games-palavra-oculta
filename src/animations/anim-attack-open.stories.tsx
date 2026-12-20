@@ -216,6 +216,16 @@ export const Block: Story = {
 };
 /** With its number chips, turn time and Cancelar. */
 export const BlockSingle = single(Block);
+/** Played from four places beside an active Double: the others close the gap and grow. */
+export const BlockFromFour: Story = {
+  args: {
+    setup: { doubles: 1, hand: ["x-ray", "block", "second-chance"] },
+    opened: [],
+    then: [playCard("block")],
+  },
+  play: opens("block"),
+};
+export const BlockFromFourSingle = single(BlockFromFour);
 
 export const CardSteal: Story = {
   args: {

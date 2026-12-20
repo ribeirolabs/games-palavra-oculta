@@ -246,6 +246,46 @@ export const Panel: Story = {
   },
 };
 
+/** One of four places: the stage's card is drawn smaller with a bigger name, the panel's has a smaller one. */
+export const Narrow: Story = {
+  render: () => (
+    <div className="flex items-start gap-3 p-8">
+      {(["second-chance", "remove-3-letters"] as const).map((id) => (
+        <Card
+          key={id}
+          card={up(id, 2)}
+          size="hand"
+          narrow
+          className="[zoom:.6975]"
+        />
+      ))}
+      {(["second-chance", "remove-3-letters"] as const).map((id) => (
+        <div key={id} className="w-16">
+          <Card card={up(id, 2)} size="panel" narrow />
+        </div>
+      ))}
+    </div>
+  ),
+  // Every name takes two lines and stays in its card.
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const names = canvasElement.querySelectorAll('[data-part="card-name"]');
+    await expect(names).toHaveLength(4);
+    for (const name of names) {
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      const lines = new Set([...text.getClientRects()].map((r) => r.top));
+      await expect(lines.size).toBe(2);
+      await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+      // As drawn, the stage's two lines are 2 px taller than the name's box
+      const card = name.closest('[role="group"]')!.getBoundingClientRect();
+      await expect(text.getBoundingClientRect().bottom).toBeLessThan(
+        card.bottom,
+      );
+    }
+  },
+};
+
 export const FullHandMini: Story = {
   render: () => (
     <div className="flex h-24 items-center gap-1 rounded-xl border border-ink bg-iron-910 px-1.5 shadow-well">

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import type { WaitingDouble } from "../components/StageFooter/wells";
 import type { AnimationProps } from ".";
 import {
   CARD_DOWN_AT,
@@ -10,32 +9,28 @@ import {
   SHAKE_AT,
   WORD_AT,
 } from "./anim-attack-open.timing";
-import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
+import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
 import { boardParts, closeBoard, partsNow, wordIn } from "./attack-board";
 import {
   backdropIn,
-  cardInWell,
   ease,
-  handWell,
   home,
+  leftFrom,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
   shake,
   SHAKE,
-  slideHand,
+  sizeName,
   startFlight,
   timeline,
   toLayer,
+  type HandChange,
 } from "./motion";
 
 const { out, io } = ease;
-
-interface Scene {
-  /** The card's place in the hand it left. */
-  index: number;
-  waiting: WaitingDouble;
-}
 
 /**
  * Block, Curse, Toll and Card Steal: the card flies from its well to the
@@ -46,15 +41,16 @@ function openAttack(
   card: HTMLElement,
   main: HTMLElement,
   layer: HTMLElement,
-  { index, waiting }: Scene,
+  hand: HandChange,
   onDone: () => void,
 ) {
   const parts = boardParts(card);
   const { board } = parts;
   const overlay = board.parentElement;
   const stageWord = wordIn(main);
-  const well = handWell(main, index, waiting);
-  if (!overlay || !stageWord || !well) {
+  const { index, held, waiting } = hand;
+  const from = leftFrom(main, layer, index, held, waiting);
+  if (!overlay || !stageWord || !from) {
     onDone();
     return;
   }
@@ -76,7 +72,7 @@ function openAttack(
   const length = openingSeconds(parts.rows.length);
 
   closeBoard(moves.play, parts, layer, {
-    card: cardInWell(well, layer),
+    card: from,
     word: toLayer(stageWord, layer),
   });
   moves.play(board, shake(5), SHAKE_AT, SHAKE);
@@ -89,7 +85,9 @@ function openAttack(
     0,
     WORD_AT,
   );
-  slideHand(stage.play, main, layer, index, waiting, 0);
+  if (placesChange(hand))
+    sizeName(stage.play, card, "fromFour", 0, FLY_UP, out);
+  moveHand(stage.play, main, layer, hand, 0, HAND_SLIDE);
   const endFlight = startFlight(index);
   moves.after(length, onDone);
 
@@ -141,17 +139,18 @@ export default function CardPlayAnimation({
   const root = useRef<HTMLDivElement>(null);
   const attack = useRef<ReturnType<typeof openAttack>>(undefined);
   // Frozen at mount, so a later view doesn't start the scene again.
-  const [scene] = useState(
-    () =>
-      event.kind === "cardPlayed" && {
-        index: event.index,
-        // Another player's card isn't in the footer's hand.
-        own: event.player === view.turn?.player,
-        waiting:
-          view.players.find((p) => p.id === event.player)?.waitingDouble ??
-          null,
-      },
-  );
+  const [scene] = useState(() => {
+    if (event.kind !== "cardPlayed") return null;
+    const player = view.players.find((p) => p.id === event.player);
+    return {
+      index: event.index,
+      change: "out" as const,
+      held: player?.hand.length ?? 0,
+      waiting: player?.waitingDouble ?? null,
+      // Another player's card isn't in the footer's hand.
+      own: event.player === view.turn?.player,
+    };
+  });
 
   useLayoutEffect(() => {
     const layer = root.current;
@@ -169,7 +168,7 @@ export default function CardPlayAnimation({
       onDone();
       return;
     }
-    const { index, waiting } = scene;
+    const { index, held, waiting } = scene;
     const { play, after, stop } = timeline();
     // The parts above the veil that can't be picked, on the single screen. All
     // read before the first move, so the styles are computed only once.
@@ -177,10 +176,9 @@ export default function CardPlayAnimation({
       .map((el) => [el, getComputedStyle(el).filter] as const)
       .filter(([, filter]) => filter !== "none");
 
-    const well = handWell(main, index, waiting);
-    if (well) {
+    const from = leftFrom(main, layer, index, held, waiting);
+    if (from) {
       const rest = home(card, layer);
-      const from = cardInWell(well, layer);
       play(
         card,
         [
@@ -191,11 +189,12 @@ export default function CardPlayAnimation({
         FLY_UP,
         out,
       );
+      if (placesChange(scene)) sizeName(play, card, "fromFour", 0, FLY_UP, out);
     }
     backdropIn(play, main, 0);
     for (const [el, filter] of darkened)
       play(el, [{ filter: "none" }, { filter }], 0, BACKDROP_IN, io);
-    slideHand(play, main, layer, index, waiting, 0);
+    moveHand(play, main, layer, scene, 0, HAND_SLIDE);
 
     const endFlight = startFlight(index);
     after(FLY_UP, onDone);

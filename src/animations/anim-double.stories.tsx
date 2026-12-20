@@ -4,17 +4,21 @@ import { expect } from "storybook/test";
 import type { ActionInput } from "../engine/types";
 import {
   act,
+  atStart,
   clearlyThere,
   doubleLeaves,
   eventually,
+  handCards,
+  near,
   offers,
-  offersAfterDouble,
+  offersAtOnce,
   oldPile,
   realHand,
   realPile,
   record,
   results,
   scoreSwells,
+  settled,
   shown,
   stageScore,
   stageWord,
@@ -81,6 +85,28 @@ export const SecondPlayed: Story = {
     ).not.toHaveLength(0);
   },
 };
+
+/** Played from a hand of four: the others close the gap and grow. */
+export const SecondPlayedFromFour: Story = {
+  args: {
+    setup: { hand: ["double", "second-chance", "x-ray"] },
+    actions: [playDouble],
+  },
+  play: async ({ canvasElement }) => {
+    const card = () => handCards(canvasElement).get("Segunda chance")!;
+    const old = card().getBoundingClientRect();
+    await act(canvasElement);
+    await eventually(() =>
+      expect(realHand(canvasElement)!.children).toHaveLength(3),
+    );
+    await expect(near(atStart(card()), old)).toBe(true);
+    await settled(canvasElement);
+    await expect(card().getBoundingClientRect().width).toBeGreaterThan(
+      old.width,
+    );
+  },
+};
+export const SecondPlayedFromFourSingle = single(SecondPlayedFromFour);
 
 /** Nina's pedestal in the round end's scene. */
 const pedestal = (root: HTMLElement) => {
@@ -185,23 +211,52 @@ export const WordMissEndsRound: Story = {
 };
 export const WordMissEndsRoundSingle = single(WordMissEndsRound);
 
-/** "Nina errou" comes only after the drop. */
+/** Second Chance can still keep the turn, so nothing drops and "Nina errou" comes at once. */
 export const WordMissWithOffer: Story = {
   args: { setup: { hand: ["second-chance"] }, actions: [wrong] },
   play: async ({ canvasElement }) => {
-    const early = record(
-      () => shown(oldPile(canvasElement)) && shown(offers(canvasElement)),
-    );
+    const drops = record(() => !!oldPile(canvasElement));
     await act(canvasElement);
-    await doubleLeaves(canvasElement);
     await eventually(() => expect(shown(offers(canvasElement))).toBe(true));
-    await expect(early.stop()).toEqual([false]);
+    await expect(shown(realPile(canvasElement))).toBe(true);
+    await expect(drops.stop()).toEqual([false]);
   },
 };
 /** And so does "Usar", in the host's line. */
 export const WordMissWithOfferSingle: Story = {
   args: { ...WordMissWithOffer.args!, single: true },
-  play: ({ canvasElement }) => offersAfterDouble(canvasElement),
+  play: ({ canvasElement }) => offersAtOnce(canvasElement),
+};
+
+/** Second Chance is declined: the turn ends, and the card drops. */
+export const OfferDeclined: Story = {
+  args: {
+    setup: { hand: ["second-chance"] },
+    actions: [wrong, { type: "declineAfterMiss" }],
+  },
+  play: async (context) => {
+    const { canvasElement } = context;
+    await act(canvasElement);
+    await eventually(() => expect(shown(offers(canvasElement))).toBe(true));
+    await dropsFirst!(context);
+  },
+};
+export const OfferDeclinedSingle = single(OfferDeclined);
+
+/** The old hand keeps its four places until the card is gone. */
+export const FourPlacesDrop: Story = {
+  args: {
+    setup: { timeUp: true, hand: ["x-ray", "second-chance", "block"] },
+    actions: [pass],
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    const places = record(
+      () => oldPile(root)?.closest('[class*="flex"]')?.children.length ?? 4,
+    );
+    await dropsFirst!(context);
+    await expect(places.stop()).toEqual([4]);
+  },
 };
 
 /** Passed at zero, before any letter. */

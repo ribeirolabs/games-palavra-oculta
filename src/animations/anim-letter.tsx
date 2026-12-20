@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { key } from "../components/Alphabet/variants";
-import { panel as playerPanel } from "../components/PlayerPanel/variants";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
@@ -19,9 +18,13 @@ import { Before, Over } from "./Before";
 import {
   dropDouble,
   ease,
+  GLIDE,
   flyDouble,
+  moveHand,
   panelScore,
   partsRoot,
+  placesChange,
+  popBadge,
   reducedMotion,
   stageParts,
   timeline,
@@ -36,12 +39,12 @@ const { out, io, inn, back } = ease;
 const starPoints =
   "50.0,44.0 59.4,67.1 84.2,68.9 65.2,84.9 71.2,109.1 50.0,96.0 28.8,109.1 34.8,84.9 15.8,68.9 40.6,67.1";
 
-const current = playerPanel({ layout: "tv", current: true });
-
 const isGap = (c: string | null) => c === " " || c === "-";
 
 /** The real screen parts the scene moves or covers, found by their names. */
 interface Parts extends StageParts {
+  /** The active Double in the real hand. */
+  pile?: Element;
   key?: Box;
   clickable: boolean;
   score?: HTMLElement;
@@ -120,6 +123,7 @@ function measure(
 
   return {
     ...stageParts(main, root),
+    pile: main.querySelector('[data-part="waiting-double"]') ?? undefined,
     key: keyEl && toLayer(keyEl, root),
     clickable: !!named(main, "group", t("ui-alphabet.group"))?.querySelector(
       "button",
@@ -165,15 +169,17 @@ export default function LetterAnimation({
   const hit = event.kind === "letterRevealed";
   const points = hit ? event.points : 0;
   const xRay = view.lastActionType === "choosePosition";
-  // A waiting Double: what this letter does to it.
+  // An active Double: whether it leaves with this letter.
   const index =
     event.kind === "letterRevealed" || event.kind === "letterMissed"
       ? view.players.findIndex((p) => p.id === event.player)
       : -1;
   const waited = !!before?.players[index]?.waitingDouble;
-  // An X-Ray that scores nothing leaves it, even when the round ends with it.
+  // The turn or the round ended. The round end covers it after an X-Ray that
+  // scores nothing.
   const used =
     waited && !view.players[index]?.waitingDouble && (points > 0 || !xRay);
+  // Only the round's last letter scores and ends it.
   const scores = used && points > 0;
   // The round is over: the real hand is empty and the row has no current
   // player, so the old ones stay until the results cover them.
@@ -203,8 +209,8 @@ export default function LetterAnimation({
 
     // Nothing else tells the result before the letter does
     const shows = hit ? RIGHT_SHOWS_AT : WRONG_SHOWS_AT;
-    // With a Double used, the old hand waits for it to leave, and so does the
-    // old row, unless there's nothing to count.
+    // When the Double leaves, the old hand waits for it, and so does the old
+    // row, unless there's nothing to count.
     const gone = scores ? LETTER_LANDS_AT : used ? shows + DROP : shows;
     const rowShows = hit && !scores ? shows : gone;
     if (before) {
@@ -226,14 +232,23 @@ export default function LetterAnimation({
         hold(part("before"), gone);
       }
     }
+    // A card this letter earned needs a fourth place, open before it arrives.
+    const old = before?.players[index]?.hand.length ?? 0;
+    const held = view.players[index]?.hand.length ?? 0;
+    const main = partsRoot(el);
+    const hand = {
+      index: held - 1,
+      change: "in",
+      held,
+      waiting: view.players[index]?.waitingDouble ?? null,
+    } as const;
+    if (before && main && held > old && placesChange(hand))
+      moveHand(flash.play, main, el, hand, gone, GLIDE);
     const pile = used ? part("waiting-double") : null;
-    // The score that bumps and counts: the copy's own when the old row stays,
-    // else one over the real score, whose text is React's.
+    // The score that bumps: the copy's own when the old row stays.
     const copied = stays
       ? panelScore(part("before-players"), index)
-      : scores
-        ? part("score")
-        : undefined;
+      : undefined;
     const score = copied ?? parts.score;
 
     // The letter drops onto its key
@@ -279,10 +294,6 @@ export default function LetterAnimation({
       const sc = copied ? toLayer(copied, el) : parts.scoreBox;
       if (scores && copied?.firstChild && sc) {
         flyDouble(play, pile, sc, el, LETTER_LANDS_AT);
-        if (!stays) {
-          hold(parts.score, LETTER_LANDS_AT);
-          play(copied, [{ opacity: 1 }, { opacity: 1 }], LETTER_LANDS_AT, 0);
-        }
         count(
           copied.firstChild,
           before!.players[index]!.score,
@@ -292,6 +303,7 @@ export default function LetterAnimation({
         );
       } else if (used) dropDouble(play, pile, shows);
 
+      let popped = points === 0 || !waited;
       event.positions.forEach((position, j) => {
         const t = FIRST_TILE_AT + TILE_GAP * j;
         const k = view.tiles.slice(0, position).filter((c) => !isGap(c)).length;
@@ -410,6 +422,9 @@ export default function LetterAnimation({
 
         // Its points fly to the score
         if (!whole && j < n - 1) return;
+        // A Double that stays shows, once, that it doubled them.
+        if (!popped) popBadge(flash.play, parts.pile, t + b.show);
+        popped = true;
         const chip = part(`chip-${j}`);
         if (chip) {
           // The star's chip sits one tile to the left, below the star
@@ -500,6 +515,8 @@ export default function LetterAnimation({
     hit,
     xRay,
     index,
+    points,
+    waited,
     used,
     scores,
     stays,
@@ -541,20 +558,8 @@ export default function LetterAnimation({
           />
         </div>
       )}
-      {/* Over the word, which a used Double crosses */}
+      {/* Over the word, which a Double that scores crosses */}
       {before && parts && <Before view={before} parts={parts} />}
-      {scores && !stays && parts?.score && parts.scoreBox && (
-        <Over box={parts.scoreBox} w={parts.score.offsetWidth}>
-          <div className={current.points({ className: "text-cream-145" })}>
-            <div
-              data-part="score"
-              className={current.score({ className: "opacity-0" })}
-            >
-              {view.players[index]!.score}
-            </div>
-          </div>
-        </Over>
-      )}
       {parts?.key && (
         <>
           <Over box={parts.key} w={66}>

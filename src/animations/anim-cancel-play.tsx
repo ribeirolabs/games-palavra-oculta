@@ -36,11 +36,15 @@ import {
   curve,
   ease,
   flightBox,
+  GLIDE,
   handWell,
   home,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
+  sizeName,
   timeline,
   toLayer,
   type Box,
@@ -165,9 +169,13 @@ function CancelScene({
     const picked = layer?.querySelector<HTMLElement>(
       '[data-part="picker-card"], [data-part="pick-card"]',
     );
-    const wellAt = (i: number) =>
-      main ? handWell(main, i, player?.waitingDouble ?? null) : undefined;
-    const landing = wellAt(index);
+    const hand = {
+      index,
+      change: "in",
+      held: player?.hand.length ?? 0,
+      waiting: player?.waitingDouble ?? null,
+    } as const;
+    const landing = main && handWell(main, index, hand.waiting);
     const held = landing?.firstElementChild;
     if (!layer || !flying || !main || !picked || !landing || !held) {
       onDone();
@@ -237,25 +245,19 @@ function CancelScene({
     // Opacity, not visibility, here and for the word: both can still be used.
     hide(held);
 
-    // The cards to its right wait in their old wells, or where their slide
-    // there had got to, then make room
-    for (let i = index + 1; i < (player?.hand.length ?? 0); i++) {
-      const well = wellAt(i);
-      const old = wellAt(i - 1);
-      const moved = well?.firstElementChild;
-      if (!old || !(moved instanceof HTMLElement)) continue;
-      const k = toLayer(moved, layer).w / moved.offsetWidth;
-      const dx =
-        ((toLayer(old, layer).x - toLayer(well!, layer).x) / k) *
-        reached(HAND_SLIDE);
-      play(
-        moved,
-        [{ translate: `${dx}px 0px` }, { translate: "0px 0px" }],
-        HAND_AT,
-        HAND,
-        io,
-      );
-    }
+    // The others wait where they were, or where their move there had got to,
+    // then make room. A fourth place is open as the card lands.
+    const opens = placesChange(hand);
+    if (opens) sizeName(play, flying, "toFour", 0, CARD, io);
+    moveHand(
+      play,
+      main,
+      layer,
+      hand,
+      opens ? CARD - GLIDE : HAND_AT,
+      opens ? GLIDE : HAND,
+      reached(HAND_SLIDE),
+    );
 
     if (board && values && stageWord)
       openBoard(play, hide, stageWord, layer, board, values);

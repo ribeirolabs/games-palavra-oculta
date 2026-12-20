@@ -87,7 +87,7 @@ describe("a player's round points by source", () => {
       right,
     );
     expect(bands(next)).toStrictEqual({
-      ana: { word: 6, letters: 6 },
+      ana: { word: 12, letters: 6 },
       bruno: {},
       carla: {},
     });

@@ -93,6 +93,7 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
   );
   const pile = realPile(root);
   const pileBox = pile && boxOf(pile);
+  const placeWidth = pile && boxOf(pile.parentElement!).width;
   const before = removed(root);
   await act(root);
   const letters = await starts(root, before);
@@ -146,7 +147,13 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
   await expect(bare.stop()).toEqual([false]);
 
   if (pile && pileBox) {
-    await expect(near(boxOf(pile), pileBox)).toBe(true);
+    // It stays put, or its place grew from one of four to one of three.
+    const fromFour = old.size > 3;
+    if (!fromFour) await expect(near(boxOf(pile), pileBox)).toBe(true);
+    await expect(boxOf(pile.parentElement!).width / placeWidth!).toBeCloseTo(
+      fromFour ? 189 / 138.75 : 1,
+      2,
+    );
     // A copy of its badge is over the veil, exactly on the real one.
     const strip = part(root, "badge-strip")!;
     await expect(
@@ -162,8 +169,10 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
     ).toBeTruthy();
   }
 
+  const rests = pile && boxOf(pile);
   await eventually(() => expect(part(root, "bright")).toBeNull());
   await settled(root);
+  if (pile) await expect(near(boxOf(pile), rests!)).toBe(true);
   await gone(root);
   await expect(removed(root)).toEqual([...before, ...letters].sort());
 };
@@ -192,6 +201,13 @@ export const OneWithTwoDoubles = oneFrom(["x-ray", "remove-1-letter"], {
   doubles: 2,
 });
 export const OneWithTwoDoublesSingle = single(OneWithTwoDoubles);
+
+/** Played from four places: the others close the gap and grow. */
+export const OneFromFour = oneFrom(
+  ["x-ray", "remove-1-letter", "second-chance"],
+  { doubles: 1 },
+);
+export const OneFromFourSingle = single(OneFromFour);
 
 export const OneWide = at(OneWithDouble, "2560x1080");
 export const OneWideSingle = at(OneWithDoubleSingle, "2560x1080");

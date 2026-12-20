@@ -148,13 +148,14 @@ export default {
   "capture.limits": "",
 
   "double.name": "Dobro",
-  "double.short": "Sua próxima letra ou palavra vale o dobro.",
+  "double.short": "Até o fim da vez, seus pontos valem o dobro.",
   "double.when": "",
-  "double.effect": "Sua próxima letra ou palavra vale o dobro.",
-  "double.ifMiss": "Letra ou chute errado também gasta o Dobro.",
-  "double.points": "",
+  "double.effect": "Até o fim da vez, seus pontos valem o dobro.",
+  "double.ifMiss": "Se a Segunda chance salvar a sua vez, o Dobro continua.",
+  "double.points":
+    "Vale para letras, palavra e Raio-X. Os pontos de antes da carta não mudam.",
   "double.limits":
-    "Se a vez acabar antes, o Dobro é perdido. Dois Dobros juntos valem ×4. Um Raio-X que pontua também gasta.",
+    "Acaba quando a vez ou a rodada acaba. Dois Dobros ativos valem ×4.",
 
   "x-ray.name": "Raio-X",
   "x-ray.short":

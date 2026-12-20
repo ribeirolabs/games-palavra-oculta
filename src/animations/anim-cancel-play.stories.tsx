@@ -74,6 +74,15 @@ const settled = async (root: HTMLElement, card: CardId) => {
   );
 };
 
+/** The hand's other cards, and the Double with its badge. */
+const others = (root: HTMLElement, card: CardId) =>
+  [...realHand(root)!.querySelectorAll("[aria-label]")].filter(
+    (el) =>
+      el.closest('[data-part="flying-card"]') === null &&
+      el.getAttribute("aria-label") !== t(`i18n-cards.${card}.name`) &&
+      el.getAttribute("aria-label") !== t("ui-stage-footer.empty"),
+  );
+
 /**
  * Cancelar: one card in every frame, from the pick to its well, and the rest
  * of the hand from its old wells. An attack board shows one word in every
@@ -86,23 +95,15 @@ const flies =
     cancel: (root: HTMLElement) => Promise<unknown> = undo,
   ): Story["play"] =>
   async ({ canvasElement: root }) => {
-    const others = () =>
-      [...realHand(root)!.querySelectorAll("[aria-label]")].filter(
-        (el) =>
-          el.closest('[data-part="flying-card"]') === null &&
-          el.getAttribute("aria-label") !== t(`i18n-cards.${card}.name`) &&
-          el.getAttribute("aria-label") !== t("ui-stage-footer.empty"),
-      );
     const onBoard = !!root.querySelector('[data-part="picker-card"]');
     const pick = centre(root.querySelector(pickCard)!);
-    const before = others().map(centre);
+    const before = others(root, card).map(centre);
     const cards = record(() => cardsShown(root, card));
     const words = record(() => (onBoard && scene(root) ? wordsShown(root) : 1));
 
     await cancel(root);
     await eventually(() => expect(scene(root)).not.toBeNull());
     const flying = root.querySelector('[data-part="flying-card"]')!;
-    const held = centre(heldCard(root, card)!);
     const pairs = [t("ui-word.board"), t("ui-alphabet.group")].flatMap(
       (label) => {
         const copy = scene(root)!.querySelector(`[aria-label="${label}"]`);
@@ -117,7 +118,7 @@ const flies =
     seek(root, 0);
     const start = {
       card: centre(flying),
-      hand: others().map(centre),
+      hand: others(root, card).map(centre),
       aligned: aligned(),
       copy: faded(),
     };
@@ -125,6 +126,7 @@ const flies =
     const copy = faded();
     seek(root, (onBoard ? WORD : CARD) - 0.001);
     const end = { card: centre(flying), aligned: aligned() };
+    const held = centre(heldCard(root, card)!);
     seek(root, FADE);
 
     await expect(near(start.card, pick)).toBe(true);
@@ -307,6 +309,30 @@ export const XRayPassesDouble: Story = {
   args: {
     setup: { hand: ["x-ray", "double", "block"] },
     opened: [playCard("double"), playCard("x-ray")],
+  },
+  play: flies("x-ray"),
+};
+
+/** Back to a hand of four beside an active Double, whose fourth place opens again. */
+export const FirstOfFour: Story = {
+  args: {
+    setup: { doubles: 1, hand: ["block", "x-ray", "second-chance"] },
+    opened: [playCard("block")],
+  },
+  play: flies("block"),
+};
+export const FirstOfFourSingle = single(FirstOfFour);
+export const LastOfFour: Story = {
+  args: {
+    setup: { doubles: 1, hand: ["x-ray", "second-chance", "block"] },
+    opened: [playCard("block")],
+  },
+  play: flies("block"),
+};
+export const XRayOfFour: Story = {
+  args: {
+    setup: { doubles: 1, hand: ["second-chance", "x-ray", "block"] },
+    opened: [playCard("x-ray")],
   },
   play: flies("x-ray"),
 };
@@ -510,6 +536,36 @@ export const EarlyBannedLetter: Story = {
   play: early("banned-letter", 0.1),
 };
 export const EarlyBannedLetterSingle = single(EarlyBannedLetter);
+/** From four places, and back to them. */
+export const EarlyOfFour: Story = {
+  args: {
+    setup: { doubles: 1, hand: ["x-ray", "block", "second-chance"] },
+    opened: [],
+    then: [playCard("x-ray")],
+  },
+  play: async ({ canvasElement: root }) => {
+    const four = others(root, "x-ray").map(centre);
+    const back = within(root).getByRole("button", { name: "Back" });
+    await act(root);
+    await eventually(() =>
+      expect(cardFlight()?.elapsed ?? 0).toBeGreaterThan(0.05),
+    );
+    const last = others(root, "x-ray").map(centre);
+    back.click();
+    await eventually(() => expect(scene(root)).not.toBeNull());
+    seek(root, 0);
+    const next = others(root, "x-ray").map(centre);
+    seek(root, CARD - 0.001);
+    const end = others(root, "x-ray").map(centre);
+    seek(root, 0.1);
+    // No more than a frame or two of growing between the two reads
+    for (const [i, el] of next.entries()) {
+      await expect(Math.abs(el.x - last[i]!.x)).toBeLessThan(40);
+      await expect(near(end[i]!, four[i]!)).toBe(true);
+    }
+    await settled(root, "x-ray");
+  },
+};
 /** While only the card still moves. */
 export const LateBannedLetterSingle: Story = {
   ...EarlyBannedLetterSingle,
