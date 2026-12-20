@@ -248,6 +248,11 @@ export default function RoundEndAnimation({
           at,
           POINTS_POP_AT + POINTS_POP,
         );
+        // It takes the prize star's place, the only svg on an open tile
+        after(at + POINTS_POP_AT, () => {
+          const star = img.querySelector("svg");
+          if (star) star.style.visibility = "hidden";
+        });
       });
 
     // ---------- "Fim da rodada": the word travels up, the screen arrives

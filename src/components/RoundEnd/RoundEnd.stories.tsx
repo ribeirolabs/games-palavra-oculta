@@ -54,7 +54,7 @@ export const Guessed: Story = {
   },
 };
 
-/** The star tile was hidden too: raised with "+2" like the others. */
+/** The star tile was hidden too: raised with "+2" in the star's place. */
 export const GuessedPrizeRaised: Story = {
   args: {
     ...Guessed.args,
