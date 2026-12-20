@@ -35,14 +35,6 @@ These share files, so they run one after another:
 - **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards", and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`), `Screens/Admin/Undo` and `Components/HostControls`.
 
-### engine-double-waiting
-
-- **Goal:** The views say which slot a waiting Double came from and how much it multiplies, and events say when one is played or ends outside a letter.
-- **Covers:** cards.md (Double, X-Ray, Hand rules), screens.md (card details), owner decisions 105 to 108
-- **Files owned:** `E/types.ts`, `E/view.ts`, `K/double.ts`, `A/playCard.ts`, `A/cardDetails.ts`, `AN/index.tsx` (the two new `fileFor` entries only)
-- **Depends on:** card-double, wire-card-play, engine-word-value
-- **Done when:** The plan's engine tests pass, the existing Double, X-Ray and Second Chance tests pass unchanged, and no story needs a change to typecheck.
-
 ### ui-double-waiting
 
 - **Goal:** A played Double stays in the turn player's hand, lifted, with a gold "×2" or "×4", on the TV, the single screen and the host panel.
@@ -124,3 +116,11 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/moments/turn.tsx` (the paused branch only), `S/single/moments/incomingCard.tsx` (its control line under a manual pause only), `S/single/moments/position.tsx` and `bannedLetter.tsx` (the paused control line only), `S/single/moments/reaction.tsx` (the paused lines only), `S/single/TurnControls.tsx` (the paused branch only), `S/single/moments/target.tsx` and `steal.tsx` (the paused control line only), `S/single/PausedLine.tsx` (new, the shared paused line), `src/fixtures/ui-single-paused.ts` (new), `C/HostControls/` (a button after the status text)
 - **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files), wire-reaction (same file)
 - **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado". The story `components-hostcontrols--no-letters-1200`, which already fails on main (it expects "Desfazer entrada de jogador" at 1200 px and gets "Desfazer"; seen only in headless Chromium, cause unknown), passes, and the `cardOpen` sample in `HostControls.stories.tsx` drops Jogar's Enter chip and its outdated comment about `cardDetails.tsx` (from wire-card-play).
+
+### engine-double-waiting
+
+- **Goal:** The views say which slot a waiting Double came from and how much it multiplies, and events say when one is played or ends outside a letter.
+- **Covers:** cards.md (Double, X-Ray, Hand rules), screens.md (card details), owner decisions 105 to 108
+- **Files owned:** `E/types.ts`, `E/view.ts`, `K/double.ts`, `A/playCard.ts`, `A/cardDetails.ts`, `AN/index.tsx` (the two new `fileFor` entries only), `A/passTurn.ts`, `E/winners.ts`, `E/choiceTypes.edge.test.ts` (one expected value)
+- **Depends on:** card-double, wire-card-play, engine-word-value
+- **Done when:** The plan's engine tests pass, the existing Double, X-Ray and Second Chance tests pass unchanged, and no story needs a change to typecheck.
