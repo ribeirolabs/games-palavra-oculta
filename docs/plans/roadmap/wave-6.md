@@ -8,6 +8,8 @@ Nothing beyond each task's own "Depends on".
 
 ## To do
 
+## Done
+
 ### ui-admin-moments-smaller
 
 - **Goal:** Give the other admin moments the new sizes and layout. While the game is paused, the options after a miss are real disabled buttons with design's locked look, instead of `inert` (owner decision 130). `roundEnd` moves from `AdminCenter` to `AdminMoment`, with the responsive sizes of design `host-panel-round-end`, and cuts a long name with "…" (`NamedText`).
@@ -15,8 +17,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** with their stories: the admin layouts of `C/XRayPick/`, `C/TargetPicker/`, `C/StealPicker/`, `C/AfterMissPrompt/` and `C/CardDetails/`; `C/AdminChoice/`; `C/AdminMoment/`; `C/CountdownRing/` (`xs` becomes 66 px, and the zoom goes); `C/AdminTurn/variants.ts`; `S/admin/AdminScreen.tsx`; `S/admin/moments/`: `position`, `bannedLetter`, `target`, `steal`, `afterMiss`, `incomingCard`, `cardDetails` and `cutIn` (judging), plus `roundEnd` and `podium` if they merged first; `src/fixtures/ui-admin-moments-smaller.ts`
 - **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar always shows, and is disabled when it can't undo the play (decision 133, screens.md). `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
-
-## Done
 
 ### banned-letter-cleanup
 
