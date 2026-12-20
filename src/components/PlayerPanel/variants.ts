@@ -32,6 +32,8 @@ export const panel = tv({
     out: { true: {}, false: {} },
     /** Admin only: the attack's target, choosing a defense. */
     answering: { true: {}, false: {} },
+    /** Admin only: the player guessing with Cut In. */
+    guessing: { true: {}, false: {} },
     /** Admin only: a shorter row in a short window. */
     dense: { true: {}, false: {} },
   },
@@ -161,7 +163,14 @@ export const panel = tv({
       layout: "admin",
       current: false,
       answering: false,
+      guessing: false,
       class: { root: "border-iron-750", label: "text-iron-320" },
+    },
+    {
+      layout: "admin",
+      current: false,
+      guessing: true,
+      class: { root: "border-steel-375", label: "text-steel-235" },
     },
     {
       layout: "admin",
@@ -204,6 +213,7 @@ export const panel = tv({
     current: false,
     out: false,
     answering: false,
+    guessing: false,
     dense: false,
   },
 });

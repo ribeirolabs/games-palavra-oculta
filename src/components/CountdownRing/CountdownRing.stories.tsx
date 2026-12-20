@@ -107,6 +107,7 @@ export const AdminSizes: Story = {
         timer={timer(58, 60, "turn", true)}
         now={now}
         size="xs"
+        quiet
         className="[--ring:37px]"
       />
     </div>
@@ -122,6 +123,24 @@ export const AdminSizes: Story = {
       ),
     ).toEqual([29, 23, 16]);
   },
+};
+
+/** host-panel-cut-in-judging: the stopped 37 px ring, quiet and not. */
+export const AdminQuiet: Story = {
+  render: () => (
+    <div className="flex items-center gap-8">
+      {[true, false].map((quiet) => (
+        <CountdownRing
+          key={String(quiet)}
+          timer={timer(58, 60, "turn", true)}
+          now={now}
+          size="xs"
+          quiet={quiet}
+          className="[--ring:37px]"
+        />
+      ))}
+    </div>
+  ),
 };
 
 function LiveRing() {

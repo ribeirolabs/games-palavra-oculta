@@ -10,6 +10,8 @@ interface CountdownRingProps {
   size: RingSize;
   /** Red at this many seconds or fewer. Default 4. */
   warnSeconds?: number;
+  /** xs only: a brass number, for a clock that waits on someone else's move. */
+  quiet?: boolean;
   className?: string;
 }
 
@@ -18,12 +20,13 @@ export function CountdownRing({
   now,
   size,
   warnSeconds = 4,
+  quiet = false,
   className,
 }: CountdownRingProps) {
   const ms = timeLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
   const paused = timer.endsAt === null;
-  const slots = ring({ tone: ringTone(timer, now, warnSeconds), size });
+  const slots = ring({ tone: ringTone(timer, now, warnSeconds), size, quiet });
 
   const g = geometry[size];
   const circumference = 2 * Math.PI * g.ring;

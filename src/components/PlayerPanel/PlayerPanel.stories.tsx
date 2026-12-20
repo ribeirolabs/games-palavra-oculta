@@ -400,6 +400,18 @@ export const AdminAnswering: Story = {
   ),
 };
 
+/** host-panel-cut-in-judging: Davi guesses during Nina's turn. */
+export const AdminGuessing: Story = {
+  args: { layout: "admin" },
+  render: (args) => (
+    <AdminColumn>
+      <PlayerPanel {...args} player={nina!} role="current" note="Em pausa" />
+      <PlayerPanel {...args} player={davi!} note="Chuta agora" guessing />
+      <PlayerPanel {...args} player={bia!} />
+    </AdminColumn>
+  ),
+};
+
 /** Eight rows scroll inside a short column. */
 export const AdminEightPlayers: Story = {
   args: { layout: "admin" },
@@ -435,7 +447,11 @@ function AdminWidths({ args, dense }: { args: Story["args"]; dense: boolean }) {
     { player: full, role: "current" },
     { player: full, role: "next" },
     { player: { ...full, cursed: false, blocked: false }, answering: true },
-    { player: { ...full, name: "Ana Luísa" }, note: "Chuta agora" },
+    {
+      player: { ...full, name: "Ana Luísa" },
+      note: "Chuta agora",
+      guessing: true,
+    },
     { player: rui! },
     { player: bia!, role: "next" },
     { player: leo!, role: "current" },
