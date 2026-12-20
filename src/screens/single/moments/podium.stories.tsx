@@ -9,6 +9,7 @@ import {
   within,
 } from "storybook/test";
 
+import { podiumSteps } from "../../../animations/anim-podium.timing";
 import { reduce } from "../../../engine/reduce";
 import type { GameState, PauseReason } from "../../../engine/types";
 import {
@@ -178,8 +179,11 @@ export const PlayAgain: Story = {
 export const DoubleClick: Story = {
   ...still([31, 24, 18, 9]),
   play: async ({ args, canvasElement }) => {
-    for (const el of [again(canvasElement), lobby(canvasElement)])
+    for (const el of [again(canvasElement), lobby(canvasElement)]) {
+      // `false` means prevented: no focus for the next Enter to press.
+      await expect(await fireEvent.mouseDown(el, { detail: 2 })).toBe(false);
       await fireEvent.click(el, { detail: 2 });
+    }
     await expect(args.dispatch).not.toHaveBeenCalled();
     await fireEvent.click(again(canvasElement), { detail: 1 });
     await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(playAgain);
@@ -213,8 +217,10 @@ export const EnterDuringTheScene: Story = {
         ),
       { timeout: 15_000 },
     );
-    // Off for the whole scene, three groups and the winner, not a moment less.
-    await expect(Date.now() - started).toBeGreaterThan(9000);
+    // Off for the whole scene, and no longer.
+    const length = podiumSteps([31, 24, 18, 9]).length * 1000;
+    await expect(Date.now() - started).toBeGreaterThan(length - 200);
+    await expect(Date.now() - started).toBeLessThan(length + 1500);
     await waitFor(() => expect(copies()).toBe(1));
     await userEvent.keyboard("{Enter}");
     await expect(args.dispatch).toHaveBeenLastCalledWith(playAgain);

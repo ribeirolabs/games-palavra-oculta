@@ -24,7 +24,11 @@ function GameEnd({
       className="fixed inset-0"
       inert={covered}
       // "Jogar de novo" shows up where "Ver o pódio" was, and can't be undone:
-      // the second click of a double-click there does nothing.
+      // the second click of a double-click there does nothing, and leaves no focus
+      // for the next Enter to press.
+      onMouseDownCapture={(event) => {
+        if (event.detail > 1) event.preventDefault();
+      }}
       onClickCapture={(event) => {
         if (event.detail > 1) event.stopPropagation();
       }}

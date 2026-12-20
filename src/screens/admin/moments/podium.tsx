@@ -25,7 +25,11 @@ const Podium: Moment = ({ view, dispatch }) => {
         // In the narrowest center, a button is as wide as the center and its label wraps.
         className="mt-1.5 flex flex-wrap gap-3 *:max-w-full *:min-w-[min(--spacing(60),100%)] *:whitespace-normal"
         // "Jogar de novo" shows up where "Ver o pódio" was, and can't be undone:
-        // the second click of a double-click there does nothing.
+        // the second click of a double-click there does nothing, and leaves no focus
+        // for the next Enter to press.
+        onMouseDownCapture={(event) => {
+          if (event.detail > 1) event.preventDefault();
+        }}
         onClickCapture={(event) => {
           if (event.detail > 1) event.stopPropagation();
         }}

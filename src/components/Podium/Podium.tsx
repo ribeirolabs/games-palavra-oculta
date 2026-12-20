@@ -1,3 +1,4 @@
+import { placeOf } from "../../animations/anim-podium.timing";
 import type { PlayerId } from "../../engine/types";
 import { t } from "../../i18n";
 import { Pedestal, type PedestalProps } from "../Pedestal/Pedestal";
@@ -65,8 +66,9 @@ const span = (row: Placed[]) =>
 /** The end-of-game podium, a 1920×1080 canvas for `Stage`'s overlay. */
 export function Podium({ players }: PodiumProps) {
   // A tie shares the place and skips the next ones: 52, 52, 33 → 1, 1, 3.
+  const scores = players.map((p) => p.score);
   const placed: Placed[] = players.map((p) => {
-    const place = 1 + players.filter((q) => q.score > p.score).length;
+    const place = placeOf(p.score, scores);
     const medal = medals[place - 1];
     return { ...p, place, medal, width: widths[medal ?? "none"] };
   });
@@ -91,7 +93,7 @@ export function Podium({ players }: PodiumProps) {
     span(left) + (left.length ? GAP : 0) + span(winners) / 2;
   const raysOffset = (winnersCenter - natural / 2) * zoom;
 
-  const topScore = Math.max(...players.map((p) => p.score));
+  const topScore = Math.max(...scores);
   const s = podium({ many: winners.length > 3 });
 
   return (

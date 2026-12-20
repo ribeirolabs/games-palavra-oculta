@@ -188,8 +188,11 @@ export const DoubleClick: Story = {
   ...still,
   args: { dispatch: fn() },
   play: async ({ args, canvasElement }) => {
-    for (const el of [again(canvasElement), lobby(canvasElement)])
+    for (const el of [again(canvasElement), lobby(canvasElement)]) {
+      // `false` means prevented: no focus for the next Enter to press.
+      await expect(await fireEvent.mouseDown(el, { detail: 2 })).toBe(false);
       await fireEvent.click(el, { detail: 2 });
+    }
     await expect(args.dispatch).not.toHaveBeenCalled();
     await fireEvent.click(again(canvasElement), { detail: 1 });
     await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(playAgain);
