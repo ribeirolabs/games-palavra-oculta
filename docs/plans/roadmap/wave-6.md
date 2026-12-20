@@ -43,10 +43,10 @@ Nothing beyond each task's own "Depends on".
 ### engine-turn-cards-first
 
 - **Goal:** Make every turn card playable only before the turn's first letter or word guess (owner decision 120): `inTime("turn")` refuses once the turn has called any letter, even a correct one, or made a word guess. Second Chance and Cut In keep their own timing.
-- **Covers:** cards.md (hand rules), owner decision 120
-- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds), and the base turn's `lettersCalled` (1 to 0) only, so their cards can still be played, in: `bannedLetter.stories.tsx`, `position.stories.tsx` and `target.stories.tsx` of `{3}`, `src/fixtures/wire-card-steal.ts`, `S/admin/AdminScreen.stories.tsx`, `S/single/SingleScreen.stories.tsx` and `S/single/moments/undo.stories.tsx`
+- **Covers:** cards.md (hand rules), owner decisions 120 and 133
+- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds), and the base turn's `lettersCalled` (1 to 0) only, so their cards can still be played, in: `bannedLetter.stories.tsx`, `position.stories.tsx` and `target.stories.tsx` of `{3}`, `src/fixtures/wire-card-steal.ts`, `S/admin/AdminScreen.stories.tsx`, `S/single/SingleScreen.stories.tsx` and `S/single/moments/undo.stories.tsx`. Also `S/single/TurnControls.tsx` (the Cartas action only) and a story for it
 - **Depends on:** card-banned-letter-on-turn (same test file)
-- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one. The stories that play a turn card still open its pick.
+- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one. The stories that play a turn card still open its pick. The single screen's Cartas is greyed out, not hidden, while the player holds cards but can't play any.
 
 ### banned-letter-cleanup
 
