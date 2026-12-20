@@ -122,15 +122,11 @@ function startOf(
   attack: Attack,
   lastAction: PublicView["lastActionType"],
 ): Scene["start"] {
-  const link = attack.chain.at(-1);
-  // A redirect in this same action: the hit follows its animation
-  if (link && lastAction === "playDefense") {
-    const mirrored = attack.chain.length > 1;
-    // A Reverse keeps the card on the right; a Deflect throws it off the top,
-    // so it falls back in from there (the reference's Deflect re-entry).
-    if (link.defense === "reverse") return [1224, 176, 2, 4];
-    return mirrored ? [1920 - 420 - 372, -560, 2, -30] : [420, -560, 2, 30];
-  }
+  // Sent back in this same action, by a Reverse or a Deflect with nobody to
+  // pick: the hit follows its animation, which leaves the card on the right.
+  // After a pick the last action is `chooseRedirectTarget`.
+  if (attack.chain.length > 0 && lastAction === "playDefense")
+    return [1224, 176, 2, 4];
   return [348, 176, 2, -4];
 }
 

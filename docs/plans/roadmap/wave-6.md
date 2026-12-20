@@ -16,37 +16,21 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
 - **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
 
-### anim-deflect-fallback
-
-- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
-- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
-- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`, `AN/anim-attack-defend.tsx` (`startOf` only: where the hit's card starts after a redirect) and its stories
-- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
-- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
-
 ### card-cut-in-on-card
 
 - **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it. Second Chance is the exception: it doesn't close the offer (owner decision 131).
 - **Covers:** cards.md (Cut In), owner decisions 106 and 131
-- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the line that marks the turn as committed only, if the rule needs one)
+- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the `outOfTurn` case of `inTime` only) and `A/playCard.test.ts`, `src/i18n/pt-BR/i18n-cards.ts` (`cut-in.when` only), `src/i18n/pt-BR/wire-cut-in.ts` (`untilFirstLetter` and `untilGuessOrPass` only), `S/admin/moments/cutIn.tsx` (one comment only), `S/admin/moments/cutIn.stories.tsx` (two expected texts, one comment and one new story), `S/single/moments/cutIn.stories.tsx` (one new story)
 - **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
 - **Done when:** Tests show a Cut In refused after the turn player plays any turn card, still allowed before her first letter or card and after Second Chance saves her wrong word guess, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
 
 ### banned-letter-cleanup
 
-- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta." (using the sentence on the card too is assumed). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.". It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
 - **Covers:** cards.md (Banned Letter), owner decisions 117, 119 and 128
 - **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect`, `card-steal.limits`, `remove-1-letter.limits` and `remove-3-letters.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
-
-### fix-fallback-stories
-
-- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
-- **Covers:** none (tooling)
-- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
-- **Depends on:** none
-- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
 ### ui-admin-smaller
 
@@ -66,13 +50,29 @@ Nothing beyond each task's own "Depends on".
 
 ### fix-flaky-stories
 
-- **Goal:** Two stories whose checks fail without any related change pass every time: `screens-single--right-letter-keeps-the-secret` fails on and off ("expected 29 to be greater than 30"), and `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
-- **Covers:** found while building engine-turn-cards-first
-- **Files owned:** `S/single/SingleScreen.stories.tsx` and `S/admin/moments/position.stories.tsx` (those two stories only), plus the screen they show if the failure is a real bug there
-- **Depends on:** engine-turn-cards-first (same files)
-- **Done when:** Both stories pass five runs in a row in the Storybook test runner.
+- **Goal:** Five stories whose checks depend on timing or focus pass every time. `Screens/Single` `RightLetterKeepsTheSecret` ("expected 29 to be greater than 30") and `WrongLetterKeepsTheSecret` sleep a fixed time and then read the panel. `Screens/Single/Fallbacks` `AfterMissUnderDetails` and `CardDetailsRare` pass in the dev Storybook and fail in a built one (`dispatch` never called after Escape, likely pressed before the key listener exists). `screens-admin-position--lift-not-clipped` has not passed yet, probably because it needs keyboard focus.
+- **Covers:** found while building engine-turn-cards-first and fix-fallback-stories
+- **Files owned:** `S/single/SingleScreen.stories.tsx`, `S/single/moments/fallbacks.stories.tsx` and `S/admin/moments/position.stories.tsx` (those five stories only). Game code only with the owner's OK.
+- **Depends on:** engine-turn-cards-first (same files); banned-letter-cleanup, for the two Fallbacks stories only
+- **Done when:** All five pass five times in a row, in both the dev and a built Storybook, and the other single-screen stories still pass.
 
 ## Done
+
+### fix-fallback-stories
+
+- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
+- **Covers:** none (tooling)
+- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
+- **Depends on:** none
+- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
+
+### anim-deflect-fallback
+
+- **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
+- **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
+- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`, `AN/anim-attack-defend.tsx` (`startOf` only: where the hit's card starts after a redirect) and its stories
+- **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
+- **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
 
 ### wire-round-end-split
 
