@@ -63,7 +63,7 @@ const effect = (
   spent: false,
 });
 
-/** `n` Doubles waiting on `on`. */
+/** `n` active Doubles on `on`. */
 const waiting = (n: number, on = "ana") =>
   Array.from({ length: n }, () => effect("double", on));
 
@@ -84,16 +84,6 @@ const withAna = (
 
 describe("double edge cases", () => {
   describe("with Curse", () => {
-    it("a cursed letter spends both waiting Doubles and stays at 0", () => {
-      const state = makeState({
-        effects: [effect("curse", "ana", "bruno"), ...waiting(2)],
-      });
-      const next = call(state, "E");
-      expect(player(next, "ana").score).toBe(0);
-      expect(next.effects).toEqual([]);
-      expect(player(call(next, "O"), "ana").score).toBe(2);
-    });
-
     it("a cursed player's guess with two Doubles scores ×4 and stays cursed", () => {
       const curse = effect("curse", "ana", "bruno");
       const next = judge(makeState({ effects: [curse, ...waiting(2)] }), true);
@@ -112,7 +102,7 @@ describe("double edge cases", () => {
   });
 
   describe("with All or Nothing and Second Chance", () => {
-    it("a missed All or Nothing spends the Double, and after Second Chance the next letter is plain", () => {
+    it("a missed All or Nothing with Second Chance keeps Double", () => {
       const state = withAna(
         ["double", "all-or-nothing", "second-chance"],
         {},
@@ -128,21 +118,13 @@ describe("double edge cases", () => {
         wrongGuesses: 1,
         out: false,
       });
-      expect(missed.effects).toEqual([]);
+      expect(missed.effects).toEqual(doubles(missed, "ana"));
       expect(missed.phase.kind).toBe("afterMiss");
       const next = call(play(missed, "second-chance"), "E");
-      expect(player(next, "ana").score).toBe(5);
+      expect(player(next, "ana").score).toBe(3 + 4);
     });
 
-    it("a wrong guess spends both Doubles, and after Second Chance the next letter is plain", () => {
-      const state = withAna(["second-chance"], { effects: waiting(2) });
-      const missed = judge(state, false);
-      expect(doubles(missed)).toEqual([]);
-      const next = call(play(missed, "second-chance"), "E");
-      expect(player(next, "ana").score).toBe(2);
-    });
-
-    it("a wrong guess that puts the last player in out ends the round and spends the Double", () => {
+    it("a wrong guess that puts the last player in out ends the round and loses the Double", () => {
       const state = makeState({
         players: [
           makePlayer("ana", { wrongGuesses: 1 }),
@@ -170,6 +152,16 @@ describe("double edge cases", () => {
       expect(player(next, "bruno").score).toBe(44);
     });
 
+    it("Toll takes half of a doubled word", () => {
+      const state = withAna(["double"], {
+        effects: [effect("toll", "ana", "bruno")],
+      });
+      const next = judge(call(play(state, "double"), "E"), true);
+      // 9 hidden letters × 2 × 2 is 36, split in half. The 4 of E stay ana's.
+      expect(player(next, "ana").score).toBe(4 + 18);
+      expect(player(next, "bruno").score).toBe(18);
+    });
+
     it("Toll takes half of a guess under Double and All or Nothing (×6)", () => {
       const state = withAna(
         ["double", "all-or-nothing"],
@@ -184,7 +176,7 @@ describe("double edge cases", () => {
   });
 
   // Bruno's Doubles here are unreachable now that each turn start clears
-  // Doubles; they guard that spend only reads the guesser's own.
+  // Doubles; they guard that only the guesser's own count.
   describe("with Cut In", () => {
     const cutIn = (effects: ActiveEffect[]) =>
       makeState({
@@ -192,17 +184,6 @@ describe("double edge cases", () => {
         pauseReasons: ["reaction"],
         effects,
       });
-
-    it("a wrong Cut In guess spends only the cutter's Doubles, and the turn player's letter still doubles", () => {
-      const missed = judge(
-        cutIn([...waiting(1), ...waiting(2, "bruno")]),
-        false,
-      );
-      expect(missed.phase.kind).toBe("turn");
-      expect(doubles(missed, "bruno")).toEqual([]);
-      expect(doubles(missed, "ana")).toHaveLength(1);
-      expect(player(call(missed, "E"), "ana").score).toBe(4);
-    });
 
     it("a correct Cut In guess with two Doubles scores ×4, and the round end clears the turn player's Double", () => {
       const next = judge(cutIn([...waiting(1), ...waiting(2, "bruno")]), true);
@@ -392,7 +373,7 @@ describe("double edge cases", () => {
       expect(hostView(stolen).playable).toContain("double");
       const next = call(play(stolen, "double"), "E");
       expect(player(next, "ana").score).toBe(8);
-      expect(doubles(next)).toEqual([]);
+      expect(doubles(next)).toHaveLength(2);
     });
   });
 
@@ -431,7 +412,7 @@ describe("double edge cases", () => {
     });
   });
 
-  it("a doubled letter that earns a card into a full hand is doubled once, through the choice", () => {
+  it("a doubled letter that earns a card into a full hand is doubled once, and Double lasts through the choice", () => {
     const state = withAna(
       ["shield", "x-ray", "remove-1-letter"],
       { effects: waiting(1) },
@@ -447,7 +428,15 @@ describe("double edge cases", () => {
       discard: "new",
     });
     expect(player(kept, "ana").score).toBe(4);
-    expect(player(call(kept, "O"), "ana").score).toBe(6);
+    expect(player(call(kept, "O"), "ana").score).toBe(8);
+  });
+
+  it("an active Double doesn't count toward the 3 cards", () => {
+    const state = withAna(["double", "shield", "x-ray"], {}, { streak: 2 });
+    const next = call(play(state, "double"), "E");
+    expect(player(next, "ana").hand).toHaveLength(3);
+    expect(next.pendingCards).toEqual([]);
+    expect(doubles(next, "ana")).toHaveLength(1);
   });
 
   it("the same actions with the same seed give the same game", () => {

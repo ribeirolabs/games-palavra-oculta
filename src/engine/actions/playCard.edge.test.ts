@@ -155,9 +155,9 @@ describe("turn cards at any point of the turn", () => {
       play("extra-life"),
     );
     expect(handOf(played, "ana")).toEqual([]);
-    // A scores 3 × 2, then B scores 2: the Double is used up once.
+    // A scores 3 × 2, then B 2 × 2.
     const lettered = act(played, call("A"), call("B"));
-    expect(get(lettered, "ana").score).toBe(8);
+    expect(get(lettered, "ana").score).toBe(10);
     // Her first wrong guess would put her out without Extra Life.
     const missed = act(lettered, missGuess);
     expect(get(missed, "ana")).toMatchObject({ wrongGuesses: 1, out: false });
@@ -286,7 +286,7 @@ describe("turn cards at any point of the turn", () => {
     },
   );
 
-  it("a Double played after correct letters doubles only the next one", () => {
+  it("a Double played after correct letters doubles every later one", () => {
     const doubled = act(
       setup({ ana: ["double"] }),
       call("A"),
@@ -296,7 +296,7 @@ describe("turn cards at any point of the turn", () => {
     expect(get(doubled, "ana").roundPoints).toBe(4);
     const next = act(doubled, call("B"));
     expect(get(next, "ana").roundPoints).toBe(8);
-    expect(get(act(next, call("U")), "ana").roundPoints).toBe(9);
+    expect(get(act(next, call("U")), "ana").roundPoints).toBe(10);
   });
 
   it("a Double played after a letter is lost when the turn passes", () => {

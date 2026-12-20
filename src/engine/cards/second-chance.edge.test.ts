@@ -13,7 +13,7 @@ import type {
 } from "../types";
 
 // The real Second Chance plus fakes that follow cards.md for the cards it
-// meets: Cut In, Double and Curse.
+// meets, Cut In and Curse, and the real Double.
 const { fakes } = vi.hoisted(() => {
   const base = {
     type: "advantage",
@@ -39,22 +39,6 @@ const { fakes } = vi.hoisted(() => {
         }),
       },
       {
-        // cards.md, Double: a wrong letter or guess uses it up too.
-        ...base,
-        id: "double",
-        timing: "turn",
-        scoreLetter: (state, player, points) => {
-          const e = effectOn(state, "double", player);
-          return e
-            ? { state: drop(state, e.id), points: points * 2 }
-            : { state, points };
-        },
-        guessMissed: (state, player) => {
-          const e = effectOn(state, "double", player);
-          return e ? drop(state, e.id) : state;
-        },
-      },
-      {
         // cards.md, Curse: the next correct letter scores nothing; wrong
         // letters keep them cursed.
         ...base,
@@ -73,7 +57,8 @@ const { fakes } = vi.hoisted(() => {
 });
 vi.mock("./index", async () => {
   const { default: real } = await import("./second-chance");
-  const cards: CardDefinition[] = [real, ...fakes];
+  const { default: double } = await import("./double");
+  const cards: CardDefinition[] = [real, double, ...fakes];
   return {
     getCard: (id: CardId) => cards.find((card) => card.id === id),
     allCards: () => cards,
@@ -222,19 +207,19 @@ describe("Second Chance edge cases", () => {
     });
   });
 
-  it("Double is used up by the saved wrong letter: the next correct letter scores single", () => {
+  it("Double lasts through a saved wrong letter: the next correct letter scores double", () => {
     const state = game({}, { effects: [effect("double", "ana")] });
     const saved = play(miss(state));
-    expect(saved.effects).toEqual([]);
+    expect(saved.effects).toEqual(state.effects);
     const next = letter(saved, "E", 13000);
-    expect(who(next, "ana").roundPoints).toBe(2);
+    expect(who(next, "ana").roundPoints).toBe(4);
   });
 
-  it("Double is used up by a saved wrong guess too", () => {
+  it("Double lasts through a saved wrong guess too", () => {
     const state = game({}, { effects: [effect("double", "ana")] });
     const saved = play(wrongGuess(state));
-    expect(saved.effects).toEqual([]);
-    expect(who(letter(saved, "E", 13000), "ana").roundPoints).toBe(2);
+    expect(saved.effects).toEqual(state.effects);
+    expect(who(letter(saved, "E", 13000), "ana").roundPoints).toBe(4);
   });
 
   it("a cursed player stays cursed through a saved wrong letter: the next correct letter scores nothing but keeps the streak", () => {

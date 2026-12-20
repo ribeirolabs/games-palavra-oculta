@@ -125,24 +125,60 @@ describe("double", () => {
     expect(lastReveal(next)).toMatchObject({ points: 4 });
   });
 
-  it("the letter uses it up", () => {
-    const next = call(doubled(), "E");
-    expect(doubles(next)).toEqual([]);
-    expect(player(call(next, "O"), "ana").score).toBe(6);
+  it("points made before the card stay normal", () => {
+    const start = makeState({
+      players: [
+        makePlayer("ana", { hand: [toHeldCard("double")] }),
+        makePlayer("bruno"),
+      ],
+    });
+    const first = call(start, "E");
+    expect(player(first, "ana").score).toBe(2);
+    const second = call(play(first, "double"), "O");
+    expect(player(second, "ana").score).toBe(2 + 4);
+    // 7 hidden letters × 2 for the word × 2 for Double.
+    expect(player(judge(second, true), "ana").score).toBe(6 + 28);
   });
 
-  it("a wrong letter uses it up", () => {
+  it("one Double doubles every letter and the word", () => {
+    const first = call(doubled(), "E");
+    expect(player(first, "ana").score).toBe(4);
+    const second = call(first, "O");
+    expect(player(second, "ana").score).toBe(4 + 4);
+    expect(doubles(second)).toHaveLength(1);
+    expect(player(judge(second, true), "ana").score).toBe(8 + 28);
+  });
+
+  it("each Double counts from when it was played", () => {
+    const first = call(doubled(), "E");
+    expect(player(first, "ana").score).toBe(4);
+    const second = call(play(hold(first, "double"), "double"), "O");
+    expect(player(second, "ana").score).toBe(4 + 8);
+  });
+
+  it("a wrong letter that ends the turn loses it", () => {
     const next = call(doubled(), "Z");
     expect(player(next, "ana")).toMatchObject({ score: 0, wrongLetters: 1 });
+    expect(next.turn?.player).toBe("bruno");
     expect(doubles(next)).toEqual([]);
   });
 
-  it("after a wrong letter and Second Chance, the next letter is plain", () => {
-    const missed = call(doubled(["second-chance"]), "Z");
-    const next = call(play(missed, "second-chance"), "E");
-    expect(player(next, "ana").score).toBe(2);
-    expect(doubles(next)).toEqual([]);
-  });
+  it.each([
+    ["letter", 1, 4],
+    ["letter", 2, 8],
+    ["guess", 1, 4],
+    ["guess", 2, 8],
+  ])(
+    "Second Chance after a wrong %s keeps Double (%i active)",
+    (kind, times, points) => {
+      const state = doubledTimes(times, ["second-chance"]);
+      const missed = kind === "letter" ? call(state, "Z") : judge(state, false);
+      expect(missed.phase.kind).toBe("afterMiss");
+      const saved = play(missed, "second-chance");
+      expect(doubles(saved)).toHaveLength(times);
+      expect(player(call(saved, "O"), "ana").score).toBe(points);
+    },
+  );
 
   it("a correct guess scores double", () => {
     const next = judge(doubled(), true);
@@ -151,7 +187,7 @@ describe("double", () => {
     expect(doubles(next)).toEqual([]);
   });
 
-  it("a wrong guess uses it up", () => {
+  it("a wrong guess that ends the turn loses it", () => {
     const next = judge(doubled(), false);
     expect(player(next, "ana")).toMatchObject({
       score: 0,
@@ -161,17 +197,24 @@ describe("double", () => {
     expect(doubles(next)).toEqual([]);
   });
 
-  it("a cursed letter stays at 0 and uses Double up", () => {
-    const state = doubled();
-    const cursed = {
-      ...state,
-      effects: [...state.effects, effect("curse", "ana")],
-    };
-    const next = call(cursed, "E");
-    expect(player(next, "ana").score).toBe(0);
-    expect(lastReveal(next)).toMatchObject({ points: 0 });
-    expect(next.effects).toEqual([]);
-  });
+  it.each([
+    [1, 4],
+    [2, 8],
+  ])(
+    "a cursed letter scores 0 and keeps Double (%i active)",
+    (times, points) => {
+      const state = doubledTimes(times);
+      const cursed = {
+        ...state,
+        effects: [...state.effects, effect("curse", "ana")],
+      };
+      const next = call(cursed, "E");
+      expect(player(next, "ana").score).toBe(0);
+      expect(lastReveal(next)).toMatchObject({ points: 0 });
+      expect(next.effects).toEqual(state.effects);
+      expect(player(call(next, "O"), "ana").score).toBe(points);
+    },
+  );
 
   it("a cursed player's guess still doubles", () => {
     const state = doubled();
@@ -230,10 +273,12 @@ describe("double", () => {
     expect(lastReveal(next)).toMatchObject({ points });
   });
 
-  it("an X-Ray that scores uses it up", () => {
-    const next = xRay(doubled(["x-ray"]), 5);
-    expect(player(next, "ana").score).toBe(4);
-    expect(doubles(next)).toEqual([]);
+  it("an X-Ray keeps Double", () => {
+    const first = xRay(doubled(["x-ray"]), 5);
+    expect(player(first, "ana").score).toBe(4);
+    const second = call(first, "O");
+    expect(player(second, "ana").score).toBe(4 + 4);
+    expect(player(judge(second, true), "ana").score).toBe(8 + 28);
   });
 
   it("an X-Ray that scores 0 leaves it", () => {
@@ -243,31 +288,29 @@ describe("double", () => {
     expect(player(call(next, "E"), "ana").score).toBe(4);
   });
 
-  it("only its owner's score is doubled", () => {
+  it("a Cut In hit isn't doubled and ends Double silently", () => {
     const next = judge(cutIn([effect("double", "ana")]), true);
     expect(player(next, "bruno").score).toBe(22);
     // The guess ends the round, which clears ana's.
     expect(doubles(next)).toEqual([]);
+    expect(next.events.map((e) => e.kind)).not.toContain("doubleEnded");
+  });
+
+  it("a Cut In miss keeps the turn player's Double", () => {
+    const next = judge(cutIn([effect("double", "ana")]), false);
+    expect(next.turn?.player).toBe("ana");
+    expect(player(call(next, "E"), "ana").score).toBe(4);
   });
 
   it("a Cut In player's own Double doubles their guess", () => {
     const next = judge(
       // Unreachable now that each turn start clears Doubles; guards that
-      // spend only reads the guesser's own Doubles.
+      // only the guesser's own Doubles count.
       cutIn([effect("double", "ana", 50), effect("double", "bruno", 51)]),
       true,
     );
     expect(player(next, "bruno").score).toBe(44);
     expect(doubles(next)).toEqual([]);
-  });
-
-  it("a Cut In player's own Double is used up by a miss", () => {
-    const next = judge(
-      // Unreachable, as above; guards that a miss spends only the guesser's.
-      cutIn([effect("double", "ana", 50), effect("double", "bruno", 51)]),
-      false,
-    );
-    expect(doubles(next)).toEqual([expect.objectContaining({ on: "ana" })]);
   });
 
   // Owner decision 59, still "Assumed".
@@ -277,7 +320,7 @@ describe("double", () => {
     expect(player(next, "ana").score).toBe(1 + 6 * 22);
   });
 
-  it("a second Double can be played while one waits", () => {
+  it("a second Double can be played while one is active", () => {
     expect(canPlayCard(hold(doubled(), "double"), "ana", "double")).toBe(true);
     const ids = doubles(doubledTwice()).map((e) => e.id);
     expect(ids).toHaveLength(2);
@@ -292,21 +335,13 @@ describe("double", () => {
     const next = call(doubledTwice(), "E");
     expect(player(next, "ana").score).toBe(8);
     expect(lastReveal(next)).toMatchObject({ points: 8 });
-    expect(doubles(next)).toEqual([]);
+    expect(doubles(next)).toHaveLength(2);
   });
 
   it("two Doubles make a guess ×4", () => {
     const next = judge(doubledTwice(), true);
     expect(player(next, "ana").score).toBe(88);
     expect(doubles(next)).toEqual([]);
-  });
-
-  it("a wrong letter uses both up", () => {
-    const missed = call(doubledTwice(["second-chance"]), "Z");
-    expect(player(missed, "ana").score).toBe(0);
-    expect(doubles(missed)).toEqual([]);
-    const next = call(play(missed, "second-chance"), "E");
-    expect(player(next, "ana").score).toBe(2);
   });
 
   // Owner decision 59, still "Assumed".
@@ -324,6 +359,6 @@ describe("double", () => {
   it("an X-Ray with two Doubles scores ×4", () => {
     const next = xRay(doubledTwice(["x-ray"]), 5);
     expect(player(next, "ana").score).toBe(8);
-    expect(doubles(next)).toEqual([]);
+    expect(doubles(next)).toHaveLength(2);
   });
 });

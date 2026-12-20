@@ -357,7 +357,7 @@ export type CardDetails =
   | { kind: "pending"; id: number }
   /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
   | { kind: "attack" }
-  /** A Double the player already played, waiting for their letter or guess. */
+  /** A Double the player already played, active until their turn ends. */
   | { kind: "waiting"; owner: PlayerId };
 
 /** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
@@ -426,9 +426,9 @@ export type GameEvent = { id: number } & (
   | { kind: "letterBanned"; player: PlayerId; letter: Letter }
   | { kind: "doublePlayed"; player: PlayerId }
   /**
-   * Every waiting Double of the player ended outside a letter: `scored` on a
-   * right word guess, not on a wrong one or a turn that ends. A letter, an
-   * X-Ray, a round end or a leaving player sends none.
+   * Every active Double of the player ended: `scored` on a right word guess,
+   * not when the turn or the round ends without one. None when a letter, an
+   * X-Ray, a Cut In guess or a leaving player ends it.
    */
   | { kind: "doubleEnded"; player: PlayerId; scored: boolean }
   | {
@@ -572,7 +572,7 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   blocked: boolean;
   tolled: boolean;
   pressured: boolean;
-  /** `slot` is the first waiting Double's; `times` is 2 for one, 4 for two, 8 for three. */
+  /** `slot` is the first active Double's; `times` is 2 for one, 4 for two, 8 for three. */
   waitingDouble: { slot: number; times: number } | null;
 };
 
@@ -637,7 +637,7 @@ export interface PublicView {
   lastCard: CardId | null;
   /**
    * What a correct guess scores now: double the hidden letters, with the
-   * guesser's waiting Doubles and All or Nothing counted, and Toll not.
+   * guesser's active Doubles and All or Nothing counted, and Toll not.
    */
   wordValue: number;
   /**

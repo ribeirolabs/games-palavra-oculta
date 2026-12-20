@@ -13,7 +13,7 @@ import type {
 } from "../types";
 import { publicView } from "../view";
 
-// Where a waiting Double came from, and the events when it is played or ends.
+// Where an active Double came from, and the events when it is played or ends.
 // "pão de queijo": p0 ã1 o2 _3 d4 e5 _6 q7 u8 e9 i10 j11 o12
 
 const act = (state: GameState, ...inputs: ActionInput[]) =>
@@ -167,6 +167,30 @@ describe("a word guess or the turn's end ends it", () => {
     expect(doubles(next)).toEqual([]);
   });
 
+  it("a wrong guess loses Double once, even when Block skips the next player", () => {
+    const block: ActiveEffect = { ...double(), id: 60, card: "block" };
+    const next = judge(
+      waiting([], { effects: [double(1), { ...block, on: "bruno" }] }),
+      false,
+    );
+    expect(next.turn?.player).toBe("carla");
+    expect(ended(next)).toEqual(lost);
+  });
+
+  it.each<[string, (state: GameState) => GameState]>([
+    ["letter", (state) => call(state, "Z")],
+    ["guess", (state) => judge(state, false)],
+  ])("declining Second Chance after a wrong %s loses Double", (_, miss) => {
+    const missed = miss(waiting(["second-chance"]));
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(ended(missed)).toEqual([]);
+    expect(ofAna(missed)).toEqual({ slot: 1, times: 2 });
+    const declined = act(missed, { type: "declineAfterMiss" });
+    expect(declined.turn?.player).toBe("bruno");
+    expect(ended(declined)).toEqual(lost);
+    expect(doubles(declined)).toEqual([]);
+  });
+
   it("a passed turn or a guess with none waiting says nothing", () => {
     const none = waiting([], { effects: [] });
     expect(act(none, { type: "passTurn" }).events).toEqual([]);
@@ -192,17 +216,35 @@ describe("a word guess or the turn's end ends it", () => {
   });
 });
 
-describe("letters and X-Ray use it up without an event", () => {
+describe("letters and X-Ray send no event", () => {
   const curse: ActiveEffect = { ...double(), id: 60, card: "curse" };
 
   it.each<[string, GameState]>([
     ["a right letter", call(waiting(), "E")],
-    ["a wrong letter", call(waiting(), "Z")],
-    ["a cursed letter", call(waiting([], { effects: [double(), curse] }), "E")],
+    [
+      "a cursed letter",
+      call(waiting([], { effects: [double(1), curse] }), "E"),
+    ],
     ["an X-Ray that scores", xRay(waiting(["x-ray"]), 5)],
-  ])("%s", (_, next) => {
+  ])("%s keeps it", (_, next) => {
     expect(next.events).not.toEqual([]);
     expect(ended(next)).toEqual([]);
+    expect(ofAna(next)).toEqual({ slot: 1, times: 2 });
+  });
+
+  it("a wrong letter that ends the turn loses it", () => {
+    const next = call(waiting(), "Z");
+    expect(kinds(next)).toEqual(["letterMissed"]);
+    expect(ofAna(next)).toBeNull();
+  });
+
+  it("a letter that completes the word is doubled", () => {
+    const state = waiting([], {
+      round: makeRound({ revealed: [0, 1, 2, 4, 7, 8, 10, 11, 12] }),
+    });
+    const next = call(state, "E");
+    expect(next.players[0]!.score).toBe(4);
+    expect(kinds(next)).toEqual(["letterRevealed", "roundEnded"]);
     expect(ofAna(next)).toBeNull();
   });
 
@@ -212,13 +254,13 @@ describe("letters and X-Ray use it up without an event", () => {
     expect(ofAna(next)).toEqual({ slot: 1, times: 2 });
   });
 
-  it("a cursed letter on the star uses it up, scores 0 and still gives the card", () => {
+  it("a cursed letter on the star keeps it, scores 0 and still gives the card", () => {
     const state = waiting([], {
       round: makeRound({ prizePosition: 0 }),
       effects: [double(), curse],
     });
     const next = call(state, "P");
-    expect(ofAna(next)).toBeNull();
+    expect(ofAna(next)).toEqual({ slot: 0, times: 2 });
     expect(next.players[0]!.score).toBe(0);
     expect(next.events).toContainEqual(
       expect.objectContaining({ kind: "cardEarned", source: "prize" }),
@@ -226,11 +268,10 @@ describe("letters and X-Ray use it up without an event", () => {
     expect(handOfAna(next)).toHaveLength(1);
   });
 
-  it("Second Chance after a wrong letter doesn't bring it back", () => {
-    const missed = call(waiting(["second-chance"]), "Z");
-    expect(missed.phase.kind).toBe("afterMiss");
-    expect(ofAna(missed)).toBeNull();
-    expect(ofAna(play(missed, "second-chance"))).toBeNull();
+  it("Second Chance after a wrong letter keeps its slot", () => {
+    const saved = play(call(waiting(["second-chance"]), "Z"), "second-chance");
+    expect(ended(saved)).toEqual([]);
+    expect(ofAna(saved)).toEqual({ slot: 1, times: 2 });
   });
 });
 
