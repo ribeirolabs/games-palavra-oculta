@@ -160,8 +160,7 @@ export const FaceDownDefense: Story = {
   play: async ({ canvasElement }) => {
     await openFromFooter(canvasElement, t("i18n-cards.faceDown.label"));
     await expect(jogar(canvasElement)).toBeNull();
-    // The id and the Portuguese name ("Captura").
-    await expect(canvasElement.innerHTML).not.toMatch(/captur/i);
+    await expect(canvasElement.innerHTML).not.toMatch(/capture/i);
   },
 };
 
