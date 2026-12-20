@@ -80,6 +80,8 @@ Commit: `feat: shrink the admin turn`
 
 ## `pageCheck.ts`
 
+The lobby now has a page check of its own in `S/lobby/LobbyScreen.stories.tsx`. Start from it: copy what fits, and leave the lobby's file alone.
+
 It exports one viewport helper for all admin stories, with missing sizes in story parameters, and `expectPage`, which waits for fonts and checks:
 
 - Nothing scrolls sideways. No text is clipped, except elements marked `data-cut` (names and notes cut on purpose).
