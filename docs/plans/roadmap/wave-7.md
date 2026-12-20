@@ -27,6 +27,30 @@ These share files, so they run one after another:
 - **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
 - **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards" and the one in `TurnControls.tsx` that says "while no word guess is open" (it also draws the paused line over an open guess), and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`, `GuessPaused`, `GuessPausedUndo`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`, `GuessPaused`, `GuessPausedKeys`), `Screens/Admin/Undo` and `Components/HostControls`.
 
+### fix-ring-smooth
+
+- **Goal:** The countdown circle (attack defense, card actions, after a miss, shop) drains smoothly. It jumps today, because screens redraw with `useNow` every 250 ms and the arc only moves then.
+- **Covers:** owner report, 2026-12-20
+- **Files owned:** `C/CountdownRing/`
+- **Depends on:** nothing
+- **Done when:** The arc moves continuously on the TV, single screen and admin, stands still while paused, and its stories show it running. A small fix: no plan, code review only.
+
+### fix-round-end-behind
+
+- **Goal:** Once a round ends, the round end screen stays behind whatever shows over it: the full-hand card choice, card details, the menu, the word peek. Today the game screen shows behind the card choice and the round end comes back only after it. Owner decision 154.
+- **Covers:** screens.md, owner decision 154
+- **Files owned:** `S/single/SingleScreen.tsx`, `S/single/moments/` (the layers over the round end) and their stories; the TV too if it has the same problem
+- **Depends on:** nothing
+- **Done when:** Stories show each of those layers over the round end.
+
+### fix-word-points-inside
+
+- **Goal:** At the round end, the +2 of each hidden letter is always inside its tile. Today it sits below the tile on a one-row word and inside only when the word wraps. Owner decision 155.
+- **Covers:** owner decision 155, design `animations` (round end)
+- **Files owned:** `C/WordBoard/`, `C/RoundEnd/`, `AN/anim-round-end.tsx` and their stories
+- **Depends on:** nothing
+- **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
+
 ## Done
 
 ### card-toll-combos
