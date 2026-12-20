@@ -16,10 +16,11 @@ When an attack hits a player who holds a defense, the countdown opens on every s
 - `src/screens/{single,admin,tv}/moments/reaction.tsx`, each with its `reaction.stories.tsx`
 - `src/i18n/pt-BR/wire-reaction.ts`
 - `src/fixtures/wire-reaction.ts`
+- `src/components/TargetPicker/` (the number chip of a `redirect` row only, and its stories)
 
 ## Not included
 
-- **Engine, component or animation changes.**
+- **Engine or animation changes**, or component changes beyond the chip above.
 - **Card details on the Deflect pick.** This is this plan's choice, not a rule. `{ kind: "attack" }` opens `phase.attack.card`. In `target.tsx` that is the card shown, but here the card shown is Deflect, which has already left the hand, so the click would open the wrong card.
 - **Playing the attack on the single screen** (`wire-card-play`). Here it starts from a sample state.
 
@@ -66,7 +67,7 @@ Check: the admin stories beside `host-panel`, and the `Chain` story's steps in a
 - **Stage:** `AttackCountdown` with `view.playable`. The attack card opens its details, and a defense opens its own through `onCardClick(attack.target, index)`.
 - **Line:** `HostControls` with `tone="gold"` and `undoAction(view, dispatch)` from `src/screens/single/undoAction.tsx` as `lead`. Then comes one gold "Usar {card}" for each different face-up defense of the target, in hand order, and a neutral "Deixar passar" with Esc.
   - **Copies:** two copies of a defense share one button.
-  - **Numbers:** keys and chips count the buttons from 1. A defense missing from `view.playable` is disabled and keeps its chip, but its key isn't bound.
+  - **No number keys or chips** (owner, 2026-12-20), though the design draws them. A defense missing from `view.playable` is disabled. Esc and Space stay.
   - **Three different defenses:** the buttons say only the card's name, at every width (`single-screen-control-line`).
 - **Manual pause:** the choices are hidden and Continuar takes their place beside "Jogo pausado", as `target.tsx` does. Desfazer stays. Space resumes but never starts a pause.
 
@@ -74,7 +75,7 @@ Check: the single stories beside `single-screen`.
 
 ### 4. Single screen: the Deflect pick
 
-A copy of `target.tsx` as `single-undo-everywhere` leaves it, with the same hint, paused line and place for Desfazer: last on the right, with the hint on the left. It differs in `redirect`, `chooseRedirectTarget` and no `onOpenCard`. Cancelar and Esc follow the admin's rule.
+A copy of `target.tsx` as `single-undo-everywhere` leaves it, with the same hint, paused line and place for Desfazer: last on the right, with the hint on the left. It differs in `redirect`, `chooseRedirectTarget`, no `onOpenCard`, no number keys, and its own hint, "Clique no jogador". `PlayerRow` in `TargetPicker` draws no number chip and no `aria-keyshortcuts` when `redirect`, so no hint shows a key that isn't bound. Cancelar and Esc follow the admin's rule.
 
 Check: the pick's stories beside `Screens/Single/Target`.
 
@@ -104,6 +105,7 @@ Titles are `Screens/{Single,Admin,TV}/Reaction`. Single and admin:
 - `BystanderLeft`: Bia leaves during the pick, which stays with no working Cancelar.
 - `FallsBack`: with two players, Deflect opens the attacker's countdown with no pick.
 - `MenuHeld` and `Paused`, for both phases.
+- Single only: digits send nothing in either phase.
 - Admin only: Escape and digits send nothing, plus `Page1024x768`, `Page1440x900` and `Page960x600` with `long`, also for the paused Deflect pick, where Continuar sits beside Cancelar.
 
 TV: `Countdown`, `Chained` and `DeflectPick`. None has buttons or names a face-down defense.
