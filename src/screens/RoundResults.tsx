@@ -15,12 +15,15 @@ export function RoundResults({ view }: { view: PublicView }) {
         tiles={view.tiles}
         revealed={view.phase.revealed}
         prizePosition={view.prizePosition}
-        players={view.players.map(({ id, name, score, roundPoints }) => ({
-          id,
-          name,
-          score,
-          roundPoints,
-        }))}
+        players={view.players.map(
+          ({ id, name, score, roundPoints, doublePoints }) => ({
+            id,
+            name,
+            score,
+            roundPoints,
+            doublePoints,
+          }),
+        )}
         lastPlace={view.afterRound?.lastPlace ?? []}
         podium={view.afterRound?.podium ?? false}
       />

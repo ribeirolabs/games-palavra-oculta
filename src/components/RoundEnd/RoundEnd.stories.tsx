@@ -7,15 +7,34 @@ import { RoundEnd, type RoundEndPlayer } from "./RoundEnd";
 /** Every letter shown, as at round end. */
 const tiles = (phrase: string) => [...phrase];
 
+/** Name (also the id), score, points this round and Double's part of the letters. */
 const players = (
-  ...entries: [name: string, score: number, roundPoints?: number][]
+  ...entries: [
+    name: string,
+    score: number,
+    roundPoints?: number,
+    doublePoints?: number,
+  ][]
 ): RoundEndPlayer[] =>
-  entries.map(([name, score, roundPoints = 0]) => ({
+  entries.map(([name, score, roundPoints = 0, doublePoints]) => ({
     id: name,
     name,
     score,
     roundPoints,
+    ...(doublePoints !== undefined && { doublePoints }),
   }));
+
+/** Every pedestal's content fits the height it was given. */
+const fits: Story["play"] = async ({ canvasElement }) => {
+  for (const score of canvasElement.querySelectorAll('[data-part="score"]')) {
+    const body = score.parentElement!;
+    const name = body.parentElement!.textContent;
+    // The height may be fractional; scrollHeight is rounded.
+    await expect(body.scrollHeight, name).toBeLessThanOrEqual(
+      Math.ceil(parseFloat(body.style.height)),
+    );
+  }
+};
 
 const meta = {
   title: "Components/RoundEnd",
@@ -72,11 +91,17 @@ export const GuessedPrizeRaised: Story = {
   },
 };
 
-/** "Com um Dobro": "+4" on each tile. */
+/** "Com um Dobro": "+4" on each tile; the gold band +8 and Double's +8. */
 export const GuessedDouble: Story = {
   args: {
     ...Guessed.args,
-    end: { kind: "guessed", by: "Nina", points: 16 },
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      points: 16,
+      doublePoints: 8,
+      doubleTimes: 2,
+    },
     players: players(
       ["Bia", 14, 1],
       ["Nina", 33, 19],
@@ -85,6 +110,30 @@ export const GuessedDouble: Story = {
       ["Davi", 6],
     ),
   },
+  play: fits,
+};
+
+/** A save from before Double's band: the doubled word stays in the gold band. */
+export const SaveBeforeDoubleBand: Story = {
+  args: {
+    ...GuessedDouble.args,
+    end: { kind: "guessed", by: "Nina", points: 16 },
+  },
+};
+
+/** "Uma letra sem Dobro, depois um Dobro que pegou outra letra e a palavra". */
+export const GuessedMixedDouble: Story = {
+  args: {
+    ...GuessedDouble.args,
+    players: players(
+      ["Bia", 15, 2, 1],
+      ["Nina", 37, 23, 3],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ),
+  },
+  play: fits,
 };
 
 /** "Com Tudo ou nada": "+6" on each tile. */
@@ -106,7 +155,13 @@ export const GuessedAllOrNothing: Story = {
 export const GuessedHighest: Story = {
   args: {
     ...Guessed.args,
-    end: { kind: "guessed", by: "Nina", points: 96 },
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      points: 96,
+      doublePoints: 72,
+      doubleTimes: 4,
+    },
     players: players(
       ["Bia", 14, 1],
       ["Nina", 113, 99],
@@ -115,6 +170,7 @@ export const GuessedHighest: Story = {
       ["Davi", 6],
     ),
   },
+  play: fits,
 };
 
 /** Bia lost her round's points on All or Nothing: no grey band for her. */
@@ -154,6 +210,21 @@ export const Completed: Story = {
     ),
     lastPlace: ["Davi"],
   },
+};
+
+/** Bia's letters were doubled: Letras +2 and Double +2. */
+export const CompletedDouble: Story = {
+  args: {
+    ...Completed.args,
+    players: players(
+      ["Nina", 17, 2],
+      ["Bia", 18, 4, 2],
+      ["Rui", 12, 1],
+      ["Leo", 9, 1],
+      ["Davi", 6, 1],
+    ),
+  },
+  play: fits,
 };
 
 /** "Todos ficaram de fora": raised, no "+2". */
@@ -496,4 +567,67 @@ export const CompleterLeft: Story = {
     ...Completed.args,
     end: { kind: "completed", by: "Gone" },
   },
+};
+
+/** "Ninguém acertou, com Dobro": Double's part of the letters stays. */
+export const NobodyDouble: Story = {
+  args: {
+    ...Nobody.args,
+    players: players(
+      ["Nina", 20, 6, 3],
+      ["Bia", 15, 2, 1],
+      ["Rui", 12],
+      ["Leo", 9, 1],
+      ["Davi", 6],
+    ),
+  },
+  play: fits,
+};
+
+/** "Frase em duas linhas, com Dobro": the tallest stack fits under two rows. */
+export const WrappedDouble: Story = {
+  args: {
+    ...WrappedGuessed.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      points: 32,
+      doublePoints: 16,
+      doubleTimes: 2,
+    },
+    players: players(
+      ["Bia", 14, 4],
+      ["Nina", 47, 38, 3],
+      ["Rui", 12],
+      ["Leo", 9, 3],
+      ["Davi", 6, 1],
+    ),
+  },
+  play: fits,
+};
+
+/** "Oito jogadores: dois Dobros antes do chute e um Pedágio": Leo's own letter was doubled too. */
+export const EightPlayersDoubleToll: Story = {
+  args: {
+    ...Guessed.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      points: 32,
+      tolls: [{ player: "Leo", points: 16 }],
+      doublePoints: 12,
+      doubleTimes: 4,
+    },
+    players: players(
+      ["Maria Clara", 49],
+      ["Nina", 44, 19],
+      ["Guilherme", 41],
+      ["Leo", 22, 18, 1],
+      ["Rui", 21],
+      ["Ana", 12],
+      ["Bia", 7, 1],
+      ["Davi", 3],
+    ),
+  },
+  play: fits,
 };

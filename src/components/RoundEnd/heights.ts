@@ -5,6 +5,7 @@ import { bodyHeights } from "../Pedestal/variants";
 const SCORE = 82;
 const BAND = 76;
 const LETTERS = 58;
+const DOUBLE = 58;
 
 const [MIN, MAX] = bodyHeights.round;
 
@@ -18,9 +19,12 @@ export function pedestalHeights(
   topScore: number,
   cap: number = MAX,
 ): number[] {
-  const own = row.map(({ score, bands: { word, toll, letters } }) =>
+  const own = row.map(({ score, bands: { word, toll, letters, double } }) =>
     Math.max(
-      SCORE + (word || toll ? BAND : 0) + (letters ? LETTERS : 0),
+      SCORE +
+        (word || toll ? BAND : 0) +
+        (letters ? LETTERS : 0) +
+        (double ? DOUBLE : 0),
       Math.min(MIN + (MAX - MIN) * (topScore > 0 ? score / topScore : 0), cap),
     ),
   );
