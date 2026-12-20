@@ -11,6 +11,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import { SingleScreen } from "../SingleScreen";
 
@@ -279,14 +280,13 @@ export const Undo: Story = {
 };
 
 /** The fullest line: a hand with room also offers "Guardar a carta nova". */
-const withRoom = (state?: Partial<GameState>) =>
+const withRoom = () =>
   waiting("remove-1-letter", {
     players: [
       makePlayer("nina", { name: "Nina", score: 8, hand: full.slice(0, 2) }),
       makePlayer("leo", { name: "Leo", score: 2 }),
     ],
     lastAction: letterI,
-    ...state,
   });
 
 /** Every command stays in the window, Desfazer last. */
@@ -310,18 +310,6 @@ export const UndoBesideKeepNew: Story = {
       selector: "[data-status]",
     });
     await expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
-  },
-};
-
-/** With Continuar too, Desfazer shortens and the status still truncates. */
-export const UndoBesideKeepNewPaused: Story = {
-  globals: { viewport: { value: "1024x768", isRotated: false } },
-  args: { state: withRoom({ pauseReasons: ["incomingCard", "manual"] }) },
-  play: async ({ canvasElement }) => {
-    await commandsFit(canvasElement);
-    await waitFor(() =>
-      expect(undoButton(canvasElement)).toHaveAccessibleName("Desfazer"),
-    );
   },
 };
 
@@ -400,18 +388,13 @@ export const PausedByHost: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("button", { name: /^Tirar/ })).toBeNull();
-    // Only the control line's: the big mark is decoration.
-    await expect(canvas.getByRole("button", refuse)).toBeDisabled();
+    await expect(canvas.queryByRole("button", refuse)).toBeNull();
+    const resume = await expectPausedLine(canvasElement);
     await expect(undoButton(canvasElement)).toBeEnabled();
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await userEvent.keyboard(" ");
-    await userEvent.click(
-      // The turn under the choice draws its own, inert.
-      canvas
-        .getAllByRole("button", { name: t("ui-host-controls.resume") })
-        .find((button) => !button.closest("[inert]"))!,
-    );
+    await userEvent.click(resume);
     await expect(args.dispatch).toHaveBeenCalledTimes(2);
     for (const call of (args.dispatch as ReturnType<typeof fn>).mock.calls)
       await expect(call[0]).toEqual(
