@@ -1,6 +1,7 @@
 import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
+import { waitingDouble } from "./cards/double";
 import { defenses } from "./deck";
 import { lastPlaceRecipients } from "./getting/last-place";
 import { toHeldCard } from "./hand";
@@ -123,6 +124,7 @@ export function publicView(state: GameState): PublicView {
         maxWrongGuesses: maxWrongGuessesOf(state, player.id),
         cursed: marks.includes("cursed"),
         blocked: marks.includes("blocked"),
+        waitingDouble: waitingDouble(state, player.id),
       };
     }),
     tiles: tiles(state),
@@ -156,6 +158,8 @@ export function publicView(state: GameState): PublicView {
     countdown: publicTimer(state.countdown),
     pauseReasons: state.pauseReasons,
     lastActionType: state.lastAction?.type ?? null,
+    lastCard:
+      state.lastAction?.type === "playCard" ? state.lastAction.card : null,
     // Only the points: the state with the cards used up is thrown away.
     wordValue: guessPoints(state, guesser).points,
     afterRound: afterRound(state),

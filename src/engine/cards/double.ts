@@ -1,7 +1,23 @@
-import type { CardDefinition, GameState, PlayerId } from "../types";
+import type {
+  CardDefinition,
+  GameState,
+  PlayerId,
+  PublicPlayer,
+} from "../types";
 
 const waiting = (state: GameState, player: PlayerId) =>
   state.effects.filter((e) => e.card === "double" && e.on === player);
+
+/** What the views say about the player's waiting Doubles. */
+export function waitingDouble(
+  state: GameState,
+  player: PlayerId,
+): PublicPlayer["waitingDouble"] {
+  const doubles = waiting(state, player);
+  return doubles[0]
+    ? { slot: doubles[0].slot ?? 0, times: 2 ** doubles.length }
+    : null;
+}
 
 /**
  * Doubles the points once per waiting Double and uses them all up. X-Ray
