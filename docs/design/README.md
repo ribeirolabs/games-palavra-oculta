@@ -27,6 +27,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-round-end`                         | End of a round and the podium, with their variations                                         |
 | `tv-round-end-toll`                    | A guess that paid a Toll: both shares                                                        |
 | `tv-round-end-two-rows`                | Round end with a phrase on two rows, "+2" inside the tiles                                   |
+| `last-place-card`                      | Last-place card held until Continuar, with ties (waiting for the owner)                      |
 | `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
 | `host-panel`                           | The host's panel, used together with the TV                                                  |
 | `host-panel-responsive`                | The host's turn, smaller and filling the window; wins over `host-panel` for sizes and layout |
@@ -35,6 +36,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-menu`           | The Partida menu in the smaller panel, with 8 players and the game paused                    |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `host-panel-round-end`                 | The end of a round, with the button to the next one                                          |
+| `host-panel-last-place-card`           | Last-place card held until Continuar (waiting for the owner)                                 |
 | `host-panel-podium`                    | The end of the game, with play again and back to lobby                                       |
 | `host-panel-podium-tie`                | The same with eight winners and long names                                                   |
 | `single-screen`                        | The whole game on one notebook                                                               |
