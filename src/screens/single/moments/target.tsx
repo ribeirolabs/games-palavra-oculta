@@ -7,6 +7,7 @@ import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 /** Block, Curse, Toll or Card Steal is aimed: the host clicks a player or types their number. */
 const Target: Moment = (props) =>
@@ -88,8 +89,9 @@ function TargetMoment({
                     tone: "gold",
                     onClick: resume,
                   },
+                  undoAction(view, dispatch),
                 ]
-              : []
+              : [undoAction(view, dispatch)]
           }
           onMenu={() =>
             dispatch({ type: "setPause", reason: "menu", paused: true })

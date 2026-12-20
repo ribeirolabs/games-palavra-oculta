@@ -295,6 +295,25 @@ export const Cancel: Story = {
   },
 };
 
+/** Desfazer is last in the line. The click and both keys each undo once. */
+export const Undo: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Desfazer Bloqueio",
+    });
+    await expect(button.nextElementSibling).toHaveAccessibleName(
+      "Menu da partida",
+    );
+    await userEvent.click(button);
+    await expect(undos(args.dispatch)).toBe(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(undos(args.dispatch)).toBe(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(undos(args.dispatch)).toBe(3);
+  },
+};
+
 /** Something else was done while picking, so undo would not undo the play. */
 export const NoCancelAfterOtherAction: Story = {
   args: {
@@ -312,6 +331,11 @@ export const NoCancelAfterOtherAction: Story = {
     ).toBeNull();
     await userEvent.keyboard("{Escape}");
     await expect(undos(args.dispatch)).toBe(0);
+    await expect(
+      within(canvasElement).getByRole("button", {
+        name: "Desfazer saída de jogador",
+      }),
+    ).toBeEnabled();
   },
 };
 
@@ -327,7 +351,7 @@ export const MenuOpen: Story = {
   },
 };
 
-/** A pause carried in by undo: no pick, key or Cancelar, only Continuar. */
+/** A pause carried in by undo: no pick, key or Cancelar, only Continuar and Desfazer. */
 export const Paused: Story = {
   args: {
     setup: { card: "block", pause: "manual" },
@@ -344,6 +368,14 @@ export const Paused: Story = {
     await expect(
       canvas.getByRole("button", { name: /Continuar/ }),
     ).toHaveAttribute("aria-keyshortcuts", "Space");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Desfazer Bloqueio" }),
+    );
+    await expect(undos(args.dispatch)).toBe(1);
+    // The click leaves no focus behind, so Space resumes instead of undoing again.
+    await userEvent.keyboard(" ");
+    await expect(undos(args.dispatch)).toBe(1);
+    await expect(pauses(args.dispatch)).toBe(1);
   },
 };
 

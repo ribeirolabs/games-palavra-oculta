@@ -69,6 +69,11 @@ export const Take: Story = {
     ).toBeVisible();
     await expect(pick.getByText("Nina já tem")).toBeVisible();
     await expect(
+      within(canvasElement).getByRole("button", {
+        name: "Desfazer Roubo de carta",
+      }),
+    ).toBeEnabled();
+    await expect(
       pick.queryByRole("button", { name: "Pegar Raio-X" }),
     ).toBeNull();
     await userEvent.keyboard("2");
@@ -88,10 +93,34 @@ export const Cancel: Story = {
   play: ({ canvasElement, args }) => cancels(canvasElement, args.dispatch),
 };
 
+/** Desfazer is last in the line. The click and both keys each undo once. */
+export const Undo: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Desfazer Roubo de carta",
+    });
+    await expect(button.nextElementSibling).toHaveAccessibleName(
+      "Menu da partida",
+    );
+    await userEvent.click(button);
+    await expect(sent(args.dispatch, "undo")).toBe(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(sent(args.dispatch, "undo")).toBe(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(sent(args.dispatch, "undo")).toBe(3);
+  },
+};
+
 /** Decision 119: Bia's revealed Shield can be taken though Nina holds one face down. */
 export const LetThrough: Story = {
   args: { setup: { path: "letThrough" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
+    await expect(
+      within(canvasElement).getByRole("button", {
+        name: "Desfazer deixar passar",
+      }),
+    ).toBeEnabled();
     await cancels(canvasElement, args.dispatch);
     await userEvent.click(
       picker(canvasElement).getByRole("button", { name: "Pegar Escudo" }),
@@ -185,7 +214,7 @@ export const MenuOpen: Story = {
   },
 };
 
-/** A pause carried in by undo, as in the X-Ray pick: nothing to pick or cancel, only Continuar. */
+/** A pause carried in by undo, as in the X-Ray pick: nothing to pick or cancel, only Continuar and Desfazer. */
 export const Paused: Story = {
   args: { setup: { path: "take", pause: "manual" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -195,6 +224,9 @@ export const Paused: Story = {
     await expect(picker(canvasElement).queryAllByRole("button")).toHaveLength(
       0,
     );
+    await expect(
+      canvas.getByRole("button", { name: "Desfazer Roubo de carta" }),
+    ).toBeEnabled();
     await userEvent.keyboard("1");
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
