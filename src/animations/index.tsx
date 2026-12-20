@@ -10,6 +10,7 @@ import {
 import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
 import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
+import { CancelPlay } from "./anim-cancel-play";
 import { partsRoot } from "./motion";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
@@ -213,6 +214,7 @@ export function Animations({ view }: { view: PublicView }) {
   return (
     <AnimationLayer>
       <AnimationQueue view={view} files={files} />
+      <CancelPlay view={view} />
     </AnimationLayer>
   );
 }

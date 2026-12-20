@@ -352,7 +352,7 @@ export function TargetPicker({
       </div>
       <div className={s.who()}>{t("ui-target-picker.who")}</div>
 
-      <div className={s.tilt()}>
+      <div data-part="picker-card" className={s.tilt()}>
         <Card
           card={{ faceDown: false, card, roundsLeft: null }}
           className={s.zoom()}
