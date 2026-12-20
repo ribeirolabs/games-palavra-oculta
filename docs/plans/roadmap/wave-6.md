@@ -40,14 +40,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
-### fix-flaky-stories
-
-- **Goal:** Three stories whose checks depend on timing or focus pass every time: `Screens/Single` `RightLetterKeepsTheSecret` and `WrongLetterKeepsTheSecret` (fixed waits, then reading the panel) and `screens-admin-position--lift-not-clipped`.
-- **Covers:** found while building engine-turn-cards-first and fix-fallback-stories
-- **Files owned:** `S/single/SingleScreen.stories.tsx` and `S/admin/moments/position.stories.tsx` (those three stories only). Game code only with the owner's OK.
-- **Depends on:** engine-turn-cards-first (same files)
-- **Done when:** All three pass five times in a row, in both the dev and a built Storybook.
-
 ### fix-story-timing
 
 - **Goal:** `Screens/Single/Fallbacks` `AfterMissUnderDetails` and `CardDetailsRare` pass in a built Storybook too, where `dispatch` is never called after Escape.
@@ -57,6 +49,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Both pass five times in a row in both the dev and a built Storybook, and the other single-screen stories still pass.
 
 ## Done
+
+### fix-flaky-stories
+
+- **Goal:** Three stories whose checks depend on timing or focus pass every time: `Screens/Single` `RightLetterKeepsTheSecret` and `WrongLetterKeepsTheSecret` (fixed waits, then reading the panel) and `screens-admin-position--lift-not-clipped`.
+- **Covers:** found while building engine-turn-cards-first and fix-fallback-stories
+- **Files owned:** `S/single/SingleScreen.stories.tsx` and `S/admin/moments/position.stories.tsx` (those three stories only). Game code only with the owner's OK.
+- **Depends on:** engine-turn-cards-first (same files)
+- **Done when:** All three pass five times in a row, in both the dev and a built Storybook.
 
 ### ui-admin-smaller
 
