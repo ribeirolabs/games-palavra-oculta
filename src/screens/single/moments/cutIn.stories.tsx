@@ -174,6 +174,20 @@ export const AfterFirstLetter: Story = {
   },
 };
 
+/** After Nina plays a card the window is closed. */
+export const AfterCard: Story = {
+  args: {
+    state: game({
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", { name: /fura a fila/ }),
+    ).toBeNull();
+  },
+};
+
 /** single-screen-cut-in-paused: grey and disabled, keycap kept; 4 sends nothing. */
 export const Paused: Story = {
   args: { then: [pause] },

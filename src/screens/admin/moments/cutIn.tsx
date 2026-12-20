@@ -110,8 +110,8 @@ const nameOf = (view: HostView, id: PlayerId | undefined) =>
   view.players.find((p) => p.id === id)?.name ?? "";
 
 /**
- * Cut In in the host's panel: from the turn's start until its first letter, a
- * banner names who can play it; then the host judges that player's guess.
+ * Cut In in the host's panel: from the turn's start until its first letter or
+ * card, a banner names who can play it; then the host judges that player's guess.
  */
 const CutIn: Moment = ({ view, dispatch }) => {
   const { phase } = view;
