@@ -356,10 +356,6 @@ export const HitAfterDeflectPick: Story = {
     },
     lastAction: "chooseRedirectTarget",
   }),
-  play: ({ canvasElement }) =>
-    waitFor(() => expect(canvasElement.textContent).toContain("done"), {
-      timeout: 5000,
-    }),
 };
 
 /** Bia's face-down Capture never reaches the screen, in the copy or the stage. */

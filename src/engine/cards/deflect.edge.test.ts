@@ -946,3 +946,106 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     expect(pass(next).turn?.player).toBe("bruno");
   });
 });
+
+describe("deflect picked back at the attacker, with other players to choose from", () => {
+  it.each(["block", "curse", "toll"] as const)(
+    "a %s picked back lands on the attacker as if the deflector had played it, and her turn goes on with the time it had",
+    (card) => {
+      const s = redirect(deflect(attack(withDeflect(card), card)), "ana");
+      expect(effectsOf(s)).toEqual([{ card, from: "bruno", on: "ana" }]);
+      expect(s.phase).toEqual({ kind: "turn" });
+      expect(s.turn?.player).toBe("ana");
+      expect(s.pauseReasons).toEqual([]);
+      // 1 s used before the attack opened at 1000.
+      expect(s.turnTimer?.endsAt).toBe(3000 + 59000);
+      expect(nobodyHolds(s, card)).toBe(true);
+    },
+  );
+
+  it("a Block can't be picked back onto an attacker already waiting on a Block", () => {
+    const s = deflect(
+      attack(
+        withDeflect("block", {}, { effects: [effect("block", "dora", "ana")] }),
+        "block",
+      ),
+    );
+    expect(hostView(s).targets).toEqual(["carla", "dora"]);
+    expect(redirect(s, "ana")).toBe(s);
+  });
+
+  it("a Card Steal can be picked back only at an attacker with something to take, and the deflector does the taking", () => {
+    const hands = { carla: [up("double")] };
+    const empty = deflect(
+      attack(withDeflect("card-steal", hands), "card-steal"),
+    );
+    expect(hostView(empty).targets).toEqual(["carla"]);
+    expect(redirect(empty, "ana")).toBe(empty);
+
+    const s = redirect(
+      deflect(
+        attack(
+          withDeflect("card-steal", {
+            ...hands,
+            ana: [up("card-steal"), up("x-ray")],
+          }),
+          "card-steal",
+        ),
+      ),
+      "ana",
+    );
+    const taken = act(
+      s,
+      { type: "chooseSteal", from: "ana", card: "x-ray" },
+      4000,
+    );
+    expect(cardsOf(taken, "bruno")).toEqual(["x-ray"]);
+    expect(cardsOf(taken, "ana")).toEqual([]);
+    expect(taken.phase).toEqual({ kind: "turn" });
+  });
+
+  it("an attack picked back and forth between the attacker and the deflector ends when their Deflects run out", () => {
+    let s = attack(
+      withDeflect("block", {
+        ana: [up("block"), toHeldCard("deflect"), toHeldCard("deflect")],
+        bruno: [toHeldCard("deflect"), toHeldCard("deflect")],
+      }),
+      "block",
+    );
+    let now = 2000;
+    for (const to of ["ana", "bruno", "ana"]) {
+      s = redirect(deflect(s, now), to, now + 500);
+      expect(s.countdown).toMatchObject({ owner: to, endsAt: now + 5500 });
+      now += 1000;
+    }
+    s = redirect(deflect(s, now), "bruno", now + 500);
+    expect(effectsOf(s)).toEqual([{ card: "block", from: "ana", on: "bruno" }]);
+    expect(s.players.flatMap((p) => p.hand)).toEqual([]);
+    expect(s.turnTimer?.endsAt).toBe(now + 500 + 59000);
+  });
+
+  it.each([
+    ["while the new target is picked", false],
+    ["during her own countdown, once it was picked back", true],
+  ])(
+    "the attacker leaving %s discards the attack and passes the turn",
+    (_, picked) => {
+      const choosing = deflect(
+        attack(
+          withDeflect("block", { ana: [up("block"), toHeldCard("shield")] }),
+          "block",
+        ),
+      );
+      const s = act(
+        picked ? redirect(choosing, "ana") : choosing,
+        { type: "playerLeaves", player: "ana" },
+        4000,
+      );
+      expect(s.phase).toEqual({ kind: "turn" });
+      expect(s.effects).toEqual([]);
+      expect(nobodyHolds(s, "block")).toBe(true);
+      expect(s.countdown).toBeNull();
+      expect(s.turn?.player).toBe("bruno");
+      expect(s.turnTimer).toMatchObject({ owner: "bruno", endsAt: 64000 });
+    },
+  );
+});
