@@ -4,15 +4,30 @@ import { createRng, pick, type Rng } from "../rng";
 import type { ActionHandlers, ActionMeta, GameState, PlayerId } from "../types";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
-import { letterAt } from "../word";
+import { letterAt, wordKey } from "../word";
 import { canStartGame } from "./lobby";
 
 const vowels: readonly string[] = ["A", "E", "I", "O", "U"];
 
-/** A word not used in this game yet, or any word once every one is used. */
-export function pickWord(rng: Rng, used: readonly string[]): WordEntry {
-  const fresh = words.filter((entry) => !used.includes(entry.word));
-  return pick(rng, fresh.length > 0 ? fresh : words);
+/** The game's words that aren't among `taken`. */
+export function wordsLeft(taken: readonly string[]): WordEntry[] {
+  const keys = new Set(taken.map(wordKey));
+  return words.filter((entry) => !keys.has(wordKey(entry.word)));
+}
+
+/**
+ * A word neither used since the lobby nor listed on the words page. Once none
+ * is left, one that isn't listed, then any.
+ */
+export function pickWord(
+  rng: Rng,
+  used: readonly string[],
+  listed: readonly string[] = [],
+): WordEntry {
+  const pool = [[...used, ...listed], listed, []]
+    .map(wordsLeft)
+    .find((left) => left.length > 0);
+  return pick(rng, pool ?? words);
 }
 
 /**
