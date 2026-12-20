@@ -1,6 +1,7 @@
 import type { PlayerId } from "../../engine/types";
 import { t } from "../../i18n";
 import { Pedestal, type PedestalProps } from "../Pedestal/Pedestal";
+import { winnerLine } from "./lines";
 import { podium } from "./variants";
 
 export interface PodiumPlayer {
@@ -91,15 +92,6 @@ export function Podium({ players }: PodiumProps) {
   const raysOffset = (winnersCenter - natural / 2) * zoom;
 
   const topScore = Math.max(...players.map((p) => p.score));
-  // One name formats as itself.
-  const names = new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(
-    winners.map((p) => p.name),
-  );
-  const title =
-    winners.length === 1
-      ? t("ui-podium.winner", { name: names })
-      : t("ui-podium.winners", { names });
-
   const s = podium({ many: winners.length > 3 });
 
   return (
@@ -124,7 +116,7 @@ export function Podium({ players }: PodiumProps) {
       </svg>
       <div className={s.header()}>
         <div className={s.kicker()}>{t("ui-podium.gameOver")}</div>
-        <div className={s.title()}>{title}</div>
+        <div className={s.title()}>{winnerLine(players)}</div>
       </div>
       <div className={s.row()}>
         <div className={s.pedestals()} style={{ zoom }}>
