@@ -143,7 +143,7 @@ export const TargetCard: Story = {
 };
 export const TargetCardSingle = single(TargetCard);
 
-/** Undone in the air: the hand is back at once, and the card leaves its well again. */
+/** Undone in the air: anim-cancel-play flies the card home, and then it leaves its well again. */
 export const Undone: Story = {
   args: {
     setup: { doubles: 0, hand: ["banned-letter", "x-ray"] },
@@ -156,8 +156,11 @@ export const Undone: Story = {
     );
     await undo(canvasElement);
     await eventually(() => expect(handCards(canvasElement).size).toBe(2));
+    await eventually(() =>
+      expect(part(canvasElement, "cancel-play")).toBeNull(),
+    );
+    await settled(canvasElement);
     await expect(part(canvasElement, "pick-card")).toBeNull();
-    await expect(moves(canvasElement)).toHaveLength(0);
     await goesUp(canvasElement, "banned-letter");
   },
 };
