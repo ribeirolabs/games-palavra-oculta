@@ -134,7 +134,7 @@ describe("deflect edge cases", () => {
     const s = deflect(
       attack(withDeflect("toll", {}, { out: ["carla"] }), "toll"),
     );
-    expect(hostView(s).targets).toEqual(["dora"]);
+    expect(hostView(s).targets).toEqual(["ana", "dora"]);
     expect(redirect(s, "carla")).toBe(s);
   });
 
@@ -144,7 +144,7 @@ describe("deflect edge cases", () => {
       const s = deflect(
         attack(withDeflect(card, {}, { out: ["carla"] }), card),
       );
-      expect(hostView(s).targets).toEqual(["carla", "dora"]);
+      expect(hostView(s).targets).toEqual(["ana", "carla", "dora"]);
       expect(effectsOf(redirect(s, "carla"))).toEqual([
         { card, from: "bruno", on: "carla" },
       ]);
@@ -165,7 +165,7 @@ describe("deflect edge cases", () => {
         "block",
       ),
     );
-    expect(hostView(s).targets).toEqual(["dora"]);
+    expect(hostView(s).targets).toEqual(["ana", "dora"]);
     expect(redirect(s, "carla")).toBe(s);
   });
 
@@ -311,7 +311,7 @@ describe("deflect edge cases", () => {
     });
   });
 
-  it("a deflected attack can be deflected again, to anyone but the player who deflected it, the original attacker included", () => {
+  it("a deflected attack can be deflected again, to anyone else, the original attacker included", () => {
     const first = redirect(
       deflect(
         attack(
@@ -324,8 +324,8 @@ describe("deflect edge cases", () => {
     expect(first.countdown?.owner).toBe("carla");
     const second = deflect(first, 4000);
     expect(second.phase.kind).toBe("choosingRedirectTarget");
-    expect(hostView(second).targets).toEqual(["ana", "dora"]);
-    expect(redirect(second, "bruno", 5000)).toBe(second);
+    expect(hostView(second).targets).toEqual(["ana", "bruno", "dora"]);
+    expect(redirect(second, "carla", 5000)).toBe(second);
     const s = redirect(second, "ana", 5000);
     expect(effectsOf(s)).toEqual([{ card: "block", from: "carla", on: "ana" }]);
     expect(s.turn?.player).toBe("ana");
@@ -850,7 +850,7 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
       ),
     );
     expect(s.phase.kind).toBe("choosingRedirectTarget");
-    expect(hostView(s).targets).toEqual(["carla"]);
+    expect(hostView(s).targets).toEqual(["ana", "carla"]);
   });
 
   it("in a two-player game an out deflector sends a Block back to the attacker", () => {

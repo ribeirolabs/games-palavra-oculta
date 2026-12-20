@@ -6,7 +6,6 @@ const messages = {
   next: "Próximo",
   out: "Fora da rodada",
   unavailable: "Não pode ser alvo",
-  attacked: "Atacou",
   attack: "Atacar {name}",
   sendTo: "Mandar para {name}",
   seconds: "segundos",

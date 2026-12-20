@@ -217,7 +217,7 @@ describe("block edge cases", () => {
       },
     );
     expect(act(s, { type: "chooseRedirectTarget", target: "carla" })).toBe(s);
-    expect(hostView(s).targets).toEqual(["dani"]);
+    expect(hostView(s).targets).toEqual(["ana", "dani"]);
   });
 
   it("two players blocked at once both lose their turns, then both play", () => {

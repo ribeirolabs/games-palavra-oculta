@@ -347,6 +347,21 @@ export const HitAfterDeflect: Story = {
   }),
 };
 
+/** Davi picked Nina, who attacked and had no defense: the card leaves the target list, on the left. */
+export const HitAfterDeflectPick: Story = {
+  args: after({
+    attack: {
+      target: "nina",
+      chain: [{ by: "davi", defense: "deflect", to: "nina" }],
+    },
+    lastAction: "chooseRedirectTarget",
+  }),
+  play: ({ canvasElement }) =>
+    waitFor(() => expect(canvasElement.textContent).toContain("done"), {
+      timeout: 5000,
+    }),
+};
+
 /** Bia's face-down Capture never reaches the screen, in the copy or the stage. */
 export const FaceDownElsewhere: Story = {
   args: after({
