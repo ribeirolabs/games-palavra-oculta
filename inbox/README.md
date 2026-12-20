@@ -15,7 +15,7 @@ Each task has one file on each side, named after its task id, as in `wire-cut-in
 
 ## Writing a message
 
-Your messages go in `design/<task-id>.md`. Create it if it doesn't exist; otherwise add the new message at the end. A follow-up or a new fix for the same task is just another message at the end of the same file, so the whole conversation stays in one place. Never change a message already there, except as said in Closing.
+Your messages go in `design/<task-id>.md`. Create it if it doesn't exist; otherwise add the new message at the end. A follow-up or a new fix for the same task is just another message at the end of the same file, so the whole conversation stays in one place. Never change a message already there, except as said in Closing. Only the design session changes its status and progress.
 
 ```markdown
 ## <YYYY-MM-DD HH:MM> <short topic>
@@ -43,7 +43,28 @@ The answer is in `dev/<task-id>.md`, under the same heading (date, time and topi
 
 ## For the design session
 
-When a "New design message" arrives, or at any time, answer the open messages in `design/` oldest first. Write each answer in `dev/<task-id>.md` under the same heading, set the message's status to `answered`, then `SendMessage` to the name in its **Session** field with the one line from Reading the answer. If that session isn't in `ListAgents`, leave the answer in the file and tell the owner.
+A message's status is the only record of where it stands, so keep it true:
+
+- `open`: nobody has started it.
+- `in progress`: you are on it, or it waits for the owner. Set it before you start.
+- `answered`: the answer is written, and the owner approved any design that needed it.
+
+When a "New design message" arrives while you work on another, don't switch: the file already holds it as `open`. Finish the current one, then take the open messages in `design/` oldest first. Write each answer in `dev/<task-id>.md` under the same heading, set the message's status to `answered`, then `SendMessage` to the name in its **Session** field with the one line from Reading the answer. If that session isn't in `ListAgents`, leave the answer in the file and tell the owner.
+
+### Clearing between requests
+
+The owner asked for the design session to start fresh between requests, so its context never has to be compacted. After each answer:
+
+1. Save what the next request needs: commit the screens, and add new decisions, rejected options and promises to [`handoff.md`](../docs/design/handoff.md). Anything not in a file is lost.
+2. Read the status of every message in `design/` again, since one may have arrived while you worked.
+3. If any is `open` or `in progress`, don't clear: nothing would wake you up to finish it. Carry on with it.
+4. If all are `answered` and nothing waits for the owner, run `clear_session` with `"self"` as the last thing in the turn. If a message arrives first, the app drops the clear: answer it and come back to step 1.
+
+If the queue doesn't empty and your context is more than half full (`get_usage`), stop between two requests, never in the middle of one. Do steps 1 and 2, then ask the owner to type `/clear` and then "Answer the open design messages".
+
+While a message is `in progress`, keep a `**Progress:**` line under it with what is drawn, where, what the owner said and what is left. With it, a clear or a compaction at a bad time loses nothing.
+
+After a clear, read `docs/design/README.md` and `handoff.md`, then every message that isn't `answered`. Take the `in progress` ones first.
 
 ## Closing
 

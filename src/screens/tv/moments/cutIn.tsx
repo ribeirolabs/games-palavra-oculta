@@ -11,7 +11,7 @@ const CutIn: Moment<PublicView> = ({ view }) => {
       look="guessing"
       players={view.players}
       current={view.turn?.player ?? null}
-      tabs={[{ player: phase.player }]}
+      cutIn={[phase.player]}
     />
   );
 };

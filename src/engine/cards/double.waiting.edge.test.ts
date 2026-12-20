@@ -219,7 +219,7 @@ describe("other cards leave it waiting", () => {
     ["remove-1-letter", []],
     ["remove-3-letters", []],
     ["all-or-nothing", []],
-    ["pressure", []],
+    ["pressure", [{ type: "chooseTarget", target: "bruno" }]],
     ["block", [{ type: "chooseTarget", target: "bruno" }]],
     ["curse", [{ type: "chooseTarget", target: "bruno" }]],
     ["toll", [{ type: "chooseTarget", target: "bruno" }]],
@@ -570,6 +570,7 @@ describe("whatever the sequence", () => {
           ...hand,
           ...hand,
           { type: "playCard", player: some.id, card: "cut-in" },
+          { type: "playCard", player: some.id, card: "pressure" },
           { type: "callLetter", letter: pick(alphabet) },
           { type: "judgeGuess", correct: rng() < 0.3 },
           { type: "passTurn" },
@@ -752,5 +753,6 @@ describe("whatever the sequence", () => {
     }
     // The walk did reach what it checks.
     expect(seen).toBeGreaterThan(50);
-  });
+    // Takes 2 to 4 s alone, more on a busy machine.
+  }, 30_000);
 });

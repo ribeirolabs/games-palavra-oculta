@@ -136,106 +136,148 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** single-screen "Começo da vez, com Fura-fila": a click or 4 plays Davi's card. */
+/** Every key a tab once had, then the offers' spy must hold no play. */
+const noKeys = async (dispatch: unknown) => {
+  (document.activeElement as HTMLElement | null)?.blur();
+  await userEvent.keyboard("456789");
+  await expect(calls(dispatch, "playCard")).toHaveLength(0);
+};
+
+const pressure: ActionInput = {
+  type: "playCard",
+  player: "leo",
+  card: "pressure",
+};
+
+const withCards = (list: Player[], cards: Record<string, CardId[]>) =>
+  list.map((p) => (cards[p.id] ? { ...p, hand: cards[p.id]!.map(up) } : p));
+
+/** pressure-anytime: a click plays Davi's card, and no key does. */
 export const Offer: Story = {
   play: async ({ canvasElement, args }) => {
+    await noKeys(args.dispatch);
     const tab = within(canvasElement).getByRole("button", {
       name: "Davi fura a fila",
     });
+    await expect(tab).not.toHaveAttribute("aria-keyshortcuts");
     await userEvent.click(tab);
     await expect(args.dispatch).toHaveBeenLastCalledWith(cutIn);
-    (document.activeElement as HTMLElement | null)?.blur();
-    await userEvent.keyboard("4");
-    await expect(calls(args.dispatch, "playCard")).toHaveLength(2);
   },
 };
 
-/** single-screen-cut-in-two-holders: Davi 4, Bia 5, in seat order after Nina. */
-export const TwoHolders: Story = {
+/** pressure-anytime, "Só Pressão": a click opens the pick. */
+export const PressureOnly: Story = {
   args: {
     state: game({
-      players: players.map((p) =>
-        p.id === "bia" ? { ...p, hand: [down(), up("cut-in")] } : p,
-      ),
+      players: withCards(players, {
+        davi: ["block"],
+        leo: ["card-steal", "pressure"],
+      }),
     }),
   },
+  render: (args) => <Playing {...args} />,
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    await noKeys(args.dispatch);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Leo joga Pressão" }),
+    );
+    await expect(args.dispatch).toHaveBeenLastCalledWith(pressure);
     await expect(
-      canvas.getByRole("button", { name: "Davi fura a fila" }),
-    ).toHaveAttribute("aria-keyshortcuts", "4");
-    await expect(
-      canvas.getByRole("button", { name: "Bia fura a fila" }),
-    ).toHaveAttribute("aria-keyshortcuts", "5");
-    await userEvent.keyboard("5");
+      canvas.getByRole("button", { name: "Atacar Nina" }),
+    ).toBeVisible();
+  },
+};
+
+/** pressure-anytime: Bia has both, Davi only Cut In, Leo only Pressure. The word stays clear of them. */
+const both = game({
+  players: withCards(players, {
+    bia: ["cut-in", "pressure"],
+    leo: ["card-steal", "pressure"],
+  }),
+});
+export const Both: Story = {
+  args: { state: both },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const tab = canvas.getByRole("button", { name: "Bia joga Pressão" });
+    const word = canvas.getByRole("group", { name: "Palavra" });
+    await expect(tab.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      word.getBoundingClientRect().top,
+    );
+    await userEvent.click(tab);
     await expect(args.dispatch).toHaveBeenLastCalledWith({
-      type: "playCard",
+      ...pressure,
       player: "bia",
-      card: "cut-in",
     });
   },
 };
 
 const stillOffered: Story["play"] = async ({ canvasElement, args }) => {
-  await expect(
-    within(canvasElement).getByRole("button", { name: "Davi fura a fila" }),
-  ).toBeVisible();
-  await userEvent.keyboard("4");
+  const canvas = within(canvasElement);
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Davi fura a fila" }),
+  );
   await expect(args.dispatch).toHaveBeenLastCalledWith(cutIn);
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Leo joga Pressão" }),
+  );
+  await expect(args.dispatch).toHaveBeenLastCalledWith(pressure);
 };
 
-/** After Nina's first letter the tab is still there. */
+/** After Nina's first letter the tabs are still there. */
 export const AfterFirstLetter: Story = {
   args: {
-    state: game({
+    state: {
+      ...both,
       turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
-    }),
+    },
   },
   play: stillOffered,
 };
 
-/** After Nina plays a card the tab is still there. */
+/** After Nina plays a card the tabs are still there. */
 export const AfterCard: Story = {
   args: {
-    state: game({
+    state: {
+      ...both,
       turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
-    }),
+    },
   },
   play: stillOffered,
 };
 
-/** single-screen-cut-in-paused: grey and disabled, keycap kept; 4 sends nothing. */
+/** pressure-anytime, "Em pausa": grey and disabled. */
 export const Paused: Story = {
-  args: { then: [pause] },
+  args: { state: both, then: [pause] },
   play: async ({ canvasElement, args }) => {
     await expectPausedLine(canvasElement);
-    await expect(
-      within(canvasElement).getByRole("button", {
-        name: "Davi: Fura-fila indisponível na pausa",
-      }),
-    ).toBeDisabled();
-    await userEvent.keyboard("4");
-    await expect(args.dispatch).not.toHaveBeenCalled();
+    for (const name of [
+      "Davi: Fura-fila indisponível na pausa",
+      "Leo: Pressão indisponível na pausa",
+    ])
+      await expect(
+        within(canvasElement).getByRole("button", { name }),
+      ).toBeDisabled();
+    await noKeys(args.dispatch);
   },
 };
 
-/** The menu covers the stage: no tab, and 4 sends nothing. Cut In is still playable here, so only the cover hides it. */
+/** The menu covers the stage: no tab. Both cards are still playable here, so only the cover hides them. */
 export const UnderMenu: Story = {
-  args: { state: game({ pauseReasons: ["menu"] }) },
-  play: async ({ canvasElement, args }) => {
+  args: { state: { ...both, pauseReasons: ["menu"] } },
+  play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).queryByRole("button", {
         // The offer or its paused look: the menu is a pause reason too.
-        name: /fura a fila|indisponível na pausa/,
+        name: /fura a fila|joga Pressão|indisponível na pausa/,
         hidden: true,
       }),
     ).toBeNull();
-    await userEvent.keyboard("4");
-    await expect(calls(args.dispatch, "playCard")).toHaveLength(0);
   },
 };
 
-/** An incoming card covers the stage: no tab, and 4 sends nothing. */
+/** An incoming card covers the stage: no tab. */
 export const UnderIncomingCard: Story = {
   args: {
     state: game({
@@ -249,36 +291,39 @@ export const UnderIncomingCard: Story = {
 };
 
 const eight: Player[] = [
-  ...players,
+  ...players.map((p) =>
+    p.id === "leo" ? { ...p, name: "Maria Eduarda Albuquerque" } : p,
+  ),
   makePlayer("ana", { name: "Ana", score: 3 }),
   makePlayer("caio", { name: "Caio", score: 2 }),
   makePlayer("lia", { name: "Lia", score: 5 }),
-].map((p) => (p.id === "nina" ? p : { ...p, hand: [up("cut-in")] }));
+].map((p) =>
+  p.id === "nina" ? p : { ...p, hand: [up("cut-in"), up("pressure")] },
+);
 
-/** Q10, eight players and seven holders: 4 to 9 in turn order after Nina; Leo, the seventh, has no key but still works by click. */
+/** pressure-anytime, "Oito jogadores, todos com as duas". */
 export const SevenHolders: Story = {
   args: { state: game({ players: eight }) },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const order = ["Davi", "Rui", "Ana", "Caio", "Lia", "Bia"];
-    for (const [i, name] of order.entries())
-      await expect(
-        canvas.getByRole("button", { name: `${name} fura a fila` }),
-      ).toHaveAttribute("aria-keyshortcuts", String(i + 4));
-    const leo = canvas.getByRole("button", { name: "Leo fura a fila" });
-    await expect(leo).not.toHaveAttribute("aria-keyshortcuts");
-    await expect(leo.textContent).not.toMatch(/\d/);
-    await userEvent.click(leo);
-    await expect(args.dispatch).toHaveBeenLastCalledWith({
-      type: "playCard",
-      player: "leo",
-      card: "cut-in",
-    });
+    await expect(
+      canvas.getAllByRole("button", { name: /fura a fila$/ }),
+    ).toHaveLength(7);
+    await expect(
+      canvas.getAllByRole("button", { name: /joga Pressão$/ }),
+    ).toHaveLength(7);
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: "Maria Eduarda Albuquerque joga Pressão",
+      }),
+    );
+    await expect(args.dispatch).toHaveBeenLastCalledWith(pressure);
   },
 };
 
-/** Q4: the offer closes while Nina types her own guess, and comes back if she cancels. */
+/** Q4: both offers close while Nina types her own guess, and comes back if she cancels. */
 export const TurnPlayerTyping: Story = {
+  args: { state: both },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.keyboard("{Enter}");
@@ -288,12 +333,11 @@ export const TurnPlayerTyping: Story = {
       ).toHaveFocus(),
     );
     await expect(
-      canvas.queryByRole("button", { name: "Davi fura a fila" }),
+      canvas.queryByRole("button", { name: /fura a fila|joga Pressão/ }),
     ).toBeNull();
     await userEvent.keyboard("{Escape}");
-    await expect(
-      canvas.getByRole("button", { name: "Davi fura a fila" }),
-    ).toBeVisible();
+    for (const name of ["Davi fura a fila", "Leo joga Pressão"])
+      await expect(canvas.getByRole("button", { name })).toBeVisible();
   },
 };
 

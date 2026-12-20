@@ -144,6 +144,7 @@ export function publicView(state: GameState): PublicView {
         cursed: marks.includes("cursed"),
         blocked: marks.includes("blocked"),
         tolled: marks.includes("tolled"),
+        pressured: marks.includes("pressured"),
         waitingDouble: waitingDouble(state, player.id),
       };
     }),
@@ -244,6 +245,12 @@ export function hostView(state: GameState): HostView {
     targets: targets(state),
     cutIn: state.players
       .filter((p) => canPlayCard(state, p.id, "cut-in"))
+      .map((p) => p.id),
+    pressure: state.players
+      .filter(
+        (p) =>
+          p.id !== state.turn?.player && canPlayCard(state, p.id, "pressure"),
+      )
       .map((p) => p.id),
   };
 }

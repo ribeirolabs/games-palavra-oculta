@@ -341,6 +341,34 @@ export const StealBackToCountdown: Story = {
   },
   play: snaps(countdown),
 };
+/**
+ * Davi's Pressure on Nina's turn: no card flies, it is back in his panel, and
+ * her time runs on from where the pick stopped it.
+ */
+export const OutOfTurnTarget: Story = {
+  args: {
+    ...Target.args!,
+    hands: { davi: [up("pressure")] },
+    opened: [{ type: "playCard", player: "davi", card: "pressure" }],
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    // Seconds of the pick, which her time must not lose
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await snaps((root) =>
+      shown(root.querySelector('[data-hand="davi"] [aria-label="Pressão"]')),
+    )!(context);
+    await expect(root.querySelector(pickCard)).toBeNull();
+    await expect(
+      Number(
+        root
+          .querySelector('[role="progressbar"]')
+          ?.getAttribute("aria-valuenow"),
+      ),
+    ).toBeGreaterThanOrEqual(44);
+  },
+};
+export const OutOfTurnTargetSingle = single(OutOfTurnTarget);
 /** Davi deflected it to Rui, so Davi is the thief in Nina's turn. */
 export const RedirectedSteal: Story = {
   args: {

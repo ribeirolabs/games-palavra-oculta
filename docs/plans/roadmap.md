@@ -16,9 +16,9 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
-| [Wave 7](roadmap/wave-7.md) | 2     | 22   |
+| [Wave 7](roadmap/wave-7.md) | 1     | 23   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 4     | 2    |
+| [Later](roadmap/later.md)   | 6     | 2    |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,12 +75,15 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **Card short text overlaps the card** in the stage target picker and the attack scene, worst on Toll; Pressure's two lines touch it. Design. Untested suggestion for Pressure: "O alvo joga em até 5 segundos." (card-pressure-anytime, 2026-12-20)
+- **Four marks squeeze names.** A short name is cut in the stage target picker ("Rui" becomes "R..") and a long one sits against the score in the current player's panel. Design. (card-pressure-anytime, 2026-12-20)
+- **Flaky stories** `animations-double--played` (TV and single) and `animations-earncard--steal-beside-double-first`, on `main` too (card-pressure-anytime, 2026-12-20).
+- **Old Pressure rule** in `docs/design/screens/cards-detail.html:26`: "O próximo jogador tem 5 segundos para jogar."
 - **Story `Animations/EarnCard/StealBesideDoubleFirst` fails** ("expected 1637 to be less than 2"), also without fix-last-place-card-wait (2026-12-20).
 - **Slow Double test.** `double.waiting.edge.test.ts`, "the waiting Double keeps its limits, its events and its secrets", takes 3 to 4 s in the full suite and has timed out at 5 s under load. Use fewer seeds or a longer timeout.
 - **Story fails in a small window.** `components-stagefooter--double-waiting-dimmed` needs a window about 1080 px tall and fails at 1280x720, on `main` too. The component is fine (anim-ban-letter, 2026-12-20).
 - **"Usar" on the Second Chance line.** Design's control-line reference shows it, but `S/single/moments/afterMiss.tsx` doesn't pass the action.
 - **Card-details cleanups.** `AdminChoice` and `Shop` keep their own copy of the face-down "Defesa" naming rule; switch them to `C/CardDetails/cardName.ts`. `single-fallbacks.close` is unused. The `CardOnTv` story in `S/admin/AdminScreen.stories.tsx` still says it waits for wire-card-details.
-- **Real points per letter at the round end (engine, owner decision 2026-12-18).** The round end shows a fixed "+2" per tile (`LETTER_POINTS` in ui-round-end-raised). It should show the real points when Double, All or Nothing (×6 with both, decision 59) or Toll changes the score: the engine puts the multiplier or the guess's points on the `roundEnd` phase, and `C/RoundEnd` and `anim-round-end` show "+4", "+6" or "+12". Design must confirm those fit the chip and the badge. Needs a task-planner row. With two Doubles stacked (decision 105) a tile can be ×4. The hard-coded "+2" is in `AN/anim-round-end.tsx` too, not only `RoundEnd`.
 - **Lifted top-row tile on a wrapped board.** From ui-word-wrap's risks: when `anim-letter` lifts a top-row tile of a wrapped stage board, it rises about 19 px into the player panels and the countdown disc (down to about y 306). Check in Storybook: `Animations/Letter` › `LongPhrase` at 10% speed, comparing the tiles' and panels' `getBoundingClientRect()`. If they overlap, it becomes a design question for an anim-letter or Stage task.
 - **Stale comments in `S/admin/AdminScreen.stories.tsx`.** Check for "Double has no card file yet", and for the note that Block has no Jogar once wire-admin-card-play merges. Fix them in whichever task next touches that file.
 - **Uncalled letters at the wrong-letter limit look clickable.** `C/AdminTurn/AdminTurn.tsx` passes no `onLetter`, and `C/Alphabet/Alphabet.tsx` then draws them with the normal `unused` look (admin `CutIn` story `AtLetterLimit`). Decision 133 points to a greyed look, but no design frame covers it, so it needs a design answer. The single screen passes no `onLetter` at the limit either (not checked). Found by card-cut-in-on-card.

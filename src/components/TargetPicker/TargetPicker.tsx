@@ -202,9 +202,11 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
           ? t("i18n-cards.curse.name")
           : player.tolled
             ? t("i18n-cards.toll.name")
-            : next
-              ? t("ui-target-picker.nextToPlay")
-              : null;
+            : player.pressured
+              ? t("i18n-cards.pressure.name")
+              : next
+                ? t("ui-target-picker.nextToPlay")
+                : null;
 
   const content = (
     <>
