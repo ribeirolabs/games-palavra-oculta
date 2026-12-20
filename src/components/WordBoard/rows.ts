@@ -14,9 +14,6 @@ const SLOT_WIDTH = 1720;
 const SLOT_HEIGHT = 390; // Stage's word slot (`C/Stage/variants.ts`)
 export const TWO_ROW_ZOOM = SLOT_HEIGHT / (2 * TILE_HEIGHT + ROW_GAP);
 
-/** What each hidden letter earns on a guess (rules.md, Scoring), shown as "+2". */
-export const LETTER_POINTS = 2;
-
 // Spaces and hyphens split the word into groups; numbers count letters only.
 export function split(tiles: (string | null)[]): Part[] {
   const parts: Part[] = [];

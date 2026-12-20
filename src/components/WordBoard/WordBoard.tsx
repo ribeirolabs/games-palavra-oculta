@@ -30,7 +30,7 @@ type WordBoardProps = {
       guess?: string;
       /** Positions in `tiles` drawn lifted, as the round end leaves them. */
       raised?: number[];
-      /** The raised tiles also glow and show `+{points}`. Missing: no glow, no points. */
+      /** What each raised tile earned: it glows and shows `+{points}`. Missing: no glow, no points. */
       points?: number;
     }
   | {
@@ -104,7 +104,7 @@ function StageTile({
   prize: boolean;
   typed?: string;
   caret?: boolean;
-  /** The "+2" badge sits on the tile, in the star's place. */
+  /** The points badge sits on the tile, in the star's place. */
   badged?: boolean;
   pick?: TilePick;
 }) {

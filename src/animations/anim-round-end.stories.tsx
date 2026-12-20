@@ -127,15 +127,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The design's scene: AEROPORTO with E, R, P, R hidden, for +8. */
+/** The design's scene: AEROPORTO with E, R, P, R hidden, for +8 over 3 letter points: the score counts from 17. */
 export const Guessed: Story = {
   args: {
-    end: { kind: "guessed", by: "Nina" },
+    end: { kind: "guessed", by: "Nina", points: 8 },
     players: [
-      ["Bia", 14],
-      ["Nina", 25, 8],
+      ["Bia", 14, 1],
+      ["Nina", 25, 11],
       ["Rui", 12],
-      ["Leo", 9],
+      ["Leo", 9, 1],
       ["Davi", 6],
     ],
     hidden: [1, 2, 4, 6],
@@ -147,6 +147,7 @@ export const Guessed: Story = {
 export const GuessedPrizeHidden: Story = {
   args: {
     ...Guessed.args,
+    end: { kind: "guessed", by: "Nina", points: 6 },
     players: [
       ["Bia", 14],
       ["Nina", 23, 6],
@@ -158,10 +159,31 @@ export const GuessedPrizeHidden: Story = {
   },
 };
 
+/** "+6" on each tile. */
+export const GuessedAllOrNothing: Story = {
+  args: {
+    ...Guessed.args,
+    end: { kind: "guessed", by: "Nina", points: 24 },
+    players: [
+      ["Bia", 14, 1],
+      ["Nina", 41, 27],
+      ["Rui", 12],
+      ["Leo", 9, 1],
+      ["Davi", 6],
+    ],
+  },
+};
+
+/** A save from before `end.points`: all of Nina's points land in the gold band. */
+export const OlderSave: Story = {
+  args: { ...Guessed.args, end: { kind: "guessed", by: "Nina" } },
+};
+
 /** Twelve tiles turn closer together, on two rows: badges inside the tiles. */
 export const GuessedLongPhrase: Story = {
   args: {
     ...Guessed.args,
+    end: { kind: "guessed", by: "Nina", points: 24 },
     word: "quem não tem cão caça com gato",
     prizePosition: 2,
     players: [
@@ -211,11 +233,11 @@ export const Completed: Story = {
   args: {
     end: { kind: "completed", by: "Bia" },
     players: [
-      ["Nina", 17],
+      ["Nina", 17, 2],
       ["Bia", 18, 4],
-      ["Rui", 12],
-      ["Leo", 9],
-      ["Davi", 6],
+      ["Rui", 12, 1],
+      ["Leo", 9, 1],
+      ["Davi", 6, 1],
     ],
     hidden: [],
     lastPlace: ["Davi"],
@@ -227,10 +249,10 @@ export const Nobody: Story = {
   args: {
     end: { kind: "nobody" },
     players: [
-      ["Nina", 17],
-      ["Bia", 14],
+      ["Nina", 17, 3],
+      ["Bia", 14, 1],
       ["Rui", 12],
-      ["Leo", 9],
+      ["Leo", 9, 1],
       ["Davi", 6],
     ],
     hidden: [1, 2, 4, 6],
@@ -266,7 +288,7 @@ export const PodiumNext: Story = {
 export const EightPlayers: Story = {
   args: {
     ...Guessed.args,
-    end: { kind: "guessed", by: "Maria Eduarda Albuquerque" },
+    end: { kind: "guessed", by: "Maria Eduarda Albuquerque", points: 12 },
     players: [
       ["Nina", 25],
       ["Bia", 14],
@@ -289,13 +311,14 @@ export const Toll: Story = {
     end: {
       kind: "guessed",
       by: "Nina",
+      points: 8,
       tolls: [{ player: "Bia", points: 4 }],
     },
     players: [
-      ["Bia", 18, 4],
-      ["Nina", 21, 4],
+      ["Bia", 18, 5],
+      ["Nina", 21, 7],
       ["Rui", 12],
-      ["Leo", 9],
+      ["Leo", 9, 1],
       ["Davi", 6],
     ],
   },
@@ -308,6 +331,7 @@ export const TwoTolls: Story = {
     end: {
       kind: "guessed",
       by: "Nina",
+      points: 8,
       tolls: [
         { player: "Bia", points: 4 },
         { player: "Leo", points: 2 },
@@ -315,9 +339,9 @@ export const TwoTolls: Story = {
     },
     players: [
       ["Bia", 18, 7],
-      ["Nina", 19, 2],
+      ["Nina", 19, 5],
       ["Rui", 12],
-      ["Leo", 11, 2],
+      ["Leo", 11, 3],
       ["Davi", 6],
     ],
   },
@@ -330,6 +354,7 @@ export const SamePlayerTwice: Story = {
     end: {
       kind: "guessed",
       by: "Nina",
+      points: 8,
       tolls: [{ player: "Bia", points: 6 }],
     },
     players: [
@@ -349,6 +374,7 @@ export const TollEightPlayers: Story = {
     end: {
       kind: "guessed",
       by: "Nina",
+      points: 8,
       tolls: [
         { player: "Leo", points: 4 },
         { player: "Bia", points: 2 },
@@ -357,10 +383,10 @@ export const TollEightPlayers: Story = {
     players: [
       ["Maria Clara", 49],
       ["Guilherme", 41],
-      ["Nina", 30, 2],
-      ["Rui", 22],
+      ["Nina", 30, 5],
+      ["Rui", 22, 1],
       ["Ana", 12],
-      ["Leo", 9, 4],
+      ["Leo", 9, 5],
       ["Bia", 7, 2],
       ["Davi", 3],
     ],
@@ -374,28 +400,35 @@ export const TollLongPhrase: Story = {
     end: {
       kind: "guessed",
       by: "Nina",
+      points: 24,
       tolls: [{ player: "Bia", points: 12 }],
     },
     players: [
-      ["Bia", 26, 12],
-      ["Nina", 29, 12],
+      ["Bia", 26, 16],
+      ["Nina", 29, 15],
       ["Rui", 12],
-      ["Leo", 9],
+      ["Leo", 9, 3],
       ["Davi", 6],
     ],
   },
 };
 
-/** Both bodies grow to the height their band needs. */
+/** Nina and Leo need room for two bands, so Bia, just above them in the end, grows too. */
 export const TollLowScores: Story = {
   args: {
     ...Toll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      points: 8,
+      tolls: [{ player: "Leo", points: 4 }],
+    },
     players: [
-      ["Bia", 4, 4],
-      ["Nina", 5, 4],
-      ["Rui", 40],
-      ["Leo", 9],
-      ["Davi", 1],
+      ["Bia", 7],
+      ["Nina", 5, 5],
+      ["Rui", 40, 3],
+      ["Leo", 5, 5],
+      ["Davi", 0],
     ],
   },
 };
