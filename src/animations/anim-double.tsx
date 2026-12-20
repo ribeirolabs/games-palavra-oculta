@@ -23,6 +23,7 @@ import {
   stageParts,
   timeline,
   toLayer,
+  track,
   type StageParts,
 } from "./motion";
 
@@ -112,8 +113,12 @@ export default function DoubleAnimation({
       if (event.scored && score) {
         const landAt = SCORE_POP + FLY;
         flyDouble(play, pile, toLayer(score, el), el, landAt);
-        // Only a bump: the round end counts the points
-        play(score, [{ scale: 1.35 }, { scale: 1 }], landAt, BUMP, out);
+        // Only a bump: the round end counts the points. A track, so the
+        // score keeps its size until the card lands.
+        track(play, score, { scale: 1 }, [
+          [landAt, 0, { scale: 1.35 }],
+          [landAt, BUMP, { scale: 1 }, out],
+        ]);
       } else dropDouble(play, pile, 0);
       after(doubleEndedSeconds(event.scored), onDone);
     }

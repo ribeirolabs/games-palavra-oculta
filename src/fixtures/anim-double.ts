@@ -161,6 +161,12 @@ export const stageScore = (root: HTMLElement) =>
     .map((el) => el!.textContent)
     .join("+");
 
+/** Whether Nina's score is drawn larger than it is, in the real row or a copy. */
+export const scoreSwells = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-part="players"]')]
+    .map((row) => panelScore(row.parentElement, 2))
+    .some((el) => !!el && parseFloat(getComputedStyle(el).scale) > 1);
+
 /** The letters on the boards that show. */
 export const stageWord = (root: HTMLElement) =>
   [...root.querySelectorAll(`[aria-label="${t("ui-word.board")}"]`)]
@@ -197,7 +203,7 @@ const clickable = (root: HTMLElement, name: string) => {
   );
 };
 /** Short of its last frames: the scene and the held line end on two timers. */
-const clearlyThere = (pile: Element | null | undefined) =>
+export const clearlyThere = (pile: Element | null | undefined) =>
   shown(pile) && Number(getComputedStyle(pile!).opacity) > 0.9;
 
 /** The host's line offers Second Chance only once the Double has gone. */

@@ -25,7 +25,7 @@ export const curve = {
 export function timeline(fill: FillMode = "both") {
   const running: Animation[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];
-  let frame = 0;
+  let stopped = false;
   const after = (at: number, fn: () => void) => {
     timers.push(setTimeout(fn, at * 1000));
   };
@@ -48,21 +48,22 @@ export function timeline(fill: FillMode = "both") {
           }),
         );
     },
-    /** Shows `from`, then counts up to `to`. One per timeline. */
+    /** Shows `from`, then counts up to `to`. */
     count(text: Node, from: number, to: number, at: number, duration: number) {
       text.nodeValue = String(from);
       after(at, () => {
         const start = performance.now();
         const step = (now: number) => {
+          if (stopped) return;
           const p = Math.min(Math.max(now - start, 0) / 1000 / duration, 1);
           text.nodeValue = String(Math.round(from + (to - from) * curve.io(p)));
-          if (p < 1) frame = requestAnimationFrame(step);
+          if (p < 1) requestAnimationFrame(step);
         };
         step(start);
       });
     },
     stop() {
-      cancelAnimationFrame(frame);
+      stopped = true;
       running.forEach((animation) => animation.cancel());
       timers.forEach(clearTimeout);
     },

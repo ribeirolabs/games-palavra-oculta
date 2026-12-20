@@ -4,6 +4,7 @@ import { expect } from "storybook/test";
 import type { ActionInput } from "../engine/types";
 import {
   act,
+  clearlyThere,
   doubleLeaves,
   eventually,
   offers,
@@ -13,6 +14,7 @@ import {
   realPile,
   record,
   results,
+  scoreSwells,
   shown,
   stageScore,
   stageWord,
@@ -106,6 +108,9 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
   const early = record(
     () => !!oldPile(canvasElement) && shown(results(canvasElement)),
   );
+  const swells = record(
+    () => clearlyThere(oldPile(canvasElement)) && scoreSwells(canvasElement),
+  );
   const pedestals = record(() => pedestal(canvasElement));
   await act(canvasElement);
   await doubleLeaves(canvasElement);
@@ -115,6 +120,8 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
   await expect(scores.stop()).toEqual(["17"]);
   await expect(words.stop()).toEqual([before]);
   await expect(early.stop()).toEqual([false]);
+  // The score bumps only when the card lands
+  await expect(swells.stop()).toEqual([false]);
   await eventually(() =>
     expect(canvasElement.querySelector('[aria-hidden="true"] h2')).toBeNull(),
   );
