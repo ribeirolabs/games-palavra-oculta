@@ -37,6 +37,7 @@ const fileFor: Record<GameEvent["kind"], string> = {
   podium: "anim-podium",
   cardPlayed: "anim-card-play",
   letterBanned: "anim-ban-letter",
+  lettersRemoved: "anim-remove-letters",
   doublePlayed: "anim-double",
   doubleEnded: "anim-double",
   shopBought: "anim-shop",

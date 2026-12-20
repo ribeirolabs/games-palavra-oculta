@@ -419,6 +419,16 @@ export type GameEvent = { id: number } & (
       index: number;
     }
   | { kind: "letterBanned"; player: PlayerId; letter: Letter }
+  /** Remove 1 Letter or Remove 3 Letters acted. */
+  | {
+      kind: "lettersRemoved";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+      /** The letters this play removed, in the order drawn. */
+      letters: Letter[];
+    }
   | { kind: "doublePlayed"; player: PlayerId }
   /**
    * Every waiting Double of the player ended outside a letter: `scored` on a
