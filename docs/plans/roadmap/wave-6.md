@@ -120,14 +120,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** fix-early-panel-cards (same file), fix-long-owner-name (same files), banned-letter-cleanup (same files), wire-admin-card-play
 - **Done when:** Stories show "computador", "liquidificador" (the longest single word) and the longest phrase in `src/words/` whole in the admin, with every tile inside the word area, at 1024×768, 1440×900 and 2560×1080. In the browser, Cmd − makes everything in the panel smaller and Cmd + makes it bigger, and at 50% to 150% on a 1440×900 window every control can still be reached, by scrolling if needed, with nothing cut or overlapping. `AdminScreen` no longer calls `useFit`. The turn screen and every other admin moment match design's smaller sizes, with eight players, a full hand and long names still fitting. The TV and the single screen look as before.
 
-### ui-lobby-responsive
-
-- **Goal:** Make the lobby a normal responsive page instead of a 1440×900 board zoomed to the window (`useFit`), with columns that flex instead of fixed widths, heights and positions. Write to `inbox/design/ui-lobby-responsive.md` asking how it rearranges in narrow and short windows and what it does with the extra room in wide ones.
-- **Covers:** technical.md (Screen sizes), screens.md (lobby layout), design `lobby`, owner request of 2026-12-19
-- **Files owned:** `S/lobby/LobbyScreen.tsx` and its stories, `C/LobbyPlayers/`, `C/LobbySettings/`, `C/LobbyMoreOptions/`
-- **Depends on:** screen-lobby, responsive-fit
-- **Done when:** `LobbyScreen` no longer calls `useFit`, and browser zoom changes the size of everything in it. Stories at 1024×768, 1440×900 and 2560×1080, with eight players, long names and More options open, reach every control, by scrolling if needed, with nothing cut or overlapping.
-
 ### ui-decline-button
 
 - **Goal:** Draw "Não usar" on the single screen as the design does. In the pause after a miss, `single-screen` ("Pausa depois de um erro") draws it as a framed grey button with its Esc chip beside the label; today it is plain text with the chip under it, because `HostControls` has no grey framed tone.
@@ -136,7 +128,23 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** wire-after-miss. It comes before wave 7's ui-single-paused and single-guess-line (same `C/HostControls/`) and single-undo-everywhere (same `afterMiss.tsx`)
 - **Done when:** The story and the single screen's pause match the design frame, and the existing HostControls stories look as before.
 
+### fix-peek-focus-ring
+
+- **Goal:** The word peek's buttons show the game's gold focus ring instead of the browser's blue one. The lobby's split warning already overrides it.
+- **Covers:** found while building ui-lobby-responsive
+- **Files owned:** `C/PeekWord/` and its stories, `S/lobby/LobbyScreen.tsx` (dropping its override only)
+- **Depends on:** ui-lobby-responsive
+- **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
+
 ## Done
+
+### ui-lobby-responsive
+
+- **Goal:** Make the lobby a normal responsive page instead of a 1440×900 board zoomed to the window (`useFit`), with columns that flex instead of fixed widths, heights and positions. Write to `inbox/design/ui-lobby-responsive.md` asking how it rearranges in narrow and short windows and what it does with the extra room in wide ones.
+- **Covers:** technical.md (Screen sizes), screens.md (lobby layout), design `lobby`, owner request of 2026-12-19
+- **Files owned:** `S/lobby/LobbyScreen.tsx` and its stories, `C/LobbyPlayers/`, `C/LobbySettings/`, `C/LobbyMoreOptions/`
+- **Depends on:** screen-lobby, responsive-fit
+- **Done when:** `LobbyScreen` no longer calls `useFit`, and browser zoom changes the size of everything in it. Stories at 1024×768, 1440×900 and 2560×1080, with eight players, long names and More options open, reach every control, by scrolling if needed, with nothing cut or overlapping.
 
 ### fix-early-controls
 

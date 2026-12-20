@@ -13,12 +13,17 @@ const meta = {
   component: LobbyMoreOptions,
   args: { settings: shopOn, onChange: fn() },
   decorators: [
-    // A strip of the settings panel: 796px wide with 32px sides (lobby.html),
-    // the section under the brass rule LobbySettings draws.
-    (Story) => (
-      <div className="w-[796px] texture-panel px-8 py-4">
-        <div className="mt-1 border-t-2 border-brass-470">
-          <Story />
+    // A strip of the settings panel, 796px in a 1440px window: a container
+    // with its sides, and the section under the brass rule LobbySettings draws.
+    (Story, { parameters }) => (
+      <div
+        className="@container texture-panel"
+        style={{ width: (parameters.width as number) ?? 796 }}
+      >
+        <div className="px-[clamp(16px,5cqi,32px)] py-4">
+          <div className="mt-1 border-t-2 border-brass-470">
+            <Story />
+          </div>
         </div>
       </div>
     ),
@@ -51,6 +56,17 @@ export const PricesAtTheBounds: Story = {
       shopPrices: { ...shopOn.shopPrices, defense: 1, rare: 20 },
     },
   },
+};
+
+/** The panel in a 960px window: the prices go two by two. */
+export const NarrowPrices: Story = {
+  parameters: { width: 531 },
+  args: { defaultOpen: true },
+};
+
+export const NarrowStreak: Story = {
+  parameters: { width: 531 },
+  args: { defaultOpen: true, settings: { ...sampleSettings, shop: false } },
 };
 
 export const Playground: Story = {
