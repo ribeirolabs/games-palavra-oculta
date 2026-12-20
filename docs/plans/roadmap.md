@@ -16,7 +16,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
-| [Wave 7](roadmap/wave-7.md) | 1     | 12   |
+| [Wave 7](roadmap/wave-7.md) | 4     | 19   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
 | [Later](roadmap/later.md)   | 4     | 0    |
 
@@ -87,5 +87,4 @@ Found during wave 6. Not tasks yet.
 - **The attack scenes' ring always shows 3.** A fixed 2.6 s in `AN/anim-attack-redirect.tsx`, and the same value in `AN/anim-attack-defend.timing.ts`. After an answer at zero, the TV ring jumps from 0 to 3 as the redirect scene starts.
 - **Playtest check: the Reverse scene** covers about 2 of the new target's 5 seconds on the TV.
 - **Card Steal's tilted card covers its caption.** In `C/AttackCountdown`, the card covers the top of the first line ("Pegue uma carta aberta de outro jogador."), at 1024x768 and 1440x900 on the single screen. Older than wire-reaction.
-- **No "Atacou" on the TV in a Deflect pick.** The attacker looks like any possible target. `tv-attack` doesn't draw this moment, so it is a design question.
 - **After-miss keys work under the old controls.** On the single screen, 1 and Esc act while the previous controls still cover the new ones: 1.2 s after a letter, and 0.35 s more with a Double, a wrong word guess included. Judged harmless, since Desfazer undoes it. The fix: leave `shortcuts` empty in `afterMiss.tsx` during the hold.

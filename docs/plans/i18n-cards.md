@@ -77,7 +77,7 @@ Fill in the detail keys. A card has at most 3 sections, because the band in `tv-
 - `cut-in` (design): when "Na vez de outro jogador, antes da primeira letra." / effect "Você chuta a palavra." / ifMiss "Conta como um chute errado seu. A vez do outro jogador continua."
 - `shield`: when "Quando você é atacado, durante a contagem." / effect (design) "Cancela o ataque."
 - `reverse`: when "Quando você é atacado, durante a contagem." / effect (design) "Devolve o ataque a quem atacou." / limits "Depois de um Desvio, volta para quem desviou. Quem recebe o ataque pode usar uma defesa também."
-- `deflect`: when "Quando você é atacado, durante a contagem." / effect (design) "Manda o ataque para outro jogador." / limits "Não pode ser quem atacou. Quem recebe o ataque pode usar uma defesa também."
+- `deflect`: when "Quando você é atacado, durante a contagem." / effect (design) "Manda o ataque para outro jogador." / limits "Quem recebe o ataque pode usar uma defesa também."
 - `capture`: when "Quando você é atacado, durante a contagem." / effect (design) "Cancela o ataque e você fica com a carta."
 - `double`: effect "Sua próxima letra ou palavra vale o dobro."
 - `x-ray` (design): effect "Escolha o número de uma posição escondida. A letra aparece em toda a palavra." / points "Letra repetida vale 1 ponto por posição. Se aparecer uma vez só, nada." / limits "Se revelar a estrela, a carta dela se perde. Não conta para a sequência, nem a zera." The design ends at "sequência."; cards.md adds "and doesn't reset it", so the text keeps it. Noted for the owner.

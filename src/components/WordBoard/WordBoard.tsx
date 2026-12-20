@@ -97,12 +97,15 @@ function StageTile({
   prize,
   typed,
   caret,
+  badged,
   pick,
 }: {
   slot: Slot;
   prize: boolean;
   typed?: string;
   caret?: boolean;
+  /** The "+2" badge sits on the tile, in the star's place. */
+  badged?: boolean;
   pick?: TilePick;
 }) {
   const { letter, number } = slot;
@@ -169,7 +172,7 @@ function StageTile({
       ) : (
         <>
           <div className={s.number()}>{number}</div>
-          {prize && <Star className={s.star()} />}
+          {prize && !badged && <Star className={s.star()} />}
           <div className={s.letter()}>{upper(letter)}</div>
           <div className={s.strip()}>
             <div aria-hidden="true" className={s.stripLetter()}>
@@ -319,8 +322,6 @@ export function WordBoard(props: WordBoardProps) {
   const zoom = stageZoom(tiles, props.maxWidth);
   const { guess, raised, points } = props;
   const up = raisedLook();
-  // Two rows have no room under a tile: the points sit inside it.
-  const mark = lines.length > 1 ? up.badge() : up.chip();
   let hiddenCount = 0;
 
   return (
@@ -351,6 +352,7 @@ export function WordBoard(props: WordBoardProps) {
                 {part.slots.map((slot, j) => {
                   const k = slot.letter === null ? hiddenCount++ : -1;
                   const lifted = raised?.includes(slot.index) ?? false;
+                  const badged = lifted && points !== undefined;
                   return (
                     <div
                       key={slot.index}
@@ -358,7 +360,7 @@ export function WordBoard(props: WordBoardProps) {
                         [
                           j > 0 && "-ml-[136px]",
                           lifted && up.lift(),
-                          lifted && points !== undefined && up.glow(),
+                          badged && up.glow(),
                           shadeOf(slot),
                         ]
                           .filter(Boolean)
@@ -372,11 +374,12 @@ export function WordBoard(props: WordBoardProps) {
                           guess !== undefined && k >= 0 ? guess[k] : undefined
                         }
                         caret={guess !== undefined && k === guess.length}
+                        badged={badged}
                         pick={pick(slot)}
                       />
-                      {lifted && points !== undefined && (
+                      {badged && (
                         // No role: anim-round-end counts tiles by role="img".
-                        <div aria-hidden="true" className={mark}>
+                        <div aria-hidden="true" className={up.badge()}>
                           +{points}
                         </div>
                       )}

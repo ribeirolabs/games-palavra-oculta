@@ -472,7 +472,7 @@ export const SingleLongWord: Story = {
   play: ({ canvasElement }) => expectOneRow(canvasElement, (336 * 1720) / 3260),
 };
 
-/** The round end after a guess: E, R, P, R lifted, glowing, "+2" under each. */
+/** The round end after a guess: E, R, P, R lifted, glowing, "+2" inside each. */
 export const Raised: Story = {
   args: {
     look: "stage",
@@ -495,7 +495,7 @@ export const RaisedNoPoints: Story = {
   decorators: [slot],
 };
 
-/** Two rows: the "+2" is a badge inside each lifted tile. */
+/** The same on two rows. */
 export const RaisedWrapped: Story = {
   args: {
     look: "stage",

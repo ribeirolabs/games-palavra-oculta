@@ -2,11 +2,10 @@ import { HostControls } from "../../../components/HostControls/HostControls";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
-import { RoundResults } from "../../RoundResults";
 import { isCovered } from "../covered";
 import { SingleStage } from "../SingleScreen";
 
-/** The round's results, then the next round or the podium. */
+/** The round's results, which `SingleStage` draws, then the next round or the podium. */
 const RoundEndMoment: Moment = (props) =>
   props.view.phase.kind === "roundEnd" ? <Results {...props} /> : null;
 
@@ -23,7 +22,6 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
       view={view}
       onCardClick={onCardClick}
       inert={covered}
-      overlay={<RoundResults view={view} />}
       controls={
         <HostControls
           actions={[

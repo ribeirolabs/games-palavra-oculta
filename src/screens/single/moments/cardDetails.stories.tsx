@@ -16,6 +16,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { expectResultsBehind } from "../../../fixtures/round-end-behind";
 import { t } from "../../../i18n";
 import { SingleScreen } from "../SingleScreen";
 
@@ -150,6 +151,34 @@ export const WaitingCard: Story = {
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).toHaveBeenCalledOnce();
     await expect(args.dispatch).toHaveBeenCalledWith(sent("closeCardDetails"));
+  },
+};
+
+/** The new card opened from a full-hand choice after the round: the results stay behind. */
+export const AtRoundEnd: Story = {
+  args: {
+    state: open(
+      { kind: "pending", id: 7 },
+      {
+        hands: {
+          nina: { hand: [up("block"), up("x-ray"), up("double")] },
+        },
+        state: {
+          phase: { kind: "roundEnd", end: { kind: "guessed", by: "leo" } },
+          turn: null,
+          pendingCards: [
+            { id: 7, player: "nina", card: "toll", source: "lastPlace" },
+          ],
+          pauseReasons: ["incomingCard"],
+        },
+      },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const [close] = within(canvasElement).getAllByRole("button", {
+      name: /^Fechar/,
+    });
+    await expectResultsBehind(close!);
   },
 };
 

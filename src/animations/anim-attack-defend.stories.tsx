@@ -285,11 +285,28 @@ export const Capture: Story = {
   }),
 };
 
-/** Davi held Reverse and let it through: the Block mark pops. */
+/** Davi held Reverse and let it through: the card lands on the Block mark, which pops. */
 export const HitAfterCountdown: Story = {
   args: after({
     lastAction: "letAttackThrough",
     hands: { davi: [up("reverse")] },
+  }),
+};
+
+/** The same with a Curse: the card lands on its mark. */
+export const CurseAfterCountdown: Story = {
+  args: after({
+    attack: { card: "curse" },
+    lastAction: "letAttackThrough",
+    hands: { davi: [up("reverse")] },
+  }),
+};
+
+/** A Toll leaves no mark: the card lands on the name. */
+export const HitWithoutMark: Story = {
+  args: after({
+    attack: { card: "toll", target: "bia", roundsLeft: 2 },
+    lastAction: "playCard",
   }),
 };
 
@@ -300,7 +317,7 @@ export const HitTwoDefenses: Story = {
   }),
 };
 
-/** Curse on Bia, who holds no defense: no duel, the curse mark pops. */
+/** Curse on Bia, who holds no defense: no duel, the card lands on the Curse mark, which pops. */
 export const HitNoCountdown: Story = {
   args: after({
     attack: { card: "curse", target: "bia" },
@@ -327,6 +344,17 @@ export const HitAfterDeflect: Story = {
       chain: [{ by: "davi", defense: "deflect", to: "nina" }],
     },
     lastAction: "playDefense",
+  }),
+};
+
+/** Davi picked Nina, who attacked and had no defense: the card leaves the target list, on the left. */
+export const HitAfterDeflectPick: Story = {
+  args: after({
+    attack: {
+      target: "nina",
+      chain: [{ by: "davi", defense: "deflect", to: "nina" }],
+    },
+    lastAction: "chooseRedirectTarget",
   }),
 };
 

@@ -1,7 +1,14 @@
-import { timeLeft } from "../../engine/timer";
+import { useLayoutEffect, useRef } from "react";
+
 import type { PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
-import { geometry, ring, ringTone, type RingSize } from "./variants";
+import { geometry, msLeft, ring, ringTone, type RingSize } from "./variants";
+
+/**
+ * How far the arc runs past `now` before it waits for the next one: longer than
+ * the 250 ms of `useNow`, short enough to stop in a scene that freezes the clock.
+ */
+const RUN_MS = 400;
 
 interface CountdownRingProps {
   timer: PublicTimer;
@@ -23,14 +30,29 @@ export function CountdownRing({
   quiet = false,
   className,
 }: CountdownRingProps) {
-  const ms = timeLeft(timer, now);
+  const arc = useRef<SVGCircleElement>(null);
+  const ms = msLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
   const paused = timer.endsAt === null;
   const slots = ring({ tone: ringTone(timer, now, warnSeconds), size, quiet });
 
   const g = geometry[size];
   const circumference = 2 * Math.PI * g.ring;
-  const fraction = timer.durationMs > 0 ? ms / timer.durationMs : 0;
+  const perMs = timer.durationMs > 0 ? circumference / timer.durationMs : 0;
+
+  // `now` comes in ticks; between them the arc keeps draining on its own.
+  useLayoutEffect(() => {
+    if (paused || ms === 0) return;
+    const run = Math.min(RUN_MS, ms);
+    const dash = (left: number) => ({
+      strokeDasharray: `${left * perMs} ${circumference}`,
+    });
+    const drain = arc.current?.animate([dash(ms), dash(ms - run)], {
+      duration: run,
+      fill: "forwards",
+    });
+    return () => drain?.cancel();
+  }, [ms, paused, perMs, circumference]);
 
   return (
     <div
@@ -60,10 +82,11 @@ export function CountdownRing({
           className={slots.track()}
         />
         <circle
+          ref={arc}
           r={g.ring}
           fill="none"
           strokeWidth={g.width}
-          strokeDasharray={`${fraction * circumference} ${circumference}`}
+          strokeDasharray={`${ms * perMs} ${circumference}`}
           transform="rotate(-90)"
           className={slots.arc()}
         />

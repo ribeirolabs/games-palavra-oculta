@@ -7,7 +7,8 @@ export function RoundResults({ view }: { view: PublicView }) {
   return (
     // AnimationQueue hides it while earlier scenes play on the stage. No
     // `texture-stone` here: the stage's overlay would paint it even then.
-    <div data-part="round-end" className="size-full">
+    // `isolate`: the pedestals' z-index must stay under the layers above.
+    <div data-part="round-end" className="isolate size-full">
       <RoundEnd
         round={view.roundNumber}
         end={view.phase.end}

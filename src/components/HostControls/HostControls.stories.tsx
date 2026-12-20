@@ -8,6 +8,7 @@ import {
   type HostAction,
   type HostControlsProps,
 } from "./HostControls";
+import { UndoIcon } from "./UndoIcon";
 
 const NAME = "Nina";
 const LONG_NAME = "Maria Eduarda Albuquerque";
@@ -47,16 +48,7 @@ const undo = (): HostAction => ({
   shortLabel: t("wire-undo.undo"),
   keys: [t("ui-host-controls.keyUndo")],
   shortcut: "Ctrl+Z",
-  icon: (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-      <path
-        d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-      />
-    </svg>
-  ),
+  icon: <UndoIcon />,
   onClick: fn(),
 });
 

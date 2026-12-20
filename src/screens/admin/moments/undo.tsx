@@ -1,6 +1,7 @@
 import { tv } from "tailwind-variants";
 
 import { keyChip } from "../../../components/AdminMoment/variants";
+import { UndoIcon } from "../../../components/HostControls/UndoIcon";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
@@ -40,20 +41,7 @@ const Undo: Moment = ({ view, dispatch }) => {
       onClick={click}
       className={button({ disabled: !enabled })}
     >
-      <svg
-        aria-hidden="true"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        className="flex-none"
-      >
-        <path
-          d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-        />
-      </svg>
+      <UndoIcon width="16" height="16" className="flex-none" />
       {/* A long action takes a second line: it is never cut. */}
       <span className="min-w-0">
         <b className={enabled ? "text-cream-145" : undefined}>
