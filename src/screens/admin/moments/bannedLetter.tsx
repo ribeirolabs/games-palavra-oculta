@@ -64,7 +64,7 @@ function BannedLetterMoment({
         />
         <div className="pt-4">
           <div className={choice().subtitle()}>
-            {t("wire-card-letter.until", { name })}
+            {t("wire-card-letter.until")}
           </div>
         </div>
       </AdminPick>

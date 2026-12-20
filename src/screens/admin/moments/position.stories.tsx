@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 import { startTimer } from "../../../engine/timer";
@@ -297,14 +297,18 @@ export const RowCardOpensDetails: Story = {
 export const LiftNotClipped: Story = {
   play: async ({ canvasElement }) => {
     const button = tile(canvasElement, 2);
-    const body = button.firstElementChild!;
-    const rest = button.getBoundingClientRect().top;
+    const body = button.firstElementChild as HTMLElement;
     for (let i = 0; i < 40 && document.activeElement !== button; i++)
       await userEvent.tab();
     await expect(button).toHaveFocus();
-    await waitFor(() =>
-      expect(body.getBoundingClientRect().top).toBeCloseTo(rest - 6, 0),
+    await expect(button).toHaveClass("group/pick");
+    await expect(body).toHaveClass(
+      "group-focus-visible/pick:z-10",
+      "group-focus-visible/pick:-translate-y-1.5",
     );
+    // Lifted by hand: an unfocused window, as a test run's, draws no focus styles.
+    body.style.translate = "0 -6px";
+    body.style.zIndex = "10";
     const { left, width, top } = body.getBoundingClientRect();
     await expect(body).toContainElement(
       document.elementFromPoint(left + width / 2, top + 1) as HTMLElement,

@@ -200,9 +200,7 @@ export const Choosing: Story = {
     await expect(canvas.getByText("Clique numa letra livre")).toBeVisible();
     await expect(canvas.getByText("Carta de Nina")).toBeVisible();
     await expect(
-      canvas.getByText(
-        "Ninguém mais pede a letra até quando seria a vez de Nina",
-      ),
+      canvas.getByText("Ninguém pede a letra por uma volta"),
     ).toBeVisible();
     await expect(free(canvasElement)).toBe("BCDEFGHIJKLPQRVWXYZ");
     await expect(cancelButton(canvasElement)).toBeEnabled();

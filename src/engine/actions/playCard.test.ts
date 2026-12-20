@@ -461,12 +461,12 @@ describe("playCard after a miss and out of turn", () => {
     expect(next.turn?.cardsPlayed).toBe(0);
   });
 
-  it("Cut In still works after the turn player played a card", () => {
+  it("no Cut In after the turn player played a card", () => {
     const state = holding(
       { bruno: ["cut-in"] },
-      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 2 } },
+      { turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 1 } },
     );
-    expect(play(state, "bruno", "cut-in").phase.kind).toBe("cutInGuess");
+    expect(play(state, "bruno", "cut-in")).toBe(state);
   });
 
   it("no Cut In after the first letter", () => {

@@ -58,12 +58,6 @@ type Story = StoryObj<typeof meta>;
 /** The single-screen board. */
 export const SecondChance: Story = {};
 
-export const BannedLetter: Story = { args: { cards: ["banned-letter"] } };
-
-export const BothCards: Story = {
-  args: { cards: ["second-chance", "banned-letter"] },
-};
-
 export const WrongGuess: Story = { args: { miss: { kind: "guess" } } };
 
 export const NoMissGiven: Story = { args: { miss: undefined } };
@@ -96,14 +90,6 @@ const admin = {
 /** The host-panel board. */
 export const SecondChanceAdmin: Story = { args: admin };
 
-export const BannedLetterAdmin: Story = {
-  args: { ...admin, cards: ["banned-letter"] },
-};
-
-export const BothCardsAdmin: Story = {
-  args: { ...admin, cards: ["second-chance", "banned-letter"] },
-};
-
 /** host-panel-after-miss-locked: under the host's pause both choices are grey and off. */
 export const LockedAdmin: Story = {
   args: { ...admin, countdown: timer(3, 5, "afterMiss", true), locked: true },
@@ -124,30 +110,16 @@ export const AdminMinimal: Story = {
 };
 
 export const Clicks: Story = {
-  args: { ...admin, cards: ["second-chance", "banned-letter"] },
+  args: admin,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: /Usar Segunda chance/ }),
     );
-    await expect(args.onUse).toHaveBeenCalledWith("second-chance");
-    await userEvent.click(
-      canvas.getByRole("button", { name: /Usar Letra proibida/ }),
-    );
-    await expect(args.onUse).toHaveBeenCalledWith("banned-letter");
-    await expect(args.onUse).toHaveBeenCalledTimes(2);
+    await expect(args.onUse).toHaveBeenCalledExactlyOnceWith("second-chance");
     await userEvent.click(canvas.getByRole("button", { name: /Não usar/ }));
     await expect(args.onDecline).toHaveBeenCalledOnce();
     // The admin binds none of these keys, so no chip and no shortcut.
     await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
-  },
-};
-
-/** The widest stage: the title wraps to fit beside both cards. */
-export const LongNameBothCards: Story = {
-  args: {
-    playerName: "Maria Eduarda Albuquerque",
-    miss: { kind: "letter", letter: "W" },
-    cards: ["second-chance", "banned-letter"],
   },
 };

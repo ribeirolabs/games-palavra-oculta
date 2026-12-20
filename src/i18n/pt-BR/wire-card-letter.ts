@@ -4,7 +4,7 @@ const messages = {
   hint: "Clique na letra ou digite",
   title: "Letra proibida: qual letra?",
   adminHint: "Clique numa letra livre",
-  until: "Ninguém mais pede a letra até quando seria a vez de {name}",
+  until: "Ninguém pede a letra por uma volta",
   ban: "Proibir a letra {letter}",
 };
 

@@ -63,10 +63,11 @@ export default {
   "toll.limits": "",
 
   "banned-letter.name": "Letra proibida",
-  "banned-letter.short": "No fim da sua vez, proíba uma letra por uma volta.",
-  "banned-letter.when": "No fim da sua vez, depois de um erro.",
+  "banned-letter.short": "Proíba uma letra por uma volta.",
+  "banned-letter.when":
+    "Na sua vez, antes de pedir uma letra ou chutar a palavra.",
   "banned-letter.effect":
-    "Escolha uma letra que ninguém pediu ainda. Ninguém mais pode pedi-la até quando seria a sua próxima vez, ou até a rodada acabar.",
+    "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.",
   "banned-letter.ifMiss": "",
   "banned-letter.points": "",
   "banned-letter.limits":
@@ -89,7 +90,7 @@ export default {
   "card-steal.ifMiss": "",
   "card-steal.points": "",
   "card-steal.limits":
-    "Não vale uma carta que você já tem, nem uma defesa virada para baixo.",
+    "Não vale uma carta que você já tem, a não ser uma defesa revelada. Defesas viradas para baixo não valem.",
 
   "curse.name": "Maldição",
   "curse.short": "A próxima letra certa do alvo não vale pontos.",
@@ -104,7 +105,8 @@ export default {
 
   "cut-in.name": "Fura-fila",
   "cut-in.short": "Chute a palavra no começo da vez de outro jogador.",
-  "cut-in.when": "Na vez de outro jogador, antes da primeira letra.",
+  "cut-in.when":
+    "Na vez de outro jogador, antes da primeira letra ou carta dele.",
   "cut-in.effect": "Você chuta a palavra.",
   "cut-in.ifMiss":
     "Conta como um chute errado seu. A vez do outro jogador continua.",
@@ -202,8 +204,7 @@ export default {
   "remove-1-letter.effect": "Mostra uma letra que não está na palavra.",
   "remove-1-letter.ifMiss": "",
   "remove-1-letter.points": "",
-  "remove-1-letter.limits":
-    "Só enquanto mais da metade da palavra está escondida.",
+  "remove-1-letter.limits": "",
 
   "remove-3-letters.name": "Eliminar 3 letras",
   "remove-3-letters.short": "Mostra três letras que não estão na palavra.",
@@ -211,6 +212,5 @@ export default {
   "remove-3-letters.effect": "Mostra três letras que não estão na palavra.",
   "remove-3-letters.ifMiss": "",
   "remove-3-letters.points": "",
-  "remove-3-letters.limits":
-    "Só enquanto mais da metade da palavra está escondida.",
+  "remove-3-letters.limits": "",
 } satisfies Messages["i18n-cards"];

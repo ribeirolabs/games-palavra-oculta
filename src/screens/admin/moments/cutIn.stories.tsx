@@ -119,7 +119,7 @@ export const Offer: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByText("Só até a primeira letra de Nina"),
+      canvas.getByText("Até a primeira letra ou carta de Nina"),
     ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Davi chutou" }));
     await expect(args.dispatch).toHaveBeenCalledWith(cutIn);
@@ -258,9 +258,9 @@ export const PausedTwoHolders: Story = {
 };
 
 /**
- * Nina hit the wrong-letter limit earlier, so her whole turn has no letter yet and
- * Cut In stays open. The disabled alphabet and her HUD say she can't call letters,
- * and the subtitle reads "Até Nina chutar ou passar".
+ * Nina hit the wrong-letter limit earlier, so no letter of hers can close Cut In:
+ * it stays open until she plays a card or her turn ends. The disabled alphabet and her HUD say she can't call letters,
+ * and the subtitle reads "Até Nina jogar carta, chutar ou passar".
  */
 export const AtLetterLimit: Story = {
   args: {
@@ -277,7 +277,23 @@ export const AtLetterLimit: Story = {
     await expect(
       canvas.getByRole("button", { name: "Davi chutou" }),
     ).toBeEnabled();
-    await expect(canvas.getByText("Até Nina chutar ou passar")).toBeVisible();
+    await expect(
+      canvas.getByText("Até Nina jogar carta, chutar ou passar"),
+    ).toBeVisible();
+  },
+};
+
+/** After Nina plays a card the offer is closed. */
+export const AfterCard: Story = {
+  args: {
+    state: game({
+      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByText("Davi pode usar Fura-fila"),
+    ).toBeNull();
   },
 };
 

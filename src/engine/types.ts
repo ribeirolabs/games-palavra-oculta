@@ -69,8 +69,7 @@ export interface HeldCard {
 
 /**
  * When a card can be played: `turn` before a letter or guess, `afterMiss`
- * (Second Chance, Banned Letter), `defense`, `outOfTurn` (Cut In).
- * Banned Letter's after-miss pause is pending G12.
+ * (Second Chance), `defense`, `outOfTurn` (Cut In).
  */
 export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
 

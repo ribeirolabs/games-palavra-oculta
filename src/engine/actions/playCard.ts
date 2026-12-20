@@ -34,12 +34,14 @@ function inTime(
         state.phase.cards.includes(definition.id)
       );
     case "outOfTurn":
-      // Cut In: another player's turn, before they call their first letter.
+      // Cut In: another player's turn, before their first letter or card.
+      // Second Chance isn't counted.
       return (
         state.phase.kind === "turn" &&
         state.turn !== null &&
         state.turn.player !== player &&
-        state.turn.lettersCalled === 0
+        state.turn.lettersCalled === 0 &&
+        state.turn.cardsPlayed === 0
       );
     case "defense":
       return false;

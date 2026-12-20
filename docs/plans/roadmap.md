@@ -15,8 +15,9 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 3](roadmap/wave-3.md) | 0     | 39   |
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
-| [Wave 6](roadmap/wave-6.md) | 5     | 47   |
-| [Wave 7](roadmap/wave-7.md) | 12    | 0    |
+| [Wave 6](roadmap/wave-6.md) | 2     | 51   |
+| [Wave 7](roadmap/wave-7.md) | 9     | 0    |
+| [Wave 8](roadmap/wave-8.md) | 3     | 0    |
 | [Later](roadmap/later.md)   | 4     | 0    |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
@@ -63,7 +64,7 @@ Neither blocks a task.
 ## Risks
 
 - **Split mode before wave 6.** The admin and TV have no fallback moments. In the playable build, split mode can stop at an after-miss pause, a fourth card, card details, the menu or the podium until the matching `wire-*` task merges (wave 6, or wave 7 for the menu). Use single-screen mode until then.
-- **The shop before wire-shop.** With the shop on, the shopping round has no screen until `wire-shop`. Each player's 15 seconds run out on their own through `onExpire`, so nothing freezes, but the game waits with nothing shown. Keep the shop off until wire-shop merges, in wave 7 (owner decision 121).
+- **The shop before wire-shop.** With the shop on, the shopping round has no screen until `wire-shop`. Each player's 15 seconds run out on their own through `onExpire`, so nothing freezes, but the game waits with nothing shown. Keep the shop off until wire-shop merges, in wave 8 (owner decision 134).
 - **Cards before their wiring.** Between a card merging and its `wire-*` task, playing it can stop at a missing moment. Playtest cards only from wave 7.
 - **Playtest check: browser zoom.** The responsive admin panel was checked at window sizes equal to 50%, 100% and 150%, not with real Cmd +/- in Chrome and Safari. Try it.
 - **Animations as overlays.** The design wants "the same object travels from one screen to the next". Overlays driven by `events` may not reach that in every scene. Each animation plan checks this against the reference first. No animation library is assumed.
@@ -75,10 +76,10 @@ Neither blocks a task.
 Found during wave 6. Not tasks yet.
 
 - **Jogar on an open card (single screen).** Belongs to wire-card-play: `cardPlay.tsx` draws its own card view, or wire-card-play also changes `S/single/moments/cardDetails.tsx`.
-- **Fallback stories fail to load.** The 17 `screens-single-fallbacks` stories fail with "Cannot access '__vite_glob_0_1' before initialization", from before ui-control-line-fit. Probably a circular import through the eager glob in `SingleScreen.tsx`. admin-space-pause's code-reviewer traced it: `fallbacks.stories` imports `cardDetails.tsx`, which imports `SingleScreen.tsx`, whose eager glob loads the stories' moments before they finish initializing.
 - **"Usar" on the Second Chance line.** Design's control-line reference shows it, but `S/single/moments/afterMiss.tsx` doesn't pass the action. ("Jogar" on the card-open line is the bullet above.)
 - **Gray framed "Não usar" and "Fechar".** The control-line reference draws them as gray framed buttons; no `C/HostControls` tone has that look, so they stay quiet text.
 - **Card-details cleanups.** `AdminChoice` and `Shop` keep their own copy of the face-down "Defesa" naming rule; switch them to `C/CardDetails/cardName.ts`. `single-fallbacks.close` is unused. The `CardOnTv` story in `S/admin/AdminScreen.stories.tsx` still says it waits for wire-card-details.
 - **Real points per letter at the round end (engine, owner decision 2026-12-18).** The round end shows a fixed "+2" per tile (`LETTER_POINTS` in ui-round-end-raised). It should show the real points when Double, All or Nothing (×6 with both, decision 59) or Toll changes the score: the engine puts the multiplier or the guess's points on the `roundEnd` phase, and `C/RoundEnd` and `anim-round-end` show "+4", "+6" or "+12". Design must confirm those fit the chip and the badge. Needs a task-planner row. With two Doubles stacked (decision 105) a tile can be ×4. The hard-coded "+2" is in `AN/anim-round-end.tsx` too, not only `RoundEnd`.
 - **Lifted top-row tile on a wrapped board.** From ui-word-wrap's risks: when `anim-letter` lifts a top-row tile of a wrapped stage board, it rises about 19 px into the player panels and the countdown disc (down to about y 306). Check in Storybook: `Animations/Letter` › `LongPhrase` at 10% speed, comparing the tiles' and panels' `getBoundingClientRect()`. If they overlap, it becomes a design question for an anim-letter or Stage task.
 - **Stale comments in `S/admin/AdminScreen.stories.tsx`.** Check for "Double has no card file yet", and for the note that Block has no Jogar once wire-admin-card-play merges. Fix them in whichever task next touches that file.
+- **Uncalled letters at the wrong-letter limit look clickable.** `C/AdminTurn/AdminTurn.tsx` passes no `onLetter`, and `C/Alphabet/Alphabet.tsx` then draws them with the normal `unused` look (admin `CutIn` story `AtLetterLimit`). Decision 133 points to a greyed look, but no design frame covers it, so it needs a design answer. The single screen passes no `onLetter` at the limit either (not checked). Found by card-cut-in-on-card.

@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 
 import type {
   CardId,
@@ -144,6 +151,16 @@ type Story = StoryObj<typeof meta>;
 const sent = (type: string, extra?: object) =>
   expect.objectContaining({ type, ...extra });
 
+/**
+ * Presses Escape until the moment answers. A built Storybook starts `play` just
+ * before React adds the key listener, so a press right away can get lost.
+ */
+const pressEscape = (dispatch: Dispatch) =>
+  waitFor(async () => {
+    await userEvent.keyboard("{Escape}");
+    await expect(dispatch).toHaveBeenCalled();
+  });
+
 export const AfterMissSecondChance: Story = {
   args: { moments: [afterMiss], state: missed() },
   play: async ({ args, canvasElement }) => {
@@ -155,23 +172,6 @@ export const AfterMissSecondChance: Story = {
       2,
       sent("declineAfterMiss"),
     );
-  },
-};
-
-export const AfterMissBoth: Story = {
-  args: {
-    moments: [afterMiss],
-    state: missed({
-      players: players(3, {
-        hand: [up("second-chance"), up("banned-letter")],
-      }),
-      phase: {
-        kind: "afterMiss",
-        player: "nina",
-        cards: ["second-chance", "banned-letter"],
-        missed: "B",
-      },
-    }),
   },
 };
 
@@ -198,7 +198,7 @@ export const AfterMissUnderDetails: Story = {
     }),
   },
   play: async ({ args }) => {
-    await userEvent.keyboard("{Escape}");
+    await pressEscape(args.dispatch);
     await expect(args.dispatch).toHaveBeenCalledOnce();
     await expect(args.dispatch).toHaveBeenCalledWith(sent("closeCardDetails"));
   },
@@ -269,7 +269,7 @@ const details = (held: HeldCard) =>
 export const CardDetailsRare: Story = {
   args: { moments: [cardDetails], state: details(up("toll", 2)) },
   play: async ({ args }) => {
-    await userEvent.keyboard("{Escape}");
+    await pressEscape(args.dispatch);
     await expect(args.dispatch).toHaveBeenCalledWith(sent("closeCardDetails"));
   },
 };
