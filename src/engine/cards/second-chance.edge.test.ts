@@ -214,9 +214,12 @@ describe("Second Chance edge cases", () => {
     expect(play(missed, 7000)).toBe(missed);
   });
 
-  it("after a saved wrong letter Cut In is closed, because a letter was called", () => {
+  it("after a saved wrong letter Cut In is open", () => {
     const saved = play(miss(game({ bruno: { hand: [toHeldCard("cut-in")] } })));
-    expect(play(saved, 13000, "bruno", "cut-in")).toBe(saved);
+    expect(play(saved, 13000, "bruno", "cut-in").phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
   it("Double is used up by the saved wrong letter: the next correct letter scores single", () => {

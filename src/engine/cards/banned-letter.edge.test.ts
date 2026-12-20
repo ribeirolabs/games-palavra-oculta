@@ -253,16 +253,20 @@ describe("banned letter edge cases", () => {
     expect(bannedBy(ban(missed, "B"))).toEqual(["B:ana"]);
   });
 
-  it("can't be played after a correct letter", () => {
+  it("can be played after a correct letter", () => {
     const start = setup();
     expect(hostView(start).playable).toContain("banned-letter");
     const called = act(start, { type: "callLetter", letter: "E" });
     expect(called.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
-    expect(hostView(called).playable).not.toContain("banned-letter");
-    expect(choosing(called)).toBe(called);
+    expect(hostView(called).playable).toContain("banned-letter");
+    const open = choosing(called);
+    expect(act(open, { type: "chooseLetter", letter: "E" })).toBe(open);
+    const banned = act(open, { type: "chooseLetter", letter: "B" });
+    expect(banned.turn?.player).toBe("ana");
+    expect(bannedBy(banned)).toEqual(["B:ana"]);
   });
 
-  it("can't be played after a wrong word guess saved by Second Chance", () => {
+  it("can be played after a wrong word guess saved by Second Chance", () => {
     const start = setup({ ana: ["banned-letter", "second-chance"] });
     expect(hostView(start).playable).toContain("banned-letter");
     const missed = act(start, { type: "judgeGuess", correct: false });
@@ -278,8 +282,35 @@ describe("banned letter edge cases", () => {
       lettersCalled: 0,
       guesses: 1,
     });
-    expect(hostView(saved).playable).not.toContain("banned-letter");
-    expect(choosing(saved)).toBe(saved);
+    expect(hostView(saved).playable).toContain("banned-letter");
+    expect(bannedBy(ban(saved, "B"))).toEqual(["B:ana"]);
+  });
+
+  it("banning the last free letter mid-turn leaves only the word guess or the pass", () => {
+    // "pão de queijo": only E and J are free.
+    const free = setup(undefined, {
+      round: {
+        called: ["P", "A", "O", "D", "Q", "U", "I"],
+        revealed: [0, 1, 2, 4, 7, 8, 10, 12],
+        removed: [..."BCFGHKLMNRSTVWXYZ"] as Letter[],
+      },
+    });
+    const banned = ban(act(free, { type: "callLetter", letter: "E" }), "J");
+    expect(bannedBy(banned)).toEqual(["J:ana"]);
+    for (const letter of [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as Letter[])
+      expect(act(banned, { type: "callLetter", letter })).toBe(banned);
+
+    const won = act(banned, { type: "guessWord", guess: "pao de queijo" });
+    expect(won.phase.kind).toBe("roundEnd");
+
+    expect(act(banned, { type: "passTurn" })).toBe(banned);
+    expect(pass(banned).turn?.player).toBe("bruno");
+    const limited = withPlayer(
+      { ...banned, settings: { ...banned.settings, maxWrongLetters: 3 } },
+      "ana",
+      { wrongLetters: 3 },
+    );
+    expect(act(limited, { type: "passTurn" }).turn?.player).toBe("bruno");
   });
 
   it("Banned Letter after a Double keeps the Double waiting", () => {
