@@ -189,6 +189,7 @@ function after({
               ...p,
               blocked: attack.card === "block",
               cursed: attack.card === "curse",
+              tolled: attack.card === "toll",
             }
           : p,
       ),
@@ -302,10 +303,18 @@ export const CurseAfterCountdown: Story = {
   }),
 };
 
-/** A Toll leaves no mark: the card lands on the name. */
-export const HitWithoutMark: Story = {
+/** Toll on Bia, who holds no defense: the card lands on the Toll mark, which pops. */
+export const TollNoCountdown: Story = {
   args: after({
     attack: { card: "toll", target: "bia", roundsLeft: 2 },
+    lastAction: "playCard",
+  }),
+};
+
+/** Card Steal leaves no mark: the card lands on the name. */
+export const HitWithoutMark: Story = {
+  args: after({
+    attack: { card: "card-steal", target: "bia" },
     lastAction: "playCard",
   }),
 };

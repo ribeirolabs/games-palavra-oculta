@@ -250,6 +250,7 @@ export const TollOutPlayer: Story = {
       target: "bia",
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
+    await expect(marks(canvasElement, "toll")).toBe(1);
   },
 };
 
