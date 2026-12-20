@@ -72,14 +72,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** engine-display-details, card-double, card-all-or-nothing
 - **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
-### fix-long-owner-name
-
-- **Goal:** In the admin, a long name under the played card ("Carta de Maria Eduarda Albuquerque") stays inside its 186 px column instead of being cut off on the left, in both the target picker and the Card Steal picker.
-- **Covers:** screens.md (admin panel)
-- **Files owned:** `C/TargetPicker/` (the `owner` slot of `admin()` in `variants.ts`, and its stories), `C/StealPicker/StealPicker.stories.tsx`
-- **Depends on:** wire-card-steal
-- **Done when:** Both pickers have an admin story with a long chooser name, and the whole line reads inside its column.
-
 ### picker-space-resume-only
 
 - **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
@@ -129,6 +121,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### fix-long-owner-name
+
+- **Goal:** In the admin, a long name under the played card ("Carta de Maria Eduarda Albuquerque") stays inside its 186 px column instead of being cut off on the left, in both the target picker and the Card Steal picker.
+- **Covers:** screens.md (admin panel)
+- **Files owned:** `C/TargetPicker/` (the `owner` slot of `admin()` in `variants.ts`, and its stories), `C/StealPicker/StealPicker.stories.tsx`
+- **Depends on:** wire-card-steal
+- **Done when:** Both pickers have an admin story with a long chooser name, and the whole line reads inside its column.
 
 ### engine-ban-everyone
 
