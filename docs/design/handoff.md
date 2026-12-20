@@ -64,7 +64,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   | grey green                 | defenses                       |
 
 - **Out of the round:** a greyed panel with "Fora da rodada".
-- **Waiting effects ride on the object.** A played Double stays lifted in the hand with a "×2" badge. A Cut In player gets a blue tab under their panel.
+- **Waiting effects ride on the object.** A played Double stays lifted in the hand with a "×2" badge until the turn ends (owner, 2026-12-20: it doubles every point of the rest of the turn). It is no longer a held card: beside three held cards the hand shows four smaller places, and the host's player row leaves it out. A Cut In player gets a blue tab under their panel.
 
 ### Host panel and single screen
 
@@ -117,6 +117,8 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 | Banned Letter on the TV: a caption only                                                               | The card plus caption, with the word and the alphabet above the backdrop | Same as X-Ray. The alphabet is where the ban lands, and the word is what the letter is chosen against.                                                                                 |
 | Round points: letter points in a line at the pedestal's foot                                          | Stacked bands, one per source                                            | The owner's pick (2026-12-20): it's clear how many points came from letters and how many from the word, and he loves the Toll's band.                                                  |
 | Round points: one total with its parts listed under it                                                | Stacked bands                                                            | Same pick. Its parts were the smallest text, hard to read with eight players.                                                                                                          |
+| Double at the round end: each band split in two, or the total with a "8 a mais" strip                 | A band of its own with the card's icon, last, under Letras               | The owner's pick (2026-12-20). Split bands were cramped with no room for the icon; the strips had the smallest text. The other bands show their points without Double, so they add up. |
+| Double's points as a "×2" on the band                                                                 | "+N"                                                                     | A band can mix normal and doubled letters.                                                                                                                                             |
 | Eliminar 3 letras: cards spread from the left                                                         | Three cards centered on the stage                                        | They sat 28 px off center.                                                                                                                                                             |
 | Host card details open over the X-Ray pick                                                            | Details can't open during the pick                                       | Owner decision 111. The frame `host-panel-x-ray-position-details` stays but isn't built.                                                                                               |
 
@@ -127,19 +129,19 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 - **The older single-screen frames show key hints too.** The owner delayed shortcuts (2026-12-20): a new screen draws only Espaço (pause and resume) and Ctrl Z (undo).
 - **Keys already built stay** (2026-12-20): Enter, Esc, the Cut In judging keys, and Enter on the last-place card's Continuar. Pressão and Fura-fila are click only, and Fura-fila loses keys 4 to 9 (decision 175).
 - **Working on the design canvas:** static pages go in as they are; responsive ones go in as one picture per window size. Section 11 holds the Toll, the marks, the last-place card, Pressão and the round's points. Free space: below y 19300. Read the live `canvas.json` before adding a board.
-- **The animation page has no Toll scene** at the round end. Its motion is described in words only.
+- **The animation page has no Toll scene** at the round end. Its motion is described in words only. Double has one, "Acertou com Dobro".
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
   - the host panel paused during an X-Ray or Banned Letter pick (described in words)
   - the Banned Letter card landing on the alphabet after the pick (motion only, in `inbox/dev/anim-ban-letter.md` until that task closes)
   - Cancelar on a picker: the card travelling back into the hand (described as motion only, in `inbox/dev/anim-cancel-play.md` until that task closes)
-  - the waiting Double's hit, miss and unused-at-turn-end moments (described as motion only, in `inbox/dev/ui-double-waiting.md` until that task closes)
+  - the active Double popping on a hit and dropping at the turn's end, and the hand going from three places to four (motion only, in `inbox/dev/round-end-double.md` until that task closes)
 
   I promised to draw any of these if the design reviewer asks.
 
 - **Animations missing from `animations/index.html`:**
   - Cut In, which has no animation at all
-  - the waiting Double's lift, its hit and its miss
+  - the active Double's lift, its pop on a hit and its drop
   - the "+2" badge popping inside a tile on two-row round ends
   - the nobody-can-afford shop notice and the skipped-buyer scene (owner decisions 86 and 88; their wording is proposed in those tasks)
 - **The `single-screen` frames still draw the old keycaps beside quiet commands.** `single-screen-control-line` overrides them. Redraw the frames when convenient.
