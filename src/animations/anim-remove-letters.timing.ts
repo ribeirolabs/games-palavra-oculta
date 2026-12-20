@@ -1,8 +1,13 @@
 // Timings of anim-remove-letters, in seconds. The flights, the veil and the
 // card's fade are anim-card-play's and anim-ban-letter's.
 
-/** The card rests at the top, then leaves for its letter. */
+/** At the top, the card spreads into one for each letter. */
+export const SPREAD = 0.25;
+/** A single card leaves for its letter, or the first of several does. */
 export const LEAVES_AT = 0.8;
+export const SEVERAL_LEAVE_AT = 0.95;
+/** Each next card leaves this much later. */
+export const CARD_GAP = 0.15;
 /** Landed: the letter's bright copy pops. */
 export const LETTER_POP = 0.24;
 /** A gold ring spreads from the last letter. */

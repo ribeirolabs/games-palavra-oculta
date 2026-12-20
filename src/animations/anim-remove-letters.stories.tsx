@@ -131,7 +131,7 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
   );
   for (const [i, tile] of tiles.entries()) {
     // The card lands centered on the key, as high as it.
-    await eventually(() => expect(opacity(cards[i]!)).toBeLessThan(1));
+    await eventually(() => expect(opacity(covers[i]!)).toBe(0));
     const landed = boxOf(cards[i]!);
     await expect(landed.height / tile.height).toBeCloseTo(1, 1);
     await expect(Math.abs(landed.y - tile.y)).toBeLessThan(2);
@@ -198,6 +198,57 @@ export const OneWideSingle = at(OneWithDoubleSingle, "2560x1080");
 export const OneTall = at(OneWithDouble, "1440x1080");
 export const OneTallSingle = at(OneWithDoubleSingle, "1440x1080");
 
+const three = play("remove-3-letters");
+const threeFrom = (hand: CardId[], setup?: DoubleSetup, count = 3) =>
+  story("remove-3-letters", count, { hand, ...setup });
+
+/** The card spreads into three, which land from left to right. */
+export const Three = threeFrom(["remove-3-letters", "x-ray", "block"]);
+export const ThreeSingle = single(Three);
+export const ThreeMiddleWell = threeFrom([
+  "x-ray",
+  "remove-3-letters",
+  "block",
+]);
+export const ThreeMiddleWellSingle = single(ThreeMiddleWell);
+export const ThreeLastWell = threeFrom(["x-ray", "block", "remove-3-letters"]);
+export const ThreeLastWellSingle = single(ThreeLastWell);
+
+export const ThreeWithDouble = threeFrom(["remove-3-letters", "x-ray"], {
+  doubles: 1,
+});
+export const ThreeWithDoubleSingle = single(ThreeWithDouble);
+export const ThreeWithTwoDoubles = threeFrom(["x-ray", "remove-3-letters"], {
+  doubles: 2,
+});
+export const ThreeWithTwoDoublesSingle = single(ThreeWithTwoDoubles);
+
+export const ThreeWide = at(ThreeWithDouble, "2560x1080");
+export const ThreeWideSingle = at(ThreeWithDoubleSingle, "2560x1080");
+export const ThreeTall = at(ThreeWithDouble, "1440x1080");
+export const ThreeTallSingle = at(ThreeWithDoubleSingle, "1440x1080");
+
+/** Every letter not in "aeroporto" is used but these. */
+const onlyLeft = (letters: string): DoubleSetup => ({
+  called: [..."abcdfghijklmnqstuvwxyz"]
+    .filter((letter) => !letters.includes(letter))
+    .join(""),
+});
+/** Two letters left: two cards, both tilted. */
+export const ThreeWithTwoLeft = threeFrom(
+  ["remove-3-letters", "x-ray"],
+  onlyLeft("cv"),
+  2,
+);
+export const ThreeWithTwoLeftSingle = single(ThreeWithTwoLeft);
+/** One letter left: the card doesn't spread. */
+export const ThreeWithOneLeft = threeFrom(
+  ["remove-3-letters", "x-ray"],
+  onlyLeft("v"),
+  1,
+);
+export const ThreeWithOneLeftSingle = single(ThreeWithOneLeft);
+
 const cut = (
   actions: ActionInput[],
   after: (root: HTMLElement) => Promise<void>,
@@ -260,6 +311,23 @@ export const CardDuring = cut([play("double")], async (root) => {
   await gone(root);
 });
 export const CardDuringSingle = single(CardDuring);
+
+/** Another one ends it and starts over, with only its own letters. */
+export const RemoveAgain = cut(
+  [three],
+  async (root) => {
+    // The hand has closed the gap.
+    await eventually(() => {
+      for (const card of handCards(root).values())
+        for (const move of card.getAnimations())
+          expect(move.playState).toBe("finished");
+    });
+    await expect(part(root, "bright")).not.toBeNull();
+    await removes(root, "remove-3-letters", 3);
+  },
+  { hand: ["remove-1-letter", "remove-3-letters"] },
+);
+export const RemoveAgainSingle = single(RemoveAgain);
 
 /** Played while a letter's scene still runs: that one ends, and this starts from its result. */
 export const DuringLetter: Story = {
@@ -339,9 +407,9 @@ export const Undone = cut([], async (root) => {
 });
 export const UndoneSingle = single(Undone);
 
-/** Only the bright letter, at its own size. Only this query is faked, and only while the story runs. */
+/** Only the bright letters, at their own size. Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
-  args: One.args,
+  args: Three.args,
   beforeEach: () => {
     const real = window.matchMedia;
     window.matchMedia = (query) =>

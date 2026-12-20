@@ -8,9 +8,12 @@ import { BACKDROP_OUT, CARD_FADE, FLY_DOWN } from "./anim-ban-letter.timing";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
 import {
   BRIGHT_HOLD,
+  CARD_GAP,
   LEAVES_AT,
   LETTER_POP,
   RING,
+  SEVERAL_LEAVE_AT,
+  SPREAD,
 } from "./anim-remove-letters.timing";
 import { Over } from "./Before";
 import {
@@ -27,6 +30,7 @@ import {
   toLayer,
   track,
   type Box,
+  type Step,
 } from "./motion";
 
 const { out, io, back } = ease;
@@ -44,10 +48,10 @@ interface Parts {
 }
 
 /**
- * Remove 1 Letter's card flies up and lands on the letter it removes, which
- * stays big and bright for a moment. The real keys are already red, so a copy
- * of the unused one covers each until its card lands. Clicks go through to the
- * real letters.
+ * Remove 1 Letter's or Remove 3 Letters' card flies up, spreads into one card
+ * for each letter, and each lands on its own, which stays big and bright for a
+ * moment. The real keys are already red, so a copy of the unused one covers
+ * each until its card lands. Clicks go through to the real letters.
  */
 export default function RemoveLettersAnimation({
   event,
@@ -57,10 +61,11 @@ export default function RemoveLettersAnimation({
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount, so a later view doesn't start the scene again.
   const [scene] = useState(() =>
-    event.kind === "lettersRemoved" && event.letters.length === 1
+    event.kind === "lettersRemoved"
       ? {
           card: event.card,
           index: event.index,
+          // The cards go to them from left to right.
           letters: [...event.letters].sort(),
           waiting:
             view.players.find((p) => p.id === event.player)?.waitingDouble ??
@@ -97,18 +102,22 @@ export default function RemoveLettersAnimation({
     const all = (name: string) =>
       layer.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
 
-    const landsAt = () => (parts.still ? 0 : LEAVES_AT + FLY_DOWN);
-    const settlesAt = landsAt() + BRIGHT_HOLD;
+    const count = parts.keys.length;
+    const leavesAt = (i: number) =>
+      (count > 1 ? SEVERAL_LEAVE_AT : LEAVES_AT) + CARD_GAP * i;
+    const landsAt = (i: number) => (parts.still ? 0 : leavesAt(i) + FLY_DOWN);
+    const lastLandsAt = landsAt(count - 1);
+    const settlesAt = lastLandsAt + BRIGHT_HOLD;
     after(settlesAt + BACKDROP_OUT, onDone);
 
-    all("bright").forEach((letter) => {
+    all("bright").forEach((letter, i) => {
       track(play, letter, { opacity: parts.still ? 1 : 0 }, [
-        [landsAt(), 0, { opacity: 1 }],
+        [landsAt(i), 0, { opacity: 1 }],
         [settlesAt, BACKDROP_OUT, { opacity: 0 }, io],
       ]);
       if (!parts.still)
         track(play, letter, { scale: 1 }, [
-          [landsAt(), LETTER_POP, { scale: 1.35 }, back],
+          [landsAt(i), LETTER_POP, { scale: 1.35 }, back],
           [settlesAt, BACKDROP_OUT, { scale: 1 }, io],
         ]);
     });
@@ -122,28 +131,46 @@ export default function RemoveLettersAnimation({
       const to = parts.keys[i]!;
       const s = to.h / 252;
       const top = place(rest, 774, 200, 2);
+      const steps: Step[] = [[0, FLY_UP, top, out]];
+      if (count > 1) {
+        // How many cards from the middle: -1, 0 and 1, or -0.5 and 0.5
+        const off = i - (count - 1) / 2;
+        const side = Math.sign(off);
+        steps.push([
+          FLY_UP,
+          SPREAD,
+          place(
+            rest,
+            802 + 440 * off,
+            200 + 18 * Math.abs(side),
+            1.7,
+            5 * side,
+          ),
+          back,
+        ]);
+      }
+      steps.push([
+        leavesAt(i),
+        FLY_DOWN,
+        place(rest, to.x + to.w / 2 - 93 * s, to.y, s),
+        io,
+      ]);
       track(
         play,
         card,
         from ? place(rest, from.x, from.y, from.w / 186) : top,
-        [
-          [0, FLY_UP, top, out],
-          [
-            LEAVES_AT,
-            FLY_DOWN,
-            place(rest, to.x + to.w / 2 - 93 * s, to.y, s),
-            io,
-          ],
-        ],
+        steps,
       );
-      track(play, card, { opacity: 1 }, [
-        [landsAt(), CARD_FADE, { opacity: 0 }],
+      // Only the first shows until they spread.
+      track(play, card, { opacity: i === 0 ? 1 : 0 }, [
+        [FLY_UP, 0, { opacity: 1 }],
+        [landsAt(i), CARD_FADE, { opacity: 0 }],
       ]);
     });
     slideHand(play, main, layer, index, waiting, 0);
 
-    all("cover").forEach((cover) =>
-      track(play, cover, { opacity: 1 }, [[landsAt(), 0, { opacity: 0 }]]),
+    all("cover").forEach((cover, i) =>
+      track(play, cover, { opacity: 1 }, [[landsAt(i), 0, { opacity: 0 }]]),
     );
     for (const veil of all("veil"))
       track(play, veil, { opacity: 0 }, [
@@ -154,13 +181,13 @@ export default function RemoveLettersAnimation({
       play(
         ring,
         [{ scale: 0.24 }, { scale: 0.24 * 1.35 }],
-        landsAt(),
+        lastLandsAt,
         RING,
         out,
       );
       track(play, ring, { opacity: 0 }, [
-        [landsAt(), 0, { opacity: 0.9 }],
-        [landsAt(), RING, { opacity: 0 }, out],
+        [lastLandsAt, 0, { opacity: 0.9 }],
+        [lastLandsAt, RING, { opacity: 0 }, out],
       ]);
     }
     return stop;
