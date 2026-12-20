@@ -217,11 +217,6 @@ export const LongPhrase = live(
   }),
 );
 
-/** The plain stage at a round end, the word fully shown (until wire-round-end-split). */
-export const RoundEnd = live(
-  game({ phase: { kind: "roundEnd", end: { kind: "guessed", by: "nina" } } }),
-);
-
 /** Nina holds a face-down Shield; no face-up defense anywhere. */
 export const NoLeak: Story = {
   ...live(
