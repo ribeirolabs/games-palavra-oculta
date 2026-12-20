@@ -456,10 +456,12 @@ for(let i=0;i<9;i++){const n=$('rdw'+i),c=n.firstElementChild,f=q(n,'.rdf'),b=q(
 const FL=972,SX=i=>290+272*i,H=s=>Math.round(74+8.4*s),NAMES=['Nina','Bia','Rui','Leo','Davi'],SC={Nina:17,Bia:14,Rui:12,Leo:9,Davi:6};let EW={};
 const HI=[240,212,138],LO=[233,227,211];
 NAMES.forEach(nm=>{const n=$('rdP'+nm),body=q(n,'.rdbody'),sc=q(n,'.rdsc'),name=q(n,'.rdnm'),ex=q(n,'.rdex'),blk=q(n,'.rdblk'),pl=q(n,'.rdplus'),gr=[...n.querySelectorAll('.rdgrey')];
- obj('P'+nm,n,{y:400,h:H(SC[nm]),v:SC[nm],g:0,b:0,c:0,ps:1},(n,v)=>{n.style.visibility=v.y>=390?'hidden':'visible';n.style.transform=`translate(${v.x}px,${FL-v.h+v.y}px)`;body.style.height=v.h+'px';
-  sc.firstElementChild.textContent=Math.round(v.v);sc.style.transform=v.ps!==1?`scale(${v.ps})`:'';name.style.color=mix(LO,HI,v.g);
+ // L = points won with letters this round: the grey band, under the gold one
+ const lt=document.createElement('div');lt.style.cssText="position:absolute;left:0;right:0;height:58px;background:linear-gradient(#6f7b78,#505b58);box-shadow:inset 0 -4px 0 #333c3a;display:flex;align-items:center;justify-content:center;gap:12px;font-family:'Share','Trebuchet MS',sans-serif;font-weight:700;font-size:46px;line-height:52px;white-space:nowrap;color:#f4f1ea;text-shadow:0 2px 0 rgba(0,0,0,.45)";lt.innerHTML='<span style="font-size:34px;font-weight:400">Letras</span><span></span>';body.insertBefore(lt,sc);
+ obj('P'+nm,n,{y:400,h:H(SC[nm]),v:SC[nm],g:0,b:0,c:0,ps:1,L:0},(n,v)=>{n.style.visibility=v.y>=390?'hidden':'visible';n.style.transform=`translate(${v.x}px,${FL-v.h+v.y}px)`;body.style.height=v.h+'px';
+  sc.firstElementChild.textContent=Math.round(v.v);sc.style.transform=v.ps!==1?`scale(${v.ps})`:'';name.style.color=mix(LO,HI,v.g);lt.style.display=v.L?'flex':'none';lt.style.top=76*v.b+'px';lt.lastChild.textContent='+'+v.L;sc.style.top=6+76*v.b+(v.L?58:0)+'px';
   if(ex)name.style.transform=v.c<1?`translateX(${(1-v.c)*((EW[nm]||0)+14)/2}px)`:'';
-  if(blk){blk.style.height=76*v.b+'px';blk.style.visibility=v.b>.01?'inherit':'hidden';pl.style.transform=v.b<1?`scale(${v.b})`:'';pl.textContent='+'+Math.max(1,Math.round(v.v-17));sc.style.top=6+76*v.b+'px';gr.forEach(e=>e.style.opacity=1-v.g)}});
+  if(blk){blk.style.height=76*v.b+'px';blk.style.visibility=v.b>.01?'inherit':'hidden';pl.style.transform=v.b<1?`scale(${v.b})`:'';pl.textContent='+'+Math.max(1,Math.round(v.v-17));gr.forEach(e=>e.style.opacity=1-v.g)}});
  if(ex)obj('x'+nm,ex,{o:0},(n,v)=>{n.style.opacity=v.o;n.style.visibility=v.o>.002?'inherit':'hidden';n.style.transform=v.x||v.y||v.s!==1||v.r?`translate(${v.x}px,${v.y}px) rotate(${v.r}deg) scale(${v.s})`:''})});
 // ---------- headlines and podiums
 for(const i of'ABCPE')for(const p of['rdhk','rdht','rdhs']){const n=$(p+i);if(n&&!(p==='rdhk'&&'ABC'.includes(i))){op(p.slice(2)+i,n,0);n.style.transformOrigin='50% 35%';}}
@@ -477,16 +479,17 @@ const leave=(t,row,bg,wy)=>{mark(t,'Fim da rodada');to(row,t,.4,{y:-240},inn);to
 const rise=(order,t,d,gap,row=order)=>{order.forEach((n,i)=>{set('P'+n,0,{x:SX(row.indexOf(n))});set('P'+n,t+i*gap,{y:(n==='Nina'?H(17):E.cur()['P'+n].h)+112});to('P'+n,t+i*gap,d,{y:0},out)});return t+(order.length-1)*gap+d};
 const last=t=>{mark(t,'Carta para o último');const k='xDavi';set(k,t,{x:-60,y:-64,s:.7});to(k,t,.12,{o:1},lin);to(k,t,.36,{y:-112,s:2.4},back);to(k,t+1,.2,{x:6},out);to(k,t+1.2,.14,{x:0},io);to(k,t+1,.34,{y:0,s:1},inn);to('PDavi',t+.9,.3,{c:1},io);to(k,t+1.34,.09,{s:1.16},out);to(k,t+1.43,.14,{s:1},io);
  set('line',t+1.5,{y:14});to('line',t+1.5,.35,{y:0,o:1},out);return t+1.85};
+const won=o=>{for(const n in o)from('P'+n,{L:o[n]})}; // a pedestal with letters is never shorter than 140
 const hold=t=>to('cam',t,.01,{});
 const S={
-rd_acerto(){start('rdtA');mark(.5,'Nina chuta a palavra');to('vale',.5,.22,{s:1.16},out);to('vale',.72,.25,{s:1},io);tuck(1.05);
+rd_acerto(){start('rdtA');won({Nina:3,Bia:1,Leo:1});mark(.5,'Nina chuta a palavra');to('vale',.5,.22,{s:1.16},out);to('vale',.72,.25,{s:1},io);tuck(1.05);
  const a=1.35;mark(a,'A palavra vira');HID.forEach((i,j)=>{const t=a+j*.4;turn(i,t,.5,-28,1);set('p'+i,t+.38,{o:1,s:.6});to('p'+i,t+.38,.24,{s:1},back)});
  const b=leave(3.75,'rdtA','rdbgA',218);set('htA',b-.02,{s:1.16});to('htA',b-.02,.3,{o:1,s:1},out);
  mark(b+.5,'Pedestais');const c=rise(['Davi','Leo','Rui','Bia','Nina'],b+.5,.6,.1,NAMES);
  // her pedestal grows by what she earned: one steady rise while the score counts, then it settles
  const f=c+.45,d=1.1;mark(f,'O pedestal cresce');to('PNina',f,.3,{g:1},lin);to('PNina',f,d,{b:1,h:217+67,v:25},io);to('PNina',f+d,.1,{ps:1.16},out);to('PNina',f+d+.1,.22,{ps:1},io);
  const e=f+d+.8;hold(last(e)+2.2)},
-rd_completa(){start('rdtB');from('hN',{o:0});from('hB',{o:1});from('v4',{o:1});from('kE',{o:1});from('kP',{o:1});from('w1',{ry:180});from('w4',{ry:180});const s=P.kR;
+rd_completa(){start('rdtB');won({Bia:3,Nina:3,Rui:1,Leo:1,Davi:1});from('PDavi',{h:140});from('hN',{o:0});from('hB',{o:1});from('v4',{o:1});from('kE',{o:1});from('kP',{o:1});from('w1',{ry:180});from('w4',{ry:180});const s=P.kR;
  mark(.4,'Bia chama o R');set('rdtok',.4,{x:s.x,y:s.y,s:1.9});to('rdtok',.4,.28,{s:1,o:1},inn);set('kR',.68,{o:1});to('rdtok',1.6,.4,{o:0},io);
  [2,6].forEach((i,j)=>{const t=1+j*.3;to('w'+i,t,.25,{y:-34},out);to('w'+i,t,.5,{ry:180},io);to('w'+i,t+.3,.3,{y:0},io);
   const k='rdg'+j;set(k,t+.45,{x:P.word.x+142*i+10,y:P.word.y-98,s:.6});to(k,t+.45,.2,{o:1,s:1},back);to(k,t+.95,.5,{x:P.bsc.x-30,y:P.bsc.y-10,s:.55},io);to(k,t+1.4,.06,{o:0});
@@ -497,7 +500,7 @@ rd_completa(){start('rdtB');from('hN',{o:0});from('hB',{o:1});from('v4',{o:1});f
  const z=c+.6;mark(z,'Bia passa Nina');to('PNina',z,.36,{y:335},inn);to('PBia',z+.2,.55,{x:SX(0)},io);set('PNina',z+.5,{x:SX(1)});to('PNina',z+.55,.45,{y:0},out);
  ['Bia','Nina'].forEach((n,j)=>{const t=z+(j?1.05:.8);to('P'+n,t,.28,{c:1},io);set('x'+n,t+.08,{y:j?-14:14});to('x'+n,t+.08,.28,{o:1,y:0},out)});
  hold(last(z+1.95)+2.2)},
-rd_ninguem(){start('rdtC');mark(.5,'Último chute errado');[16,-13,9,-5,0].forEach((x,i)=>to('rdword',.5+i*.07,.07,{x:P.word.x+x},io));
+rd_ninguem(){start('rdtC');won({Nina:3,Bia:1,Leo:1});mark(.5,'Último chute errado');[16,-13,9,-5,0].forEach((x,i)=>to('rdword',.5+i*.07,.07,{x:P.word.x+x},io));
  set('chu',.95,{v:0,s:1.7,r:1});to('chu',.95,.35,{s:1},out);set('chu',1.75,{r:0});to('nout',1.55,.35,{v:1},io);tuck(2.1);
  mark(2.5,'A palavra vira');HID.forEach((i,j)=>turn(i,2.5+j*.14,.65,-28,0));
  const b=leave(4.6,'rdtC',null,286);come('htC',b+.05,0,16,.5);come('hsC',b+.4,0,10);
