@@ -2,6 +2,8 @@ import type { CardId, Letter, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { TurnPaused } from "../AdminChoice/AdminChoice";
 import { ChoiceOption, SkipArt } from "../AdminChoice/ChoiceOption";
+import { AdminMoment, NamedText } from "../AdminMoment/AdminMoment";
+import { optionCard } from "../AdminMoment/variants";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
 import { prompt } from "./variants";
@@ -57,19 +59,12 @@ export function AfterMissPrompt({
   onDecline,
   onOpenCard,
 }: AfterMissPromptProps) {
-  const s = prompt({ layout });
-  const text = (
-    <div className="min-w-0">
-      <div className={s.title()}>{title(playerName, miss)}</div>
-      <div className={s.ask()}>
-        {t("ui-after-miss-prompt.ask", {
-          card: t("i18n-cards.second-chance.name"),
-        })}
-      </div>
-    </div>
-  );
+  const ask = t("ui-after-miss-prompt.ask", {
+    card: t("i18n-cards.second-chance.name"),
+  });
 
   if (layout === "stage") {
+    const s = prompt();
     return (
       <section
         // anim-letter hides it until the letter shows as wrong.
@@ -88,7 +83,10 @@ export function AfterMissPrompt({
               />
             </div>
           ))}
-          {text}
+          <div className="min-w-0">
+            <div className={s.title()}>{title(playerName, miss)}</div>
+            <div className={s.ask()}>{ask}</div>
+          </div>
           <div className="relative shrink-0">
             <div
               aria-hidden="true"
@@ -108,18 +106,20 @@ export function AfterMissPrompt({
   }
 
   return (
-    <section aria-label={t("ui-after-miss-prompt.region")} className={s.root()}>
-      <div className={s.row()}>
-        <CountdownRing timer={countdown} now={now} size="xs" />
-        {text}
-        {turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
-      </div>
-      <div className={s.options()}>
+    <AdminMoment
+      label={t("ui-after-miss-prompt.region")}
+      timer={countdown}
+      now={now}
+      title={<NamedText text={title("{name}", miss)} name={playerName} />}
+      subtitle={ask}
+      actions={turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
+    >
+      <div className="grid grid-cols-2 gap-4 pt-2.5">
         {cards.map((card) => (
           <ChoiceOption
             key={card}
             tone="use"
-            art={<Card card={face(card)} className="[zoom:0.9]" />}
+            art={<Card card={face(card)} className={optionCard} />}
             label={t("ui-after-miss-prompt.use", {
               card: t(`i18n-cards.${card}.name`),
             })}
@@ -145,6 +145,6 @@ export function AfterMissPrompt({
           onClick={() => onDecline?.()}
         />
       </div>
-    </section>
+    </AdminMoment>
   );
 }

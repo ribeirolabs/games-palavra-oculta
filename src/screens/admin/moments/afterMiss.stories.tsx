@@ -16,8 +16,10 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -34,22 +36,29 @@ const letter: ActionInput = { type: "callLetter", letter: "B" };
 const wrongGuess: ActionInput = { type: "judgeGuess", correct: false };
 
 /** Nina, holding Second Chance and a face-down Shield, misses with 45 s left; `then` runs after it. */
-function missed(now: number, miss = letter, then: ActionInput[] = []) {
+function missed(
+  now: number,
+  miss = letter,
+  then: ActionInput[] = [],
+  long = false,
+) {
   const turn = startTimer(
     makeState({
       settings: { ...sampleSettings, screenMode: "split" },
-      players: [
-        makePlayer("bia", { name: "Bia", score: 14, hand: [up("double")] }),
-        makePlayer("leo", { name: "Leo", score: 9 }),
-        makePlayer("nina", {
-          name: "Nina",
-          score: 17,
-          roundPoints: 4,
-          streak: 1,
-          hand: [up("x-ray"), up("second-chance"), down("shield")],
-        }),
-        makePlayer("davi", { name: "Davi", score: 6, hand: [up("curse")] }),
-      ],
+      players: long
+        ? crowd("second-chance")
+        : [
+            makePlayer("bia", { name: "Bia", score: 14, hand: [up("double")] }),
+            makePlayer("leo", { name: "Leo", score: 9 }),
+            makePlayer("nina", {
+              name: "Nina",
+              score: 17,
+              roundPoints: 4,
+              streak: 1,
+              hand: [up("x-ray"), up("second-chance"), down("shield")],
+            }),
+            makePlayer("davi", { name: "Davi", score: 6, hand: [up("curse")] }),
+          ],
       round: makeRound({
         word: "aeroporto",
         category: "places",
@@ -57,6 +66,7 @@ function missed(now: number, miss = letter, then: ActionInput[] = []) {
         called: ["A", "O", "T"],
         prizePosition: 7,
         startingPlayer: "bia",
+        ...(long && longRound),
       }),
       roundNumber: 3,
       turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
@@ -76,14 +86,18 @@ interface FreshProps {
   miss?: ActionInput;
   /** After the miss: a pause, an open card. */
   then?: ActionInput[];
+  /** Eight players with long names and full hands, and the longest phrase. */
+  long?: boolean;
   /** Runs the actions through the engine, instead of only spying on them. */
   live?: boolean;
   dispatch: Dispatch;
 }
 
 /** Built at the first render, so the countdown runs from now. */
-function Fresh({ miss, then, live, dispatch }: FreshProps) {
-  const [state, setState] = useState(() => missed(Date.now(), miss, then));
+function Fresh({ miss, then, long, live, dispatch }: FreshProps) {
+  const [state, setState] = useState(() =>
+    missed(Date.now(), miss, then, long),
+  );
   return (
     <AdminScreen
       state={state}
@@ -101,7 +115,7 @@ function Fresh({ miss, then, live, dispatch }: FreshProps) {
 const meta = {
   title: "Screens/Admin/AfterMiss",
   component: Fresh,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { dispatch: fn() },
 } satisfies Meta<typeof Fresh>;
 
@@ -120,7 +134,9 @@ export const SecondChance: Story = {
   args: { dispatch: fn() },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Nina errou a letra B")).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { name: "Nina errou a letra B" }),
+    ).toBeVisible();
     await expect(canvas.getByText("A vez passa para Davi")).toBeVisible();
     await expect(canvas.getByText(/vez em pausa/)).toBeVisible();
     await userEvent.keyboard("1");
@@ -140,7 +156,9 @@ export const WrongGuess: Story = {
   args: { miss: wrongGuess },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByText("Nina errou o chute"),
+      within(canvasElement).getByRole("heading", {
+        name: "Nina errou o chute",
+      }),
     ).toBeVisible();
   },
 };
@@ -206,3 +224,14 @@ export const LockedByPeek: Story = {
 
 /** Runs in the real engine, to play by hand: Usar keeps the turn, Não usar passes it. */
 export const Live: Story = { args: { live: true } };
+
+/** The longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: { long: true },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+export const Page960x600: Story = pageAt("960x600");

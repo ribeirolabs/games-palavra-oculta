@@ -173,9 +173,12 @@ const meta = {
   title: "Components/AdminChoice",
   parameters: { layout: "fullscreen" },
   decorators: [
-    // The admin's center column in host-panel.
-    (Story) => (
-      <div className="w-250 texture-stone p-8">
+    // The admin's center.
+    (Story, { parameters }) => (
+      <div
+        className="texture-stone"
+        style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+      >
         <Story />
       </div>
     ),
@@ -383,4 +386,69 @@ export const Clicks: Story = {
     // The admin binds none of these keys, so no chip and no shortcut.
     await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
   },
+};
+
+const name = "Maria Eduarda Albuquerque";
+const fullHand = [up("block"), up("remove-3-letters"), down("reverse")];
+
+const longCountdown = () => (
+  <AdminCountdown
+    {...countdown({
+      hand: [up("shield"), up("deflect"), up("capture")],
+      names: { nina: name, davi: name },
+    })}
+  />
+);
+export const Countdown640: Story = {
+  render: longCountdown,
+  parameters: { boxWidth: 640 },
+};
+export const Countdown460: Story = {
+  render: longCountdown,
+  parameters: { boxWidth: 460 },
+};
+
+const longShop = () => (
+  <AdminShop {...shop({ name, score: 17, hand: fullHand })} />
+);
+export const Shop640: Story = {
+  render: longShop,
+  parameters: { boxWidth: 640 },
+};
+export const Shop460: Story = {
+  render: longShop,
+  parameters: { boxWidth: 460 },
+};
+
+const longShopDiscard = () => (
+  <AdminShop
+    {...shop({ name, score: 17, hand: fullHand }, { option: "uncommon" })}
+  />
+);
+export const ShopFullHand640: Story = {
+  render: longShopDiscard,
+  parameters: { boxWidth: 640 },
+};
+export const ShopFullHand460: Story = {
+  render: longShopDiscard,
+  parameters: { boxWidth: 460 },
+};
+
+const longDiscard = () => (
+  <AdminDiscard
+    {...discard(fullHand, up("remove-1-letter"), {
+      playerName: name,
+      source: "lastPlace",
+      locked: true,
+      onResume: fn(),
+    })}
+  />
+);
+export const Discard640: Story = {
+  render: longDiscard,
+  parameters: { boxWidth: 640 },
+};
+export const Discard460: Story = {
+  render: longDiscard,
+  parameters: { boxWidth: 460 },
 };

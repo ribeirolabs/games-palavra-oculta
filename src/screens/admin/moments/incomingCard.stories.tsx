@@ -12,8 +12,10 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import { t } from "../../../i18n";
 import { AdminScreen } from "../AdminScreen";
+import { at, expectPage, viewport } from "../pageCheck";
 
 const up = (card: CardId): HeldCard => ({
   card,
@@ -101,7 +103,7 @@ const optionsIn = (canvasElement: HTMLElement) =>
 const meta = {
   title: "Screens/Admin/IncomingCard",
   component: AdminScreen,
-  parameters: { layout: "fullscreen" },
+  parameters: { layout: "fullscreen", viewport },
   args: { state: waiting("remove-1-letter"), dispatch: fn() },
 } satisfies Meta<typeof AdminScreen>;
 
@@ -263,4 +265,32 @@ export const FaceDownIncoming: Story = {
 /** The choice beside the full player column. */
 export const EightPlayers: Story = {
   args: { state: waiting("remove-1-letter", {}, EIGHT) },
+};
+
+/** The longest content: the host's pause, a full hand and four options. */
+const longest = waiting("remove-1-letter", {
+  players: crowd("second-chance"),
+  round: makeRound(longRound),
+  pauseReasons: ["incomingCard", "manual"],
+});
+
+/** The longest content in a window of this size. */
+const pageAt = (size: Parameters<typeof at>[0]): Story => ({
+  args: { state: longest },
+  globals: at(size),
+  play: ({ canvasElement }) => expectPage(canvasElement),
+});
+
+export const Page1024x768: Story = pageAt("1024x768");
+export const Page1440x900: Story = pageAt("1440x900");
+/** The options wrap to two rows of two instead of shrinking. */
+export const Page960x600: Story = {
+  ...pageAt("960x600"),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    const tops = optionsIn(canvasElement).map((option) => option.offsetTop);
+    await expect(tops[1]).toBe(tops[0]);
+    await expect(tops[2]).toBeGreaterThan(tops[0]!);
+    await expect(tops[3]).toBe(tops[2]);
+  },
 };

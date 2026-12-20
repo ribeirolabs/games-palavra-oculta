@@ -1,5 +1,3 @@
-import type { ReactNode } from "react";
-
 import { config } from "../../engine/config";
 import { defenses } from "../../engine/deck";
 import { timeLeft } from "../../engine/timer";
@@ -14,28 +12,22 @@ import type {
   ShopOption,
 } from "../../engine/types";
 import { t } from "../../i18n";
-import { adminTurn } from "../AdminTurn/variants";
+import { AdminMoment, NamedText } from "../AdminMoment/AdminMoment";
+import { LeadCard } from "../AdminMoment/LeadCard";
+import { ResumeButton } from "../AdminMoment/PickActions";
+import { adminButton, optionCard } from "../AdminMoment/variants";
 import { Card, type CardFace } from "../Card/Card";
-import { CountdownRing } from "../CountdownRing/CountdownRing";
+import { cardName } from "../CardDetails/cardName";
 import { ChoiceOption, SkipArt } from "./ChoiceOption";
 import { choice } from "./variants";
 
 const isDefense = (id: CardId): id is DefenseCardId =>
   (defenses as readonly CardId[]).includes(id);
 
-/** A face-down card is only ever "Defesa", so no text tells which one it is. */
-const cardName = (card: PublicCard) =>
-  card.faceDown
-    ? t("i18n-cards.type.defense")
-    : t(`i18n-cards.${card.card}.name`);
-
 const optionName = (option: ShopOption) =>
   option === "defense"
     ? t("i18n-cards.type.defense")
     : t(`i18n-cards.rarity.${option}`);
-
-/** Four options beside a lead card leave each one too narrow for the 0.9 card. */
-const artZoom = (cramped: boolean) => (cramped ? "[zoom:0.6]" : "[zoom:0.9]");
 
 /** The pause icon and "45 vez em pausa", on the right of the head. */
 export function TurnPaused({
@@ -46,8 +38,8 @@ export function TurnPaused({
   now: number;
 }) {
   return (
-    <div className={choice().aside()}>
-      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+    <div className={choice().held()}>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
         <path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" />
       </svg>
       <span>
@@ -58,63 +50,29 @@ export function TurnPaused({
   );
 }
 
-function Head({
-  ring,
-  title,
-  subtitles,
-  aside,
-}: {
-  ring?: ReactNode;
-  title: string;
-  subtitles: string[];
-  aside?: ReactNode;
-}) {
-  const s = choice();
-  return (
-    <div className={s.head()}>
-      {ring}
-      <div className="min-w-0">
-        <div className={s.title()}>{title}</div>
-        {subtitles.map((line) => (
-          <div key={line} className={s.subtitle()}>
-            {line}
-          </div>
-        ))}
-      </div>
-      {aside}
-    </div>
-  );
-}
-
 /** The card the options answer to, on the left, with an arrow to them. */
 function Lead({
   card,
   name,
   caption,
-  captionTone = "brass",
   onOpen,
+  four = "no",
 }: {
   card: CardFace;
   name?: string;
   caption?: string;
-  captionTone?: "brass" | "cream";
   onOpen?: () => void;
+  /** As `choice`'s. */
+  four?: "beside" | "no";
 }) {
-  const s = choice({ caption: captionTone });
+  const s = choice({ four });
   return (
     <>
-      <div className={s.lead()}>
-        <Card card={card} onClick={onOpen} />
-        {name && <div className={s.leadName()}>{name}</div>}
-        {caption && <div className={s.leadCaption()}>{caption}</div>}
-      </div>
-      <svg
-        aria-hidden="true"
-        width="48"
-        height="48"
-        viewBox="0 0 24 24"
-        className={s.arrow()}
-      >
+      <LeadCard card={card} onOpen={onOpen}>
+        {name && <span className={s.leadName()}>{name}</span>}
+        {caption && <span className={s.leadCaption()}>{caption}</span>}
+      </LeadCard>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className={s.arrow()}>
         <path d="M2 10h12V4l8 8-8 8v-6H2z" />
       </svg>
     </>
@@ -153,7 +111,6 @@ export function AdminCountdown({
   onLetThrough,
   onOpenAttack,
 }: AdminCountdownProps) {
-  const s = choice();
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? id;
   const last = attack.chain.at(-1);
   const attackName = t(`i18n-cards.${attack.card}.name`);
@@ -174,55 +131,57 @@ export function AdminCountdown({
   const shown = (
     players.find((p) => p.id === attack.target)?.hand ?? []
   ).flatMap((card) => (!card.faceDown && isDefense(card.card) ? [card] : []));
-  const zoom = artZoom(shown.length >= 3);
-  // Three or more options beside the attack card.
-  const cramped = shown.length >= 2;
+  const four = shown.length === 3 ? "beside" : "no";
+  const s = choice({ four });
 
   return (
-    <section aria-label={t("ui-attack-countdown.region")} className={s.root()}>
-      <Head
-        ring={<CountdownRing timer={countdown} now={now} size="xs" />}
-        title={t("ui-admin-choice.willDefend", {
-          name: nameOf(attack.target),
-        })}
-        subtitles={[subtitle]}
-        aside={turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
-      />
+    <AdminMoment
+      label={t("ui-attack-countdown.region")}
+      timer={countdown}
+      now={now}
+      title={
+        <NamedText
+          text={t("ui-admin-choice.willDefend")}
+          name={nameOf(attack.target)}
+        />
+      }
+      subtitle={subtitle}
+      actions={turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
+    >
       <div className={s.body()}>
         <Lead
+          four={four}
           card={{ faceDown: false, card: attack.card, roundsLeft: null }}
           caption={t("ui-admin-choice.attackOf", {
             name: nameOf(last?.by ?? attack.from),
           })}
           onOpen={onOpenAttack}
         />
-        <div className={choice({ cramped }).options()}>
+        <div className={s.options()}>
           {shown.map((card, i) => (
             <ChoiceOption
               key={i}
               tone="use"
-              art={<Card card={card} className={zoom} />}
+              art={<Card card={card} className={optionCard} />}
               label={t("ui-after-miss-prompt.use", {
                 card: t(`i18n-cards.${card.card}.name`),
               })}
               detail={t(`i18n-cards.${card.card}.short`)}
               disabled={locked || !playable.includes(card.card)}
-              cramped={cramped}
               onClick={() => isDefense(card.card) && onDefend(card.card)}
             />
           ))}
           <ChoiceOption
             tone="decline"
-            art={<SkipArt cramped={cramped} />}
+            art={<SkipArt />}
             label={t("ui-admin-choice.letThrough")}
             detail={t(`i18n-cards.${attack.card}.short`)}
             disabled={locked}
-            cramped={cramped}
             onClick={onLetThrough}
           />
         </div>
       </div>
-    </section>
+    </AdminMoment>
   );
 }
 
@@ -261,9 +220,8 @@ export function AdminShop({
   onBack,
   onSkip,
 }: AdminShopProps) {
-  const s = choice();
-  const button = adminTurn({ disabled: locked });
-  const back = choice({ disabled: locked });
+  const s = choice({ disabled: locked, four: "alone" });
+  const title = t("ui-admin-choice.shopTitle", { n: nextRound });
   const discarding = option !== null && player.hand.length >= config.handSize;
   const priceKeeps = (o: ShopOption) =>
     t("ui-admin-choice.priceKeeps", {
@@ -272,90 +230,90 @@ export function AdminShop({
     });
 
   return (
-    <section
-      aria-label={t("ui-admin-choice.shopTitle", { n: nextRound })}
-      className={s.root()}
-    >
-      <div className={s.banner()}>
-        <div className={s.bannerTitle()}>
-          {t("ui-admin-choice.shopTitle", { n: nextRound })}
+    <AdminMoment
+      label={title}
+      banner={
+        <div className={s.banner()}>
+          <div className={s.bannerTitle()}>{title}</div>
+          <div className={s.bannerHint()}>{t("ui-admin-choice.shopHint")}</div>
+          <div className={s.bannerLine()} />
         </div>
-        <div className={s.subtitle()}>{t("ui-admin-choice.shopHint")}</div>
-      </div>
-      <Head
-        ring={timer && <CountdownRing timer={timer} now={now} size="xs" />}
-        title={
-          discarding
-            ? t("ui-shop.whichLeaves")
-            : t("ui-admin-choice.wantsToBuy", { name: player.name })
-        }
-        subtitles={[
-          discarding
-            ? t("ui-admin-choice.fullHandHint")
-            : player.score === 1
-              ? t("ui-admin-choice.hasOnePoint")
-              : t("ui-admin-choice.hasPoints", { n: player.score }),
-        ]}
-        aside={
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            {discarding && (
-              <button
-                type="button"
-                disabled={locked}
-                onClick={onBack}
-                className={back.back()}
-              >
-                {t("ui-shop.back")}
-              </button>
-            )}
+      }
+      timer={timer}
+      now={now}
+      title={
+        discarding ? (
+          t("ui-shop.whichLeaves")
+        ) : (
+          <NamedText
+            text={t("ui-admin-choice.wantsToBuy")}
+            name={player.name}
+          />
+        )
+      }
+      subtitle={
+        discarding
+          ? t("ui-admin-choice.fullHandHint")
+          : player.score === 1
+            ? t("ui-admin-choice.hasOnePoint")
+            : t("ui-admin-choice.hasPoints", { n: player.score })
+      }
+      actions={
+        <>
+          {discarding && (
             <button
               type="button"
               disabled={locked}
-              onClick={onSkip}
-              className={button.button()}
+              onClick={onBack}
+              className={s.back()}
             >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                className="fill-current"
-              >
-                <path d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
-              </svg>
-              {t("ui-shop.skip")}
+              {t("ui-shop.back")}
             </button>
-          </div>
-        }
-      />
+          )}
+          <button
+            type="button"
+            disabled={locked}
+            onClick={onSkip}
+            className={adminButton({ disabled: locked })}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="fill-current"
+            >
+              <path d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
+            </svg>
+            {t("ui-shop.skip")}
+          </button>
+        </>
+      }
+    >
       {discarding ? (
         <div className={s.body()}>
           <Lead
             card={{ faceDown: true, back: option }}
             name={optionName(option)}
             caption={priceKeeps(option)}
-            captionTone="cream"
           />
-          <div className={choice({ cramped: true }).options()}>
+          <div className={choice().options()}>
             {player.hand.map((card, i) => (
               <ChoiceOption
                 key={i}
                 // The design's shop options have the grey edge.
                 tone="decline"
-                art={<Card card={card} className={artZoom(false)} />}
+                art={<Card card={card} className={optionCard} />}
                 label={t("ui-admin-choice.leaves", { card: cardName(card) })}
                 detail={t("ui-admin-choice.swapFor", {
                   option: optionName(option),
                 })}
                 disabled={locked}
-                cramped
                 onClick={() => onDiscard(i)}
               />
             ))}
           </div>
         </div>
       ) : (
-        <div className={s.options()}>
+        <div className={`pt-2.5 ${s.options()}`}>
           {shopOptions.map((o) => {
             const short = prices[o] - player.score;
             return (
@@ -365,7 +323,7 @@ export function AdminShop({
                 art={
                   <Card
                     card={{ faceDown: true, back: o }}
-                    className="[zoom:0.88]"
+                    className={optionCard}
                   />
                 }
                 label={optionName(o)}
@@ -379,7 +337,7 @@ export function AdminShop({
           })}
         </div>
       )}
-    </section>
+    </AdminMoment>
   );
 }
 
@@ -394,6 +352,8 @@ export interface AdminDiscardProps {
   onDiscard: (discard: number | "new") => void;
   /** Only the new card opens: the hand cards sit inside their buttons. */
   onOpenCard?: (which: "new") => void;
+  /** Continuar, under the host's own pause. */
+  onResume?: () => void;
 }
 
 const sourceKey = {
@@ -415,44 +375,57 @@ export function AdminDiscard({
   locked = false,
   onDiscard,
   onOpenCard,
+  onResume,
 }: AdminDiscardProps) {
-  const s = choice();
-  const zoom = artZoom(true);
+  const four = hand.length === 3 ? "beside" : "no";
+  const s = choice({ four });
   return (
-    <section aria-label={t("ui-incoming-card.region")} className={s.root()}>
-      <Head
-        title={t("ui-admin-choice.fullHandTitle")}
-        subtitles={[
-          t("ui-incoming-card.fullHand", { name: playerName }),
-          t(sourceKey[source]),
-        ].filter(Boolean)}
-      />
+    <AdminMoment
+      label={t("ui-incoming-card.region")}
+      opaque
+      timer={null}
+      now={0}
+      title={t("ui-admin-choice.fullHandTitle")}
+      subtitle={
+        <>
+          <NamedText
+            text={t("ui-incoming-card.fullHand")}
+            name={playerName}
+            oneLine
+          />
+          <span className="block">{t(sourceKey[source])}</span>
+        </>
+      }
+      actions={onResume && <ResumeButton onClick={onResume} />}
+    >
       <div className={s.body()}>
-        <Lead card={card} onOpen={onOpenCard && (() => onOpenCard("new"))} />
-        <div className={choice({ cramped: true }).options()}>
+        <Lead
+          four={four}
+          card={card}
+          onOpen={onOpenCard && (() => onOpenCard("new"))}
+        />
+        <div className={s.options()}>
           {hand.map((held, i) => (
             <ChoiceOption
               key={i}
               tone="use"
-              art={<Card card={held} className={zoom} />}
+              art={<Card card={held} className={optionCard} />}
               label={t("ui-admin-choice.leaves", { card: cardName(held) })}
               detail={t("ui-admin-choice.keepsNew", { card: cardName(card) })}
               disabled={locked}
-              cramped
               onClick={() => onDiscard(i)}
             />
           ))}
           <ChoiceOption
             tone="decline"
-            art={<SkipArt cramped />}
+            art={<SkipArt />}
             label={t("ui-incoming-card.refuse")}
             detail={t("ui-admin-choice.keepHand")}
             disabled={locked}
-            cramped
             onClick={() => onDiscard("new")}
           />
         </div>
       </div>
-    </section>
+    </AdminMoment>
   );
 }

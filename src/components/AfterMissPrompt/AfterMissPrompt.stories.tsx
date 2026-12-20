@@ -37,15 +37,18 @@ const meta = {
     onOpenCard: fn(),
   },
   decorators: [
-    (Story, { args }) =>
+    (Story, { args, parameters }) =>
       args.layout === "stage" ? (
         // The 1920×1080 stage of the single screen and the TV.
         <div className="relative h-270 w-480 overflow-hidden texture-stone">
           <Story />
         </div>
       ) : (
-        // The admin's center column in host-panel.
-        <div className="w-250 texture-stone p-8">
+        // The admin's center.
+        <div
+          className="texture-stone"
+          style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+        >
           <Story />
         </div>
       ),
@@ -122,4 +125,14 @@ export const Clicks: Story = {
     // The admin binds none of these keys, so no chip and no shortcut.
     await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
   },
+};
+
+export const LongNameAdmin640: Story = {
+  args: LongNameAdmin.args,
+  parameters: { boxWidth: 640 },
+};
+
+export const LongNameAdmin460: Story = {
+  args: LongNameAdmin.args,
+  parameters: { boxWidth: 460 },
 };
