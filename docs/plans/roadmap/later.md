@@ -12,12 +12,20 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
+### engine-card-play-time
+
+- **Goal:** Record in the engine the turn time left at the play and at the Card Steal pick's opening, plus a pure helper for the cancel window. Split out of card-cancel-window (owner-approved).
+- **Covers:** owner decisions of card-cancel-window (195 to 200)
+- **Files owned:** Set by its plan, on the card-cancel-window branch. Changes `E/types.ts`: it and all-or-nothing-closed must merge one after the other if both change it
+- **Depends on:** nothing. card-cancel-window depends on it
+- **Done when:** The time is recorded at both moments, with tests and a helper test.
+
 ### card-cancel-window
 
 - **Goal:** Give a played card a 5-second window, on the turn timer, to be cancelled from its picker (target, X-Ray position, Card Steal, Banned Letter), so Cancelar can't be used to stall and get the time back (owner decisions 114 and the three of 2026-12-20). After the window Cancelar is disabled and the pick must be finished; the host's Desfazer isn't limited. The window shows on the admin, the single screen and the TV.
 - **Covers:** later.md (Cancel window for played cards), owner decisions 110 and 114 and the new ones
 - **Files owned:** Set by its plan
-- **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
+- **Depends on:** engine-card-play-time (merges first); wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
 - **Done when:** As its plan says.
 
 ## Done
