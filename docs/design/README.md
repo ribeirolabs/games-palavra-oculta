@@ -26,6 +26,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                    |
 | `tv-round-end`                         | End of a round and the podium, with their variations                                         |
 | `tv-round-end-toll`                    | A guess that paid a Toll: both shares                                                        |
+| `round-end-points-ideas`               | Three ideas for the points of the round (waiting for the owner)                              |
 | `tv-round-end-two-rows`                | Round end with a phrase on two rows, "+2" inside the tiles                                   |
 | `last-place-card`                      | Last-place card held until Continuar, with ties                                              |
 | `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
