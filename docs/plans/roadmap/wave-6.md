@@ -20,7 +20,7 @@ Nothing beyond each task's own "Depends on".
 
 - **Goal:** Close the Cut In offer as soon as the turn player plays a card, not only at her first letter (owner decision 106), so a Double or any other card she plays can't be wasted by a Cut In right after it. Second Chance is the exception: it doesn't close the offer (owner decision 131).
 - **Covers:** cards.md (Cut In), owner decisions 106 and 131
-- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the line that marks the turn as committed only, if the rule needs one)
+- **Files owned:** `K/cut-in.ts` and its tests, `A/playCard.ts` (the `outOfTurn` case of `inTime` only) and `A/playCard.test.ts`, `src/i18n/pt-BR/i18n-cards.ts` (`cut-in.when` only), `src/i18n/pt-BR/wire-cut-in.ts` (`untilFirstLetter` and `untilGuessOrPass` only), `S/admin/moments/cutIn.tsx` (one comment only), `S/admin/moments/cutIn.stories.tsx` (two expected texts, one comment and one new story), `S/single/moments/cutIn.stories.tsx` (one new story)
 - **Depends on:** card-cut-in, card-cut-in-limit (same card), engine-turn-cards-first (same file)
 - **Done when:** Tests show a Cut In refused after the turn player plays any turn card, still allowed before her first letter or card and after Second Chance saves her wrong word guess, and the single and admin Cut In tabs closing when she plays one, through `HostView.cutIn`.
 
