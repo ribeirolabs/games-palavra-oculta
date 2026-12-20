@@ -8,7 +8,6 @@ import type {
   CardId,
   GameState,
   Letter,
-  Player,
   PlayerId,
   ScreenMode,
 } from "../engine/types";
@@ -34,7 +33,8 @@ export interface DoubleSetup {
   picking?: boolean;
   /** Nina's clock is at zero. */
   timeUp?: boolean;
-  nina?: Partial<Player>;
+  /** Eight players, and Nina with a long name. */
+  crowd?: boolean;
 }
 
 /** Nina to play "aeroporto" with 17 points, 4 of them from this round. */
@@ -48,7 +48,7 @@ export function doubleGame(
     alone = false,
     picking = false,
     timeUp = false,
-    nina,
+    crowd = false,
   }: DoubleSetup,
   screenMode: ScreenMode,
   now: number,
@@ -76,13 +76,12 @@ export function doubleGame(
         makePlayer("bia", { name: "Bia", score: 14, ...others }),
         makePlayer("leo", { name: "Leo", score: 9, ...others }),
         makePlayer("nina", {
-          name: "Nina",
+          name: crowd ? "Maria Eduarda Albuquerque" : "Nina",
           score: 17,
           roundPoints: 4,
           streak: 1,
           wrongGuesses: alone ? 1 : 0,
           hand: hand.map(up),
-          ...nina,
         }),
         // Next: a hand that differs from Nina's, with a Cut In to offer
         makePlayer("davi", {
@@ -97,6 +96,9 @@ export function doubleGame(
           hand: [up("cut-in"), down("shield")],
           ...others,
         }),
+        ...(crowd ? ["Caio", "Lia", "Teca"] : []).map((name) =>
+          makePlayer(name.toLowerCase(), { name, score: 8, ...others }),
+        ),
       ],
       round: makeRound({
         word: "aeroporto",
@@ -183,6 +185,31 @@ export function record<T>(read: () => T) {
       return seen;
     },
   };
+}
+
+/** Whether a click reaches the button: not while the held line covers it. */
+const clickable = (root: HTMLElement, name: string) => {
+  const button = within(root).queryByRole("button", { name });
+  if (!button) return false;
+  const { x, y, width, height } = button.getBoundingClientRect();
+  return button.contains(
+    document.elementFromPoint(x + width / 2, y + height / 2),
+  );
+};
+/** Short of its last frames: the scene and the held line end on two timers. */
+const clearlyThere = (pile: Element | null | undefined) =>
+  shown(pile) && Number(getComputedStyle(pile!).opacity) > 0.9;
+
+/** The host's line offers Second Chance only once the Double has gone. */
+export async function offersAfterDouble(root: HTMLElement) {
+  const use = t("wire-after-miss.use");
+  const early = record(
+    () => clearlyThere(oldPile(root)) && clickable(root, use),
+  );
+  await act(root);
+  await doubleLeaves(root);
+  await eventually(() => expect(clickable(root, use)).toBe(true));
+  await expect(early.stop()).toEqual([false]);
 }
 
 /** Plays the story's next action. */

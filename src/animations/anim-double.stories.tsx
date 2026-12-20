@@ -7,6 +7,7 @@ import {
   doubleLeaves,
   eventually,
   offers,
+  offersAfterDouble,
   oldPile,
   realHand,
   realPile,
@@ -190,7 +191,11 @@ export const WordMissWithOffer: Story = {
     await expect(early.stop()).toEqual([false]);
   },
 };
-export const WordMissWithOfferSingle = single(WordMissWithOffer);
+/** And so does "Usar", in the host's line. */
+export const WordMissWithOfferSingle: Story = {
+  args: { ...WordMissWithOffer.args!, single: true },
+  play: ({ canvasElement }) => offersAfterDouble(canvasElement),
+};
 
 /** Passed at zero, before any letter. */
 export const UnusedTurnEnd: Story = {

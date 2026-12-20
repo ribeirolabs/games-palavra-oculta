@@ -29,6 +29,7 @@ import {
   doubleLeaves,
   eventually,
   offers,
+  offersAfterDouble,
   oldPile,
   realHand,
   realPile,
@@ -439,6 +440,13 @@ export const DoubleHit: DoubleStory = {
 };
 export const DoubleHitSingle = onSingle(DoubleHit);
 
+/** Eight players and a long name: the row is zoomed. */
+export const DoubleHitCrowd: DoubleStory = {
+  ...DoubleHit,
+  args: { setup: { crowd: true }, actions: [call("R")] },
+};
+export const DoubleHitCrowdSingle = onSingle(DoubleHitCrowd);
+
 export const DoubleHitFour: DoubleStory = {
   ...DoubleHit,
   args: { setup: { doubles: 2 }, actions: [call("R")] },
@@ -506,6 +514,12 @@ export const DoubleMissWithOffer: DoubleStory = {
   ...DoubleHit,
   args: { setup: { hand: ["second-chance"] }, actions: [call("Z")] },
   play: misses,
+};
+
+/** "Usar" waits in the host's line too. */
+export const DoubleMissWithOfferSingle: DoubleStory = {
+  ...onSingle(DoubleMissWithOffer),
+  play: ({ canvasElement }) => offersAfterDouble(canvasElement),
 };
 
 /** Nothing to score: the card drops as the letter lands. */
