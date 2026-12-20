@@ -9,7 +9,7 @@ In split mode, Começar and Jogar de novo open a page that lists the game's word
 - [screens.md](../scope/screens.md), Words page, and [rules.md](../scope/rules.md), Words and hints and Turns.- [Owner decisions](owner-decisions.md) 30 and 184 to 189.
 - Design: [host-panel-words](../design/screens/host-panel-words.html), the Points and TV frames of [next-word-ideas](../design/screens/next-word-ideas.html), and `inbox/dev/next-word-swap.md`.
 
-This plan assumes the recommended answers below.
+It follows the owner's answers below.
 
 ## Files owned
 
@@ -160,11 +160,11 @@ From their plans, not their diffs:
 - `App.tsx` says no later task edits it. This one has to, by one condition.
 - A 23-letter word with no spaces stays on one row and shrinks. It is one letter longer than the longest board story, so check it on the TV.
 
-## Questions for the owner
+## Owner's answers
 
-The simplest option comes first.
+The owner approved this plan on 2026-12-20 with these answers:
 
-1. **Voltar, then Começar: what happens to the checked words?** (a) All are drawn again. (b) They stay, and only a change in the number of rounds adds or removes some. **Recommended: b**, so fixing a name doesn't lose the host's edits. It costs almost nothing.
-2. **After a game that ended early, what does Jogar de novo do with the words not reached?** (a) They go back to the pool, and the list is all new. (b) They come first in the new list. **Recommended: b**, since the host already checked them and may have typed some. Either way, "Voltar ao lobby" at the podium drops them.
-3. **What does Sortear do when every word was used or is listed?** (a) It turns grey, and Editar still works. (b) It brings back words from earlier games tonight. **Recommended: a**, since avoiding those is the point of the page.
-4. **What does Partida do on this page?** (a) It is greyed out: Voltar leads to the lobby, which has the players and the screen mode. (b) It opens with only the screen switch, which needs a design. **Recommended: a.**
+1. **Voltar, then Começar:** the checked words stay, and only a change in the number of rounds adds or removes some.
+2. **Jogar de novo after a game that ended early:** the words not reached come first in the new list. "Voltar ao lobby" at the podium drops them.
+3. **Sortear when every word was used or is listed:** it is greyed out, and Editar still works.
+4. **Partida on this page:** it is greyed out.
