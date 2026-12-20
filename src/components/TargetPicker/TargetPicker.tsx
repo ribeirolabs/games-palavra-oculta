@@ -12,6 +12,7 @@ import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { marksOf } from "../marks";
 import { row, stage, tile, tiles as adminTiles } from "./variants";
 
 export interface TargetPickerProps {
@@ -21,8 +22,6 @@ export interface TargetPickerProps {
   chooser: PlayerId;
   /** Deflect: "Davi desvia" instead of "Nina ataca". */
   redirect?: boolean;
-  /** Deflect: who sent the attack. They can't be picked, and their label says why. */
-  attacker?: PlayerId;
   /** `PublicView.players`, in turn order. */
   players: PublicPlayer[];
   nextPlayer: PlayerId | null;
@@ -69,62 +68,49 @@ interface RowProps {
   choice: Choice;
   next: boolean;
   redirect: boolean;
-  attacked: boolean;
   onPick?: (player: PlayerId) => void;
 }
 
 function Marks({
-  player,
-  className,
+  cards,
+  s,
 }: {
-  player: PublicPlayer;
-  className: (mark: "curse" | "block") => string;
+  cards: ReturnType<typeof marksOf>;
+  s: ReturnType<typeof row>;
 }) {
+  if (cards.length === 0) return null;
   return (
-    <>
-      {player.blocked && (
+    <span className={s.marks()}>
+      {cards.map((card) => (
         <span
+          key={card}
           role="img"
-          aria-label={t("i18n-cards.block.name")}
-          className={className("block")}
+          aria-label={t(`i18n-cards.${card}.name`)}
+          className="flex flex-none"
         >
-          <CardArt card="block" className="size-full" />
+          <CardArt card={card} className={s[card]()} />
         </span>
-      )}
-      {player.cursed && (
-        <span
-          role="img"
-          aria-label={t("i18n-cards.curse.name")}
-          className={className("curse")}
-        >
-          <CardArt card="curse" className="size-full" />
-        </span>
-      )}
-    </>
+      ))}
+    </span>
   );
 }
 
-function PlayerRow({
-  player,
-  choice,
-  next,
-  redirect,
-  attacked,
-  onPick,
-}: RowProps) {
+function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
   const label = unavailable
-    ? t(attacked ? "ui-target-picker.attacked" : "ui-target-picker.unavailable")
+    ? t("ui-target-picker.unavailable")
     : player.out
       ? t("ui-target-picker.out")
       : next
         ? t("ui-target-picker.next")
         : null;
+  const marks = marksOf(player);
   const s = row({
     dim,
     pickable: choice.kind === "pickable",
-    next: next && !dim,
+    givesWay: !unavailable,
+    many: marks.length > 2,
   });
 
   const content = (
@@ -136,10 +122,12 @@ function PlayerRow({
         </span>
       )}
       <span className={s.who()}>
-        <Marks player={player} className={(mark) => s.mark({ mark })} />
-        <span className={s.name()}>{player.name}</span>
+        <Marks cards={marks} s={s} />
+        <span className={s.text()}>
+          <span className={s.name()}>{player.name}</span>
+          {label && <span className={s.label()}>{label}</span>}
+        </span>
       </span>
-      {label && <span className={s.label()}>{label}</span>}
       <span className={s.end()}>
         {/* The reason fills the room; their cards don't matter to this choice. */}
         {!unavailable && (
@@ -167,6 +155,8 @@ function PlayerRow({
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
+      // The button's own name replaces its text, the label's too.
+      aria-description={label ?? undefined}
       aria-keyshortcuts={redirect ? undefined : String(choice.key)}
       onClick={() => onPick(player.id)}
       className={s.root()}
@@ -197,29 +187,24 @@ function CancelIcon({ size }: { size: number }) {
   );
 }
 
-function AdminTile({
-  player,
-  choice,
-  next,
-  redirect,
-  attacked,
-  onPick,
-}: RowProps) {
+function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
   const held = choice.kind === "pickable" && !onPick;
   const s = tile({ off: held ? "held" : dim ? "dim" : "no" });
   const label = unavailable
-    ? t(attacked ? "ui-target-picker.attacked" : "ui-target-picker.unavailable")
+    ? t("ui-target-picker.unavailable")
     : player.out
       ? t("ui-target-picker.isOut")
       : player.blocked
         ? t("i18n-cards.block.name")
         : player.cursed
           ? t("i18n-cards.curse.name")
-          : next
-            ? t("ui-target-picker.nextToPlay")
-            : null;
+          : player.tolled
+            ? t("i18n-cards.toll.name")
+            : next
+              ? t("ui-target-picker.nextToPlay")
+              : null;
 
   const content = (
     <>
@@ -260,7 +245,6 @@ export function TargetPicker({
   card,
   chooser,
   redirect = false,
-  attacker,
   players,
   nextPlayer,
   pickable,
@@ -284,7 +268,6 @@ export function TargetPicker({
         choice={choiceOf(player.id, pickable, clickable)}
         next={player.id === nextPlayer}
         redirect={redirect}
-        attacked={player.id === attacker}
         onPick={onPick}
       />
     ));

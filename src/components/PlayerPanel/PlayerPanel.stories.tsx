@@ -4,7 +4,13 @@ import type { ReactNode } from "react";
 import { expect, fn, within } from "storybook/test";
 
 import { publicView } from "../../engine/view";
-import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
+import type {
+  CardId,
+  HeldCard,
+  Player,
+  PublicPlayer,
+  PublicTimer,
+} from "../../engine/types";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
 import { StreakTray } from "../StreakTray/StreakTray";
 import { PlayerPanel, PlayerRow } from "./PlayerPanel";
@@ -20,9 +26,11 @@ const down = (card: CardId = "shield"): HeldCard => ({
   roundsLeft: null,
 });
 
-// The tv-round sample. Curse and Block have no `mark` hook yet, so the marks are
-// set on the view's players, not from the state's effects.
-const marks: Record<string, { cursed?: boolean; blocked?: boolean }> = {
+type Marks = Partial<Pick<PublicPlayer, "cursed" | "blocked" | "tolled">>;
+const allMarks: Marks = { cursed: true, blocked: true, tolled: true };
+
+// The tv-round sample. The marks are set on the view's players.
+const marks: Record<string, Marks> = {
   leo: { cursed: true },
   nina: { cursed: true },
   davi: { blocked: true },
@@ -78,25 +86,34 @@ function view(players: Player[] = sample) {
 
 const [bia, leo, nina, davi, rui] = view();
 
-/** One player, as the TV sees them, with marks the engine can't set yet. */
-function one(
-  overrides: Partial<Player>,
-  mark: { cursed?: boolean; blocked?: boolean } = {},
-) {
+/** One player, as the TV sees them, with these marks. */
+function one(overrides: Partial<Player>, mark: Marks = {}) {
   return {
     ...view([makePlayer("bia", { name: "Bia", ...overrides })])[0]!,
     ...mark,
   };
 }
 
+/** One, two and three marks, the current player (the third) with three. */
+const eightMarks: Marks[] = [
+  { tolled: true },
+  {},
+  allMarks,
+  { cursed: true, tolled: true },
+  allMarks,
+];
+
 const eight = ["Ana", "Bia", "Caio", "Davi", "Eva", "Gil", "Leo", "Nina"].map(
   (name, i) =>
-    one({
-      name,
-      score: 20 - 2 * i,
-      hand: [up("double"), down()].slice(0, i % 3),
-      wrongLetters: i % 3,
-    }),
+    one(
+      {
+        name,
+        score: 20 - 2 * i,
+        hand: [up("double"), down()].slice(0, i % 3),
+        wrongLetters: i % 3,
+      },
+      eightMarks[i],
+    ),
 );
 
 /** The admin's player column: 264 to 300 px wide. */
@@ -241,13 +258,7 @@ export const FullHand: Story = {
 
 export const EmptyHand: Story = { args: { player: one({ hand: [] }) } };
 
-function MarksRow({
-  args,
-  mark,
-}: {
-  args: Story["args"];
-  mark: { cursed?: boolean; blocked?: boolean };
-}) {
+function MarksRow({ args, mark }: { args: Story["args"]; mark: Marks }) {
   return (
     <div className="flex items-start gap-10">
       <PlayerPanel
@@ -290,6 +301,47 @@ export const CursedAndBlocked: Story = {
   ),
 };
 
+export const Tolled: Story = {
+  render: (args) => <MarksRow args={args} mark={{ tolled: true }} />,
+};
+
+export const CursedAndTolled: Story = {
+  render: (args) => (
+    <MarksRow args={args} mark={{ cursed: true, tolled: true }} />
+  ),
+};
+
+export const BlockedAndTolled: Story = {
+  render: (args) => (
+    <MarksRow args={args} mark={{ blocked: true, tolled: true }} />
+  ),
+};
+
+/** Three marks are smaller and closer. */
+export const AllMarks: Story = {
+  render: (args) => <MarksRow args={args} mark={allMarks} />,
+};
+
+/** The Toll stays until the round ends; the Block keeps its red. */
+export const OutTolled: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-5">
+      {[{ tolled: true }, allMarks].map((mark, i) => (
+        <div key={i} className="flex items-start gap-10">
+          <PlayerPanel {...args} player={{ ...rui!, ...mark }} />
+          <AdminColumn>
+            <PlayerPanel
+              {...args}
+              layout="admin"
+              player={{ ...rui!, ...mark }}
+            />
+          </AdminColumn>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
 export const Out: Story = {
   render: (args) => (
     <div className="flex items-start gap-10">
@@ -328,6 +380,51 @@ export const LongName: Story = {
       </AdminColumn>
     </div>
   ),
+};
+
+/** One, two and three marks: the name is cut, nothing spills out of the panel. */
+export const LongNameMarks: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-5">
+      {[{ tolled: true }, { cursed: true, tolled: true }, allMarks].map(
+        (mark, i) => (
+          <div key={i} className="flex items-start gap-10">
+            <PlayerPanel {...args} player={{ ...long, ...mark }} />
+            <PlayerPanel
+              {...args}
+              player={{ ...long, ...mark }}
+              role="current"
+              streak={<StreakTray streak={0} length={3} />}
+            />
+            <AdminColumn>
+              <PlayerPanel
+                {...args}
+                layout="admin"
+                player={{ ...long, ...mark }}
+                role="current"
+              />
+            </AdminColumn>
+          </div>
+        ),
+      )}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const names = canvas.getAllByText(long.name);
+    await expect(names).toHaveLength(9);
+    for (const name of names) {
+      const header = name.closest<HTMLElement>(".justify-between")!;
+      const score = header.lastElementChild!.getBoundingClientRect();
+      const box = header.getBoundingClientRect();
+      await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+      await expect(name.getBoundingClientRect().width).toBeGreaterThan(0);
+      await expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
+        score.left,
+      );
+      await expect(score.right).toBeLessThanOrEqual(box.right + 0.5);
+    }
+  },
 };
 
 /** No wrong-letter limit: the counter is gone on both layouts. */
@@ -430,7 +527,7 @@ export const AdminEightPlayers: Story = {
   ),
 };
 
-/** The widest a row gets: a long name, a full hand with a rare card, both marks, the longest streak. */
+/** The widest a row gets: a long name, a full hand with a rare card, all marks, the longest streak. */
 const full = one(
   {
     name: "Maria Eduarda Albuquerque",
@@ -438,7 +535,7 @@ const full = one(
     roundPoints: 12,
     hand: [up("toll", 2), up("x-ray"), down()],
   },
-  { cursed: true, blocked: true },
+  allMarks,
 );
 
 /** The admin's column at its narrowest and its widest. */
@@ -446,7 +543,10 @@ function AdminWidths({ args, dense }: { args: Story["args"]; dense: boolean }) {
   const rows = [
     { player: full, role: "current" },
     { player: full, role: "next" },
-    { player: { ...full, cursed: false, blocked: false }, answering: true },
+    {
+      player: { ...full, cursed: false, blocked: false, tolled: false },
+      answering: true,
+    },
     {
       player: { ...full, name: "Ana Luísa" },
       note: "Chuta agora",

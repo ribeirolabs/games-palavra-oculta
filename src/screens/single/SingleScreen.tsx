@@ -12,6 +12,7 @@ import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useNow, useTicker } from "../../hooks/useTicker";
 import type { Dispatch } from "../../storage/useGame";
 import { handDetails, type Moment, type Panel } from "../moment";
+import { RoundResults } from "../RoundResults";
 import { TurnControls } from "./TurnControls";
 
 export interface SingleScreenProps {
@@ -91,6 +92,7 @@ export interface SingleStageProps {
   /** Unused letters become buttons. */
   onLetter?: (letter: Letter) => void;
   dimFooter?: boolean;
+  /** Over the stage and, once the round has ended, over its results. */
   overlay?: ReactNode;
   controls: ReactNode;
   /** While a fallback covers it: no focus, no clicks. */
@@ -98,9 +100,9 @@ export interface SingleStageProps {
 }
 
 /**
- * The TV stage as the single screen draws it, in every moment. A function
- * declaration, so the moments' import back into this file is safe in the
- * eager glob's cycle.
+ * The TV stage as the single screen draws it, in every moment, with the
+ * results over it once the round has ended. A function declaration, so the
+ * moments' import back into this file is safe in the eager glob's cycle.
  */
 export function SingleStage({
   view,
@@ -146,7 +148,20 @@ export function SingleStage({
             dimmed={dimFooter}
           />
         }
-        overlay={overlay}
+        overlay={
+          view.phase.kind === "roundEnd" ? (
+            <>
+              <RoundResults view={view} />
+              {overlay && (
+                <div data-part="over-results" className="absolute inset-0">
+                  {overlay}
+                </div>
+              )}
+            </>
+          ) : (
+            overlay
+          )
+        }
         controls={controls}
       />
     </div>

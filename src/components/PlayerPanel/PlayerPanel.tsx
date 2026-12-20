@@ -4,6 +4,7 @@ import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { marksOf } from "../marks";
 import { placeAt, waitingCard, type HandPlace } from "../StageFooter/wells";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
@@ -34,6 +35,7 @@ export interface PlayerPanelProps {
 }
 
 type Slots = ReturnType<typeof panel>;
+type MarkCard = ReturnType<typeof marksOf>[number];
 
 /** A player's score, cards, counters and marks, on the TV or in the admin's list. */
 export function PlayerPanel({
@@ -52,6 +54,7 @@ export function PlayerPanel({
 }: PlayerPanelProps) {
   const admin = layout === "admin";
   const current = role === "current";
+  const marks = marksOf(player);
   const s = panel({
     layout,
     current,
@@ -59,6 +62,7 @@ export function PlayerPanel({
     answering: admin && answering,
     guessing: admin && guessing,
     dense,
+    many: marks.length > 2,
   });
   const { letters, guesses } = counters(player, maxWrongLetters, s);
   const gain = current && player.roundPoints > 0 && (
@@ -75,7 +79,7 @@ export function PlayerPanel({
     <div className={s.root()}>
       <div className={s.header()}>
         <div className={s.title()}>
-          <Marks player={player} s={s} />
+          <Marks cards={marks} s={s} />
           {admin ? (
             <div data-cut className={s.who()}>
               <div title={player.name} className={s.name()}>
@@ -158,28 +162,21 @@ function label(
   return player.out ? t("ui-player-panel.out") : null;
 }
 
-function Marks({ player, s }: { player: PublicPlayer; s: Slots }) {
+function Marks({ cards, s }: { cards: MarkCard[]; s: Slots }) {
+  if (cards.length === 0) return null;
   return (
-    <>
-      {player.cursed && (
+    <div className={s.marks()}>
+      {cards.map((card) => (
         <span
+          key={card}
           role="img"
-          aria-label={t("i18n-cards.curse.name")}
+          aria-label={t(`i18n-cards.${card}.name`)}
           className="flex flex-none"
         >
-          <CardArt card="curse" className={s.curse()} />
+          <CardArt card={card} className={s[card]()} />
         </span>
-      )}
-      {player.blocked && (
-        <span
-          role="img"
-          aria-label={t("i18n-cards.block.name")}
-          className="flex flex-none"
-        >
-          <CardArt card="block" className={s.block()} />
-        </span>
-      )}
-    </>
+      ))}
+    </div>
   );
 }
 

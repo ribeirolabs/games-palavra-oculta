@@ -1,15 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { HostControls } from "../../../components/HostControls/HostControls";
-import { WordBoard } from "../../../components/WordBoard/WordBoard";
-import { fillGuess } from "../../../components/WordGuessInput/fillGuess";
-import { WordGuessInput } from "../../../components/WordGuessInput/WordGuessInput";
 import type { Letter } from "../../../engine/types";
 import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
+import { useGuessLine } from "../guessLine";
 import { SingleStage } from "../SingleScreen";
 import { TurnControls } from "../TurnControls";
 import { togglePause, turnState } from "../turnState";
@@ -67,34 +64,21 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     if (player && index !== undefined && index >= 0)
       onCardClick?.(player.id, index);
   };
-  const submit = () => {
-    if (guess === null || guess.length !== hidden) return;
-    dispatch({ type: "guessWord", guess: fillGuess(view.tiles, guess) });
-    setGuess(null);
-  };
-  const cancel = () => setGuess(null);
-  const guessBox = useRef<HTMLDivElement>(null);
-  // Back to the input, so Enter checks the guess instead of pressing the clicked button.
-  const focusInput = () => guessBox.current?.querySelector("input")?.focus();
-  const addLetter = (letter: Letter) => {
-    setGuess((g) => (g !== null && g.length < hidden ? g + letter : g));
-    focusInput();
-  };
-  const erase = () => {
-    setGuess((g) => g && g.slice(0, -1));
-    focusInput();
-  };
-  const onMenu = () =>
-    dispatch({ type: "setPause", reason: "menu", paused: true });
+  const line = useGuessLine({
+    view,
+    dispatch,
+    guess,
+    setGuess,
+    text: t("ui-host-controls.guessing", { name }),
+    onCheck: (filledGuess) => {
+      dispatch({ type: "guessWord", guess: filledGuess });
+      setGuess(null);
+    },
+    onCancel: () => setGuess(null),
+  });
 
   const shortcuts: Shortcuts = {};
-  if (!covered && typing) {
-    // For when a click elsewhere took the focus from the guess input.
-    for (const letter of alphabet) shortcuts[letter] = () => addLetter(letter);
-    shortcuts.Backspace = erase;
-    shortcuts.Enter = submit;
-    shortcuts.Escape = cancel;
-  } else if (!covered) {
+  if (!covered && guess === null) {
     if (canCall) {
       for (const letter of alphabet) {
         if (view.letters[letter] === "unused")
@@ -107,90 +91,25 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   }
   useShortcuts(shortcuts);
 
-  let controls;
-  if (typing) {
-    const left = hidden - guess.length;
-    controls = (
-      <HostControls
-        tone="gold"
-        status={{
-          text: t("ui-host-controls.guessing", { name }),
-          detail:
-            left === 0
-              ? t("ui-host-controls.ready")
-              : left === 1
-                ? t("ui-host-controls.oneLetterLeft")
-                : t("ui-host-controls.lettersLeft", { n: left }),
-          detailTone: left === 0 ? "gold" : "plain",
-        }}
-        actions={[
-          {
-            label: t("ui-host-controls.check"),
-            keys: [t("ui-host-controls.keyEnter")],
-            shortcut: "Enter",
-            tone: left === 0 ? "gold" : "outline",
-            disabled: left !== 0,
-            onClick: submit,
-          },
-          {
-            label: t("ui-host-controls.erase"),
-            keys: [t("ui-host-controls.keyErase")],
-            shortcut: "Backspace",
-            onClick: erase,
-          },
-          {
-            label: t("ui-host-controls.cancel"),
-            keys: [t("ui-host-controls.keyEsc")],
-            shortcut: "Escape",
-            onClick: cancel,
-          },
-        ]}
-        onMenu={onMenu}
-      />
-    );
-  } else {
-    controls = (
-      <TurnControls
-        view={view}
-        now={now}
-        dispatch={dispatch}
-        onGuess={startGuess}
-        onCards={openCards}
-      />
-    );
-  }
-
   const stage = (
     <SingleStage
       view={view}
       onCardClick={onCardClick}
       inert={covered}
-      word={
-        guess === null ? undefined : (
-          <div ref={guessBox}>
-            {typing ? (
-              <WordGuessInput
-                tiles={view.tiles}
-                prizePosition={view.prizePosition}
-                value={guess}
-                onChange={setGuess}
-                onSubmit={submit}
-                onCancel={cancel}
-              />
-            ) : (
-              <WordBoard
-                look="stage"
-                tiles={view.tiles}
-                prizePosition={view.prizePosition}
-                guess={guess}
-              />
-            )}
-          </div>
+      word={line.word}
+      dimFooter={guess !== null}
+      onLetter={line.addLetter ?? (canCall ? callLetter : undefined)}
+      controls={
+        line.controls ?? (
+          <TurnControls
+            view={view}
+            now={now}
+            dispatch={dispatch}
+            onGuess={startGuess}
+            onCards={openCards}
+          />
         )
       }
-      dimFooter={guess !== null}
-      onLetter={typing ? addLetter : canCall ? callLetter : undefined}
-      controls={controls}
     />
   );
   // Q4: the offer closes while the turn player types her own word guess.

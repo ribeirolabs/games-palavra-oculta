@@ -48,13 +48,22 @@ function scoreGuess(
       revealed: [...scored.round.revealed, ...hidden],
     },
   };
+  const before = next.players;
   next = allCards().reduce(
     (s, card) => card.afterGuessScored?.(s, guesser, points) ?? s,
     next,
   );
+  const tolls = next.players.flatMap(({ id, roundPoints }, i) => {
+    const points = roundPoints - before[i]!.roundPoints;
+    return id !== guesser && points > 0 ? [{ player: id, points }] : [];
+  });
   // The events play in order: the word and its points, then the cards earned.
   return afterReveal(
-    closeRound(next, { kind: "guessed", by: guesser }, hidden),
+    closeRound(
+      next,
+      { kind: "guessed", by: guesser, ...(tolls.length > 0 && { tolls }) },
+      hidden,
+    ),
     { player: guesser, positions: hidden, source: "guess" },
     meta,
   );

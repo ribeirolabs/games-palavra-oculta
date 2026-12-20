@@ -61,6 +61,20 @@ export const RoundGuesser: Story = {
   args: { name: "Nina", score: 25, medal: "gold", gain: 8 },
 };
 
+/** What a Toll took from the guesser. */
+export const RoundToll: Story = {
+  args: { score: 18, toll: 4 },
+};
+
+/** The body grows past its formula to fit the band and the score. */
+export const RoundTollLow: Story = {
+  args: { score: 1, topScore: 40, toll: 1 },
+};
+
+export const RoundTollTwoDigits: Story = {
+  args: { score: 22, toll: 12 },
+};
+
 export const RoundEnd: Story = {
   render: () => (
     <Row

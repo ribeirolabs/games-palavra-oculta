@@ -140,7 +140,10 @@ export interface CardDefinition {
   maxWrongGuesses?(state: GameState, player: PlayerId, base: number): number;
   roundEnd?(state: GameState): GameState;
   /** The label a player's panel shows while this card's effect is on them. */
-  mark?(state: GameState, player: PlayerId): "cursed" | "blocked" | null;
+  mark?(
+    state: GameState,
+    player: PlayerId,
+  ): "cursed" | "blocked" | "tolled" | null;
 }
 
 /**
@@ -212,7 +215,15 @@ export interface Settings {
 }
 
 export type RoundEnd =
-  | { kind: "guessed"; by: PlayerId }
+  | {
+      kind: "guessed";
+      by: PlayerId;
+      /**
+       * What Tolls took from the guess: one entry per player, their Tolls added
+       * up, only above 0. Missing when nothing was taken and in older saves.
+       */
+      tolls?: { player: PlayerId; points: number }[];
+    }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }
   | { kind: "nobody" };
@@ -396,6 +407,15 @@ export type GameEvent = { id: number } & (
       revealed: number[];
     }
   | { kind: "podium"; winners: PlayerId[] }
+  /** A card left the hand and opened its choice. A card with nothing to choose sends none. */
+  | {
+      kind: "cardPlayed";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+    }
+  | { kind: "letterBanned"; player: PlayerId; letter: Letter }
   | { kind: "doublePlayed"; player: PlayerId }
   /**
    * Every waiting Double of the player ended outside a letter: `scored` on a
@@ -536,6 +556,7 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   /** From the cards' `mark` hooks, so the view runs no card rule. */
   cursed: boolean;
   blocked: boolean;
+  tolled: boolean;
   /** `slot` is the first waiting Double's; `times` is 2 for one, 4 for two, 8 for three. */
   waitingDouble: { slot: number; times: number } | null;
 };

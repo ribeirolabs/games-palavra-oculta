@@ -16,9 +16,9 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
-| [Wave 7](roadmap/wave-7.md) | 1     | 12   |
+| [Wave 7](roadmap/wave-7.md) | 3     | 20   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 4     | 0    |
+| [Later](roadmap/later.md)   | 5     | 1    |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,6 +75,7 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **Story fails in a small window.** `components-stagefooter--double-waiting-dimmed` needs a window about 1080 px tall and fails at 1280x720, on `main` too. The component is fine (anim-ban-letter, 2026-12-20).
 - **"Usar" on the Second Chance line.** Design's control-line reference shows it, but `S/single/moments/afterMiss.tsx` doesn't pass the action.
 - **Card-details cleanups.** `AdminChoice` and `Shop` keep their own copy of the face-down "Defesa" naming rule; switch them to `C/CardDetails/cardName.ts`. `single-fallbacks.close` is unused. The `CardOnTv` story in `S/admin/AdminScreen.stories.tsx` still says it waits for wire-card-details.
 - **Real points per letter at the round end (engine, owner decision 2026-12-18).** The round end shows a fixed "+2" per tile (`LETTER_POINTS` in ui-round-end-raised). It should show the real points when Double, All or Nothing (×6 with both, decision 59) or Toll changes the score: the engine puts the multiplier or the guess's points on the `roundEnd` phase, and `C/RoundEnd` and `anim-round-end` show "+4", "+6" or "+12". Design must confirm those fit the chip and the badge. Needs a task-planner row. With two Doubles stacked (decision 105) a tile can be ×4. The hard-coded "+2" is in `AN/anim-round-end.tsx` too, not only `RoundEnd`.
@@ -87,5 +88,4 @@ Found during wave 6. Not tasks yet.
 - **The attack scenes' ring always shows 3.** A fixed 2.6 s in `AN/anim-attack-redirect.tsx`, and the same value in `AN/anim-attack-defend.timing.ts`. After an answer at zero, the TV ring jumps from 0 to 3 as the redirect scene starts.
 - **Playtest check: the Reverse scene** covers about 2 of the new target's 5 seconds on the TV.
 - **Card Steal's tilted card covers its caption.** In `C/AttackCountdown`, the card covers the top of the first line ("Pegue uma carta aberta de outro jogador."), at 1024x768 and 1440x900 on the single screen. Older than wire-reaction.
-- **No "Atacou" on the TV in a Deflect pick.** The attacker looks like any possible target. `tv-attack` doesn't draw this moment, so it is a design question.
 - **After-miss keys work under the old controls.** On the single screen, 1 and Esc act while the previous controls still cover the new ones: 1.2 s after a letter, and 0.35 s more with a Double, a wrong word guess included. Judged harmless, since Desfazer undoes it. The fix: leave `shortcuts` empty in `afterMiss.tsx` during the hold.

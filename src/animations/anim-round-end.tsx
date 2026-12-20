@@ -17,6 +17,8 @@ import {
   POINTS_POP,
   POINTS_POP_AT,
   roundEndSteps,
+  TOLL_HOLD,
+  TOLL_MOVE,
   TURN_AT,
 } from "./anim-round-end.timing";
 import {
@@ -26,6 +28,8 @@ import {
   reducedMotion,
   timeline,
   toLayer,
+  track,
+  type Step,
 } from "./motion";
 
 const { out, io, inn, back } = ease;
@@ -50,9 +54,10 @@ const come = (dy: number): Keyframe[] => [
 
 /**
  * The round end arriving: the hidden tiles turn over on the stage, the word
- * travels up, the headline lands, the pedestals rise, the guesser's grows,
- * then the rank arrows and the last-place card. Scenes "Acertou a palavra",
- * "Palavra completa" and "Ninguém acertou" of the design's animations.
+ * travels up, the headline lands, the pedestals rise, the guesser's grows, a
+ * Toll's part moves to the player who takes it, then the rank arrows and the
+ * last-place card. Scenes "Acertou a palavra", "Palavra completa" and "Ninguém
+ * acertou" of the design's animations.
  */
 export default function RoundEndAnimation({
   event,
@@ -162,8 +167,6 @@ export default function RoundEndAnimation({
     const lightOpacity = light ? getComputedStyle(light).opacity : "1";
     // The stage tile's height over the copy's: the word's travel scale.
     const tileH = tileImgs[0] && toLayer(tileImgs[0], el).h;
-    // Two rows have no room under a tile: the points sit inside it.
-    const wrapped = wraps(scene.tiles);
 
     // ---------- "A palavra vira": the tiles still hidden turn over
     const guessed = end.kind === "guessed";
@@ -181,7 +184,7 @@ export default function RoundEndAnimation({
       barAt,
       length,
     } = roundEndSteps({
-      end: end.kind,
+      end,
       revealed: revealed.length,
       players: players.length,
       freeCard: props.lastPlace.length > 0,
@@ -229,40 +232,33 @@ export default function RoundEndAnimation({
           d / 2,
           out,
         );
-        // "+2" pops in under the tile, or in place inside it on two rows
-        const chip = document.createElement("div");
-        chip.className = wrapped ? raised().badge() : raised().chip();
-        chip.textContent = `+${LETTER_POINTS}`;
-        part.append(chip);
+        // "+2" pops in place inside the tile
+        const badge = document.createElement("div");
+        badge.className = raised().badge();
+        badge.textContent = `+${LETTER_POINTS}`;
+        part.append(badge);
         cleanups.push(() => {
-          chip.remove();
+          badge.remove();
           Object.assign(part.style, { position, borderRadius });
         });
-        if (wrapped) {
-          // No fade: hidden until the pop, then it grows in place
-          const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
-          play(
-            chip,
-            [
-              { opacity: 0, scale: "0.6" },
-              { offset: lead, opacity: 0, scale: "0.6" },
-              { offset: lead, opacity: 1, scale: "0.6", easing: back },
-              { opacity: 1, scale: "1" },
-            ],
-            at,
-            POINTS_POP_AT + POINTS_POP,
-          );
-        } else
-          play(
-            chip,
-            [
-              { translate: "0 -26px", scale: "0.6", opacity: 0 },
-              { translate: "0 0", scale: "1", opacity: 1 },
-            ],
-            at + POINTS_POP_AT,
-            POINTS_POP,
-            back,
-          );
+        // No fade: hidden until the pop, then it grows in place
+        const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
+        play(
+          badge,
+          [
+            { opacity: 0, scale: "0.6" },
+            { offset: lead, opacity: 0, scale: "0.6" },
+            { offset: lead, opacity: 1, scale: "0.6", easing: back },
+            { opacity: 1, scale: "1" },
+          ],
+          at,
+          POINTS_POP_AT + POINTS_POP,
+        );
+        // It takes the prize star's place, the only svg on an open tile
+        after(at + POINTS_POP_AT, () => {
+          const star = img.querySelector("svg");
+          if (star) star.style.visibility = "hidden";
+        });
       });
 
     // ---------- "Fim da rodada": the word travels up, the screen arrives
@@ -363,19 +359,59 @@ export default function RoundEndAnimation({
       end.kind === "guessed"
         ? columns.find((col) => col.player.id === end.by)
         : undefined;
+    const topScore = Math.max(...players.map((p) => p.score));
+    // Pedestal's own formula, going up to `cap`
+    const height = (s: number, cap = 284) =>
+      Math.min(74 + 210 * (topScore > 0 ? s / topScore : 0), cap);
+    // With an open band the body is never shorter than its min-h-fit
+    const fitted = (s: number, cap?: number) => Math.max(height(s, cap), 150);
+    const partsOf = ({ name }: (typeof columns)[number]) => {
+      const body = name.parentElement!.parentElement!.children[2];
+      return { body, band: body?.children[0], score: body?.children[1] };
+    };
+    /** The band opens under the name and pushes the score down, its content growing. */
+    const open = (band: Element | undefined, at: number, duration: number) => {
+      if (!band) return;
+      const { height: tall, fontSize } = getComputedStyle(band);
+      play(
+        band,
+        [
+          { height: "0px", fontSize: "0px" },
+          { height: tall, fontSize },
+        ],
+        at,
+        duration,
+        io,
+      );
+    };
+    const pop = (score: Element | undefined, at: number) =>
+      play(
+        score,
+        [
+          { scale: "1", easing: out },
+          { offset: 0.1 / 0.32, scale: "1.16", easing: io },
+          { scale: "1" },
+        ],
+        at,
+        0.32,
+      );
+    /** A number on a pedestal: the last text, after a band's icon and "+". */
+    const numberOf = (el: Element | undefined, final: number) => {
+      const text = el?.lastChild;
+      if (text) cleanups.push(() => (text.nodeValue = String(final)));
+      return text;
+    };
+    const tolls = (end.kind === "guessed" && end.tolls) || [];
+    const taken = tolls.reduce((sum, toll) => sum + toll.points, 0);
+    const growAt = c + GROW_AT;
+    const moveAt = growAt + GROW + TOLL_HOLD;
+    const movedAt = moveAt + TOLL_MOVE;
     if (grower) {
-      const f = c + GROW_AT;
-      const grow = GROW;
       const { player, name } = grower;
-      const pedestal = name.parentElement!.parentElement!;
-      const body = pedestal.children[2];
-      const band = body?.children[0];
-      const score = body?.children[1]?.firstChild;
-      const topScore = Math.max(...players.map((p) => p.score));
-      // Pedestal's own formula
-      const height = (s: number) =>
-        74 + 210 * (topScore > 0 ? Math.min(s / topScore, 1) : 0);
+      const { body, band, score } = partsOf(grower);
       const from = player.score - player.roundPoints;
+      // What they had before the Toll took its part
+      const peak = player.score + taken;
       const other = columns.find((col) => col !== grower)?.name;
       if (other)
         play(
@@ -384,49 +420,58 @@ export default function RoundEndAnimation({
             { color: getComputedStyle(other).color },
             { color: getComputedStyle(name).color },
           ],
-          f,
+          growAt,
           0.3,
         );
-      play(
-        body,
-        [
-          { height: `${height(from)}px` },
-          { height: `${height(player.score)}px` },
-        ],
-        f,
-        grow,
-        io,
-      );
-      // The band opens under the name and pushes the score down, "+n" growing
-      if (band instanceof HTMLElement) {
-        const { height: tall, fontSize } = getComputedStyle(band);
-        play(
-          band,
-          [
-            { height: "0px", fontSize: "0px" },
-            { height: tall, fontSize },
-          ],
-          f,
-          grow,
+      // Over the top score it goes 24 px higher, or no higher under two rows
+      const top = fitted(peak, wraps(scene.tiles) ? 284 : 308);
+      const steps: Step[] = [[growAt, GROW, { height: `${top}px` }, io]];
+      if (taken > 0)
+        steps.push([
+          moveAt,
+          TOLL_MOVE,
+          { height: `${fitted(player.score)}px` },
           io,
-        );
-      }
-      play(
-        body?.children[1],
-        [
-          { scale: "1", easing: out },
-          { offset: 0.1 / 0.32, scale: "1.16", easing: io },
-          { scale: "1" },
-        ],
-        f + grow,
-        0.32,
-      );
-      if (score) {
-        // The score counts up with the growth
-        count(score, from, player.score, f, grow);
-        cleanups.push(() => (score.nodeValue = String(player.score)));
+        ]);
+      track(play, body, { height: `${height(from)}px` }, steps);
+      open(band, growAt, GROW);
+      pop(score, taken > 0 ? movedAt : growAt + GROW);
+      const total = numberOf(score, player.score);
+      // The score counts up with the growth, then down with the Toll
+      if (total) count(total, from, peak, growAt, GROW);
+      if (taken > 0) {
+        const gain = numberOf(band, player.roundPoints);
+        const full = player.roundPoints + taken;
+        if (gain) gain.nodeValue = String(full);
+        // Each `count` writes its first value at once, so these wait
+        after(moveAt, () => {
+          if (total) count(total, peak, player.score, 0, TOLL_MOVE);
+          if (gain) count(gain, full, player.roundPoints, 0, TOLL_MOVE);
+        });
       }
     }
+
+    // ---------- "Pedágio": each player who tolled the guess takes their part
+    tolls.forEach(({ player: id, points }) => {
+      const column = columns.find((col) => col.player.id === id);
+      if (!column) return;
+      const { body, band, score } = partsOf(column);
+      const final = column.player.score;
+      const from = final - points;
+      play(
+        body,
+        [{ height: `${height(from)}px` }, { height: `${fitted(final)}px` }],
+        moveAt,
+        TOLL_MOVE,
+        io,
+      );
+      open(band, moveAt, TOLL_MOVE);
+      pop(score, movedAt);
+      const total = numberOf(score, final);
+      const share = numberOf(band, points);
+      if (total) count(total, from, final, moveAt, TOLL_MOVE);
+      if (share) count(share, 0, points, moveAt, TOLL_MOVE);
+    });
 
     // ---------- the rank arrows, then "Carta para o último"
     const arrowsAt = end.kind === "completed" ? e - 1.07 : e - 0.6;

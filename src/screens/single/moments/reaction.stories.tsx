@@ -399,7 +399,7 @@ export const PausedPick: Story = {
   },
 };
 
-/** Nina, the attacker, can't be picked, and Rui, who is out, can. No number keys or chips (decision 141). */
+/** Nina, the attacker, and Rui, who is out, can be picked. No number keys or chips (decision 141). */
 export const DeflectPick: Story = {
   args: { setup: { path: "pick" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -408,10 +408,7 @@ export const DeflectPick: Story = {
     await expect(
       lineButtons(canvasElement).buttons.map((b) => b.textContent),
     ).toEqual(["Desfazer defesaCtrl Z", ""]);
-    await expect(
-      canvas.queryByRole("button", { name: "Mandar para Nina" }),
-    ).toBeNull();
-    await expect(canvas.getByText("Atacou")).toBeVisible();
+    await expect(button(canvasElement, "Mandar para Nina")).toBeEnabled();
     await expect(canvas.queryByText("Não pode ser alvo")).toBeNull();
     const rui = button(canvasElement, "Mandar para Rui");
     await expect(rui).not.toHaveAttribute("aria-keyshortcuts");
@@ -421,6 +418,21 @@ export const DeflectPick: Story = {
     await userEvent.click(rui);
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(blockMarks(canvasElement)).toBe(1);
+  },
+};
+
+/** Davi sends the Block back to Nina, who can answer with Shield. */
+export const BackToAttacker: Story = {
+  args: {
+    setup: { path: "pick", hands: { nina: [up("block"), down("shield")] } },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    await click(canvasElement, "Mandar para Nina");
+    const duel = within(region(canvasElement)!);
+    await expect(duel.getByText("desviou!")).toBeInTheDocument();
+    await expect(duel.getByText("Nina")).toBeInTheDocument();
+    await expect(button(canvasElement, "Usar Escudo")).toBeEnabled();
   },
 };
 

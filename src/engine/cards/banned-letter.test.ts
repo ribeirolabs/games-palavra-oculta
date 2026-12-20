@@ -248,6 +248,15 @@ describe("banned letter", () => {
     expect(next.phase.kind).toBe("choosingLetter");
   });
 
+  it("announces the banned letter, and nothing else", () => {
+    const open = choosing();
+    const next = act(open, { type: "chooseLetter", letter: "B" });
+    expect(next.events).toEqual([
+      { id: open.nextId, kind: "letterBanned", player: "ana", letter: "B" },
+    ]);
+    expect(next.nextId).toBe(open.nextId + 1);
+  });
+
   it("a removed letter is refused", () => {
     const open = choosing(
       setup(["banned-letter"], { round: { removed: ["K"] } }),

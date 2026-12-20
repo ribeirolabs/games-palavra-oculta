@@ -19,13 +19,29 @@ These share files, so they run one after another:
 
 ## To do
 
-### single-guess-line
+### cards-mid-turn
 
-- **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, which keeps the paused guess line of both, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
-- **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
-- **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
-- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
-- **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards" and the one in `TurnControls.tsx` that says "while no word guess is open" (it also draws the paused line over an open guess), and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`, `GuessPaused`, `GuessPausedUndo`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`, `GuessPaused`, `GuessPausedKeys`), `Screens/Admin/Undo` and `Components/HostControls`.
+- **Goal:** Advantages and attacks can be played at any point of the player's turn, and Cut In at any point of another player's turn.
+- **Covers:** cards.md (Hand rules, Banned Letter, Cut In), owner decisions 156 to 159 and 172
+- **Files owned:** Set by its plan. Expected: `A/playCard.ts` (`inTime`) and the tests that pin decisions 106, 120 and 131, the stories that show cards or Cut In closed after a letter, and the timing texts in `src/i18n/pt-BR/i18n-cards.ts` and `wire-cut-in.ts`
+- **Depends on:** anim-ban-letter, anim-cancel-play where its plan finds shared files (fix-round-end-behind is merged)
+- **Done when:** Tests named after each rule pass, both screens offer advantages, attacks and Cut In after a letter, and no text still says "antes da primeira letra ou carta". rules-tester joins.
+
+### card-pressure-anytime
+
+- **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
+- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169
+- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/PlayerPanel/` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
+- **Depends on:** cards-mid-turn (same timing code). Needs design (inbox): how Pressure is offered out of turn on the single screen and the host panel, also when one player holds both it and Cut In, and the icon beside Block and Curse
+- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, and no text still says "o próximo jogador". rules-tester joins.
+
+### fix-last-place-card-wait
+
+- **Goal:** When the last-place card is given at the start of a round, the reveal stays on screen until the host presses Continuar, so the player can read what they got. Today it shows and the round carries on by itself. Owner decision 173.
+- **Covers:** getting-cards.md (Last place), owner decision 173
+- **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
+- **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
+- **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
 
 ## Done
 
@@ -124,3 +140,67 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/moments/turn.tsx` (the guess branch only), `S/single/moments/cutIn.tsx` (the `Guess` line only), and their stories
 - **Depends on:** ui-single-paused (same files), wire-game-menu
 - **Done when:** Stories pause while a guess is typed, in the turn and in a Cut In: the line reads "Jogo pausado" with Continuar, and after continuing the typed letters are still there.
+
+### single-guess-line
+
+- **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, which keeps the paused guess line of both, and the Desfazer icon, now in five files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
+- **Covers:** design `single-screen` (word guess), `single-screen-cut-in-typing`
+- **Files owned:** `S/single/guessLine.tsx` (new), `S/single/undoAction.tsx` and `S/single/TurnControls.tsx` (switching the Desfazer copies to it), `S/single/moments/turn.tsx` (the guess branch and the Desfazer action only), `S/single/moments/cutIn.tsx` (the `Guess` line only), `C/HostControls/UndoIcon.tsx` (new) and `C/HostControls/HostControls.stories.tsx` (using it), `S/admin/moments/undo.tsx` (the icon only)
+- **Depends on:** guess-by-click (same files), wire-cut-in, wire-undo, ui-single-paused (same files), single-typing-paused (same files), wire-card-play (same file), ui-admin-smaller (same `undo.tsx`)
+- **Done when:** One copy of the guess controls and one Desfazer icon remain, the `ponytail:` note in `cutIn.tsx` is gone, so is its outdated comment that keys "1 to 3 are the hand cards" and the one in `TurnControls.tsx` that says "while no word guess is open" (it also draws the paused line over an open guess), and these stories play as before: `Screens/Single` (`Guessing`, `GuessReady`, `EraseThenCheck`, `GuessPaused`, `GuessPausedUndo`), `Screens/Single/CutIn` (`Guess`, `GuessUndo`, `TurnPlayerTyping`, `GuessPaused`, `GuessPausedKeys`), `Screens/Admin/Undo` and `Components/HostControls`.
+
+### fix-ring-smooth
+
+- **Goal:** The countdown circle (attack defense, card actions, after a miss, shop) drains smoothly. It jumps today, because screens redraw with `useNow` every 250 ms and the arc only moves then.
+- **Covers:** owner report, 2026-12-20
+- **Files owned:** `C/CountdownRing/`
+- **Depends on:** nothing
+- **Done when:** The arc moves continuously on the TV, single screen and admin, stands still while paused, and its stories show it running. A small fix: no plan, code review only.
+
+### fix-round-end-behind
+
+- **Goal:** Once a round ends, the round end screen stays behind whatever shows over it: the full-hand card choice, card details, the menu, the word peek. Today the game screen shows behind the card choice and the round end comes back only after it. Owner decision 154.
+- **Covers:** screens.md, owner decision 154
+- **Files owned:** `S/single/SingleScreen.tsx`, `S/RoundResults.tsx`, `src/fixtures/round-end-behind.ts`, `S/single/moments/` (the layers over the round end) and their stories; the TV too if it has the same problem
+- **Depends on:** nothing
+- **Done when:** Stories show each of those layers over the round end.
+
+### fix-word-points-inside
+
+- **Goal:** At the round end, the +2 of each hidden letter is always inside its tile. Today it sits below the tile on a one-row word and inside only when the word wraps. Owner decision 155.
+- **Covers:** owner decision 155, design `animations` (round end)
+- **Files owned:** `C/WordBoard/`, `C/RoundEnd/`, `AN/anim-round-end.tsx` and their stories
+- **Depends on:** nothing
+- **Done when:** One-row and two-row stories, and the round end animation, show the +2 inside the tile, and Design has been told its frames change.
+
+### fix-block-landing
+
+- **Goal:** A Block or Curse card sent at a player flies to where its icon will appear, before the name. Today it lands on the name and the icon then pops in beside it.
+- **Covers:** owner report, 2026-12-20; design `animations`
+- **Files owned:** `AN/anim-attack-defend.tsx` and its stories
+- **Depends on:** nothing
+- **Done when:** In the direct and the defended scenes, for Block and Curse, the card ends over the icon. A small fix: no plan, code review only.
+
+### fix-deflect-attacker
+
+- **Goal:** Deflect can send the attack to any other player who can take it, the attacker included. Today the attacker is left out of the pick, so with three players there is only one choice. Owner decision 171, which replaces "other than the attacker" in cards.md.
+- **Covers:** cards.md (Deflect), owner decision 171
+- **Files owned:** `K/deflect.ts` and its tests, `E/view.ts` (the pick's list), the Deflect texts in `src/i18n/pt-BR/i18n-cards.ts`, the Deflect pick moments and their stories, and the Deflect row and lines of `docs/scope/cards.md`
+- **Depends on:** nothing
+- **Done when:** A test named after the rule covers deflecting back to the attacker with three players, both pickers list them, the TV animation plays for it, and no text or scope line still says the attacker is excluded. rules-tester joins.
+
+### fix-round-end-toll
+
+- **Goal:** The round end screen shows where a Toll's points went: a 10-point guess reads 5 for the guesser and 5 for the Toll player. Today only the guesser's pedestal shows a gain, so the Toll player's share is invisible. The engine is already right. Owner decision 160.
+- **Covers:** cards.md (Toll), owner decision 160
+- **Files owned:** `C/RoundEnd/`, `C/Pedestal/`, `AN/anim-round-end.tsx` and their stories, `E/types.ts` (`RoundEnd` only), `A/guessWord.ts`, `K/toll.edge.test.ts` and `K/toll.combos.test.ts` (new tests only), `AN/anim-round-end.timing.ts`, `src/hooks/useRevealing.ts` (one call), `src/theme/colors.css` and `src/theme/shadows.css` (new tokens)
+- **Depends on:** fix-word-points-inside (merged; same files)
+- **Done when:** Round end stories and the animation show both shares, also with two Tolls. Design is asked how it looks (inbox).
+
+### fix-toll-mark
+
+- **Goal:** A player under a Toll shows its icon beside their name, like Block and Curse, on the TV, the single screen and the admin, until the Toll ends with the round. The Toll card lands on it. Owner decision 170.
+- **Covers:** cards.md (Toll), owner decision 170
+- **Files owned:** `E/types.ts` and `E/view.ts` (a `tolled` mark), `K/toll.ts` and its tests, `C/PlayerPanel/` and their stories, and `AN/anim-attack-defend.stories.tsx` (`HitWithoutMark` uses Toll as the card with no icon; the landing itself finds the icon by the card's name), `C/marks.ts` (new), `C/TargetPicker/` (component, variants, stories), `S/admin/moments/target.stories.tsx` and `S/single/moments/target.stories.tsx` (the target lists show the mark too), `E/winners.ts` (the podium drops Tolls) and `K/double.ts` (an unused export removed)
+- **Depends on:** fix-block-landing (merged); fix-deflect-attacker is merged (same `TargetPicker` label chains)
+- **Done when:** A test named after the rule covers the mark, stories show it alone and beside Block and Curse, and the Toll card lands on it.

@@ -222,7 +222,7 @@ export const Completed: Story = {
   },
 };
 
-/** Everyone out: the tiles turn quickly, with no chips. */
+/** Everyone out: the tiles turn quickly, with no "+2". */
 export const Nobody: Story = {
   args: {
     end: { kind: "nobody" },
@@ -279,6 +279,139 @@ export const EightPlayers: Story = {
     ],
     hidden: [1, 2, 3, 4, 6, 8],
     lastPlace: ["Gui"],
+  },
+};
+
+/** `tv-round-end-toll`: Nina earns all 8, then Bia takes 4 of them. */
+export const Toll: Story = {
+  args: {
+    ...Guessed.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [{ player: "Bia", points: 4 }],
+    },
+    players: [
+      ["Bia", 18, 4],
+      ["Nina", 21, 4],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ],
+  },
+};
+
+/** Two players take their part together. Bia also made 3 letter points. */
+export const TwoTolls: Story = {
+  args: {
+    ...Toll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [
+        { player: "Bia", points: 4 },
+        { player: "Leo", points: 2 },
+      ],
+    },
+    players: [
+      ["Bia", 18, 7],
+      ["Nina", 19, 2],
+      ["Rui", 12],
+      ["Leo", 11, 2],
+      ["Davi", 6],
+    ],
+  },
+};
+
+/** Bia's two Tolls count up as one. */
+export const SamePlayerTwice: Story = {
+  args: {
+    ...Toll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [{ player: "Bia", points: 6 }],
+    },
+    players: [
+      ["Bia", 20, 6],
+      ["Nina", 19, 2],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ],
+  },
+};
+
+/** Nina stays under the top score, so the 24 px limit never applies. */
+export const TollEightPlayers: Story = {
+  args: {
+    ...Toll.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [
+        { player: "Leo", points: 4 },
+        { player: "Bia", points: 2 },
+      ],
+    },
+    players: [
+      ["Maria Clara", 49],
+      ["Guilherme", 41],
+      ["Nina", 30, 2],
+      ["Rui", 22],
+      ["Ana", 12],
+      ["Leo", 9, 4],
+      ["Bia", 7, 2],
+      ["Davi", 3],
+    ],
+  },
+};
+
+/** Two rows: Nina keeps the full height while her numbers count down. */
+export const TollLongPhrase: Story = {
+  args: {
+    ...GuessedLongPhrase.args,
+    end: {
+      kind: "guessed",
+      by: "Nina",
+      tolls: [{ player: "Bia", points: 12 }],
+    },
+    players: [
+      ["Bia", 26, 12],
+      ["Nina", 29, 12],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ],
+  },
+};
+
+/** Both bodies grow to the height their band needs. */
+export const TollLowScores: Story = {
+  args: {
+    ...Toll.args,
+    players: [
+      ["Bia", 4, 4],
+      ["Nina", 5, 4],
+      ["Rui", 40],
+      ["Leo", 9],
+      ["Davi", 1],
+    ],
+  },
+};
+
+/** The last-place card lands on the pedestal that just took its part. */
+export const TollPlayerLast: Story = {
+  args: {
+    ...Toll.args,
+    players: [
+      ["Bia", 5, 4],
+      ["Nina", 21, 4],
+      ["Rui", 12],
+      ["Leo", 9],
+      ["Davi", 6],
+    ],
+    lastPlace: ["Bia"],
   },
 };
 

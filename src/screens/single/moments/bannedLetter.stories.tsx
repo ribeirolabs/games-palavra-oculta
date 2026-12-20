@@ -198,6 +198,13 @@ const free = (canvasElement: HTMLElement) =>
     .queryAllByRole("button", { name: /^Proibir a letra/ })
     .map((b) => b.getAttribute("aria-label")!.at(-1))
     .join("");
+/** The ban's scene, which repeats the pick for a moment, is over. */
+const banned = (canvasElement: HTMLElement) =>
+  waitFor(
+    () =>
+      expect(canvasElement.querySelector('[data-part="ban-copy"]')).toBeNull(),
+    { timeout: 15_000 },
+  );
 const sign = (canvasElement: HTMLElement, letter: string) =>
   within(canvasElement).getByRole("img", { name: `${letter}: proibida` });
 
@@ -227,6 +234,7 @@ export const Bans: Story = {
       letter: "B",
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
+    await banned(canvasElement);
     await expect(canvas.queryByText("Qual letra?")).toBeNull();
     await expect(sign(canvasElement, "B")).toBeVisible();
     // Nina's hand is still the one in the footer.
@@ -245,6 +253,7 @@ export const Typed: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.keyboard("f");
     await expect(phaseOf(canvasElement)).toBe("turn");
+    await banned(canvasElement);
     await expect(sign(canvasElement, "F")).toBeVisible();
   },
 };
@@ -274,6 +283,7 @@ export const TimeUp: Story = {
     ).toBeVisible();
     await userEvent.click(ban(canvasElement, "B"));
     await expect(phaseOf(canvasElement)).toBe("turn");
+    await banned(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /Passar a vez/ }));
     await expect(
       within(canvas.getByRole("group", { name: "Cartas da vez" })).getByRole(

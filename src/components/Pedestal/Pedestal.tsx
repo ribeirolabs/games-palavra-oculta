@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { t } from "../../i18n";
+import { CardArt } from "../CardArt/CardArt";
 import { pedestal } from "./variants";
 
 export interface PedestalProps {
@@ -14,6 +15,8 @@ export interface PedestalProps {
   place?: number;
   /** Round only: points just won, on the gold band. */
   gain?: number;
+  /** Round only, never with `gain`: points taken with Toll, on the rust band. */
+  toll?: number;
   /** Shown right of the name, such as the free-card mark. */
   badge?: ReactNode;
 }
@@ -29,6 +32,7 @@ export function Pedestal({
   medal,
   place,
   gain,
+  toll,
   badge,
 }: PedestalProps) {
   const s = pedestal({ size, medal: medal ?? "none" });
@@ -44,6 +48,18 @@ export function Pedestal({
       <div className={s.cap()} />
       <div className={s.body()} style={{ height: min + (max - min) * ratio }}>
         {gain !== undefined && <div className={s.gain()}>+{gain}</div>}
+        {toll !== undefined && (
+          <div className={s.toll()}>
+            <span
+              role="img"
+              aria-label={t("i18n-cards.toll.name")}
+              className={s.tollIcon()}
+            >
+              <CardArt card="toll" className="size-full" />
+            </span>
+            +{toll}
+          </div>
+        )}
         <div className={s.score()}>{score}</div>
         {place !== undefined && (
           <div className={s.place()}>
