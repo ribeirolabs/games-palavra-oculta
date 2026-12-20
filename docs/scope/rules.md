@@ -9,7 +9,7 @@ Every word belongs to a category, such as animal or food, and the category is sh
 - **Hints:** a lobby option shows or hides the category for the whole game. It is on by default.
 - **No difficulty levels:** words are not marked easy or hard.
 - **Categories:** animals, food, places, objects, jobs, sports, movies and TV, and Brazilian expressions.
-- **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs.
+- **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs. The host can also type a word on the words page ([screens.md](screens.md)).
 - **Characters:** a word holds only letters (accents and ç included), spaces and hyphens. No apostrophes, digits or other symbols.
 - **Phrases:** the list has single words and phrases, such as "pão de queijo". Spaces and hyphens are shown from the start and don't count as letters, so that phrase has 11.
 
