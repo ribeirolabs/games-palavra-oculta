@@ -2,6 +2,7 @@ import {
   AdminMoment,
   NamedText,
 } from "../../../components/AdminMoment/AdminMoment";
+import { adminButton } from "../../../components/AdminMoment/variants";
 import {
   CardDetails,
   CardDetailsClose,
@@ -12,6 +13,7 @@ import type { PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
+import { useCardPlay } from "../../cardPlay";
 import type { Moment, MomentProps } from "../../moment";
 
 /** The card open on the TV, as host-panel's "Carta aberta na TV". */
@@ -19,7 +21,11 @@ function Details({
   view,
   dispatch,
   details,
-}: MomentProps & { details: PublicCardDetails }) {
+  cardPlay,
+}: MomentProps & {
+  details: PublicCardDetails;
+  cardPlay: ReturnType<typeof useCardPlay>;
+}) {
   const now = useNow();
   const covered = view.pauseReasons.includes("menu");
   const close = () => dispatch({ type: "closeCardDetails" });
@@ -46,7 +52,19 @@ function Details({
         />
       }
       actions={
-        <CardDetailsClose layout="admin" onClose={close} showEsc={!covered} />
+        <>
+          {cardPlay && (
+            <button
+              type="button"
+              disabled={cardPlay.disabled}
+              onClick={cardPlay.play}
+              className={adminButton({ disabled: cardPlay.disabled })}
+            >
+              {t("ui-admin-turn-controls.play")}
+            </button>
+          )}
+          <CardDetailsClose layout="admin" onClose={close} showEsc={!covered} />
+        </>
       }
     >
       <CardDetails layout="admin" card={details.card} owner={owner} />
@@ -54,9 +72,12 @@ function Details({
   );
 }
 
-const CardDetailsMoment: Moment = (props) =>
-  props.view.cardDetails ? (
-    <Details {...props} details={props.view.cardDetails} />
+const CardDetailsMoment: Moment = (props) => {
+  const cardPlay = useCardPlay(props.view, props.dispatch);
+  const { cardDetails } = props.view;
+  return cardDetails ? (
+    <Details {...props} details={cardDetails} cardPlay={cardPlay} />
   ) : null;
+};
 
 export default CardDetailsMoment;

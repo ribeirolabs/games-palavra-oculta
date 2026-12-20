@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
@@ -16,6 +17,7 @@ import {
   sampleSettings,
 } from "../../../fixtures";
 import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
+import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
 import { at, expectPage, viewport } from "../pageCheck";
 
@@ -194,6 +196,55 @@ export const OpenFromTurn: Story = {
         details: { kind: "hand", owner: "nina", index: 1 },
       }),
     );
+  },
+};
+
+/** Every action goes through the engine, and is recorded by `dispatch`. */
+function Live({ dispatch }: { dispatch: Dispatch }) {
+  const [state, setState] = useState(() => game({ turnOf: "nina" }));
+  return (
+    <AdminScreen
+      state={state}
+      dispatch={(action) => {
+        dispatch(action);
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+      }}
+    />
+  );
+}
+
+/** Opened from the turn controls, Nina's X-Ray plays from its details too. */
+export const PlayFromDetails: Story = {
+  render: (args) => <Live dispatch={args.dispatch} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const cards = canvas.getAllByRole("button", { name: "Raio-X" });
+    await userEvent.click(cards.at(-1)!);
+    await expect(canvas.getByText("Raio-X na TV")).toBeVisible();
+    const play = canvas.getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeEnabled();
+    await userEvent.click(play);
+    const calls = (args.dispatch as ReturnType<typeof fn>).mock.calls;
+    await expect(calls.slice(-2).map((c) => c[0])).toEqual([
+      sent("closeCardDetails"),
+      sent("playCard", { player: "nina", card: "x-ray" }),
+    ]);
+  },
+};
+
+/** Nina's face-down Capture has no Jogar. */
+export const FaceDownNoPlay: Story = {
+  args: {
+    state: open(game({ turnOf: "nina" }), {
+      kind: "hand",
+      owner: "nina",
+      index: 2,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", { name: /^Jogar$/ }),
+    ).toBeNull();
   },
 };
 
