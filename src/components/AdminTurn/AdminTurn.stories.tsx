@@ -274,7 +274,7 @@ export const Clicks: Story = {
   },
 };
 
-/** host-panel-responsive-double: Dobro lifted in its place, "Esperando", "Vale 16". */
+/** host-panel-responsive-double: Dobro lifted in its place, "Valendo", "Vale 16". */
 export const DoubleWaiting: Story = {
   args: {
     ...view([up("x-ray"), down("shield")], ["G"], { doubles: 1 }),

@@ -35,8 +35,8 @@ const { out, back } = ease;
 
 /**
  * A Double outside a letter: played, it lifts out of its well; ended, it flies
- * to the score after a right guess, or drops after a wrong one or an unused
- * turn. A letter's own Double plays inside anim-letter.
+ * to the score after a right guess, or drops when the turn ends. One that ends
+ * with a letter plays inside anim-letter.
  */
 export default function DoubleAnimation({
   event: liveEvent,
