@@ -162,9 +162,6 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   );
 }
 
-const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260";
-
 // PeekWord's look in lobby-split-warning.html's layout: the text scrolls above
 // the footer, and m-auto centers it without cutting its top.
 const warningLayout = {
@@ -173,10 +170,8 @@ const warningLayout = {
   column: "static m-auto px-0 text-center text-balance",
   title: "text-[clamp(40px,6.4vw,64px)]/[1.2]",
   subtitle: "mb-[clamp(16px,4vh,36px)] text-[clamp(22px,2.8vw,28px)]/[1.25]",
-  button: [
+  button:
     "h-auto min-h-[78px] w-[min(430px,100%)] [@media(max-height:700px)]:min-h-15 [@media(max-height:700px)]:text-2xl",
-    focusRing,
-  ],
   footer:
     "relative h-auto min-h-[90px] flex-none p-0 [@media(max-height:700px)]:min-h-16",
 };
@@ -238,11 +233,7 @@ function SplitWarning({
       </div>
       <div className={s.footer({ class: warningLayout.footer })}>
         <div className={measure}>
-          <button
-            type="button"
-            className={s.close({ class: focusRing })}
-            onClick={onClose}
-          >
+          <button type="button" className={s.close()} onClick={onClose}>
             <span>{t("screen-lobby.back")}</span>
             <span className={s.key()}>{t("ui-peek-word.esc")}</span>
           </button>
