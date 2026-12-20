@@ -216,6 +216,8 @@ export const LongNameTimerAtZero: Story = { args: timeUp(LONG_NAME) };
 /** Nothing overlaps and nothing spills: every command sits right of the lead and the status. */
 const fits: Story["play"] = async ({ canvasElement }) => {
   await document.fonts.ready;
+  // The line measures again once the fonts are in, and may redraw its labels.
+  for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
   const line = canvasElement.querySelector(".\\@container")!.firstElementChild!;
   const [left, right] = [line.firstElementChild!, line.lastElementChild!];
   const leftEdge = Math.max(
@@ -405,6 +407,7 @@ export const ResumeRestoresUndo: Story = {
 const givesWay =
   (undoLabel: string): Story["play"] =>
   async (context) => {
+    await context.canvas.findByRole("button", { name: undoLabel });
     await fits(context);
     const text = t("ui-host-controls.noLetters");
     await expect(truncated(context.canvasElement, text)).toBe(false);

@@ -97,7 +97,7 @@ export function HostControls({
     if (!line || !key) return;
     const statuses = [...line.querySelectorAll("[data-status]")];
     const fit = () => {
-      // Widths measured in the fallback font would be wrong; fonts.ready runs this again.
+      // Widths measured in the fallback font would be wrong; loadingdone runs this again.
       if (document.fonts.status !== "loaded") return;
       const [left, right] = [line.firstElementChild!, line.lastElementChild!];
       const width = [...right.querySelectorAll("[data-short]")].reduce(
@@ -121,13 +121,15 @@ export function HostControls({
       if (!cut && spare >= fullWidth.current - width + 2) setShortFor(null);
     };
     fit();
-    let live = true;
-    void document.fonts.ready.then(() => live && fit());
+    // On a cold load the fonts are asked for only after the first measurement, so it may have used
+    // the fallback font: start again from the full labels, whose stored width would be wrong too.
+    const refit = () => (short ? setShortFor(null) : fit());
+    document.fonts.addEventListener("loadingdone", refit);
     const observer = new ResizeObserver(fit);
     observer.observe(line);
     statuses.forEach((el) => observer.observe(el));
     return () => {
-      live = false;
+      document.fonts.removeEventListener("loadingdone", refit);
       observer.disconnect();
     };
   }, [key, short, lead?.label]);
