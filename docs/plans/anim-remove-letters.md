@@ -1,6 +1,6 @@
 # Plan: anim-remove-letters
 
-**The owner hasn't approved design's scene yet.** Building waits for that.
+**Approved by the owner on 2026-12-20,** with design's scene, the host's panel highlight and the Chutar answer below.
 
 ## Goal
 
@@ -123,9 +123,9 @@ Run the four checks in AGENTS.md after each step, and commit each on its own.
 
 `code-reviewer`, `product-manager`, `rules-tester` (the engine changes) and `design-reviewer`.
 
-## Questions
+## Decisions
 
-For the owner, with the approval of this plan:
+**Owner (2026-12-20):**
 
-1. Is the scene approved, with the host's panel highlight, which the roadmap row doesn't name?
-2. On the single screen, Chutar can open during the scene without ending it, so the word being typed stays under the veil for up to 2.8 s. Proposed: accept it. Typing works, and the other ways make the host wait or cut the scene.
+1. The scene is approved, and so is the host's panel highlight.
+2. On the single screen, Chutar can open during the scene without ending it, so the word being typed stays under the veil for up to 2.8 s. Accepted: typing works, and nobody waits.
