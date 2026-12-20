@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Animations } from "../../animations";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
+import type { HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
@@ -10,7 +11,7 @@ import { singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useNow, useTicker } from "../../hooks/useTicker";
 import type { Dispatch } from "../../storage/useGame";
-import type { Moment, Panel } from "../moment";
+import { handDetails, type Moment, type Panel } from "../moment";
 import { TurnControls } from "./TurnControls";
 
 export interface SingleScreenProps {
@@ -31,11 +32,8 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(view, dispatch);
   const before = useBeforeLetter(view);
   const [panel, setPanel] = useState<Panel>(null);
-  const onCardClick = (owner: PlayerId, index: number) =>
-    dispatch({
-      type: "openCardDetails",
-      details: { kind: "hand", owner, index },
-    });
+  const onCardClick = (owner: PlayerId, place: HandPlace) =>
+    dispatch({ type: "openCardDetails", details: handDetails(owner, place) });
 
   return (
     <main className="relative h-dvh w-full" data-phase={view.phase.kind}>
@@ -87,7 +85,7 @@ function HeldControls({ view }: { view: HostView }) {
 
 export interface SingleStageProps {
   view: HostView;
-  onCardClick?: (owner: PlayerId, index: number) => void;
+  onCardClick?: (owner: PlayerId, place: HandPlace) => void;
   /** Replaces the word, e.g. the guess input. */
   word?: ReactNode;
   /** Unused letters become buttons. */
@@ -116,7 +114,7 @@ export function SingleStage({
 }: SingleStageProps) {
   const now = useNow();
   const current = view.turn?.player;
-  const hand = view.players.find((p) => p.id === current)?.hand ?? [];
+  const player = view.players.find((p) => p.id === current);
 
   return (
     <div className="absolute inset-0" inert={inert}>
@@ -137,11 +135,12 @@ export function SingleStage({
         footer={
           <StageFooter
             letters={view.letters}
-            hand={hand}
+            hand={player?.hand ?? []}
+            waiting={player?.waitingDouble}
             onLetter={onLetter}
             onCardClick={
               onCardClick && current !== undefined
-                ? (index) => onCardClick(current, index)
+                ? (place) => onCardClick(current, place)
                 : undefined
             }
             dimmed={dimFooter}

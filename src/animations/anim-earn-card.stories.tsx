@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { IncomingCard } from "../components/IncomingCard/IncomingCard";
 import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
@@ -34,7 +34,7 @@ import EarnCardAnimation from "./anim-earn-card";
  */
 function TvStage({ view, done }: { view: PublicView; done: boolean }) {
   const current = view.turn?.player ?? null;
-  const hand = view.players.find((p) => p.id === current)?.hand ?? [];
+  const player = view.players.find((p) => p.id === current);
   const pending = done ? view.pendingCards[0] : undefined;
   const owner = view.players.find((p) => p.id === pending?.player);
   return (
@@ -89,7 +89,13 @@ function TvStage({ view, done }: { view: PublicView; done: boolean }) {
           worth={view.wordValue}
         />
       }
-      footer={<StageFooter letters={view.letters} hand={hand} />}
+      footer={
+        <StageFooter
+          letters={view.letters}
+          hand={player?.hand ?? []}
+          waiting={player?.waitingDouble}
+        />
+      }
       overlay={
         pending &&
         owner && (
@@ -182,9 +188,14 @@ function earned(
   player: string,
   card: CardId,
   source: CardSource,
-  options: { fullHand?: boolean; people?: Player[]; prize?: boolean } = {},
+  options: {
+    fullHand?: boolean;
+    people?: Player[];
+    prize?: boolean;
+    /** The slot of Nina's waiting Double. */ double?: number;
+  } = {},
 ): PublicView {
-  const { fullHand = false, people = players, prize = false } = options;
+  const { fullHand = false, people = players, prize = false, double } = options;
   const state: GameState = makeState({
     players: people.map((p) =>
       p.id !== player
@@ -199,6 +210,20 @@ function earned(
     turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
     pendingCards: fullHand ? [{ id: 1, player, card, source }] : [],
     events: [{ id: 2, kind: "cardEarned", player, card, source, fullHand }],
+    effects:
+      double === undefined
+        ? []
+        : [
+            {
+              id: 1,
+              card: "double",
+              from: "nina",
+              on: "nina",
+              sinceRound: 3,
+              spent: false,
+              slot: double,
+            },
+          ],
     nextId: 3,
   });
   return publicView(state);
@@ -306,3 +331,27 @@ export const Wide2560: Story = {
 export const Tall1440x1080: Story = {
   args: { ...Streak.args, width: 1440, height: 1080 },
 };
+
+/** Stolen beside a Double waiting in `double`: the card lands in `well`. */
+const stealBeside = (double: number, well: number): Story => ({
+  args: { view: earned("nina", "x-ray", "steal", { double }) },
+  play: async ({ canvasElement }) => {
+    const flying = canvasElement.querySelector(".transform-3d")!;
+    const target = canvasElement.querySelector(
+      `[aria-label="${t("ui-stage-footer.hand")}"]`,
+    )!.children[well]!.firstElementChild!;
+    await expect(target).toHaveAccessibleName("Raio-X");
+    await waitFor(
+      () => {
+        const a = flying.getBoundingClientRect();
+        const b = target.getBoundingClientRect();
+        for (const side of ["left", "top", "width"] as const)
+          expect(Math.abs(a[side] - b[side])).toBeLessThan(2);
+      },
+      { timeout: 6000, interval: 16 },
+    );
+  },
+});
+
+export const StealBesideDoubleFirst: Story = stealBeside(0, 2);
+export const StealBesideDoubleLast: Story = stealBeside(2, 1);

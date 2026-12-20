@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import type {
   CardId,
@@ -7,6 +7,7 @@ import type {
   LetterState,
   PublicCard,
 } from "../../engine/types";
+import { t } from "../../i18n";
 import { Stage } from "../Stage/Stage";
 import { StageFooter } from "./StageFooter";
 
@@ -97,4 +98,86 @@ export const InStage: Story = {
       />
     </div>
   ),
+};
+
+/** tv-double-waiting: Dobro lifted out of its well, with "×2". */
+export const DoubleWaiting: Story = {
+  ...InStage,
+  args: {
+    hand: [up("x-ray"), down],
+    waiting: { slot: 0, times: 2 },
+    onCardClick: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Dobro" }));
+    await expect(args.onCardClick).toHaveBeenLastCalledWith("waiting");
+    await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
+    await expect(args.onCardClick).toHaveBeenLastCalledWith(0);
+    await userEvent.click(
+      canvas.getByRole("button", { name: t("i18n-cards.faceDown.label") }),
+    );
+    await expect(args.onCardClick).toHaveBeenLastCalledWith(1);
+  },
+};
+
+/** tv-double-waiting-two: one pile, one "×4". */
+export const TwoDoublesWaiting: Story = {
+  ...InStage,
+  args: { hand: [up("x-ray"), down], waiting: { slot: 0, times: 4 } },
+};
+
+/** Played from the middle: the held cards stay on its sides. */
+export const DoubleWaitingMiddle: Story = {
+  ...InStage,
+  args: { hand: [up("x-ray"), down], waiting: { slot: 1, times: 2 } },
+};
+
+export const DoubleWaitingAlone: Story = {
+  ...InStage,
+  args: { hand: [], waiting: { slot: 2, times: 4 } },
+};
+
+/** A second Dobro in hand, still to be played. */
+export const DoubleWaitingBesideDouble: Story = {
+  ...InStage,
+  args: {
+    hand: [up("double"), up("block")],
+    waiting: { slot: 0, times: 2 },
+    onCardClick: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const [waiting, held] = canvas.getAllByRole("button", { name: "Dobro" });
+    await userEvent.click(waiting!);
+    await expect(args.onCardClick).toHaveBeenLastCalledWith("waiting");
+    await userEvent.click(held!);
+    await expect(args.onCardClick).toHaveBeenLastCalledWith(0);
+  },
+};
+
+/** Typing a word guess: the pile stays lit, the held cards darken. */
+export const DoubleWaitingDimmed: Story = {
+  ...InStage,
+  args: {
+    hand: [up("x-ray"), down],
+    waiting: { slot: 0, times: 4 },
+    onLetter: fn(),
+    dimmed: true,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const onTop = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(
+        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+      );
+    };
+    await expect(
+      onTop(canvasElement.querySelector('[data-part="waiting-double"]')!),
+    ).toBe(true);
+    await expect(
+      onTop(canvasElement.querySelector('[data-part="double-badge"]')!),
+    ).toBe(true);
+    await expect(onTop(canvas.getByRole("group", { name: "Raio-X" }))).toBe(
+      false,
+    );
+  },
 };

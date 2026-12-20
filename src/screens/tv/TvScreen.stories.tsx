@@ -239,3 +239,33 @@ export const NoLeak: Story = {
     }
   },
 };
+
+/** Nina's played Doubles, from her first slot, beside `hand`. */
+const doubles = (
+  count: number,
+  hand = [up("x-ray"), down()],
+): Partial<GameState> => ({
+  players: players.map((p) => (p.id === "nina" ? { ...p, hand } : p)),
+  effects: Array.from({ length: count }, (_, i) => ({
+    ...effect("double", "nina", i + 1),
+    from: "nina",
+    slot: 0,
+  })),
+});
+
+/** tv-double-waiting: the word's value is doubled too. */
+export const DoubleWaiting = live(game(doubles(1)));
+
+/** tv-double-waiting-two: "×4". */
+export const TwoDoublesWaiting = live(game(doubles(2)));
+
+/** Picking X-Ray's position: the pile is under the backdrop with the rest. */
+export const DoubleWaitingUnderPick = live(
+  game({
+    ...doubles(1, [down()]),
+    phase: {
+      kind: "choosingPosition",
+      play: { player: "nina", card: "x-ray" },
+    },
+  }),
+);

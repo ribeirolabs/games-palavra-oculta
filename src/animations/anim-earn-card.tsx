@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Card } from "../components/Card/Card";
 import { IncomingCard } from "../components/IncomingCard/IncomingCard";
 import { footer } from "../components/StageFooter/variants";
+import { wellOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
@@ -98,7 +99,7 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       length,
     }),
     inTurn: view.turn?.player === event.player && view.phase.kind === "turn",
-    index: player.hand.length - 1 - later,
+    well: wellOf(player.hand.length - 1 - later, player.waitingDouble),
     tiles: view.tiles,
     prizePosition: view.prizePosition,
   };
@@ -411,11 +412,11 @@ export default function EarnCardAnimation({
     let fade: Frame[] = [[3.7, { opacity: 1 }]];
     const slot = scene.inTurn
       ? byLabel(parts, el, "group", t("ui-stage-footer.hand"))?.children[
-          scene.index
+          scene.well
         ]
       : undefined;
     if (scene.inTurn) {
-      const x = 1235 + 201 * scene.index;
+      const x = 1235 + 201 * scene.well;
       // The hand slot is on the footer, pinned to the bottom
       const y = 816 + extraHeight(el);
       path.push(

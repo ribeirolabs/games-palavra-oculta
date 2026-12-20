@@ -2,6 +2,7 @@ import type { MessageKey, PlayerId, PublicView } from "../../engine/types";
 import { t } from "../../i18n";
 import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../RoundInfo/RoundInfo";
+import type { HandPlace } from "../StageFooter/wells";
 import { StreakTray } from "../StreakTray/StreakTray";
 
 /** The stage's row of panels, for the TV, the single screen and anim-letter's copy. */
@@ -12,7 +13,7 @@ export function StagePlayers({
 }: {
   view: PublicView;
   now: number;
-  onCardClick?: (owner: PlayerId, index: number) => void;
+  onCardClick?: (owner: PlayerId, place: HandPlace) => void;
 }) {
   const { settings } = view;
   return (
@@ -44,7 +45,7 @@ export function StagePlayers({
               )
             }
             onCardClick={
-              onCardClick && ((index) => onCardClick(player.id, index))
+              onCardClick && ((place) => onCardClick(player.id, place))
             }
           />
         );

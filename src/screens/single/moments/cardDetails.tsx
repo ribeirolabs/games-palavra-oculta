@@ -28,9 +28,11 @@ function Details({
   const owner = view.players.find((p) => p.id === details.owner);
 
   const { at, card } = details;
+  // Played already (decision 133), even with another Dobro in hand to play.
+  const waiting = at.kind === "waiting";
   const inTurnHand =
     view.phase.kind === "turn" &&
-    (at.kind ?? "hand") === "hand" &&
+    (waiting || (at.kind ?? "hand") === "hand") &&
     details.owner === view.turn?.player;
   const play: HostAction[] =
     inTurnHand && !card.faceDown
@@ -39,6 +41,7 @@ function Details({
             label: t("ui-admin-turn-controls.play"),
             tone: "gold",
             disabled:
+              waiting ||
               !playable.includes(card.card) ||
               view.pauseReasons.some((r) => heldByHost.includes(r)),
             onClick: () => {

@@ -44,8 +44,7 @@ export function TvScreen({ state }: TvScreenProps) {
 function TvStage({ state }: { state: GameState }) {
   const view = useMemo(() => publicView(state), [state]);
   const now = useNow();
-  const current = view.turn?.player ?? null;
-  const hand = view.players.find((p) => p.id === current)?.hand ?? [];
+  const player = view.players.find((p) => p.id === view.turn?.player);
 
   return (
     <main className="relative h-dvh w-full">
@@ -59,7 +58,13 @@ function TvStage({ state }: { state: GameState }) {
           />
         }
         info={<StageInfo view={view} />}
-        footer={<StageFooter letters={view.letters} hand={hand} />}
+        footer={
+          <StageFooter
+            letters={view.letters}
+            hand={player?.hand ?? []}
+            waiting={player?.waitingDouble}
+          />
+        }
         overlay={
           moments.length > 0 &&
           moments.map((Moment, i) => (

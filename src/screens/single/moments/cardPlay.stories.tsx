@@ -186,8 +186,19 @@ export const CartasClick: Story = {
 
 export const PlaysDouble: Story = {
   args: { setup: { hand: [up("double"), up("block")] }, dispatch: fn() },
-  play: ({ canvasElement, args }) =>
-    plays(canvasElement, args.dispatch, "double"),
+  play: async ({ canvasElement, args }) => {
+    await openFromFooter(canvasElement, nameOf("double"));
+    await userEvent.click(jogar(canvasElement)!);
+    await expect(sent(args.dispatch).slice(-2)).toEqual([
+      { type: "closeCardDetails" },
+      { type: "playCard", player: "nina", card: "double" },
+    ]);
+    // It stays in the hand, waiting.
+    await expect(
+      footer(canvasElement).getByRole("button", { name: nameOf("double") }),
+    ).toBeVisible();
+    await expect(footer(canvasElement).getByText("×2")).toBeVisible();
+  },
 };
 
 /** Nina goes from two word guesses to three. */

@@ -10,7 +10,8 @@ const box = "relative size-full border-t-8";
  */
 export const footer = tv({
   slots: {
-    root: `${box} border-iron-605 bg-linear-to-b from-iron-805 to-iron-895`,
+    // Isolated, so the pile is above the scrim but under the stage's overlays.
+    root: `${box} isolate border-iron-605 bg-linear-to-b from-iron-805 to-iron-895`,
     // The same box with nothing drawn, to lay a copy of the alphabet exactly over the footer's.
     place: `${box} border-transparent`,
     edge: "absolute inset-x-0 -top-2 h-[296px] bg-ink [clip-path:polygon(calc(50%_+_228px)_0,100%_0,100%_296px,calc(50%_+_167px)_296px)]",
@@ -23,6 +24,10 @@ export const footer = tv({
     slots: "absolute top-[18px] left-[calc(50%+269px)] flex gap-3",
     well: "h-[252px] w-[189px] rounded-[26px] bg-wood-910 p-1.5 shadow-slot",
     card: "[zoom:.95]",
+    // From `tv-double-waiting`: 28 px out of the well, over the next one and the scrim.
+    pile: "relative -top-7 z-1",
+    second: "absolute -top-3.5 left-4",
+    badge: "absolute -top-5.5 -right-5.5",
     // single-screen "Chute": a scrim over the wood and the cards.
     scrim:
       "absolute inset-x-0 -top-2 h-[296px] bg-iron-975/72 [clip-path:polygon(calc(50%_+_244px)_0,100%_0,100%_296px,calc(50%_+_183px)_296px)]",

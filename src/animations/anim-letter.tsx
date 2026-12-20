@@ -181,7 +181,7 @@ function Over({
 /** The row, the line and the hand as they were before the letter, over the real ones. */
 function Before({ view, parts }: { view: PublicView; parts: Parts }) {
   const now = useNow();
-  const hand = view.players.find((p) => p.id === view.turn?.player)?.hand ?? [];
+  const player = view.players.find((p) => p.id === view.turn?.player);
   return (
     <div data-part="before" inert>
       {parts.players && (
@@ -207,8 +207,11 @@ function Before({ view, parts }: { view: PublicView; parts: Parts }) {
       {parts.hand && (
         // Three 189 px wells and two 12 px gaps, as in the footer.
         <Over box={parts.hand} w={591}>
-          <div className="flex gap-3">
-            <HandSlots hand={hand} />
+          <div className="isolate flex gap-3">
+            <HandSlots
+              hand={player?.hand ?? []}
+              waiting={player?.waitingDouble}
+            />
           </div>
         </Over>
       )}

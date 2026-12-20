@@ -8,8 +8,11 @@ import { Stage } from "../components/Stage/Stage";
 import { StageFooter } from "../components/StageFooter/StageFooter";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
+import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
 import type {
+  ActiveEffect,
+  GameState,
   Letter,
   MessageKey,
   Player,
@@ -29,16 +32,18 @@ import LetterAnimation from "./anim-letter";
 /** The TV stage in the after view, with the animation on the layer above it. */
 function TvStage({
   view,
+  before,
   single = false,
 }: {
   view: PublicView;
+  before?: PublicView;
   single?: boolean;
 }) {
   const [run, setRun] = useState(0);
   const [playing, setPlaying] = useState(true);
   const onDone = useCallback(() => setPlaying(false), []);
   const current = view.turn?.player ?? null;
-  const hand = view.players.find((p) => p.id === current)?.hand ?? [];
+  const player = view.players.find((p) => p.id === current);
   const event = view.events[0];
 
   return (
@@ -104,7 +109,8 @@ function TvStage({
           footer={
             <StageFooter
               letters={view.letters}
-              hand={hand}
+              hand={player?.hand ?? []}
+              waiting={player?.waitingDouble}
               onLetter={single ? () => {} : undefined}
             />
           }
@@ -115,6 +121,7 @@ function TvStage({
               key={run}
               event={event}
               view={view}
+              before={before}
               onDone={onDone}
             />
           )}
@@ -145,21 +152,20 @@ interface Game {
   prizePosition?: number | null;
   settings?: Partial<Settings>;
   players?: Player[];
+  effects?: ActiveEffect[];
 }
 
-/** The view after Nina calls `letter` on `word`, with `called` already called. */
-function after(
-  letter: Letter,
-  {
-    word = "aeroporto",
-    called = "aotmns",
-    prizePosition = null,
-    settings,
-    players: list = players,
-  }: Game = {},
-): PublicView {
+/** Nina to play on `word`, with `called` already called. */
+function game({
+  word = "aeroporto",
+  called = "aotmns",
+  prizePosition = null,
+  settings,
+  players: list = players,
+  effects = [],
+}: Game = {}): GameState {
   const letters = [...called.toUpperCase()] as Letter[];
-  const state = makeState({
+  return makeState({
     settings: { ...sampleSettings, screenMode: "split", ...settings },
     players: list,
     round: makeRound({
@@ -172,10 +178,15 @@ function after(
     }),
     roundNumber: 3,
     turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    effects,
     nextId: 100,
   });
+}
+
+/** The view after Nina calls `letter`. */
+function after(letter: Letter, setup?: Game): PublicView {
   return publicView(
-    reduce(state, { type: "callLetter", letter, now: 0, seed: 1 }),
+    reduce(game(setup), { type: "callLetter", letter, now: 0, seed: 1 }),
   );
 }
 
@@ -328,4 +339,48 @@ export const CompletesStreak: Story = {
 /** Clickable alphabet, so the cover is a clickable key. */
 export const SingleScreen: Story = {
   args: { view: after("R"), single: true },
+};
+
+const doubleWaiting: Game = {
+  players: players.map((p) =>
+    p.id === "nina" ? { ...p, hand: [toHeldCard("x-ray")] } : p,
+  ),
+  effects: [
+    {
+      id: 1,
+      card: "double",
+      from: "nina",
+      on: "nina",
+      sinceRound: 3,
+      spent: false,
+      slot: 0,
+    },
+  ],
+};
+
+/** The old hand keeps the waiting Double, lifted, until the letter shows its result. */
+export const DoubleWaiting: Story = {
+  args: {
+    view: after("R", doubleWaiting),
+    before: publicView(game(doubleWaiting)),
+  },
+  play: async ({ canvasElement }) => {
+    const pile = () =>
+      canvasElement.querySelector(
+        '[data-part="before"] [data-part="waiting-double"]',
+      );
+    // Already used up in the state, so only the copy has it.
+    await waitFor(() => expect(pile()).toBeVisible());
+    await expect(
+      canvasElement.querySelectorAll('[data-part="waiting-double"]'),
+    ).toHaveLength(1);
+    // By its label: the real hand is hidden, so it has no role.
+    const well = canvasElement
+      .querySelector(`[aria-label="${t("ui-stage-footer.hand")}"]`)!
+      .children[0]!.getBoundingClientRect();
+    const lifted = pile()!.getBoundingClientRect();
+    await expect(Math.abs(lifted.left - 6 - well.left)).toBeLessThan(1);
+    await expect(Math.abs(lifted.top + 22 - well.top)).toBeLessThan(1);
+    await waitFor(() => expect(pile()).not.toBeVisible(), { timeout: 5000 });
+  },
 };
