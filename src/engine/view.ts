@@ -124,6 +124,7 @@ export function publicView(state: GameState): PublicView {
         maxWrongGuesses: maxWrongGuessesOf(state, player.id),
         cursed: marks.includes("cursed"),
         blocked: marks.includes("blocked"),
+        tolled: marks.includes("tolled"),
         waitingDouble: waitingDouble(state, player.id),
       };
     }),

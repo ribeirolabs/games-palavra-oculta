@@ -140,7 +140,10 @@ export interface CardDefinition {
   maxWrongGuesses?(state: GameState, player: PlayerId, base: number): number;
   roundEnd?(state: GameState): GameState;
   /** The label a player's panel shows while this card's effect is on them. */
-  mark?(state: GameState, player: PlayerId): "cursed" | "blocked" | null;
+  mark?(
+    state: GameState,
+    player: PlayerId,
+  ): "cursed" | "blocked" | "tolled" | null;
 }
 
 /**
@@ -536,6 +539,7 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   /** From the cards' `mark` hooks, so the view runs no card rule. */
   cursed: boolean;
   blocked: boolean;
+  tolled: boolean;
   /** `slot` is the first waiting Double's; `times` is 2 for one, 4 for two, 8 for three. */
   waitingDouble: { slot: number; times: number } | null;
 };

@@ -70,6 +70,11 @@ const toll: CardDefinition = {
       effects: state.effects.filter((e) => e.card !== "toll"),
     };
   },
+
+  mark: (state, player) =>
+    state.effects.some((e) => e.card === "toll" && e.on === player)
+      ? "tolled"
+      : null,
 };
 
 export default toll;
