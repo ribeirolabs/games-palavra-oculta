@@ -42,8 +42,8 @@ export const tile = tv({
         oval: "fill-iron-740",
         ovalBack: "fill-iron-845",
       },
-      // The two purples below appear only in the animations reference
-      // (docs/design/animations, the hidden prize tile), not in colors.css.
+      // The two purples below are the hidden prize tile's, from the animations
+      // reference and `single-screen-x-ray-position-wrapped`, not in colors.css.
       hiddenPrize: {
         root: "overflow-hidden border-brass-420 from-prize-480 to-prize-775",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
@@ -164,7 +164,7 @@ export const hostTile = tv({
       },
     },
     { hidden: true, prize: false, class: { root: "border-brass-535" } },
-    // The two purples below are only on this tile, not in colors.css.
+    // The two purples below are from `host-panel-responsive`, not in colors.css.
     {
       hidden: true,
       prize: true,
