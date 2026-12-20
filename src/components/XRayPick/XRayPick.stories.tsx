@@ -349,7 +349,7 @@ const letters = {
   U: "banned",
 } as Record<Letter, LetterState>;
 
-/** The head and card of `host-panel-banned-letter`; the alphabet has no pick look yet. */
+/** The head and card of `host-panel-banned-letter`. */
 export const AdminBannedLetter: AdminStory = {
   ...inAdmin,
   args: {
