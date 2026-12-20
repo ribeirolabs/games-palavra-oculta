@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### card-pressure-anytime
-
-- **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
-- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169 and 175, design `pressure-anytime`, `host-panel-pressure-anytime` and `player-marks` (answer in `inbox/dev/card-pressure-anytime.md`, approved)
-- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/marks.ts` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
-- **Depends on:** cards-mid-turn (merged; same timing code).
-- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, the offers match the design, Cut In's offer has no keys or key chips, and no text still says "o próximo jogador". rules-tester joins.
-
 ### all-or-nothing-closed
 
 - **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden. Today Jogar is only greyed out. The owner asked for "some sort of like animation or explanation".
@@ -212,3 +204,11 @@ These share files, so they run one after another:
 - **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
 - **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
 - **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
+
+### card-pressure-anytime
+
+- **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
+- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169 and 175, design `pressure-anytime`, `host-panel-pressure-anytime` and `player-marks` (answer in `inbox/dev/card-pressure-anytime.md`, approved)
+- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/marks.ts` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
+- **Depends on:** cards-mid-turn (merged; same timing code).
+- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, the offers match the design, Cut In's offer has no keys or key chips, and no text still says "o próximo jogador". rules-tester joins.
