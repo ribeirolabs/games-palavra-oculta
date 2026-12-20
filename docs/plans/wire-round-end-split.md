@@ -7,7 +7,7 @@ In split mode, the TV shows the round's results as the single screen does, and t
 ## Scope
 
 - [rules.md](../scope/rules.md) (Turns, Round end, Game end), [screens.md](../scope/screens.md) (Admin layout, Admin keyboard, Round end and podium), and owner decisions 35, 81, 85 and 126.
-- Design: `docs/design/screens/host-panel-round-end.html` and the answer in `inbox/dev/wire-round-end-split.md`. The owner approved the drawing (2026-12-19, told by the design session), except the point in Questions.
+- Design: `docs/design/screens/host-panel-round-end.html` and the answer in `inbox/dev/wire-round-end-split.md`. The owner approved the drawing (2026-12-19, told by the design session).
 
 ## Files owned
 
@@ -61,13 +61,13 @@ The TV needs no masked word. Results are hidden only while an earlier event of t
 
 When the button is off or hidden:
 
-| State                      | Engine's answer to `nextRound`       | Admin                                                                              |
-| -------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
-| Card details open          | Refuses                              | Moment hidden                                                                      |
-| Card waiting, game goes on | Refuses                              | Moment hidden                                                                      |
-| Card waiting, game over    | Accepts, dropping the card           | Moment hidden: the choice comes first, as on the single screen, then "Ver o pódio" |
-| Menu or word peek          | Accepts                              | Disabled, as design asks and as the single screen does (`isCovered`)               |
-| Host's pause               | Accepts; the next turn starts paused | **Enabled, unlike design** (see Questions)                                         |
+| State                      | Engine's answer to `nextRound` | Admin                                                                              |
+| -------------------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
+| Card details open          | Refuses                        | Moment hidden                                                                      |
+| Card waiting, game goes on | Refuses                        | Moment hidden                                                                      |
+| Card waiting, game over    | Accepts, dropping the card     | Moment hidden: the choice comes first, as on the single screen, then "Ver o pódio" |
+| Menu or word peek          | Accepts                        | Disabled, as design asks and as the single screen does (`isCovered`)               |
+| Host's pause               | Accepts                        | Disabled, with "Continuar" (below)                                                 |
 
 ### 4. "Só você vê a palavra"
 
@@ -97,7 +97,7 @@ There is no engine change, so the stories are the checks. Live ones run `reduce`
 - `CardWaiting` and `CardWaitingLastRound`: only the discard choice shows. After it, the second shows "Ver o pódio".
 - `UnderDetails`: hidden, and back after closing.
 - `UnderMenu` and `UnderPeek`: the button is disabled and sends nothing.
-- `PausedByHost`: the button starts the next round, with its timer stopped.
+- `PausedByHost`: the button is disabled and sends nothing. "Continuar" clears the pause, goes away and enables it.
 - `NextRound`: the button starts the next round and the turn controls show.
 - `NextRoundFullHand`: the last-place player's hand is full, so the discard choice shows first. After it, the next round goes on as the engine decides.
 
@@ -115,6 +115,6 @@ There is no engine change, so the stories are the checks. Live ones run `reduce`
 
 Finish with the four checks in AGENTS.md.
 
-## Questions
+## Owner decision (2026-12-19)
 
-1. **Should the button stay enabled under the host's pause?** Design disables it, but the admin has no way to resume at a round end, so the host would be stuck. It can happen today: start a round, pause, then undo, which keeps the pause. product-manager: rules.md (Turns) lists what a pause refuses, and the next round isn't in it. The plan keeps it enabled; the owner settles it when approving this plan.
+**The button is grey while the game is paused**, as in the approved drawing. The admin has no other way to resume at a round end, and a pause can reach one: start a round, pause, then undo. So while `pauseReasons` has `manual`, the moment also shows the "Continuar" button that `incomingCard.tsx` shows in the same case, which clears the pause. Disable with `heldByHost`, which covers the menu, the word peek and the pause.
