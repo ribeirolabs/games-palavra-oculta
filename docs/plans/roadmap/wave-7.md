@@ -47,14 +47,6 @@ These share files, so they run one after another:
 - **Depends on:** picker-space-resume-only (same file), ui-control-line-fit (same files), wire-cut-in, wire-incoming-card (same file), wire-card-position (same file), wire-card-letter (same file), wire-card-play (same file), single-undo-everywhere (same files)
 - **Done when:** The `Screens/Single` `TurnPaused` and `Screens/Single/CutIn` `Paused` stories match the control line of `single-screen-cut-in-paused`, with or without a Cut In offer, and so does the incoming-card choice under a manual pause; the paused X-Ray and Banned Letter picks match their paused frames, with Continuar right after "Jogo pausado"; Continuar and Space resume; the single screen's card details while paused still read "O tempo está parado".
 
-### ui-cut-in-judging
-
-- **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring (37 px with a 16 px number, owner, 2026-12-20; sized by ui-admin-moments-smaller) gets a grey (`iron-480`) arc and a brass (`brass-305`) number.
-- **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
-- **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the grey and brass look), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
-- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
-- **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 37 px with a grey arc and a brass 16 px number. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new ring look; the other rows and the `xs` ring look as before.
-
 ### single-guess-line
 
 - **Goal:** Remove the copy of the typed-guess controls in `S/single/moments/cutIn.tsx`: the turn's word guess and the Cut In guess build their control line (letters left, Conferir, Apagar and the letter keys) from one shared helper, and the Desfazer icon, now in four files, lives in one place. Nothing on screen changes. Runs last on `turn.tsx` and `C/HostControls/`, once nothing else changes them.
@@ -96,3 +88,11 @@ These share files, so they run one after another:
 - **Files owned:** `K/toll.combos.test.ts`
 - **Depends on:** card-toll, card-double, card-all-or-nothing
 - **Done when:** Tests cover Toll with Double and Toll with All or Nothing.
+
+### ui-cut-in-judging
+
+- **Goal:** Make the admin's Cut In judging screen match `host-panel-cut-in-judging`. The guesser's player row gets the steel-blue left edge (`steel-375`) and a blue (`#a9c8dd`, a new theme color) "Chuta agora" note; wire-cut-in set only the note's text (`S/admin/rowNote.ts`). The stopped turn ring (37 px with a 16 px number, owner, 2026-12-20; sized by ui-admin-moments-smaller) gets a grey (`iron-480`) arc and a brass (`brass-305`) number.
+- **Covers:** cards.md (Cut In), design `host-panel-cut-in-judging`
+- **Files owned:** `C/PlayerPanel/` (a guessing look for the admin row), `S/admin/AdminScreen.tsx` (the rows' look during `cutInGuess` only), `C/CountdownRing/` (the grey and brass look), `S/admin/moments/cutIn.tsx` (the ring only), `src/theme/colors.css` (the `#a9c8dd` token only)
+- **Depends on:** wire-cut-in, wire-card-position (same file), ui-player-panel, ui-countdown-ring, ui-admin-smaller (same files), ui-admin-moments-smaller (same files)
+- **Done when:** The `Screens/Admin/CutIn` `Guess` story matches `host-panel-cut-in-judging`: Davi's row has the steel-blue edge and the blue "Chuta agora", Nina's keeps the gold edge and "Em pausa", and the ring is 37 px with a grey arc and a brass 16 px number. New `PlayerPanel` and `CountdownRing` stories show the guessing row and the new ring look; the other rows and the `xs` ring look as before.
