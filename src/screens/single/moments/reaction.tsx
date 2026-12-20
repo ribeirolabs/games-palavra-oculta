@@ -185,7 +185,8 @@ function DeflectPick({
               ? undefined
               : (target) => dispatch({ type: "chooseRedirectTarget", target })
           }
-          onCancel={canCancel ? cancel : undefined}
+          onCancel={cancel}
+          cancelDisabled={!canCancel}
           turnTimer={view.turnTimer}
           now={now}
         />

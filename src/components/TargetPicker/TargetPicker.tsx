@@ -30,6 +30,8 @@ export interface TargetPickerProps {
   onPick?: (player: PlayerId) => void;
   /** Stage only: Cancelar, which undoes the play. Absent on the TV: no button. */
   onCancel?: () => void;
+  /** Stage only: Cancelar stays, greyed out, while it can't be used. */
+  cancelDisabled?: boolean;
   /** A click on the attack card opens its details. Absent on the TV. */
   onOpenCard?: () => void;
   /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
@@ -246,6 +248,7 @@ export function TargetPicker({
   pickable,
   onPick,
   onCancel,
+  cancelDisabled = false,
   onOpenCard,
   layout = "stage",
   tiles = [],
@@ -377,8 +380,9 @@ export function TargetPicker({
           <button
             type="button"
             aria-keyshortcuts="Escape"
+            disabled={cancelDisabled}
             onClick={onCancel}
-            className={s.cancel()}
+            className={s.cancel({ disabled: cancelDisabled })}
           >
             <CancelIcon size={26} />
             <span>{t("ui-target-picker.cancel")}</span>

@@ -387,9 +387,21 @@ export const Paused: Story = {
   play: pausedPlay("Usar Desvio"),
 };
 
+/** Cancelar stays, greyed out, with its key (decision 133). */
+async function cancelOff(canvasElement: HTMLElement) {
+  const cancel = button(canvasElement, "Cancelar");
+  await expect(cancel).toBeDisabled();
+  await expect(cancel).toHaveTextContent("Esc");
+  cancel.click();
+}
+
 export const PausedPick: Story = {
   args: { setup: { path: "pick", pause: "manual" }, dispatch: fn() },
-  play: pausedPlay("Mandar para Leo"),
+  play: async (context) => {
+    await cancelOff(context.canvasElement);
+    await pausedPlay("Mandar para Leo")!(context);
+    await expect(button(context.canvasElement, "Cancelar")).toBeEnabled();
+  },
 };
 
 /** Nina, the attacker, can't be picked, and Rui, who is out, can. No number keys or chips (decision 141). */
@@ -440,9 +452,7 @@ export const EscCancelsDeflect: Story = cancelWith(() =>
 export const BystanderLeft: Story = {
   args: { setup: { path: "pick", leaves: "bia" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
-    await expect(
-      within(canvasElement).queryByRole("button", { name: "Cancelar" }),
-    ).toBeNull();
+    await cancelOff(canvasElement);
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await expect(button(canvasElement, "Mandar para Leo")).toBeEnabled();

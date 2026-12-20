@@ -203,6 +203,20 @@ export const Redirect: Story = {
   },
 };
 
+/** Nothing to cancel: Cancelar stays, greyed out, with its key (decision 133). */
+export const RedirectCancelDisabled: Story = {
+  args: { ...Redirect.args, cancelDisabled: true },
+  play: async ({ args, canvasElement }) => {
+    const cancel = within(canvasElement).getByRole("button", {
+      name: "Cancelar",
+    });
+    await expect(cancel).toBeDisabled();
+    await expect(cancel).toHaveTextContent("Esc");
+    cancel.click();
+    await expect(args.onCancel).not.toHaveBeenCalled();
+  },
+};
+
 const eight: Player[] = [
   makePlayer("nina", { name: "Nina", score: 11 }),
   makePlayer("p1", {
