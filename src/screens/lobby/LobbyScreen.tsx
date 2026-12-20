@@ -161,6 +161,20 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   );
 }
 
+// PeekWord's look in lobby-split-warning.html's layout: the text scrolls above
+// the footer, and m-auto centers it without cutting its top.
+const warningLayout = {
+  root: "flex flex-col",
+  text: "relative flex min-h-0 flex-1 overflow-y-auto px-5 py-6",
+  column: "static m-auto px-0 text-center text-balance",
+  title: "text-[clamp(40px,6.4vw,64px)]/[1.2]",
+  subtitle: "mb-[clamp(16px,4vh,36px)] text-[clamp(22px,2.8vw,28px)]/[1.25]",
+  button:
+    "h-auto min-h-[78px] w-[min(430px,100%)] [@media(max-height:700px)]:min-h-15 [@media(max-height:700px)]:text-2xl",
+  footer:
+    "relative h-auto min-h-[90px] flex-none p-0 [@media(max-height:700px)]:min-h-16",
+};
+
 /**
  * Before a split game with no TV tab: the notebook will show the word
  * (screens.md, Mode switch). Drawn with PeekWord's warning look.
@@ -179,39 +193,50 @@ function SplitWarning({
       aria-modal="true"
       aria-label={t("screen-lobby.splitTitle")}
       tabIndex={-1}
-      className={s.root()}
+      className={s.root({ class: warningLayout.root })}
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
     >
       <div aria-hidden="true" className={s.scrim()} />
-      <div className={s.column()}>
-        <h2 className={s.title()}>{t("screen-lobby.splitTitle")}</h2>
-        <p className={s.subtitle()}>{t("screen-lobby.splitBody")}</p>
-        <div className="h-9" />
-        {/* Focused, so Enter presses it. */}
-        <button
-          type="button"
-          autoFocus
-          className={peekWord({ showing: false }).button()}
-          onClick={onStart}
-        >
-          <span>{t("screen-lobby.startAnyway")}</span>
-          <span className={s.key()}>{t("ui-peek-word.enter")}</span>
-        </button>
-        <button
-          type="button"
-          className={peekWord({ showing: true }).button()}
-          onClick={openTvWindow}
-        >
-          {t("screen-lobby.openTv")}
-        </button>
+      <div className={warningLayout.text}>
+        <div className={s.column({ class: warningLayout.column })}>
+          <h2 className={s.title({ class: warningLayout.title })}>
+            {t("screen-lobby.splitTitle")}
+          </h2>
+          <p className={s.subtitle({ class: warningLayout.subtitle })}>
+            {t("screen-lobby.splitBody")}
+          </p>
+          {/* Focused, so Enter presses it. */}
+          <button
+            type="button"
+            autoFocus
+            className={peekWord({ showing: false }).button({
+              class: warningLayout.button,
+            })}
+            onClick={onStart}
+          >
+            <span>{t("screen-lobby.startAnyway")}</span>
+            <span className={s.key()}>{t("ui-peek-word.enter")}</span>
+          </button>
+          <button
+            type="button"
+            className={peekWord({ showing: true }).button({
+              class: [warningLayout.button, "from-iron-720 shadow-drop-3"],
+            })}
+            onClick={openTvWindow}
+          >
+            {t("screen-lobby.openTv")}
+          </button>
+        </div>
       </div>
-      <div className={s.footer()}>
-        <button type="button" className={s.close()} onClick={onClose}>
-          <span>{t("screen-lobby.back")}</span>
-          <span className={s.key()}>{t("ui-peek-word.esc")}</span>
-        </button>
+      <div className={s.footer({ class: warningLayout.footer })}>
+        <div className={measure}>
+          <button type="button" className={s.close()} onClick={onClose}>
+            <span>{t("screen-lobby.back")}</span>
+            <span className={s.key()}>{t("ui-peek-word.esc")}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

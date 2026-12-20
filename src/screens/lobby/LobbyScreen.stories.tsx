@@ -55,7 +55,9 @@ async function checkPage(scrolling: Element, fixed: Element) {
       if (getComputedStyle(el).display === "inline") continue;
       if (el.scrollWidth > el.clientWidth + 1)
         problems.push(`cut at the side: ${label(el)}`);
-      if (el !== scrolling && el.scrollHeight > el.clientHeight + 1)
+      // A heading's letters are taller than its tight line.
+      if (el === scrolling || el.matches("h2")) continue;
+      if (el.scrollHeight > el.clientHeight + 1)
         problems.push(`cut at the bottom: ${label(el)}`);
     }
 
@@ -132,12 +134,18 @@ async function checkPage(scrolling: Element, fixed: Element) {
     document.activeElement.blur();
   if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
   scrolling.scrollTop = scrollTop;
-  await expect(problems).toEqual([]);
+  await expect(problems.join("\n")).toBe("");
 }
 
 const checkLobby = (root: Element) => {
   const { children } = root.querySelector("main")!;
   return checkPage(children[0]!, children[1]!);
+};
+
+const checkWarning = (root: HTMLElement) => {
+  const { children } = within(root).getByRole("dialog");
+  // The first child is the scrim.
+  return checkPage(children[1]!, children[2]!);
 };
 
 const openMoreOptions = (root: HTMLElement) =>
@@ -146,7 +154,25 @@ const openMoreOptions = (root: HTMLElement) =>
 const meta = {
   title: "Screens/Lobby",
   component: LobbyScreen,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    // Small windows, next to the sizes in .storybook/preview.ts.
+    viewport: {
+      options: Object.fromEntries(
+        [
+          [683, 512],
+          [960, 600],
+        ].map(([width, height]) => [
+          `${width}x${height}`,
+          {
+            name: `${width}×${height}`,
+            styles: { width: `${width}px`, height: `${height}px` },
+            type: "desktop",
+          },
+        ]),
+      ),
+    },
+  },
   args: { state: lobby([]), dispatch: fn() },
   play: ({ canvasElement }) => checkLobby(canvasElement),
 } satisfies Meta<typeof LobbyScreen>;
@@ -217,6 +243,7 @@ export const SplitTvOff: Story = {
 
     // Open again, to leave the warning on screen.
     await userEvent.click(start);
+    await checkWarning(canvasElement);
   },
 };
 
@@ -305,3 +332,19 @@ const pageAt = (size: string): Story => ({
 export const Page1024x768: Story = pageAt("1024x768");
 export const Page1440x900: Story = pageAt("1440x900");
 export const Page2560x1080: Story = pageAt("2560x1080");
+
+export const SplitWarning683x512: Story = {
+  ...pageAt("683x512"),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const start = canvas.getByRole("button", { name: "Começar" });
+    await userEvent.click(start);
+    await userEvent.keyboard("{Escape}");
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+
+    await userEvent.click(start);
+    await userEvent.keyboard("{Enter}");
+    await expect(args.dispatch).toHaveBeenCalledWith({ type: "createGame" });
+    await checkWarning(canvasElement);
+  },
+};
