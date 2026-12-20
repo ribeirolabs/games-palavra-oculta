@@ -26,7 +26,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
 | `host-panel`                           | The host's panel, used together with the TV                                                  |
 | `host-panel-responsive`                | The host's turn, smaller and filling the window; wins over `host-panel` for sizes and layout |
-| `host-panel-responsive-full`           | The same with 8 players, a long name and the longest phrase                                  |
+| `host-panel-responsive-full`           | The same with 8 players, a long name, the longest phrase and rare cards                      |
 | `host-panel-responsive-target`         | Choosing a target in the smaller panel                                                       |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `single-screen`                        | The whole game on one notebook                                                               |
