@@ -32,6 +32,8 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** ui-admin-smaller, banned-letter-cleanup (same files), fix-long-owner-name (same files)
 - **Done when:** Each moment matches design and passes `expectPage` at 1024×768, 1440×900 and 960×600 with eight players and long names. Target and steal rings turn red at 15 seconds. Cancelar shows exactly when it does today. `AdminCenter` and the old head slots are gone. The TV and single screen look as before.
 
+## Done
+
 ### fix-story-timing
 
 - **Goal:** `Screens/Single/Fallbacks` `AfterMissUnderDetails` and `CardDetailsRare` pass in a built Storybook too, where `dispatch` is never called after Escape.
@@ -39,8 +41,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `S/single/moments/fallbacks.stories.tsx` (those two stories only)
 - **Depends on:** fix-fallback-stories (same file)
 - **Done when:** Both pass five times in a row in both the dev and a built Storybook, and the other single-screen stories still pass.
-
-## Done
 
 ### card-cut-in-on-card
 
