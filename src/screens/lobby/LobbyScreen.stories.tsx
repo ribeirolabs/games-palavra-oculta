@@ -120,11 +120,13 @@ async function checkPage(scrolling: Element, fixed: Element) {
         requestAnimationFrame(() => setTimeout(resolve)),
       );
       const r = el.getBoundingClientRect();
+      // Safari scrolls to a field's text, which can leave 6.5px of its edge out.
+      const slack = el.matches("input") ? 7 : 1;
       if (
         r.left < -1 ||
-        r.top < -1 ||
+        r.top < -slack ||
         r.right > window.innerWidth + 1 ||
-        r.bottom > window.innerHeight + 1
+        r.bottom > window.innerHeight + slack
       )
         problems.push(`outside the window: ${label(el)}`);
       const hit = document.elementFromPoint(
