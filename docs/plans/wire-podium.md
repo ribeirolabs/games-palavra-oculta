@@ -9,7 +9,7 @@ When the game ends, the TV and the single screen show the podium, and the host c
 - [rules.md](../scope/rules.md): Game end, and Turns for the paused start of a new game.
 - [screens.md](../scope/screens.md): Admin layout, Admin keyboard, Key hints, Undo, Round end and podium.
 - [Owner decisions](owner-decisions.md) 3, 35, 42, 94, 101 and 144.
-- Design: `tv-round-end` (both podium frames), `host-panel-podium`, `host-panel-podium-tie` and `inbox/dev/wire-podium.md`. **The owner's OK on the admin look is still pending.** A change there affects only step 4.
+- Design: `tv-round-end` (both podium frames), `host-panel-podium`, `host-panel-podium-tie` and `inbox/dev/wire-podium.md`. The owner approved the admin look, unchanged (2026-12-20).
 
 ## Files owned
 
