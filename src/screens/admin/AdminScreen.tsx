@@ -72,10 +72,15 @@ const page = tv({
     word: [measure, "flex-none pt-3.5 [@media(max-height:700px)]:pt-2"],
     // The 8 px above the word are for a small tile's star and a pickable tile's lift.
     category: "mb-2 flex flex-wrap items-center gap-x-3.5",
+    onlyYou: "flex items-center gap-1.5 text-[15px]/5 text-brass-305",
     line: "mt-3 h-0.5 bg-brass-470 [@media(max-height:700px)]:mt-2",
     // Moments share the first row, one over the other; the Cut In banner takes the second.
     moments:
       "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] [@media(max-height:480px),(max-height:700px)_and_(max-width:860px)]:flex-none",
+  },
+  variants: {
+    // At the round's end the TV shows the word too. The note keeps its space.
+    onTv: { true: { onlyYou: "invisible" } },
   },
 })();
 
@@ -214,7 +219,9 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                   {t(`categories.${view.category}` as MessageKey)}
                 </div>
               )}
-              <div className="flex items-center gap-1.5 text-[15px]/5 text-brass-305">
+              <div
+                className={page.onlyYou({ onTv: phase.kind === "roundEnd" })}
+              >
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"

@@ -195,6 +195,27 @@ export const PlayBannedLetter: Story = opensPick(
   "choosingLetter",
 );
 
+/** Only the host sees the word during a turn. */
+export const PrivateWord: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(t("screen-admin.onlyYou"))).toBeVisible();
+  },
+};
+
+/** The TV shows the word by now, so the note hides but keeps its space. */
+export const RoundEnd: Story = {
+  args: {
+    state: game({
+      phase: { kind: "roundEnd", end: { kind: "guessed", by: "nina" } },
+    }),
+  },
+  play: async ({ canvas }) => {
+    const note = canvas.getByText(t("screen-admin.onlyYou"));
+    await expect(note).not.toBeVisible();
+    await expect(note.getBoundingClientRect().height).toBeGreaterThan(0);
+  },
+};
+
 export const TimerAtZero: Story = {
   parameters: { leftMs: 0 },
 };
