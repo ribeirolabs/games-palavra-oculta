@@ -26,19 +26,11 @@ Nothing beyond each task's own "Depends on".
 
 ### banned-letter-cleanup
 
-- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta." (using the sentence on the card too is assumed). It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
+- **Goal:** Remove what still teaches Banned Letter as an after-miss card (owner decision 117): its card text in the translations ("No fim da sua vez, depois de um erro."), its handling and stories in `AfterMissPrompt`, its single-screen fallback stories, and the stale engine comment about the after-miss pause. "Ninguém mais" reads as "nobody else", but nobody can call the letter (owner decision 128), so the owner reworded it: the admin's line becomes "Ninguém pede a letra por uma volta", with no name, and the card text "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.". It also fixes Card Steal's limits text, which still says a card you already have can't be taken: a revealed defense can (owner decision 119). And it drops the limit shown on Eliminar 1 letra and Eliminar 3 letras ("Só enquanto mais da metade da palavra está escondida."): cards.md gives them none, and the engine applies none.
 - **Covers:** cards.md (Banned Letter), owner decisions 117, 119 and 128
 - **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect`, `card-steal.limits`, `remove-1-letter.limits` and `remove-3-letters.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
-
-### fix-fallback-stories
-
-- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
-- **Covers:** none (tooling)
-- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
-- **Depends on:** none
-- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
 ### ui-admin-smaller
 
@@ -65,6 +57,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Both stories pass five runs in a row in the Storybook test runner.
 
 ## Done
+
+### fix-fallback-stories
+
+- **Goal:** The 17 `Screens/Single/Fallbacks` stories load again. Today Storybook says "storyMissing": a circular import between `SingleScreen.tsx` and its moments' eager glob ("Cannot access '__vite_glob_0_…' before initialization"). Also drop the outdated comment on `AdminBannedLetter` in `XRayPick.stories.tsx`.
+- **Covers:** none (tooling)
+- **Files owned:** `S/single/moments/fallbacks.stories.tsx`, `S/single/SingleScreen.tsx` (its imports only, if the stories alone can't fix it), `C/XRayPick/XRayPick.stories.tsx` (the comment only)
+- **Depends on:** none
+- **Done when:** All 17 stories render in Storybook, and the game and the other single-screen stories still load.
 
 ### anim-deflect-fallback
 
