@@ -3,7 +3,6 @@ const messages = {
   keepNew: "Guardar a carta nova",
   playAgain: "Jogar de novo",
   backToLobby: "Voltar ao lobby",
-  switchLater: "Troca de tela no meio da partida chega em breve",
 };
 
 declare module "../../engine/types" {

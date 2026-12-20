@@ -22,10 +22,7 @@ export interface GameMenuProps {
   canPeek?: boolean;
   onRemove: (player: PlayerId) => void;
   onAddPlayer: (name: string) => void;
-  /** Without it the switch is drawn disabled. */
-  onSwitchMode?: () => void;
-  /** Why switching is off, shown under the switch; it disables the switch too. */
-  switchBlocked?: string;
+  onSwitchMode: () => void;
   /** Without it "Encerrar" is drawn disabled: the game is over. */
   onEndGame?: () => void;
   onClose: () => void;
@@ -69,7 +66,6 @@ export function GameMenu({
   onRemove,
   onAddPlayer,
   onSwitchMode,
-  switchBlocked,
   onEndGame,
   onClose,
   showEsc = true,
@@ -286,12 +282,7 @@ export function GameMenu({
           )}
           <div aria-hidden="true" className={s.divider()} />
 
-          <button
-            type="button"
-            disabled={!onSwitchMode || switchBlocked !== undefined}
-            className={menuButton()}
-            onClick={onSwitchMode}
-          >
+          <button type="button" className={menuButton()} onClick={onSwitchMode}>
             <Icon>
               <path
                 d="M3 4h18v13H3zM8 21h8"
@@ -306,9 +297,6 @@ export function GameMenu({
                 : t("ui-game-menu.toSingle")}
             </span>
           </button>
-          {switchBlocked !== undefined && (
-            <div className={s.note()}>{switchBlocked}</div>
-          )}
         </div>
 
         <div className={s.foot()}>
