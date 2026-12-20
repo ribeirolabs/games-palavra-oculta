@@ -18,7 +18,6 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
   const next = () => dispatch({ type: "nextRound" });
   useShortcuts(covered ? {} : { Enter: next });
 
-  if (view.phase.kind !== "roundEnd") return null;
   return (
     <SingleStage
       view={view}
