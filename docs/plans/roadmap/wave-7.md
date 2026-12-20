@@ -84,3 +84,11 @@ These share files, so they run one after another:
 - **Files owned:** `S/single/moments/afterMiss.tsx`, `incomingCard.tsx`, `target.tsx`, `position.tsx`, `steal.tsx` and `bannedLetter.tsx` (the Desfazer entry and its key only, plus the bar's tone in `afterMiss.tsx`), using `src/screens/undo.ts`
 - **Depends on:** wire-undo, wire-after-miss, wire-incoming-card, wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (same files)
 - **Done when:** Stories show Desfazer in each of those moments' control lines, and Ctrl/Cmd Z undoes from each; the round end and the podium still show none. The pause after a miss has the gold top line.
+
+### wire-podium
+
+- **Goal:** Show the podium in all views, with play again and back to lobby, replacing the single-screen fallback. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both.
+- **Covers:** rules.md (game end), screens.md (round end and podium)
+- **Files owned:** `{3}/podium.tsx`. If ui-admin-moments-smaller merged first, the admin moment uses `C/AdminMoment/`, since `AdminCenter` is gone
+- **Depends on:** screens, ui-podium, engine-end-game, engine-play-again
+- **Done when:** From a sample state at the last round end, each end mode reaches the podium, and both buttons work. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds.
