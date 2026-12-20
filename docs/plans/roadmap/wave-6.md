@@ -56,14 +56,6 @@ Nothing beyond each task's own "Depends on".
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
 
-### engine-word-value
-
-- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). Its plan settles with the owner whose multipliers the Cut In screen uses (the cutter's) and whether Toll counts (probably not).
-- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
-- **Files owned:** `E/view.ts` (`wordValue` only) and its tests
-- **Depends on:** engine-display-details, card-double, card-all-or-nothing
-- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
-
 ### picker-space-resume-only
 
 - **Goal:** On the single screen, Space during a card pick resumes a manual pause but never starts one (owner decision 127). The X-Ray pick stops starting a pause. The target pick gets the paused state it lacks: Continuar, Space to resume, and no picks or Cancelar until then, as `steal.tsx` does. Banned Letter already follows the rule. The X-Ray pick also dims its word under the menu, not only under a manual pause: on any `heldByHost` reason, as `bannedLetter.tsx` does.
@@ -113,6 +105,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### engine-word-value
+
+- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). The Cut In screen uses the cutter's multipliers, and Toll doesn't count.
+- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
+- **Files owned:** `E/view.ts` (`wordValue` only) and its tests, `A/guessWord.ts` (the points loop), `E/types.ts` (the `wordValue` comment)
+- **Depends on:** engine-display-details, card-double, card-all-or-nothing
+- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
 ### card-cut-in-limit
 
