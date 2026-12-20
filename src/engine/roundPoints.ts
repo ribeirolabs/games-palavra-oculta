@@ -5,11 +5,14 @@ const LETTER_POINTS = 2;
 
 /** A player's points of the round by source, each missing when it is 0. */
 export interface RoundBands {
-  /** The guesser's word points, after any Toll. */
+  /** The guesser's word points without Double, after any Toll. */
   word?: number;
   /** What the player took with Toll. */
   toll?: number;
+  /** Letter and X-Ray points without Double. */
   letters?: number;
+  /** What the player had only because of Double. */
+  double?: number;
 }
 
 /** Everything the round's Tolls took from the guess. */
@@ -24,22 +27,33 @@ export const tollTotal = (end: RoundEnd): number =>
  * `roundPoints` count as the word.
  */
 export function roundBands(
-  { id, roundPoints }: { id: PlayerId; roundPoints: number },
+  {
+    id,
+    roundPoints,
+    doublePoints = 0,
+  }: { id: PlayerId; roundPoints: number; doublePoints?: number },
   end: RoundEnd,
 ): RoundBands {
   let word = 0;
   let toll = 0;
+  let double = doublePoints;
   if (end.kind === "guessed") {
-    if (id === end.by)
+    if (id === end.by) {
+      const wordDouble = end.doublePoints ?? 0;
       word =
-        end.points === undefined ? roundPoints : end.points - tollTotal(end);
+        end.points === undefined
+          ? roundPoints - double
+          : end.points - tollTotal(end) - wordDouble;
+      double += wordDouble;
+    }
     toll = end.tolls?.find(({ player }) => player === id)?.points ?? 0;
   }
-  const letters = roundPoints - word - toll;
+  const letters = roundPoints - word - toll - double;
   return {
     ...(word > 0 && { word }),
     ...(toll > 0 && { toll }),
     ...(letters > 0 && { letters }),
+    ...(double > 0 && { double }),
   };
 }
 

@@ -100,7 +100,7 @@ describe("round points by source when cards combine", () => {
       ...xRay(3),
       right,
     );
-    expect(bands(next).ana).toStrictEqual({ word: 20 });
+    expect(bands(next).ana).toStrictEqual({ word: 10, double: 10 });
     expect(tile(next)).toBe(4);
   });
 
@@ -111,7 +111,7 @@ describe("round points by source when cards combine", () => {
       ...xRay(1),
       right,
     );
-    expect(bands(next).ana).toStrictEqual({ word: 12, letters: 6 });
+    expect(bands(next).ana).toStrictEqual({ word: 6, letters: 3, double: 9 });
     expect(tile(next)).toBe(4);
   });
 
@@ -248,8 +248,9 @@ describe("round points by source when cards combine", () => {
 });
 
 // Random games through the reducer. `ledger` is worked out from the scope
-// beside the engine: letters from what each letter said it paid, the word and
-// the Tolls from the state before the guess.
+// beside the engine: letters from what each letter said it paid, split by the
+// player's Doubles before the action, the word and the Tolls from the state
+// before the guess.
 
 const GAMES = 60;
 const STEPS = 150;
@@ -340,7 +341,10 @@ function move(state: GameState, rng: () => number, hit: number): ActionInput {
   return unused.length ? call(pick(rng, unused)) : { type: "passTurn" };
 }
 
-type Ledger = Record<PlayerId, { word: number; toll: number; letters: number }>;
+type Ledger = Record<
+  PlayerId,
+  { word: number; toll: number; letters: number; double: number }
+>;
 
 /** The ledger after `action` took `before` to `after`. */
 function record(
@@ -353,9 +357,16 @@ function record(
     after.roundNumber === before.roundNumber ? ledger : {},
   );
   for (const { id } of after.players)
-    next[id] ??= { word: 0, toll: 0, letters: 0 };
+    next[id] ??= { word: 0, toll: 0, letters: 0, double: 0 };
+  const timesOf = (player: PlayerId) =>
+    2 **
+    before.effects.filter((e) => e.card === "double" && e.on === player).length;
   for (const e of after.events)
-    if (e.kind === "letterRevealed") next[e.player]!.letters += e.points;
+    if (e.kind === "letterRevealed") {
+      const plain = e.points / timesOf(e.player);
+      next[e.player]!.letters += plain;
+      next[e.player]!.double += e.points - plain;
+    }
   if (action.type !== "judgeGuess") return next;
 
   const by =
@@ -368,23 +379,31 @@ function record(
   const hidden = hiddenCount(word, revealed);
   const bet = on("all-or-nothing").length > 0 && hidden * 2 > letterCount(word);
   if (!action.correct) {
-    if (bet) next[by]!.letters = 0;
+    if (bet) next[by]!.letters = next[by]!.double = 0;
     return next;
   }
-  let left = 2 * hidden * 2 ** on("double").length * (bet ? 3 : 1);
-  expect(tile(after)! * hidden).toBe(left);
-  expect(ended(after).end).toMatchObject({ points: left });
-  for (const { from } of on("toll")) {
-    const taken = Math.floor(left / 2);
-    next[from]!.toll += taken;
-    left -= taken;
-  }
-  next[by]!.word = left;
+  const times = timesOf(by);
+  const points = 2 * hidden * times * (bet ? 3 : 1);
+  expect(tile(after)! * hidden).toBe(points);
+  expect(ended(after).end).toMatchObject({ points });
+  /** What the guesser keeps of `worth` after the Tolls, paying the takers when `pay`. */
+  const kept = (worth: number, pay: boolean) => {
+    let left = worth;
+    for (const { from } of on("toll")) {
+      const taken = Math.floor(left / 2);
+      if (pay) next[from]!.toll += taken;
+      left -= taken;
+    }
+    return left;
+  };
+  const plain = kept(points / times, false);
+  next[by]!.word = plain;
+  next[by]!.double += kept(points, true) - plain;
   return next;
 }
 
 describe("in any game, the sources add up to the round's points", () => {
-  it("word, Toll and letters match the scope's sums after every round end, also after undoing", () => {
+  it("the four bands add up to the round's points after every round end, also after undoing", () => {
     const seen = {
       guessed: 0,
       completed: 0,
@@ -392,6 +411,7 @@ describe("in any game, the sources add up to the round's points", () => {
       tolls: 0,
       manyTolls: 0,
       paidMore: 0,
+      doubledWord: 0,
       undone: 0,
     };
     for (let seed = 1; seed <= GAMES; seed++) {
@@ -438,13 +458,14 @@ describe("in any game, the sources add up to the round's points", () => {
 
         const story = `game ${seed}, step ${i}: ${action.type}`;
         for (const p of state.players) {
-          const { word, toll, letters } = ledger[p.id]!;
-          expect(p.roundPoints, story).toBe(word + toll + letters);
+          const { word, toll, letters, double } = ledger[p.id]!;
+          expect(p.roundPoints, story).toBe(word + toll + letters + double);
           if (state.phase.kind !== "roundEnd") continue;
           expect(roundBands(p, state.phase.end), story).toStrictEqual({
             ...(word && { word }),
             ...(toll && { toll }),
             ...(letters && { letters }),
+            ...(double && { double }),
           });
         }
         if (state.events.some((e) => e.kind === "roundEnded")) {
@@ -454,6 +475,7 @@ describe("in any game, the sources add up to the round's points", () => {
           if (end.tolls) seen.tolls++;
           if ((end.tolls?.length ?? 0) > 1) seen.manyTolls++;
           if (tile(state)! > 2) seen.paidMore++;
+          if (end.doublePoints) seen.doubledWord++;
         }
       }
     }

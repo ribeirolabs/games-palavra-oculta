@@ -1,6 +1,7 @@
 import type {
   CardDefinition,
   GameState,
+  Player,
   PlayerId,
   PublicPlayer,
 } from "../types";
@@ -19,12 +20,35 @@ export function waitingDouble(
     : null;
 }
 
+/** What the player's active Doubles multiply by: `2^n`, 1 with none. */
+export const doubleTimes = (state: GameState, player: PlayerId) =>
+  2 ** active(state, player).length;
+
 /**
  * Doubles the points once per active Double, which all stay. X-Ray calls it
  * too, so the stacking rule lives here.
  */
 export const doubled = (state: GameState, player: PlayerId, points: number) =>
-  points * 2 ** active(state, player).length;
+  points * doubleTimes(state, player);
+
+/**
+ * rules.md, Round end: Double's part of `final`, what a letter scored after
+ * every hook, Curse included.
+ */
+export const doublePart = (state: GameState, player: PlayerId, final: number) =>
+  final - final / doubleTimes(state, player);
+
+/** Adds `part` to the player's Double part; the same player when it is 0. */
+export const addDoublePart = (p: Player, part: number): Player =>
+  part > 0 ? { ...p, doublePoints: (p.doublePoints ?? 0) + part } : p;
+
+/** The player without a Double part, for a wiped round or a new one. */
+export function dropDoublePart(p: Player): Player {
+  if (p.doublePoints === undefined) return p;
+  const rest = { ...p };
+  delete rest.doublePoints;
+  return rest;
+}
 
 /** Ends every Double, with one event unless `silent`; the same state when there is none. */
 function end(state: GameState, scored: boolean, silent = false): GameState {

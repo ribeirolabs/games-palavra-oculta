@@ -1,5 +1,5 @@
 import type { CardDefinition } from "../types";
-import { doubled } from "./double";
+import { addDoublePart, doublePart, doubled } from "./double";
 import { hiddenCount, letterAt, positionsOf } from "../word";
 
 /**
@@ -31,16 +31,20 @@ const xRay: CardDefinition = {
       player,
       positions.length > 1 ? positions.length : 0,
     );
+    const part = doublePart(state, player, points);
 
     return {
       ...state,
       players: state.players.map((p) =>
         p.id === player
-          ? {
-              ...p,
-              score: p.score + points,
-              roundPoints: p.roundPoints + points,
-            }
+          ? addDoublePart(
+              {
+                ...p,
+                score: p.score + points,
+                roundPoints: p.roundPoints + points,
+              },
+              part,
+            )
           : p,
       ),
       round: {

@@ -76,6 +76,9 @@ describe("toll combos", () => {
       by: "bruno",
       points: 24,
       tolls: [{ player: "ana", points: 12 }],
+      // Bruno keeps 12 of 24, and would have kept 6 of 12.
+      doublePoints: 6,
+      doubleTimes: 2,
     };
     expect(next.phase).toMatchObject({ kind: "roundEnd", end });
     expect(next.events).toContainEqual(
@@ -232,7 +235,12 @@ describe("what the round end tells about redirected and combined Tolls", () => {
         right,
       ],
     );
-    expect(endOf(next)).toStrictEqual(took("ana", "carla", 72, 144));
+    // Ana keeps 72 of 144, and would have kept 18 of 36.
+    expect(endOf(next)).toStrictEqual({
+      ...took("ana", "carla", 72, 144),
+      doublePoints: 54,
+      doubleTimes: 4,
+    });
     expect(scores(next)).toEqual([77, 0, 74]);
   });
 
