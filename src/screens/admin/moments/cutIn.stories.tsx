@@ -258,8 +258,8 @@ export const PausedTwoHolders: Story = {
 };
 
 /**
- * Nina hit the wrong-letter limit earlier, so her whole turn has no letter yet and
- * Cut In stays open. The disabled alphabet and her HUD say she can't call letters,
+ * Nina hit the wrong-letter limit earlier, so no letter of hers can close Cut In:
+ * it stays open until she plays a card or her turn ends. The disabled alphabet and her HUD say she can't call letters,
  * and the subtitle reads "Até Nina jogar carta, chutar ou passar".
  */
 export const AtLetterLimit: Story = {
