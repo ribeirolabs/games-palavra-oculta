@@ -75,7 +75,7 @@ Starts after `fix-deflect-attacker` merges, with `main` merged in again: it edit
 `TargetPicker.tsx` and its `variants.ts`:
 
 - **Stage rows:** use `marksOf`, so the Curse now comes before the Block. Same wrapper and `many` variant, with the Target rows sizes. Dimmed rows keep every mark grey. The Curse gets the size correction the page draws, which these rows lack today.
-- **"Próximo" gives way:** the name and the label share a box one line high that hides what doesn't fit, copied from the `who` slot in `PlayerPanel/variants.ts`. The marks stay outside it, so they never wrap. Only the "Próximo" label can wrap out of sight. "Fora da rodada" and "Não pode ser alvo" never disappear.
+- **"Próximo" gives way:** the name and the label share a box one line high that hides what doesn't fit, copied from the `who` slot in `PlayerPanel/variants.ts`. The marks stay outside it, so they never wrap. "Fora da rodada" gives way the same way (design answer of 12:24). "Não pode ser alvo" never disappears. Screen readers still get a hidden label.
 - **Host tiles:** "Pedágio" goes after "Maldição" and before "Próximo a jogar" in the label chain, from `i18n-cards.toll.name`.
 
 Check: the stories below. Commit: `feat: show the Toll in the target lists`.

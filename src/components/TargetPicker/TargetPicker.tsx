@@ -109,7 +109,7 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
   const s = row({
     dim,
     pickable: choice.kind === "pickable",
-    next: next && !dim,
+    givesWay: !unavailable,
     many: marks.length > 2,
   });
 
@@ -155,6 +155,8 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
+      // The button's own name replaces its text, the label's too.
+      aria-description={label ?? undefined}
       aria-keyshortcuts={redirect ? undefined : String(choice.key)}
       onClick={() => onPick(player.id)}
       className={s.root()}

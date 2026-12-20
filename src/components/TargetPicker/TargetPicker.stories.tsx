@@ -225,6 +225,27 @@ export const NextGivesWay: Story = {
   },
 };
 
+/** "Fora da rodada" gives way too, so Rui's name stays whole beside three marks. */
+export const OutGivesWay: Story = {
+  args: {
+    ...setup({ cursed: ["rui"], blocked: ["rui"], tolled: ["rui"] }),
+    ...host,
+    pickable: everyone,
+  },
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const name = canvas.getByText("Rui");
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    const label = canvas.getByText("Fora da rodada");
+    await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.parentElement!.getBoundingClientRect().bottom,
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Rui" }),
+    ).toHaveAttribute("aria-description", "Fora da rodada");
+  },
+};
+
 /** Owner decision 20: Toll can't target a player who is out. */
 export const TollOutPlayer: Story = {
   args: {

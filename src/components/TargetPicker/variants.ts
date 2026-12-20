@@ -29,6 +29,7 @@ export const row = tv({
         name: "text-iron-440",
         score: "text-iron-440",
         chip: "border-iron-750 text-iron-750",
+        label: "text-iron-440",
       },
       false: {
         root: "border-brass-420 bg-linear-to-b from-iron-745 to-iron-845 shadow-card-soft",
@@ -37,6 +38,7 @@ export const row = tv({
         name: "text-white",
         score: "text-white",
         chip: "border-gold-260 text-gold-260",
+        label: "text-gold-260",
       },
     },
     pickable: {
@@ -45,14 +47,13 @@ export const row = tv({
       },
       false: {},
     },
-    next: {
-      // When the name and "Próximo" don't fit on one line, "Próximo" gives way:
-      // it wraps onto a hidden second line. Then the name is cut.
-      true: {
-        text: "h-15 flex-wrap overflow-hidden",
-        label: "text-gold-260",
-      },
-      false: { label: "text-iron-440" },
+    /**
+     * When the name and the label don't fit on one line, the label gives way: it
+     * wraps onto a hidden second line. Then the name is cut. "Não pode ser alvo" stays.
+     */
+    givesWay: {
+      true: { text: "h-15 flex-wrap overflow-hidden" },
+      false: {},
     },
     /** Three marks or more: smaller and closer, to leave the name some room. */
     many: {
@@ -70,7 +71,12 @@ export const row = tv({
       },
     },
   },
-  defaultVariants: { dim: false, pickable: false, next: false, many: false },
+  defaultVariants: {
+    dim: false,
+    pickable: false,
+    givesWay: false,
+    many: false,
+  },
 });
 
 /** The stage board, from the top frame of `tv-attack`: 1920×1080, the top 784 px split by the diagonal. */
