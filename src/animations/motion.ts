@@ -373,9 +373,17 @@ export function leftFrom(
 /** The card that is flying up to the top now, or whose attack board is closing, if any. */
 let flight: { start: number; index: number } | null = null;
 
+/**
+ * The animations' own clock, in ms. A move started now counts from this frame's
+ * time, which is a little before `performance.now()`, so the flight is timed on
+ * it too, or a scene that takes over would find the card a frame behind.
+ */
+const animationTime = () =>
+  Number(document.timeline.currentTime ?? performance.now());
+
 /** Records that the card at `index` of the hand just left for its pick. Call the result when its scene ends. */
 export function startFlight(index: number) {
-  flight = { start: performance.now(), index };
+  flight = { start: animationTime(), index };
   return () => {
     flight = null;
   };
@@ -388,7 +396,7 @@ export function startFlight(index: number) {
  */
 export const cardFlight = (): { elapsed: number; index: number } | null =>
   flight && {
-    elapsed: (performance.now() - flight.start) / 1000,
+    elapsed: (animationTime() - flight.start) / 1000,
     index: flight.index,
   };
 
