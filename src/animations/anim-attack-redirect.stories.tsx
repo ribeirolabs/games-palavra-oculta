@@ -460,6 +460,7 @@ export const DeflectFallbackThreePlayers: Story = {
     ],
     actions: [{ type: "playDefense", card: "deflect" }],
   },
+  play: ({ canvasElement }) => expectLanding(canvasElement),
 };
 
 /** A 21:9 window: the stage widens; the copies must reach its sides. */
