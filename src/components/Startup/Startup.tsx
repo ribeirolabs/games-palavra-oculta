@@ -18,7 +18,8 @@ export function Startup({ mode, onPlay }: StartupProps) {
   const s = startup({ mode });
 
   const { width, height } = frameSize[mode];
-  useFit(rootRef, frameRef, width, height);
+  // Grows sideways so wide windows get no stone bands; backs shift by --bleed
+  useFit(rootRef, frameRef, width, height, "width");
 
   return (
     <div ref={rootRef} className={s.root()}>

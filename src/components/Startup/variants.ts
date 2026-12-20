@@ -19,8 +19,8 @@ export const startup = tv({
       notebook: {
         frame: "h-[900px] w-[1440px]",
         floor: "h-[324px]",
-        backLeft: "top-[153px] left-[358px]",
-        backRight: "top-[153px] left-[773px]",
+        backLeft: "top-[153px] left-[calc(358px+var(--bleed,0px))]",
+        backRight: "top-[153px] left-[calc(773px+var(--bleed,0px))]",
         backZoom: "[zoom:.83]",
         hero: "top-[66px]",
         heroZoom: "[zoom:.83]",
@@ -29,8 +29,8 @@ export const startup = tv({
       tv: {
         frame: "h-[1080px] w-[1920px]",
         floor: "h-[388px]",
-        backLeft: "top-[160px] left-[524px]",
-        backRight: "top-[160px] left-[1024px]",
+        backLeft: "top-[160px] left-[calc(524px+var(--bleed,0px))]",
+        backRight: "top-[160px] left-[calc(1024px+var(--bleed,0px))]",
         hero: "top-[80px]",
         action: "top-[910px]",
       },

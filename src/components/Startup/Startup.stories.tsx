@@ -37,7 +37,7 @@ export const SmallNotebook: Story = {
   decorators: [box(1280, 720)],
 };
 
-/** The frame centers with stone around it. */
+/** The frame widens to fill the window; past 2.4:1, stone bands. */
 export const WideWindow: Story = {
   args: { mode: "tv" },
   decorators: [box(2560, 1080)],
