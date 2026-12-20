@@ -25,7 +25,7 @@ export function removeLettersCard(id: CardId, count: number): CardDefinition {
     timing: "turn",
     needs: "nothing",
     canPlay: (state) => candidates(state).length > 0,
-    play(state, _play, meta) {
+    play(state, { player, index }, meta) {
       const left = candidates(state);
       if (!state.round || left.length === 0) return state;
       const rng = createRng(meta.seed, id);
@@ -41,6 +41,18 @@ export function removeLettersCard(id: CardId, count: number): CardDefinition {
           ...state.round,
           removed: [...state.round.removed, ...removed],
         },
+        events: [
+          ...state.events,
+          {
+            id: state.nextId,
+            kind: "lettersRemoved",
+            player,
+            card: id,
+            index: index ?? 0,
+            letters: removed,
+          },
+        ],
+        nextId: state.nextId + 1,
       };
     },
   };

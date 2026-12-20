@@ -34,6 +34,8 @@ export interface AdminTurnProps {
   canPass: boolean;
   /** `view.letters`. */
   letters: Record<Letter, LetterState>;
+  /** The letters a card has just removed. */
+  highlight?: readonly Letter[];
   /** False once the player reached the wrong-letter limit. */
   canCallLetters: boolean;
   /** `view.wordValue`, for "Vale 8". */
@@ -86,6 +88,7 @@ export function AdminTurn({
   locked,
   canPass,
   letters,
+  highlight,
   canCallLetters,
   wordValue,
   hand,
@@ -179,6 +182,7 @@ export function AdminTurn({
           <Alphabet
             letters={letters}
             size="admin"
+            highlight={highlight}
             onLetter={canCallLetters && !locked ? onLetter : undefined}
           />
         </div>

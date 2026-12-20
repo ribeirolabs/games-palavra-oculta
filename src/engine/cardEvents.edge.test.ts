@@ -3,9 +3,9 @@ import { makePlayer, makeState } from "../fixtures";
 import { allCards } from "./cards";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
-import type { ActionInput, CardId, GameState, PlayerId } from "./types";
+import type { ActionInput, CardId, GameState, Letter, PlayerId } from "./types";
 
-// Edge cases of `cardPlayed` and `letterBanned`, with the real cards.
+// Edge cases of `cardPlayed`, `letterBanned` and `lettersRemoved`, with the real cards.
 
 const act = (state: GameState, ...inputs: ActionInput[]) =>
   inputs.reduce(
@@ -173,4 +173,59 @@ it("three cards played in one turn each name their place then, with ids that onl
   const ids = events.map((e) => e.id);
   expect(ids).toEqual([...new Set(ids)].sort((a, b) => a - b));
   expect(state.nextId).toBeGreaterThan(ids.at(-1)!);
+});
+
+describe("the letters a card removes", () => {
+  it.each(["remove-1-letter", "remove-3-letters"] as const)(
+    "%s sends only its letters, with its place in the hand",
+    (card) => {
+      const next = act(game({ ana: ["x-ray", card, "block"] }), play(card));
+      expect(next.events).toEqual([
+        {
+          id: 20,
+          kind: "lettersRemoved",
+          player: "ana",
+          card,
+          index: 1,
+          letters: next.round!.removed,
+        },
+      ]);
+    },
+  );
+
+  it("with a Double waiting, the place is among the held cards and the Double still waits", () => {
+    const next = act(
+      game({ ana: ["double", "x-ray", "remove-1-letter"] }),
+      play("double"),
+      play("remove-1-letter"),
+    );
+    expect(next.events).toMatchObject([{ kind: "lettersRemoved", index: 1 }]);
+    expect(next.effects).toMatchObject([{ card: "double", on: "ana" }]);
+  });
+
+  it("two plays in a row each have only their own event, with a higher id", () => {
+    const first = act(
+      game({ ana: ["remove-1-letter", "remove-3-letters"] }),
+      play("remove-1-letter"),
+    );
+    const second = act(first, play("remove-3-letters"));
+    expect(first.events).toMatchObject([{ letters: first.round!.removed }]);
+    expect(second.events).toMatchObject([
+      { letters: second.round!.removed.slice(1) },
+    ]);
+    expect(second.events[0]!.id).toBeGreaterThan(first.events[0]!.id);
+  });
+
+  it("with no letter left the play is refused: same state, no event", () => {
+    const start = game({ ana: ["remove-1-letter"] });
+    const none: GameState = {
+      ...start,
+      round: {
+        ...start.round!,
+        called: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as Letter[],
+      },
+    };
+    expect(act(none, play("remove-1-letter"))).toBe(none);
+    expect(none.events).toEqual([]);
+  });
 });

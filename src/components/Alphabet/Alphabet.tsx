@@ -1,3 +1,7 @@
+import {
+  PANEL_FADE,
+  PANEL_HOLD,
+} from "../../animations/anim-remove-letters.timing";
 import type { Letter, LetterState } from "../../engine/types";
 import { t } from "../../i18n";
 import { shade } from "../WordBoard/variants";
@@ -19,6 +23,8 @@ interface AlphabetProps {
    * "paused": every key is grey; pass no `onLetter`.
    */
   pick?: "open" | "paused";
+  /** Letters a card has just removed: bright red for a moment, then their own look. */
+  highlight?: readonly Letter[];
   /** A button's accessible name. Default: calling the letter. */
   buttonLabel?: (letter: Letter) => string;
 }
@@ -29,6 +35,7 @@ export function Alphabet({
   onLetter,
   guess = false,
   pick,
+  highlight = [],
   buttonLabel = (letter) =>
     t(
       guess
@@ -95,6 +102,7 @@ export function Alphabet({
 
         // Read-only and pick stage keys sit in a well (tv-round); clickable screens have none (single-screen).
         const inWell = size === "stage" && (pick || !onLetter);
+        const highlighted = highlight.includes(letter);
         const tile = (
           <div
             key={letter}
@@ -103,8 +111,17 @@ export function Alphabet({
             className={key({
               size,
               state: look,
+              highlighted,
               className: inWell ? undefined : shading,
             })}
+            style={
+              highlighted
+                ? {
+                    animationDelay: `${PANEL_HOLD}s`,
+                    animationDuration: `${PANEL_FADE}s`,
+                  }
+                : undefined
+            }
           >
             {letter}
             {banned}

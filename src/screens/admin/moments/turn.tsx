@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
@@ -8,6 +10,16 @@ import { adminKeys } from "../shortcuts";
 /** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
 const Turn: Moment = ({ view, dispatch }) => {
   const now = useNow();
+  // The letters a card has just removed. As in AnimationQueue, events seen on
+  // mount are done, and an empty list (after an undo) resets the ids seen.
+  const [seen, setSeen] = useState(() =>
+    Math.max(0, ...view.events.map((event) => event.id)),
+  );
+  if (view.events.length === 0 && seen !== 0) setSeen(0);
+  const highlight = view.events.flatMap((event) =>
+    event.kind === "lettersRemoved" && event.id > seen ? event.letters : [],
+  );
+
   const { turn, turnTimer, pauseReasons } = view;
   const player = view.players.find((p) => p.id === turn?.player);
   if (
@@ -36,6 +48,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       locked={pauseReasons.some((r) => heldByHost.includes(r))}
       canPass={canPass}
       letters={view.letters}
+      highlight={highlight}
       canCallLetters={canCallLetters}
       wordValue={view.wordValue}
       hand={player.hand}
