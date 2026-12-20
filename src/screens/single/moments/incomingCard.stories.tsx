@@ -106,6 +106,13 @@ async function expectNoChoice(canvasElement: HTMLElement) {
 const findChoice = (canvasElement: HTMLElement, timeout = 10_000) =>
   within(canvasElement).findByRole("region", region, { timeout });
 
+/** The choice's own Desfazer: the turn under it draws another, inert. */
+const undoButton = (canvasElement: HTMLElement) =>
+  within(canvasElement)
+    .getAllByRole("button", { name: /^Desfazer/ })
+    .find((button) => !button.closest("[inert]"))!;
+const letterI = { type: "callLetter", letter: "I" } as const;
+
 const footerCards = (canvasElement: HTMLElement) =>
   within(
     within(canvasElement).getByRole("group", {
@@ -245,6 +252,79 @@ export const LiveRoundEnd: Story = {
   },
 };
 
+/** Desfazer is last in the line. The click and both keys each undo once. */
+export const Undo: Story = {
+  args: {
+    state: waiting("remove-1-letter", { lastAction: letterI }),
+    dispatch: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const button = undoButton(canvasElement);
+    await expect(button).toHaveAccessibleName("Desfazer letra");
+    await expect(button.previousElementSibling).toHaveAccessibleName(
+      refuse.name,
+    );
+    await expect(button.nextElementSibling).toHaveAccessibleName(
+      "Menu da partida",
+    );
+    await userEvent.click(button);
+    await expect(args.dispatch).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(args.dispatch).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(args.dispatch).toHaveBeenCalledTimes(3);
+    for (const call of (args.dispatch as ReturnType<typeof fn>).mock.calls)
+      await expect(call[0]).toEqual({ type: "undo" });
+  },
+};
+
+/** The fullest line: a hand with room also offers "Guardar a carta nova". */
+const withRoom = (state?: Partial<GameState>) =>
+  waiting("remove-1-letter", {
+    players: [
+      makePlayer("nina", { name: "Nina", score: 8, hand: full.slice(0, 2) }),
+      makePlayer("leo", { name: "Leo", score: 2 }),
+    ],
+    lastAction: letterI,
+    ...state,
+  });
+
+/** Every command stays in the window, Desfazer last. */
+const commandsFit = async (canvasElement: HTMLElement) => {
+  const button = undoButton(canvasElement);
+  await expect(button).toBeEnabled();
+  await expect(button.previousElementSibling).toHaveAccessibleName(
+    t("single-fallbacks.keepNew"),
+  );
+  await expect(
+    button.nextElementSibling!.getBoundingClientRect().right,
+  ).toBeLessThanOrEqual(window.innerWidth);
+};
+
+export const UndoBesideKeepNew: Story = {
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  args: { state: withRoom() },
+  play: async ({ canvasElement }) => {
+    await commandsFit(canvasElement);
+    const status = within(canvasElement).getByText(t("ui-incoming-card.ask"), {
+      selector: "[data-status]",
+    });
+    await expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
+  },
+};
+
+/** With Continuar too, Desfazer shortens and the status still truncates. */
+export const UndoBesideKeepNewPaused: Story = {
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  args: { state: withRoom({ pauseReasons: ["incomingCard", "manual"] }) },
+  play: async ({ canvasElement }) => {
+    await commandsFit(canvasElement);
+    await waitFor(() =>
+      expect(undoButton(canvasElement)).toHaveAccessibleName("Desfazer"),
+    );
+  },
+};
+
 /** The big mark, the control line and Esc all refuse. A full hand can't keep the card. */
 export const Refuse: Story = {
   args: { dispatch: fn() },
@@ -264,6 +344,8 @@ export const Refuse: Story = {
     await expect(
       canvas.queryByRole("button", { name: t("single-fallbacks.keepNew") }),
     ).toBeNull();
+    // Nothing to undo yet: greyed, not hidden.
+    await expect(undoButton(canvasElement)).toBeDisabled();
   },
 };
 
@@ -306,11 +388,12 @@ export const UnderPeek: Story = {
   },
 };
 
-/** The host's pause came first: nothing can be chosen until Continuar. */
+/** The host's pause came first: nothing can be chosen until Continuar, but Desfazer works. */
 export const PausedByHost: Story = {
   args: {
     state: waiting("remove-1-letter", {
       pauseReasons: ["incomingCard", "manual"],
+      lastAction: letterI,
     }),
     dispatch: fn(),
   },
@@ -319,6 +402,7 @@ export const PausedByHost: Story = {
     await expect(canvas.queryByRole("button", { name: /^Tirar/ })).toBeNull();
     // Only the control line's: the big mark is decoration.
     await expect(canvas.getByRole("button", refuse)).toBeDisabled();
+    await expect(undoButton(canvasElement)).toBeEnabled();
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await userEvent.keyboard(" ");
@@ -336,7 +420,7 @@ export const PausedByHost: Story = {
   },
 };
 
-/** A last-place card for Davi, who isn't in turn, over the round's results. */
+/** A last-place card for Davi, who isn't in turn, over the round's results: the choice still has its Desfazer. */
 export const AtRoundEnd: Story = {
   args: {
     state: game({
@@ -351,12 +435,16 @@ export const AtRoundEnd: Story = {
         { id: 7, player: "davi", card: "toll", source: "lastPlace" },
       ],
       pauseReasons: ["incomingCard"],
+      lastAction: letterI,
     }),
   },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("region", region),
     ).toHaveTextContent("Davi já tem três cartas");
+    await expect(undoButton(canvasElement)).toHaveAccessibleName(
+      "Desfazer letra",
+    );
   },
 };
 
