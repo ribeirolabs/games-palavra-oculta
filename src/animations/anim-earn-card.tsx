@@ -75,6 +75,8 @@ function byLabel(parts: Element, mine: Element, role: string, label: string) {
 function sceneOf(event: AnimationProps["event"], view: PublicView) {
   if (event.kind !== "cardEarned") return null;
   if (event.source === "shop" || event.source === "start") return null;
+  // anim-last-place shows these together.
+  if (event.source === "lastPlace" && view.lastPlaceCards) return null;
   const player = view.players.find((p) => p.id === event.player);
   if (!player) return null;
   // Cards earned later in the same action were appended after this one.

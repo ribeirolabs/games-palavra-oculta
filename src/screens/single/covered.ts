@@ -8,6 +8,7 @@ export function isCovered(view: HostView): boolean {
   return (
     view.cardDetails !== null ||
     view.pendingCards.length > 0 ||
+    view.lastPlaceCards !== null ||
     view.pauseReasons.includes("menu") ||
     view.pauseReasons.includes("peek")
   );

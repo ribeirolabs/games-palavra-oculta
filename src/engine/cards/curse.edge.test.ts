@@ -265,7 +265,9 @@ describe("curse edge cases", () => {
     const state = aim(game({}, ["carla"]), "carla");
     const ended = act(state, { type: "judgeGuess", correct: true });
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(player(started, "carla").out).toBe(false);
     expect(cursedIn(started)).toEqual(["carla"]);
     const letter = fold(started.round!.word).replace(
@@ -436,6 +438,7 @@ describe("curse edge cases", () => {
       { type: "callLetter", letter: "O" },
       { type: "judgeGuess", correct: true },
       { type: "nextRound" },
+      { type: "closeLastPlaceCards" },
     ];
     const run = () =>
       actions.reduce(

@@ -9,6 +9,7 @@ import {
   TRAY_CHOOSE_AT,
   TRAY_HAND_LENGTH,
 } from "../animations/anim-earn-card.timing";
+import { lastPlaceSeconds } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
 import { podiumSteps } from "../animations/anim-podium.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
@@ -37,6 +38,7 @@ function sceneSeconds(
     case "cardEarned": {
       // Nothing is drawn for these.
       if (event.source === "shop" || event.source === "start") return 0;
+      if (event.source === "lastPlace" && view.lastPlaceCards) return 0;
       if (reduced) return event.fullHand ? 0 : REDUCED_LENGTH;
       // Only the scene knows if the tray is on screen: the longer of the two.
       const tray = event.source === "streak";
@@ -55,6 +57,8 @@ function sceneSeconds(
             players: view.players.length,
             freeCard: (view.afterRound?.lastPlace.length ?? 0) > 0,
           }).length;
+    case "lastPlaceShown":
+      return reduced ? 0 : lastPlaceSeconds(view.lastPlaceCards?.length ?? 1);
     case "doubleEnded":
       return reduced ? 0 : doubleEndedSeconds(event.scored);
     case "podium":
@@ -64,7 +68,7 @@ function sceneSeconds(
   }
 }
 
-/** How long the full-hand choice, or the podium's Enter, waits for the last action's scenes. */
+/** How long the full-hand choice, the last-place cards' Continuar or the podium's Enter waits for the last action's scenes. */
 export function revealSeconds(view: PublicView, reduced: boolean): number {
   const total = view.events.reduce(
     (sum, event) => sum + sceneSeconds(event, view, reduced),

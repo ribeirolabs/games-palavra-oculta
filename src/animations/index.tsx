@@ -40,6 +40,8 @@ const fileFor: Record<GameEvent["kind"], string> = {
   doubleEnded: "anim-double",
   shopBought: "anim-shop",
   shopSkipped: "anim-shop",
+  lastPlaceShown: "anim-last-place",
+  lastPlaceClosed: "anim-last-place",
 };
 
 /**

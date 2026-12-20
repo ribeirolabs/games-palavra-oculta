@@ -11,11 +11,12 @@ import { isCovered } from "../../single/covered";
 /** host-panel-round-end: how the round ended and the way on. Clicks only: no keys (screens.md, Admin keyboard). */
 const RoundEnd: Moment = ({ view, dispatch }) => {
   const { phase, afterRound } = view;
-  // Open card details and a waiting card take the center, as in the turn.
+  // Open card details, a waiting card and the last-place cards take the center, as in the turn.
   if (
     phase.kind !== "roundEnd" ||
     view.cardDetails !== null ||
-    view.pendingCards.length > 0
+    view.pendingCards.length > 0 ||
+    view.lastPlaceCards !== null
   )
     return null;
 

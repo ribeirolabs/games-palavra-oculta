@@ -15,6 +15,7 @@ const refusedWhileHeld: Record<Action["type"], boolean> = {
   createGame: false,
   startRound: false,
   nextRound: false,
+  closeLastPlaceCards: false,
   endGame: false,
   playAgain: false,
   backToLobby: false,

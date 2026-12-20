@@ -151,7 +151,9 @@ describe("curse", () => {
 
   it("carries into the next round", () => {
     const ended = act(cursed(), { type: "judgeGuess", correct: true });
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(started.phase.kind).toBe("turn");
     expect(curses(started)).toEqual([expect.objectContaining({ on: "bruno" })]);
 

@@ -12,6 +12,8 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   createGame: null,
   startRound: "wire-undo.startRound",
   nextRound: "wire-undo.nextRound",
+  // The round starts with it.
+  closeLastPlaceCards: "wire-undo.nextRound",
   endGame: "wire-undo.endGame",
   playAgain: null,
   backToLobby: null,
