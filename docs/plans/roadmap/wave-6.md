@@ -28,7 +28,7 @@ Nothing beyond each task's own "Depends on".
 
 - **Goal:** A two-player Deflect plays Deflect's glance, then the attack falls back on the attacker, with no target list: into the attacker's countdown, or straight into the hit. A fall-back after a leave empties the target pick (owner decision 99) reaches the TV with no glance of its own: only the fall-back plays.
 - **Covers:** cards.md (Deflect), owner decision 87, design `animations` (Ataque), owner decisions 98 and 99
-- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`
+- **Files owned:** `AN/anim-attack-redirect.tsx` and its stories, `AN/anim-attack-redirect.timing.ts`, `AN/anim-attack-defend.tsx` (`startOf` only: where the hit's card starts after a redirect) and its stories
 - **Depends on:** fix-reverse-order (same file), fix-deflect-two-players
 - **Done when:** Stories with two players play the glance and the fall-back, once into the attacker's countdown and once into a hit, and the three-player Deflect and the Reverse stories play as before. Any timing it adds or changes is an exported constant (owner decision 101); timings it leaves alone may stay inline.
 
@@ -43,10 +43,10 @@ Nothing beyond each task's own "Depends on".
 ### engine-turn-cards-first
 
 - **Goal:** Make every turn card playable only before the turn's first letter or word guess (owner decision 120): `inTime("turn")` refuses once the turn has called any letter, even a correct one, or made a word guess. Second Chance and Cut In keep their own timing.
-- **Covers:** cards.md (hand rules), owner decision 120
-- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds), and the base turn's `lettersCalled` (1 to 0) only, so their cards can still be played, in: `bannedLetter.stories.tsx`, `position.stories.tsx` and `target.stories.tsx` of `{3}`, `src/fixtures/wire-card-steal.ts`, `S/admin/AdminScreen.stories.tsx`, `S/single/SingleScreen.stories.tsx` and `S/single/moments/undo.stories.tsx`
+- **Covers:** cards.md (hand rules), owner decisions 120 and 133
+- **Files owned:** `A/playCard.ts` and its tests, and the tests that play a turn card between correct letters (`E/view.test.ts`, `K/extra-life.edge.test.ts`, and any other its plan finds), and the base turn's `lettersCalled` (1 to 0) only, so their cards can still be played, in: `bannedLetter.stories.tsx`, `position.stories.tsx` and `target.stories.tsx` of `{3}`, `src/fixtures/wire-card-steal.ts`, `S/admin/AdminScreen.stories.tsx`, `S/single/SingleScreen.stories.tsx` and `S/single/moments/undo.stories.tsx`. Also `S/single/TurnControls.tsx` (the Cartas action only) and a story for it
 - **Depends on:** card-banned-letter-on-turn (same test file)
-- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one. The stories that play a turn card still open its pick.
+- **Done when:** Tests show a turn card, Banned Letter included, played before the first guess and refused after a correct letter or a word guess, and `view.playable` empty of turn cards after one. The stories that play a turn card still open its pick. The single screen's Cartas is greyed out, not hidden, while the player holds cards but can't play any.
 
 ### banned-letter-cleanup
 
@@ -55,14 +55,6 @@ Nothing beyond each task's own "Depends on".
 - **Files owned:** `src/i18n/pt-BR/i18n-cards.ts` (`banned-letter.short`, `banned-letter.when`, `banned-letter.effect`, `card-steal.limits`, `remove-1-letter.limits` and `remove-3-letters.limits` only), `src/i18n/pt-BR/wire-card-letter.ts` (`until` only), `S/admin/moments/bannedLetter.tsx` (the dropped `name` argument only) and its stories, `C/XRayPick/XRayPick.stories.tsx` (the same line only), `C/AfterMissPrompt/` and its stories, `S/single/moments/fallbacks.stories.tsx`, `E/types.ts` (the comment only)
 - **Depends on:** fix-fallback-stories (same files), card-banned-letter-on-turn, engine-duplicate-defenses
 - **Done when:** Banned Letter's card text says it is played on your turn before a guess, the card and the admin use the owner's sentence, `AfterMissPrompt` and its stories offer only Second Chance, no story or comment shows Banned Letter after a miss, Card Steal's limits allow a revealed defense you already have, and neither Eliminar card shows a limit.
-
-### engine-word-value
-
-- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). Its plan settles with the owner whose multipliers the Cut In screen uses (the cutter's) and whether Toll counts (probably not).
-- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
-- **Files owned:** `E/view.ts` (`wordValue` only) and its tests
-- **Depends on:** engine-display-details, card-double, card-all-or-nothing
-- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
 ### picker-space-resume-only
 
@@ -113,6 +105,14 @@ Nothing beyond each task's own "Depends on".
 - **Done when:** Tabbing through the in-game peek and the lobby's split warning shows the gold ring on every button, with no override left in the lobby.
 
 ## Done
+
+### engine-word-value
+
+- **Goal:** Make `wordValue` ("Vale N" on the TV, the admin and the Cut In screen) show what a word guess would really score: twice the hidden letters, then ×2 for each waiting Double and ×3 for All or Nothing (owner decision 109). The Cut In screen uses the cutter's multipliers, and Toll doesn't count.
+- **Covers:** owner decision 109, cards.md (Double, All or Nothing)
+- **Files owned:** `E/view.ts` (`wordValue` only) and its tests, `A/guessWord.ts` (the points loop), `E/types.ts` (the `wordValue` comment)
+- **Depends on:** engine-display-details, card-double, card-all-or-nothing
+- **Done when:** Tests show the value with no card, one and two waiting Doubles, All or Nothing, both together, and on a Cut In, and the TV, admin and Cut In screens show it through the existing prop.
 
 ### card-cut-in-limit
 
