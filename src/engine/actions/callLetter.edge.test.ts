@@ -281,6 +281,44 @@ describe("callLetter edge cases: banned letters", () => {
     );
     expect(next.round?.revealed).toEqual([5, 9]);
   });
+
+  it("the banner still can't call her banned letter after Second Chance saves her turn", () => {
+    const missed = reduce(
+      turn(
+        { ana: { hand: [held("second-chance")] } },
+        { banned: [{ letter: "E", by: "ana" }] },
+      ),
+      call("Z"),
+    );
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(reduce(missed, call("E"))).toBe(missed);
+    const saved = reduce(
+      missed,
+      act({ type: "playCard", player: "ana", card: "second-chance" }),
+    );
+    expect(saved.phase.kind).toBe("turn");
+    expect(saved.turn?.player).toBe("ana");
+    expect(reduce(saved, call("E"))).toBe(saved);
+    expect(reduce(saved, call("D")).round?.revealed).toEqual([4]);
+  });
+
+  it("with only her own banned letter hidden, the banner can't call it but can guess the word", () => {
+    const state = turn(
+      {},
+      {
+        revealed: [0, 1, 2, 4, 7, 8, 10, 11, 12],
+        called: ["P", "A", "O", "D", "Q", "U", "I", "J"],
+        banned: [{ letter: "E", by: "ana" }],
+      },
+    );
+    expect(reduce(state, call("E"))).toBe(state);
+    const won = reduce(
+      state,
+      act({ type: "guessWord", guess: "pao de queijo" }),
+    );
+    expect(won.phase.kind).toBe("roundEnd");
+    expect(who(won, "ana")?.score).toBe(4);
+  });
 });
 
 describe("callLetter edge cases: Double and Curse", () => {
