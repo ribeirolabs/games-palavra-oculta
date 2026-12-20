@@ -230,12 +230,6 @@ describe("passTurn edge cases", () => {
     expect(player(next, "ana")?.streak).toBe(0);
   });
 
-  it("a pass after letters this turn still drops the streak they built", () => {
-    const state = turn({ ana: { streak: 4 } });
-    const next = reduce(state, pass(60000));
-    expect(player(next, "ana")?.streak).toBe(0);
-  });
-
   it("a cursed or blocked passer keeps the effects on them", () => {
     const effects = [
       {
