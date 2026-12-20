@@ -13,12 +13,11 @@ When a Deflect has nobody else to go to, the attack glances off the top of the s
 
 ## Files owned
 
-`src/animations/anim-attack-redirect.tsx`, its stories, and `src/animations/anim-attack-redirect.timing.ts`. Nothing else is needed.
+`src/animations/anim-attack-redirect.tsx`, its stories, and `src/animations/anim-attack-redirect.timing.ts`. Step 2 also needs `startOf` in `src/animations/anim-attack-defend.tsx` and its `HitAfterDeflect` story, approved by the `Wave 6` session (2026-12-19).
 
 ## Not included
 
 - **A fall-back after a leave.** It emits no `attackRedirected`, so this scene doesn't play. The attacker's countdown appears the way it does after a target pick. A hit plays `anim-attack-defend`'s direct flight, from the list's card position. The product-manager confirmed that decision 99 asks for no more than this.
-- **No change to `anim-attack-defend`.** Its `startOf` already drops the attack in from the top after a Deflect played in the same action, mirrored in a chain.
 - **No change to the Deflect with a pick, to Reverse, or to reduced motion** (`onDone` at once).
 
 ## How it tells the cases apart
@@ -54,7 +53,9 @@ In the stories, `Setup` gets two options: `players`, the ids in the game (all th
 
 ### 2. Into the hit
 
-- **The scene:** with `fallback` and `hitFollows`, the board doesn't swap and the Deflect card doesn't travel. At `h + 0.55` the whole copy fades for `FADE`, then `onDone` runs and `anim-attack-defend` drops the attack onto the attacker's name. That drop starts at x 420 and the countdown's fall at x 1128. Both are off screen, so leave them. Export this fade's start and this scene's length too.
+- **The scene** is the same as into the countdown: the board swaps, the attack falls back in and lands. At the fade, when `hitFollows`, the attack stays, as after a Reverse.
+- **In `anim-attack-defend.tsx`,** `startOf` starts every hit that follows a redirect in the same action at `(1224, 176, 2, 4)`. Only a fall-back reaches it with a Deflect, so the old start above the screen goes away. Update the `HitAfterDeflect` story to match.
+- The design session chose this (2026-12-19) after the first build, where the board only faded and a small card dropped in, read as a plain hit.
 - **The story frame:** add a `thenHit` option. With it, `Replay` plays `AttackDefendAnimation` with the `attackHit` event after the redirect ends, then shows "done". It also draws the players in a `PlayerRow`, because the hit flies to the target's name, and passes no overlay. Without `thenHit`, the frame stays as it is.
 
 **Check:** the hit story plays both scenes with no jump between them. All four commands pass.
@@ -65,6 +66,7 @@ In `Animations/AttackRedirect`, all through the real engine:
 
 - **DeflectFallback:** Nina and Davi only. Nina blocks Davi, he deflects, and Nina holds Shield. Its `play` function finishes the layer's running animations, then checks that the copy's Block and Deflect cards sit within 2 px of the same cards in the countdown underneath.
 - **DeflectFallbackIntoHit:** the same two players, and Nina holds no defense, with `thenHit`. Its `play` function waits for "done".
+- **DeflectFallbackInAChainIntoHit:** Nina and Davi only. Davi reverses, Nina deflects, and Davi holds no defense, with `thenHit`.
 - **DeflectFallbackTwoDefenses:** the first story, with Davi also holding Shield. The Shield must not cover the landing attack.
 - **DeflectFallbackInAChain:** Nina and Davi only. Davi holds Reverse and Shield, and Nina holds Deflect. Davi reverses, Nina deflects, and it falls back on Davi. It has the same position check. The old Reverse must not come back in with the attack.
 - **DeflectFallbackThreePlayers:** Bia already has a Block `effects` entry, so Block's own limit rules her out and the attack falls back on Nina, who holds Shield.

@@ -402,7 +402,7 @@ export const DeflectFallback: Story = {
   play: ({ canvasElement }) => expectLanding(canvasElement),
 };
 
-/** Nina holds no defense: the hit's own scene drops the attack on her name. */
+/** Nina holds no defense: the attack falls back in, then flies to her name. */
 export const DeflectFallbackIntoHit: Story = {
   args: {
     players: ["nina", "davi"],
@@ -412,7 +412,24 @@ export const DeflectFallbackIntoHit: Story = {
   },
   play: ({ canvasElement }) =>
     waitFor(() => expect(canvasElement.textContent).toContain("done"), {
-      timeout: 4000,
+      timeout: 5000,
+    }),
+};
+
+/** Davi reverses, Nina deflects, and Davi holds nothing more: it hits him. */
+export const DeflectFallbackInAChainIntoHit: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: { nina: [down("deflect")], davi: [up("reverse")] },
+    actions: [
+      { type: "playDefense", card: "reverse" },
+      { type: "playDefense", card: "deflect" },
+    ],
+    thenHit: true,
+  },
+  play: ({ canvasElement }) =>
+    waitFor(() => expect(canvasElement.textContent).toContain("done"), {
+      timeout: 5000,
     }),
 };
 

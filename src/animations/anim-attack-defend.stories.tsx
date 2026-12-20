@@ -319,12 +319,12 @@ export const HitAfterReverse: Story = {
   }),
 };
 
-/** Davi deflected it to Bia, who had no defense: it falls back in from the top. */
+/** Davi's Deflect fell back on Nina, who had no defense: the card starts on the right. */
 export const HitAfterDeflect: Story = {
   args: after({
     attack: {
-      target: "bia",
-      chain: [{ by: "davi", defense: "deflect", to: "bia" }],
+      target: "nina",
+      chain: [{ by: "davi", defense: "deflect", to: "nina" }],
     },
     lastAction: "playDefense",
   }),
