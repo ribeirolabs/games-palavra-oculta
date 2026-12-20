@@ -350,7 +350,7 @@ const ganha=()=>{from('g1',{v:1});mark(.4,'Terceira letra');set('g2',.4,{v:1,s:2
 // Eliminar 1 or 3 letras: the card flies up, then onto each letter it removes; the letters stay big and bright, then settle
 const elimina=(L,C)=>{const T=.4,n=L.length,many=n>1,up={x:867-93,y:200,s:2};from('hX',{o:0});from(C[many?1:0],{x:1436,y:816,s:.95,o:1,z:1});
  const c0=C[many?1:0];mark(T,'Joga a carta');to('veilT',T,.3,{o:.6});to(c0,T,.55,up,out);to('hD',T,.2,{x:-201},io);
- let a=T+.8;if(many){mark(T+.55,'Vira três');C.forEach((c,i)=>{if(c!==c0)set(c,T+.55,{...up,o:1});set(c,T+.55,{z:1});to(c,T+.55,.25,{x:774+(i-1)*440,y:200+(i===1?0:18),r:(i-1)*5,s:1.7},back)});a=T+.95}
+ let a=T+.8;if(many){mark(T+.55,'Vira três');C.forEach((c,i)=>{if(c!==c0)set(c,T+.55,{...up,o:1});set(c,T+.55,{z:1});to(c,T+.55,.25,{x:802+(i-1)*440,y:200+(i===1?0:18),r:(i-1)*5,s:1.7},back)});a=T+.95}
  mark(a,many?'Acerta as letras':'Acerta a letra');let end=0;
  L.forEach((l,i)=>{const s=P.rm[l],c=C[i],t=a+i*.15,h=t+.45,z=104/252;set(c,t,{z:1});to(c,t,.45,{x:s.x+33-93*z,y:s.y,s:z,r:0},io);to(c,h,.06,{o:0},lin);
   set('rk'+l,h,{o:1});set('rt'+l,h,{x:s.x,y:s.y,s:1,o:1});to('rt'+l,h,.24,{s:1.35},back);end=h});
