@@ -1,6 +1,6 @@
 # engine-turn-cards-first
 
-**Goal:** A player can play cards only before their first letter or word guess of the turn. After any guess, even a correct letter or one saved by Second Chance, the admin's Jogar buttons turn off and the single screen's Cartas button disappears until their next turn.
+**Goal:** A player can play cards only before their first letter or word guess of the turn. After any guess, even a correct letter or one saved by Second Chance, the admin's Jogar buttons and the single screen's Cartas button turn grey until their next turn.
 
 **Scope:** [cards.md, Hand rules](../scope/cards.md#hand-rules), owner decisions 120, 117, 106 and 64 in [owner-decisions.md](owner-decisions.md), and the [roadmap task](roadmap/wave-6.md#engine-turn-cards-first).
 
@@ -11,7 +11,9 @@
 - `src/engine/cards/extra-life.edge.test.ts`
 - Found by this plan, as the roadmap allows for tests: `src/engine/cards/all-or-nothing.edge.test.ts` and `src/engine/cards/banned-letter.edge.test.ts`
 
-**Not owned, but needed (step 1):** 12 story files and one story fixture. They set up a turn with `lettersCalled: 1` and then need a playable turn card. Storybook isn't part of the checks, so no command would report the break.
+- `src/screens/single/TurnControls.tsx` (the `cards` action only), for step 4, approved by the owner with this plan
+
+**Also owned, for the base turn's `lettersCalled` only (step 1):** 12 story files and one story fixture. They set up a turn with `lettersCalled: 1` and then need a playable turn card. Storybook isn't part of the checks, so no command would report the break.
 
 ## Not included
 
@@ -48,6 +50,12 @@ In `inTime`, case `"turn"` also requires `lettersCalled === 0` and `guesses === 
 Some refusals still pass, but only because a letter or guess came first. They are in `all-or-nothing.edge.test.ts` and in the `playCard.test.ts` case to delete.
 
 **Check:** `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`. Then remove each half of the condition in turn and confirm that a test fails each time.
+
+### 4. Grey out Cartas instead of hiding it
+
+Owner, approving this plan: something present but not available is disabled, not hidden, because hiding it says you don't have it anymore. So in `TurnControls.tsx` Cartas shows whenever the turn player's hand isn't empty, face-down defenses included. It is disabled while the game is locked (as today) or when no card in the hand is playable. With an empty hand it stays hidden. The line at time zero is unchanged: it has no Cartas today.
+
+**Check:** the stories below, and the line still fits with the longest labels (`LongLabel`).
 
 ## State
 
@@ -86,8 +94,11 @@ No new types, actions or state. `TurnState` already counts both: `lettersCalled`
 
 Two assertions now have a second reason to pass and need no change, because another test proves their rule at `lettersCalled: 0`: Double during a waiting full-hand choice in `resume.test.ts`, and Banned Letter during the pause after a miss in `banned-letter.test.ts`.
 
-## Risks and questions
+## Stories
 
-- **Question:** can the roadmap give this task the 13 files of step 1?
+In `SingleScreen.stories.tsx`: one story after a correct letter, with playable-type cards in hand. Its play finds Cartas and checks that it is disabled. If an existing story already has an empty hand, check there that Cartas is absent; otherwise add it to the new story's file.
+
+## Risks
+
 - **Merge conflicts:** `ui-admin-smaller` edits the admin screen and position stories, and `banned-letter-cleanup` may edit the admin Banned Letter stories. Each edit here is one digit, so conflicts are small.
 - **Cut In in four stories:** Davi holds Cut In in the admin and single `position` and `bannedLetter` stories. With no letter called, his Cut In offer shows once the pick ends and the turn resumes. That is correct today, and `card-cut-in-on-card` will remove it.
