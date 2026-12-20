@@ -14,6 +14,16 @@
   /* The TV boards' small lines: round, details, bars. */
   --text-stage-line: 36px;
   --text-stage-line--line-height: 40px;
+
+  /* A key a card has just removed, on the host's panel. Alphabet sets how long it holds and fades. */
+  --animate-removed-key: removed-key cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  @keyframes removed-key {
+    from {
+      border-color: var(--color-wrong-375);
+      background-color: var(--color-wrong-585);
+      color: white;
+    }
+  }
 }
 
 @layer base {

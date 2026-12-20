@@ -43,6 +43,8 @@ export const key = tv({
       true: "group-hover/pick:border-gold-260 group-focus-visible/pick:border-gold-260",
       false: "",
     },
+    // Bright red that fades to the key's own look.
+    highlighted: { true: "animate-removed-key", false: "" },
   },
   compoundVariants: [
     { size: "stage", state: "unused", class: "border-3" },
@@ -90,6 +92,7 @@ export const key = tv({
     state: "unused",
     clickable: false,
     pickable: false,
+    highlighted: false,
   },
 });
 

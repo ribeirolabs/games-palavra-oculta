@@ -14,3 +14,7 @@ export const LETTER_POP = 0.24;
 export const RING = 0.45;
 /** How long the letters stay bright after the last card lands. */
 export const BRIGHT_HOLD = 0.8;
+
+/** On the host's panel: the removed keys stay bright from the click, then fade. */
+export const PANEL_HOLD = 2.5;
+export const PANEL_FADE = 0.3;
