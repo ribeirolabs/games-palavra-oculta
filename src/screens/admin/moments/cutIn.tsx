@@ -42,7 +42,7 @@ const offers = tv({
         line: "bg-linear-to-b",
         head: "text-cream-100",
         button:
-          "cursor-pointer border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
+          "cursor-pointer border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-2",
       },
       true: {
         line: "border-iron-750 bg-iron-890",
