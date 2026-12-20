@@ -11,6 +11,11 @@ import {
   DEFLECT_FADE_AT,
   DEFLECT_LENGTH,
   FADE,
+  FALL,
+  FALL_AT,
+  FALL_SHAKE_AT,
+  FALLBACK_FADE_AT,
+  FALLBACK_LENGTH,
   REVERSE_FADE_AT,
   REVERSE_LENGTH,
 } from "./anim-attack-redirect.timing";
@@ -37,8 +42,9 @@ const halves = (a: number) => [
  * A Reverse or a Deflect: the duel board as it was, the defense steps in front
  * and the attack lunges. Reverse spins both cards round each other and swaps
  * the board; Deflect glances the attack off screen and puts the Deflect card
- * where the target list draws it. Scenes "Reverso" and "Desvio" of the
- * design's animations, from 7.3 s.
+ * where the target list draws it. With nobody to pick, the board swaps as in
+ * Reverse and the attack falls back in on the attacker. Scenes "Reverso" and
+ * "Desvio" of the design's animations, from 7.3 s.
  */
 export default function AttackRedirectAnimation({
   event,
@@ -52,13 +58,24 @@ export default function AttackRedirectAnimation({
   const [copy] = useState(() => {
     if (event.kind !== "attackRedirected") return null;
     const { attack, defense } = event;
+    const hit = view.events.find(
+      (e) => e.kind === "attackHit" && e.id > event.id,
+    );
+    // The attack this one became; none while the target list is up
+    const next =
+      hit?.kind === "attackHit"
+        ? hit.attack
+        : view.phase.kind === "reaction"
+          ? view.phase.attack
+          : null;
+    const link = next?.chain.at(-1);
     return {
       attack,
       defense,
       chain: attack.chain.length > 0,
-      hitFollows: view.events.some(
-        (e) => e.kind === "attackHit" && e.id > event.id,
-      ),
+      hitFollows: hit !== undefined,
+      // A pick can never choose the attacker.
+      fallback: link?.defense === "deflect" && link.to === attack.from,
       sender: attack.chain.at(-1)?.by ?? attack.from,
       props: {
         attack,
@@ -98,7 +115,7 @@ export default function AttackRedirectAnimation({
       return;
     }
     const { play, after, stop } = timeline("forwards");
-    const { chain } = copy;
+    const { chain, fallback } = copy;
     const deflect = copy.defense === "deflect";
 
     // Parts of the copy, found by the names it renders
@@ -184,6 +201,7 @@ export default function AttackRedirectAnimation({
     const h = CLASH;
 
     let end: number;
+    let length: number;
     if (!deflect) {
       // The clash
       play(el, shake(5), h, SHAKE);
@@ -201,16 +219,51 @@ export default function AttackRedirectAnimation({
       );
       move(attack, [850, 120, 1.8, 0], h + 0.12, 0.3, inn);
       move(attack, [1224, 176, 2, 4], h + 0.42, 0.35, out);
-      // Where the chained board draws the used defense: its 9deg inside
-      // the attack's 4deg tilt, measured (the reference's 1622, 330, 9 is
-      // 23 px and 4deg off it).
-      move(defense, [1616.6, 353.1, 1.3, 13], h + 0.5, 0.5, io);
-      // In a chain, the used card it lands on gives way to it.
-      fadeOut(chain ? attack?.children[1] : null, h + 0.5);
-      // The board swaps: all green, mirrored unseen, then the attack's red
-      // comes in from the right
       nameOut(copy.sender, h + 0.2);
       nameOut(copy.attack.target, h + 0.2);
+      end = REVERSE_FADE_AT;
+      length = REVERSE_LENGTH;
+    } else {
+      // The glance
+      move(defense, mirrored(1040, 150, 2.15, 24), h, 0.08, out);
+      move(defense, mirrored(1010, 150, 2.15, 10), h + 0.08, 0.35, io);
+      const wave = el.querySelector("[data-wave]");
+      play(
+        wave,
+        [
+          { opacity: 0.9, scale: "1", rotate: `${mr(14)}deg` },
+          { opacity: 0, scale: "1.35", rotate: `${mr(14)}deg` },
+        ],
+        h,
+        0.45,
+        out,
+      );
+      play(el, shake(7), h, SHAKE);
+      move(attack, mirrored(800, -560, 2, -70), h, 0.42);
+      nameOut(copy.sender, h + 0.15);
+      nameOut(copy.attack.target, h + 0.15);
+      if (fallback) {
+        // The other defenses would cover the attack where it lands.
+        const column = defense?.parentElement;
+        for (const other of column?.parentElement?.children ?? [])
+          if (other !== column) fadeOut(other, h + 0.15);
+        // The jump happens off screen.
+        move(attack, [1128, -560, 2, -30], FALL_AT, 0);
+        move(attack, [1224, 176, 2, 4], FALL_AT, FALL, out);
+        play(el, shake(4), FALL_SHAKE_AT, SHAKE);
+        end = FALLBACK_FADE_AT;
+        length = FALLBACK_LENGTH;
+      } else {
+        // Deflect takes the attack's place, where the target list draws it
+        move(defense, [348, 176, 2, -4], h + 0.55, 0.45, io);
+        end = DEFLECT_FADE_AT;
+        length = DEFLECT_LENGTH;
+      }
+    }
+
+    if (!deflect || fallback) {
+      // The board swaps: all green, mirrored unseen, then the attack's red
+      // comes in from the right
       const split = (a: number, b: number, at: number, easing: string) => {
         [attackHalf, defenseHalf].forEach((half, i) =>
           play(
@@ -235,29 +288,12 @@ export default function AttackRedirectAnimation({
       split(1040, -260, h + 0.15, io);
       if (!chain) play(backdrop, [{ scale: "-1 1" }], h + 0.5, 0);
       split(-260, 1040, h + 0.5, out);
-      end = REVERSE_FADE_AT;
-    } else {
-      // The glance
-      move(defense, mirrored(1040, 150, 2.15, 24), h, 0.08, out);
-      move(defense, mirrored(1010, 150, 2.15, 10), h + 0.08, 0.35, io);
-      const wave = el.querySelector("[data-wave]");
-      play(
-        wave,
-        [
-          { opacity: 0.9, scale: "1", rotate: `${mr(14)}deg` },
-          { opacity: 0, scale: "1.35", rotate: `${mr(14)}deg` },
-        ],
-        h,
-        0.45,
-        out,
-      );
-      play(el, shake(7), h, SHAKE);
-      move(attack, mirrored(800, -560, 2, -70), h, 0.42);
-      // Deflect takes the attack's place, where the target list draws it
-      nameOut(copy.sender, h + 0.15);
-      nameOut(copy.attack.target, h + 0.15);
-      move(defense, [348, 176, 2, -4], h + 0.55, 0.45, io);
-      end = DEFLECT_FADE_AT;
+      // Where the chained board draws the used defense: its 9deg inside
+      // the attack's 4deg tilt, measured (the reference's 1622, 330, 9 is
+      // 23 px and 4deg off it).
+      move(defense, [1616.6, 353.1, 1.3, 13], h + 0.5, 0.5, io);
+      // In a chain, the used card it lands on gives way to it.
+      fadeOut(chain ? attack?.children[1] : null, h + 0.5);
     }
 
     // Into the next moment. A hit that follows takes the attack card from here.
@@ -267,7 +303,7 @@ export default function AttackRedirectAnimation({
     for (const part of region.children)
       if (!keep || !part.contains(keep))
         play(part, [{ opacity: 0 }], end, FADE);
-    after(deflect ? DEFLECT_LENGTH : REVERSE_LENGTH, onDone);
+    after(length, onDone);
 
     return stop;
   }, [copy, onDone]);
