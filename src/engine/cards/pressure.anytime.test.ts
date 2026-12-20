@@ -537,6 +537,199 @@ describe("who is under Pressure", () => {
   });
 });
 
+describe("players leaving around a Pressure", () => {
+  const five = ["ana", "bruno", "carla", "dora", "eva"];
+  const attackOn = (
+    target: PlayerId,
+    from: PlayerId,
+    chain: Attack["chain"] = [],
+  ): Attack => ({
+    card: "pressure",
+    from,
+    target,
+    chain,
+    caster: "bruno",
+    roundsLeft: null,
+  });
+  const byCarla = { by: "carla", defense: "deflect", to: "dora" } as const;
+  const byDora = { by: "dora", defense: "deflect", to: "eva" } as const;
+  const byAna = { by: "ana", defense: "deflect", to: "carla" } as const;
+
+  /** Ana's turn stopped since `T`, with bruno's card played. */
+  const during = (
+    kind: "reaction" | "choosingRedirectTarget",
+    attack: Attack,
+  ): GameState => {
+    const s: GameState = {
+      ...aim(table(undefined, five)),
+      phase: { kind, attack },
+    };
+    return kind === "reaction"
+      ? startTimer(
+          s,
+          "countdown",
+          { kind: "reaction", owner: attack.target, durationMs: 5000 },
+          T,
+        )
+      : s;
+  };
+
+  const cases: [string, PlayerId, Attack, "lost" | "back" | "goes on"][] = [
+    ["the caster", "bruno", attackOn("carla", "bruno"), "lost"],
+    [
+      "the caster, now the target",
+      "bruno",
+      attackOn("bruno", "carla", [{ ...byCarla, to: "bruno" }]),
+      "lost",
+    ],
+    [
+      "the last sender",
+      "dora",
+      attackOn("eva", "dora", [byCarla, byDora]),
+      "lost",
+    ],
+    [
+      "the turn player, as the last sender",
+      "ana",
+      attackOn("carla", "ana", [byAna]),
+      "lost",
+    ],
+    ["the target", "carla", attackOn("carla", "bruno"), "back"],
+    ["the turn player, as the target", "ana", attackOn("ana", "bruno"), "back"],
+    [
+      "an earlier sender",
+      "carla",
+      attackOn("eva", "dora", [byCarla, byDora]),
+      "lost",
+    ],
+    [
+      "the turn player, as an earlier sender",
+      "ana",
+      attackOn("dora", "carla", [byAna, byCarla]),
+      "lost",
+    ],
+    ["the turn player, uninvolved", "ana", attackOn("carla", "bruno"), "back"],
+    ["anyone else", "eva", attackOn("carla", "bruno"), "goes on"],
+  ];
+
+  describe.each(["reaction", "choosingRedirectTarget"] as const)(
+    "during %s",
+    (kind) => {
+      it.each(cases)("%s leaves (%s)", (_, leaver, attack, result) => {
+        const s = leave(during(kind, attack), leaver, T + 1000);
+        if (result === "goes on") {
+          expect(s.phase).toEqual({ kind, attack });
+          expect(left(s, T + 9000)).toBe(45000);
+          return;
+        }
+        expect(s.phase).toEqual({ kind: "turn" });
+        expect(s.countdown).toBeNull();
+        expect(s.pauseReasons).toEqual([]);
+        expect(pressures(s)).toEqual([]);
+        if (leaver !== "bruno")
+          expect(cards(s, "bruno")).toEqual(
+            result === "back" ? ["pressure"] : [],
+          );
+        else expect(s.players.flatMap((p) => p.hand)).toEqual([]);
+        if (leaver === "ana") {
+          expect(turnOf(s)).toEqual(["bruno", 60000]);
+          expect(s.turnTimer?.endsAt).toBe(T + 1000 + 60000);
+        } else {
+          expect(s.turn?.player).toBe("ana");
+          expect(s.turnTimer?.endsAt).toBe(T + 1000 + 45000);
+        }
+      });
+    },
+  );
+
+  it("the caster stays on the attack through a Reverse and a Deflect", () => {
+    const s = press(
+      table({
+        ana: ["deflect"],
+        bruno: ["pressure", "shield"],
+        carla: ["reverse"],
+      }),
+      "carla",
+    );
+    expect(s.phase).toMatchObject({ attack: { caster: "bruno" } });
+    expect(defend(s, "reverse").phase).toMatchObject({
+      attack: { caster: "bruno", from: "carla", target: "bruno" },
+    });
+  });
+
+  it("without a caster, in an older save, the turn player leaving discards the card", () => {
+    const attack = { ...attackOn("carla", "ana"), caster: undefined };
+    const s = leave(during("reaction", attack), "ana");
+    expect(s.turn?.player).toBe("bruno");
+    expect(s.players.flatMap((p) => p.hand)).toEqual([]);
+  });
+
+  it("without a caster, the target leaving gives the card to the turn player", () => {
+    const attack = { ...attackOn("carla", "ana"), caster: undefined };
+    const s = leave(during("reaction", attack), "carla");
+    expect(cards(s, "ana")).toEqual(["pressure"]);
+  });
+
+  it("the picker leaving discards the card and the turn runs on", () => {
+    const s = leave(aim(table()), "bruno", T + 4000);
+    expect(s.phase).toEqual({ kind: "turn" });
+    expect(s.turnTimer?.endsAt).toBe(T + 4000 + 45000);
+    expect(s.players.flatMap((p) => p.hand)).toEqual([]);
+  });
+
+  it("the last valid target leaving a pick discards the card", () => {
+    const pressed = press(
+      table({ bruno: ["pressure"], carla: ["pressure"] }),
+      "ana",
+      "carla",
+    );
+    const s = leave(aim(pressed), "carla");
+    // Carla's Pressure on ana goes with her, so ana can be picked again.
+    expect(hostView(s).targets).toEqual(["ana"]);
+
+    const byBruno = press(
+      table({ bruno: ["pressure"], dora: ["pressure"] }, five.slice(0, 4)),
+      "ana",
+    );
+    const stuck = {
+      ...aim(byBruno, "dora"),
+      effects: [
+        ...byBruno.effects,
+        { ...byBruno.effects[0]!, id: 99, on: "bruno", spent: false },
+      ],
+    };
+    expect(hostView(stuck).targets).toEqual(["carla"]);
+    const ended = leave(stuck, "carla", T + 2000);
+    expect(ended.phase).toEqual({ kind: "turn" });
+    expect(ended.turnTimer?.endsAt).toBe(T + 2000 + 5000);
+    expect(cards(ended, "dora")).toEqual([]);
+  });
+
+  it("the turn player leaving someone else's pick gives the card back, with its rounds", () => {
+    const aimed = aim(table());
+    if (aimed.phase.kind === "choosingTarget") aimed.phase.play.roundsLeft = 2;
+    const s = leave(aimed, "ana", T + 1000);
+    expect(s.players.find((p) => p.id === "bruno")?.hand).toEqual([
+      { card: "pressure", faceUp: true, roundsLeft: 2 },
+    ]);
+    expect(turnOf(s)).toEqual(["bruno", 60000]);
+    expect(s.turnTimer?.endsAt).toBe(T + 1000 + 60000);
+  });
+
+  it("whoever cast it leaving ends the Pressure waiting on another player", () => {
+    const s = leave(press(table(undefined, five), "carla"), "bruno");
+    expect(marked(s)).toEqual([]);
+    expect(turnOf(pass(s))).toEqual(["carla", 60000]);
+  });
+
+  it("whoever cast it leaving ends the turn player's mark, not their 5 second limit", () => {
+    const s = leave(press(table(), "ana"), "bruno", T + 1000);
+    expect(marked(s)).toEqual([]);
+    expect(left(s, T + 1000)).toBe(4000);
+    expect(left(call(s, "A", T + 2000), T + 2000)).toBe(5000);
+  });
+});
+
 it("without a turn timer, Pressure still lands", () => {
   const s = press({ ...table(), turnTimer: null }, "ana");
   expect(s.turnTimer).toBeNull();
