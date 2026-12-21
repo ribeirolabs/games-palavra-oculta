@@ -29,7 +29,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { record, shown } from "../../fixtures/anim-double";
+import { eventually, record, shown } from "../../fixtures/anim-double";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
@@ -455,13 +455,11 @@ async function call(
   const { stop } = record(panels);
   const start = performance.now();
   await userEvent.keyboard(letter.toLowerCase());
-  await waitFor(() => expect(panels()).toBe(result), { timeout: 4000 });
+  await eventually(() => expect(panels()).toBe(result));
   const seconds = (performance.now() - start) / 1000;
   // Until the copy leaves, so a second row would show too.
-  await waitFor(
-    () =>
-      expect(canvasElement.querySelector('[data-part="before"]')).toBeNull(),
-    { timeout: 4000 },
+  await eventually(() =>
+    expect(canvasElement.querySelector('[data-part="before"]')).toBeNull(),
   );
   return { seen: stop(), seconds };
 }
