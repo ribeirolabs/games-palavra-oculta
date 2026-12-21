@@ -8,7 +8,14 @@ import {
 import type { Letter } from "../engine/types";
 import { t } from "../i18n";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
-import { DROP, FLY, SCORE_POP } from "./anim-double.timing";
+import {
+  DROP,
+  FLY,
+  SCORE_POP,
+  TOSS,
+  TOSS_LANDS,
+  TOSS_UP,
+} from "./anim-played-card.timing";
 
 // Shared timing and placement for the `anim-*` files. Times are in seconds
 // and positions in canvas px, as in docs/design/animations/index.html.
@@ -251,7 +258,7 @@ export const panelScore = (copy: Element | null, index: number) =>
     `[data-part="players"] > :nth-child(${index + 1}) > :first-child > :last-child > :first-child`,
   ) ?? undefined;
 
-type Play = ReturnType<typeof timeline>["play"];
+export type Play = ReturnType<typeof timeline>["play"];
 
 /** A played card waits this far out of its well. */
 export const LIFTED = 28;
@@ -303,18 +310,66 @@ export function flyDouble(
   play(pile, [{ opacity: 1 }, { opacity: 0 }], landAt - 0.05, 0.06);
 }
 
-/** A Double that is lost: the pile drops from its 28 px lift to 40 px under its slot, fading. */
-export function dropDouble(play: Play, pile: HTMLElement | null, at: number) {
+/** A played card is used up: it drops from its `lift` to 40 px under its place, fading. */
+export const dropCard = (
+  play: Play,
+  pile: Element | null | undefined,
+  at: number,
+  lift = LIFTED,
+) =>
   play(
     pile,
     [
       { translate: "0 0", opacity: 1 },
-      { translate: "0 68px", opacity: 0 },
+      { translate: `0 ${lift + 40}px`, opacity: 0 },
     ],
     at,
     DROP,
     ease.inn,
   );
+
+/** Its icon, when it doesn't pay, drops with it. */
+export const dropIcon = (
+  play: Play,
+  icon: Element | null | undefined,
+  at: number,
+) =>
+  play(
+    icon,
+    [
+      { transform: "none", opacity: 1 },
+      { transform: "translateY(64px)", opacity: 0 },
+    ],
+    at,
+    DROP,
+    ease.inn,
+  );
+
+/** An icon that pays is tossed into `score`, growing on the way up. */
+export function tossIcon(
+  play: Play,
+  icon: Element | null | undefined,
+  score: Element,
+  layer: HTMLElement,
+  at: number,
+) {
+  if (!icon) return;
+  const [from, to] = [icon, score].map((el) => centre(toLayer(el, layer)));
+  play(
+    icon,
+    [
+      { translate: "0 0" },
+      { translate: `${to!.x - from!.x}px ${to!.y - from!.y}px` },
+    ],
+    at,
+    TOSS,
+    ease.io,
+  );
+  track(play, icon, { scale: 1 }, [
+    [at, TOSS_UP, { scale: 2.1 }, ease.out],
+    [at + TOSS_UP, TOSS - TOSS_UP, { scale: 0.7 }, ease.inn],
+  ]);
+  play(icon, [{ opacity: 1 }, { opacity: 0 }], at + TOSS_LANDS - 0.04, 0.06);
 }
 
 /** A bet that stops counting: from its 28 px lift, in full color, to how the hand draws it. */

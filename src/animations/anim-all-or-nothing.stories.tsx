@@ -7,14 +7,18 @@ import {
   eventually,
   handCards,
   moves,
+  offers,
   part,
   playedCounts,
   realBet,
   realHand,
   realPile,
   record,
+  results,
+  scoreSwells,
   settled,
   shown,
+  stageScore,
   stageWord,
   stageWorth,
   undo,
@@ -233,6 +237,142 @@ export const CutInFalls: Story = {
 };
 export const CutInFallsSingle = single(CutInFalls);
 
+const right: ActionInput = { type: "judgeGuess", correct: true };
+const wrong: ActionInput = { type: "judgeGuess", correct: false };
+const pass: ActionInput = { type: "passTurn" };
+
+/** The old screen's copies, until the scene ends. */
+const old = (root: HTMLElement) => part(root, "before");
+const oldBet = (root: HTMLElement) =>
+  root.querySelector('[data-part="before"] [data-part="waiting-bet"]');
+
+/**
+ * The bet ends: its card leaves the old hand, and nothing new shows until the
+ * scene is over. "Palavra vale" goes to `worth`, or stays when the round ends.
+ */
+const ends =
+  (from: number, worth: number | null): NonNullable<Story["play"]> =>
+  async ({ canvasElement: root }) => {
+    const before = stageWord(root);
+    const during = <T,>(read: () => T) =>
+      record(() => (old(root) ? read() : null));
+    const words = during(() => stageWord(root));
+    const early = during(
+      () =>
+        shown(realHand(root)) || shown(results(root)) || shown(offers(root)),
+    );
+    const values = during(() => stageWorth(root));
+    await act(root);
+    await eventually(() => expect(shown(oldBet(root))).toBe(true));
+    await eventually(() => expect(shown(oldBet(root))).toBe(false));
+    await eventually(() => expect(old(root)).toBeNull());
+    await expect(new Set(words.stop())).toEqual(new Set([null, before]));
+    await expect(early.stop()).not.toContain(true);
+    const seen = values.stop().filter((value) => value !== null);
+    await expect(seen[0]).toBe(String(from));
+    if (worth === null) {
+      await expect(new Set(seen)).toEqual(new Set([String(from)]));
+      await eventually(() => expect(shown(results(root))).toBe(true));
+    } else await eventually(() => expect(stageWorth(root)).toBe(String(worth)));
+  };
+
+/** The icons go to the score, which bumps `bumps` times and keeps its number: the round end counts it. */
+const pays =
+  (from: number, bumps: number): NonNullable<Story["play"]> =>
+  async (context) => {
+    const { canvasElement: root } = context;
+    const swells = record(() => !!old(root) && scoreSwells(root));
+    const scores = record(() => (old(root) ? stageScore(root) : "17"));
+    await ends(from, null)(context);
+    await expect(scores.stop()).toEqual(["17"]);
+    await expect(swells.stop().filter(Boolean)).toHaveLength(bumps);
+  };
+
+/** The chip goes to the score, and the card drops. */
+export const Paid: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at" },
+    actions: [right],
+  },
+  play: pays(42, 1),
+};
+export const PaidSingle = single(Paid);
+
+/** The bet pays first, then the Double. */
+export const PaidBesideDouble: Story = {
+  args: { setup: { betSlot: 1, called: "at" }, actions: [right] },
+  play: pays(84, 2),
+};
+export const PaidBesideDoubleSingle = single(PaidBesideDouble);
+
+export const PaidBesideTwoDoubles: Story = {
+  args: { setup: { doubles: 2, betSlot: 1, called: "at" }, actions: [right] },
+  play: pays(168, 2),
+};
+export const PaidBesideTwoDoublesSingle = single(PaidBesideTwoDoubles);
+
+/** Half of the word is open: the grey icon drops with its card. */
+export const RightClosed: Story = {
+  args: { setup: { doubles: 0, betSlot: 0 }, actions: [right] },
+  play: pays(8, 0),
+};
+export const RightClosedSingle = single(RightClosed);
+
+/** The Double beside it still pays. */
+export const RightClosedBesideDouble: Story = {
+  args: { setup: { betSlot: 1 }, actions: [right] },
+  play: pays(16, 1),
+};
+export const RightClosedBesideDoubleSingle = single(RightClosedBesideDouble);
+
+export const MissClosed: Story = {
+  args: { setup: { doubles: 0, betSlot: 0 }, actions: [wrong] },
+  play: ends(8, 8),
+};
+export const MissClosedSingle = single(MissClosed);
+
+/** The Double stays for Segunda chance, and its icon takes the bet's place. */
+export const MissClosedWithOffer: Story = {
+  args: {
+    setup: { betSlot: 1, hand: ["second-chance"] },
+    actions: [wrong],
+  },
+  play: async (context) => {
+    await ends(16, 16)(context);
+    await expect(shown(realPile(context.canvasElement))).toBe(true);
+    await expect(shown(offers(context.canvasElement))).toBe(true);
+  },
+};
+export const MissClosedWithOfferSingle = single(MissClosedWithOffer);
+
+/** The turn ends without a guess: card and icon drop, and the number counts down. */
+export const UnusedOpen: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at", timeUp: true },
+    actions: [pass],
+  },
+  play: ends(42, 14),
+};
+export const UnusedOpenSingle = single(UnusedOpen);
+
+export const UnusedClosed: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, timeUp: true },
+    actions: [pass],
+  },
+  play: ends(8, 8),
+};
+export const UnusedClosedSingle = single(UnusedClosed);
+
+export const UnusedBesideDouble: Story = {
+  args: {
+    setup: { betSlot: 1, called: "at", timeUp: true },
+    actions: [pass],
+  },
+  play: ends(84, 14),
+};
+export const UnusedBesideDoubleSingle = single(UnusedBesideDouble);
+
 /** The lifted card and the triple at once. Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
   args: Played.args!,
@@ -254,6 +394,18 @@ export const ReducedMotion: Story = {
     values.stop();
     await expect(shown(realBet(root))).toBe(true);
     await expect(cards.stop()).toEqual([false]);
+  },
+};
+
+/** A paid bet goes straight to the round end. */
+export const PaidReducedMotion: Story = {
+  args: Paid.args!,
+  beforeEach: ReducedMotion.beforeEach!,
+  play: async ({ canvasElement: root }) => {
+    const copies = record(() => !!old(root));
+    await act(root);
+    await eventually(() => expect(shown(results(root))).toBe(true));
+    await expect(copies.stop()).toEqual([false]);
   },
 };
 

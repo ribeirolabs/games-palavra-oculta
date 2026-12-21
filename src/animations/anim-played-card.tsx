@@ -2,44 +2,61 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { waitingOf } from "../components/StageFooter/wells";
 import type { ValueIcon } from "../components/ValueIcons/icons";
+import { WordBoard } from "../components/WordBoard/WordBoard";
 import type { AnimationProps } from ".";
 import { HAND_SLIDE } from "./anim-card-play.timing";
 import {
   BADGE_AT,
   BADGE_POP,
+  BUMP,
   BUMP_AT,
   BUMP_DOWN,
   BUMP_UP,
+  CLOSE_GAP,
   COVER,
+  endedSeconds,
   FLIGHT,
   GILD,
   GILD_AT,
   LAG,
   LANDS_AT,
   LIFT,
+  PAID_DROP_AT,
+  PAYS_NEXT,
   PLAYED,
   SECOND,
+  TOSS_LANDS,
 } from "./anim-played-card.timing";
 import { Before } from "./Before";
 import { FlyingIcon } from "./FlyingIcon";
 import {
   artOf,
   centre,
+  dropCard,
+  dropIcon,
   ease,
   leftFrom,
   LIFTED,
   moveHand,
+  panelScore,
   partsRoot,
   reducedMotion,
   stageParts,
   timeline,
+  tossIcon,
   toLayer,
   track,
   type Box,
   type HandChange,
+  type Play,
+  type StageParts,
+  type Step,
 } from "./motion";
 
 const { out, io, back } = ease;
+
+/** A closed bet waits this far out of its well. */
+const SETTLED = 8;
 
 /**
  * A played Dobro or Tudo ou nada lifts out of its well, and its icon flies from
@@ -47,11 +64,7 @@ const { out, io, back } = ease;
  * from there. Another Dobro slides in behind the first, and its icon flies into
  * the first one's.
  */
-export default function PlayedCardAnimation({
-  event,
-  before: liveBefore,
-  onDone,
-}: AnimationProps) {
+function Played({ event, before: liveBefore, onDone }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount: what the scene draws doesn't follow later views.
   const [scene] = useState(() => {
@@ -214,6 +227,133 @@ export default function PlayedCardAnimation({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A played card ends outside a letter: its icon is tossed to the score when it
+ * pays, or drops with the card when it is lost. The bet's event plays a Double
+ * that ends with it too. One that ends with a letter plays inside anim-letter.
+ */
+function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
+  const root = useRef<HTMLDivElement>(null);
+  // Frozen at mount: what the scene draws doesn't follow later views.
+  const [scene] = useState(() => {
+    const event = liveEvent;
+    if (event.kind !== "allOrNothingEnded" && event.kind !== "doubleEnded")
+      return null;
+    const length = endedSeconds(event, view.events);
+    const index = before?.players.findIndex((p) => p.id === event.player) ?? -1;
+    if (!before || index < 0 || length === 0) return null;
+    const double = view.events.find((e) => e.kind === "doubleEnded");
+    const bet = event.kind === "allOrNothingEnded" ? event.outcome : null;
+    return { before, index, length, double, bet };
+  });
+  const [parts, setParts] = useState<StageParts | null>(null);
+
+  // Measure the real screen first, then draw the copies over it.
+  useLayoutEffect(() => {
+    const main = partsRoot(root.current);
+    if (reducedMotion() || !main || !scene) onDone();
+    else if (root.current) setParts(stageParts(main, root.current));
+  }, [scene, onDone]);
+
+  useLayoutEffect(() => {
+    const layer = root.current;
+    if (!layer || !parts || !scene) return;
+    const { play, after, stop } = timeline();
+    const { before, index, length, double, bet } = scene;
+    // Until the scene unmounts, so nothing shows between it and the next one
+    for (const part of [parts.row, parts.infoLine, parts.board, ...parts.early])
+      play(part, [{ visibility: "hidden" }, { visibility: "hidden" }], 0, 0);
+
+    const copy = (part: string) => layer.querySelector(`[data-part="${part}"]`);
+    const score = panelScore(layer, index);
+    const betLift = before.players[index]!.waitingAllOrNothing?.closed
+      ? SETTLED
+      : LIFTED;
+    const bumps: number[] = [];
+    const pays = (icon: string, card: string, at: number, lift?: number) => {
+      if (score) tossIcon(play, copy(icon), score, layer, at);
+      dropCard(play, copy(card), at + PAID_DROP_AT, lift);
+      bumps.push(at + TOSS_LANDS);
+    };
+    const drops = (icon: string, card: string, at: number, lift?: number) => {
+      dropIcon(play, copy(icon), at);
+      dropCard(play, copy(card), at, lift);
+    };
+
+    if (bet === "paid") pays("icon-bet", "waiting-bet", 0);
+    else if (bet) drops("icon-bet", "waiting-bet", 0, betLift);
+    if (double)
+      (double.scored ? pays : drops)(
+        "icon-waiting",
+        "waiting-double",
+        bet === "paid" ? PAYS_NEXT : 0,
+      );
+    else if (bet) closeGap(play, layer, 0);
+    // Only a bump: the round end counts the points.
+    if (bumps.length > 0)
+      track(
+        play,
+        score,
+        { scale: 1 },
+        bumps.flatMap((at): Step[] => [
+          [at, 0, { scale: 1.35 }],
+          [at, BUMP, { scale: 1 }, out],
+        ]),
+      );
+    after(length, onDone);
+    return stop;
+  }, [scene, parts, onDone]);
+
+  return (
+    <div ref={root} className="absolute inset-0">
+      {scene && parts && (
+        <>
+          {parts.boardBox && (
+            <div
+              data-part="board"
+              className="absolute"
+              style={{ left: parts.boardBox.x, top: parts.boardBox.y }}
+            >
+              <WordBoard
+                look="stage"
+                tiles={scene.before.tiles}
+                prizePosition={scene.before.prizePosition}
+                maxWidth={parts.boardBox.w}
+              />
+            </div>
+          )}
+          <Before view={scene.before} parts={parts} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The Double's icon takes the place of a bet's that leaves before it. */
+function closeGap(play: Play, layer: HTMLElement, at: number) {
+  const icon = layer.querySelector('[data-part="icon-waiting"]');
+  const gone = icon?.previousElementSibling;
+  if (!gone) return;
+  const dx = toLayer(gone, layer).x - toLayer(icon, layer).x;
+  play(
+    icon,
+    [{ translate: "0 0" }, { translate: `${dx}px 0` }],
+    at,
+    CLOSE_GAP,
+    io,
+  );
+}
+
+/** A played Dobro or Tudo ou nada, from its play to its end. */
+export default function PlayedCardAnimation(props: AnimationProps) {
+  const { kind } = props.event;
+  return kind === "allOrNothingEnded" || kind === "doubleEnded" ? (
+    <Ended {...props} />
+  ) : (
+    <Played {...props} />
   );
 }
 

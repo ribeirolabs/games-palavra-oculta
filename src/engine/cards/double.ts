@@ -6,7 +6,7 @@ import type {
   PublicPlayer,
 } from "../types";
 
-/** How long the TV's scene of lost Doubles lasts. anim-double plays it for exactly this long. */
+/** How long the TV's scene of lost Doubles lasts. anim-played-card plays it for exactly this long. */
 export const DOUBLE_DROP_MS = 350;
 
 const active = (state: GameState, player: PlayerId) =>

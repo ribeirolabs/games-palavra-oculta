@@ -1,6 +1,5 @@
 import { useLayoutEffect, useState } from "react";
 
-import { doubleEndedSeconds } from "../animations/anim-double.timing";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
@@ -11,6 +10,7 @@ import {
 } from "../animations/anim-earn-card.timing";
 import { lastPlaceSeconds } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
+import { endedSeconds } from "../animations/anim-played-card.timing";
 import { podiumSteps } from "../animations/anim-podium.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { reducedMotion } from "../animations/motion";
@@ -59,8 +59,9 @@ function sceneSeconds(
           }).length;
     case "lastPlaceShown":
       return reduced ? 0 : lastPlaceSeconds(view.lastPlaceCards?.length ?? 1);
+    case "allOrNothingEnded":
     case "doubleEnded":
-      return reduced ? 0 : doubleEndedSeconds(event.scored);
+      return reduced ? 0 : endedSeconds(event, view.events);
     case "podium":
       return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
     default:

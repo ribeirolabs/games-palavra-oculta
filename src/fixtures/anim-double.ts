@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { DROP } from "../animations/anim-double.timing";
+import { DROP } from "../animations/anim-played-card.timing";
 import { panelScore } from "../animations/motion";
 import { positionsOf } from "../engine/word";
 import { startTimer } from "../engine/timer";

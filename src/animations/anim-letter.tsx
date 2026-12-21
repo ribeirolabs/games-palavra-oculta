@@ -8,8 +8,6 @@ import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { COUNT_UP, DROP, LETTER_LANDS_AT } from "./anim-double.timing";
-import { BADGE_OUT } from "./anim-played-card.timing";
 import {
   BET_DROP,
   BET_TURN,
@@ -20,10 +18,16 @@ import {
   TILE_GAP,
   WRONG_SHOWS_AT,
 } from "./anim-letter.timing";
+import {
+  BADGE_OUT,
+  COUNT_UP,
+  DROP,
+  LETTER_LANDS_AT,
+} from "./anim-played-card.timing";
 import { Before, Over } from "./Before";
 import {
   dropBet,
-  dropDouble,
+  dropCard,
   ease,
   GLIDE,
   flyDouble,
@@ -359,7 +363,7 @@ export default function LetterAnimation({
           LETTER_LANDS_AT,
           COUNT_UP,
         );
-      } else if (used) dropDouble(play, pile, shows);
+      } else if (used) dropCard(play, pile, shows);
 
       let popped = points === 0 || !waited;
       event.positions.forEach((position, j) => {
@@ -523,7 +527,7 @@ export default function LetterAnimation({
       if (!xRay) play(diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
       end = length;
     } else {
-      if (used) dropDouble(play, pile, shows);
+      if (used) dropCard(play, pile, shows);
       // The word says no
       play(
         parts.board,
