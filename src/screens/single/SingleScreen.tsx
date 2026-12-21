@@ -7,6 +7,7 @@ import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
+import { closedTilePoints } from "../../engine/letterWorth";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { activePlayer, singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
@@ -62,7 +63,11 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       ))}
       {/* Above the fallbacks (z-10 to z-30), clear of the 90 px control line. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-40">
-        <Animations view={view} finishing={finishing} />
+        <Animations
+          view={view}
+          finishing={finishing}
+          typed={view.lastActionType === "guessWord"}
+        />
       </div>
       {before?.phase.kind === "turn" && <HeldControls view={before} />}
     </main>
@@ -146,6 +151,7 @@ export function SingleStage({
               look="stage"
               tiles={view.tiles}
               prizePosition={view.prizePosition}
+              points={closedTilePoints(view)}
             />
           )
         }

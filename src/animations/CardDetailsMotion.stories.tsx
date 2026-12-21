@@ -23,6 +23,7 @@ import {
   settled,
   shown,
   stageWorth,
+  tilePoints,
 } from "../fixtures/anim-double";
 import { UndoGame } from "../fixtures/UndoGame";
 import { t } from "../i18n";
@@ -422,10 +423,16 @@ export const PlaysInTwoStates: Story = {
 
 /**
  * It goes to its lifted place, and only then its badge pops and its icon leaves.
- * The number waits for the icon.
+ * The number and the closed tiles' points wait for the icon.
  */
 const lands =
-  (place: string, icon: string, from: number, to: number): Story["play"] =>
+  (
+    place: string,
+    icon: string,
+    from: number,
+    to: number,
+    points: [before: string, after: string],
+  ): Story["play"] =>
   async ({ canvasElement: root }) => {
     const box = await opened(root);
     const start = performance.now();
@@ -455,8 +462,10 @@ const lands =
     await expect(Number(opacity(badge()))).toBeGreaterThan(0);
     await expect(shown(part(root, "flying-icon"))).toBe(true);
     seek(root, LANDED_AT + LANDS_AT - 0.01);
+    await expect(tilePoints(root)).toBe(points[0]);
     await expect(shown(part(root, "flying-icon"))).toBe(true);
     seek(root, LANDED_AT + LANDS_AT + 0.01);
+    await expect(tilePoints(root)).toBe(points[1]);
     await expect(shown(part(root, "flying-icon"))).toBe(false);
     await expect(shown(part(root, icon))).toBe(true);
     seek(root, 0);
@@ -471,16 +480,16 @@ const lands =
   };
 export const PlaysDouble: Story = {
   ...plays(["double", "x-ray"]),
-  play: lands("waiting-double", "icon-waiting", 8, 16),
+  play: lands("waiting-double", "icon-waiting", 8, 16, ["", "+2"]),
 };
 /** Behind the first, whose place it doesn't take. */
 export const PlaysSecondDouble: Story = {
   ...plays(["double", "x-ray"], { doubles: 1 }),
-  play: lands("second-double", "icon-waiting", 16, 32),
+  play: lands("second-double", "icon-waiting", 16, 32, ["+2", "+4"]),
 };
 export const PlaysAllOrNothing: Story = {
   ...plays(["all-or-nothing", "x-ray"], { called: "at" }),
-  play: lands("waiting-bet", "icon-bet", 14, 42),
+  play: lands("waiting-bet", "icon-bet", 14, 42, ["", ""]),
 };
 
 /** It has no scene: it drops with the band. */

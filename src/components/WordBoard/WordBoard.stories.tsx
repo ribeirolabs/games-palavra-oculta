@@ -4,6 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import type { Letter } from "../../engine/types";
 import { mask, positionsOf } from "../../engine/word";
+import { still } from "../../fixtures/idle";
 import { WordBoard } from "./WordBoard";
 
 const meta = {
@@ -505,4 +506,120 @@ export const RaisedWrapped: Story = {
     points: 2,
   },
   decorators: [slot],
+};
+
+const pointsIn = (root: Element) => [
+  ...root.querySelectorAll<HTMLElement>('[data-part="tile-points"]'),
+];
+
+/** `double-tile-points`: only the closed tiles have what a letter earns there. */
+export const Points: Story = {
+  args: {
+    look: "stage",
+    tiles: called("guarda-chuva", ["A", "V"]),
+    prizePosition: null,
+    points: 2,
+  },
+  decorators: [slot],
+  play: async ({ canvas, canvasElement }) => {
+    const closed = canvas
+      .getAllByRole("img", { name: /fechada|escondida|oculta/i })
+      .map((tile) => pointsIn(tile).map((badge) => badge.textContent));
+    await expect(closed).toEqual(Array(7).fill(["+2"]));
+    await expect(pointsIn(canvasElement)).toHaveLength(7);
+    // Where the round's end leaves the same badge: 16 and 244 px in a full tile.
+    const [tile, badge] = [
+      canvas.getAllByRole("img", { name: /fechada|escondida|oculta/i })[0],
+      pointsIn(canvasElement)[0],
+    ].map(box);
+    const zoom = tile!.width / 278;
+    await expect(near(badge!.left - tile!.left, 16 * zoom)).toBe(true);
+    await expect(near(badge!.top - tile!.top, 244 * zoom)).toBe(true);
+  },
+  // The turning tiles would move the badge.
+  beforeEach: still,
+};
+export const PointsFour: Story = {
+  args: { look: "stage", ...aeroporto, points: 4 },
+  decorators: [slot],
+};
+export const PointsEight: Story = {
+  args: { look: "stage", ...aeroporto, points: 8 },
+  decorators: [slot],
+};
+/** Clear of the star. */
+export const PointsPrize: Story = {
+  args: {
+    look: "stage",
+    tiles: called("aeroporto", ["A", "O"]),
+    prizePosition: 7,
+    points: 2,
+  },
+  decorators: [slot],
+};
+export const PointsWrapped: Story = {
+  args: {
+    look: "stage",
+    tiles: called("custar os olhos da cara", ["A", "S"]),
+    prizePosition: 19,
+    points: 2,
+  },
+  decorators: [slot],
+};
+
+/** The points hang out of the bottom of 75, 48 and 34 px tiles, over the row below. Without them no tile has another size or place. */
+export const HostPoints: Story = {
+  args: {
+    look: "host",
+    word: "liquidificador",
+    tiles: called("liquidificador", ["O"]),
+    prizePosition: 3,
+    points: 8,
+  },
+  render: (args) => (
+    <div className="flex flex-col gap-5">
+      {[75, 48, 34].map((width) => (
+        <div
+          key={width}
+          className="flex flex-col gap-5"
+          style={{ "--t": `${width}px` } as CSSProperties}
+        >
+          {[undefined, args.points].map((points, i) => (
+            <div key={i} style={{ width: width * 10 }}>
+              <WordBoard {...args} points={points} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const boards = canvas.getAllByRole("group");
+    for (let i = 0; i < boards.length; i += 2) {
+      const [plain, board] = [boards[i]!, boards[i + 1]!];
+      const boxes = [plain, board].map((el) => {
+        const { x, y } = el.getBoundingClientRect();
+        return [...el.querySelectorAll('[role="img"]')].map((tile) => {
+          const r = tile.getBoundingClientRect();
+          return [r.x - x, r.y - y, r.width, r.height].map(Math.round);
+        });
+      });
+      await expect(boxes[1]).toEqual(boxes[0]);
+      await expect(new Set(boxes[1]!.map(([, y]) => y)).size).toBe(2);
+      await expect(pointsIn(board)).toHaveLength(13);
+      for (const el of [...pointsIn(board), board.querySelector("svg")!]) {
+        el.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const r = el.getBoundingClientRect();
+        for (const [x, y] of [
+          [r.left + r.width / 2, r.top + r.height / 2],
+          [r.left + r.width / 2, r.bottom - 2],
+          [r.right - 4, r.top + r.height / 2],
+        ])
+          await expect(el.contains(document.elementFromPoint(x!, y!))).toBe(
+            true,
+          );
+      }
+    }
+  },
 };

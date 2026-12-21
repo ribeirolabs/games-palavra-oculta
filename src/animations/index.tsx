@@ -27,6 +27,8 @@ export interface AnimationProps {
   onDone: () => void;
   /** The attack board's opening takes its parts to their places at once, without `onDone`: the next view replaces it. */
   finishing?: boolean;
+  /** The action was a guess typed on the word, which had already hidden the points on its tiles. */
+  typed?: boolean;
 }
 
 type AnimationFiles = Partial<Record<string, ComponentType<AnimationProps>>>;
@@ -147,10 +149,9 @@ export function AnimationQueue({
   view,
   files,
   finishing,
-}: {
-  view: PublicView;
+  typed,
+}: Pick<AnimationProps, "view" | "finishing" | "typed"> & {
   files: AnimationFiles;
-  finishing?: boolean;
 }) {
   const [lastId, setLastId] = useState(() =>
     Math.max(0, ...view.events.map((event) => event.id)),
@@ -186,6 +187,7 @@ export function AnimationQueue({
         before={views.before}
         onDone={onDone}
         finishing={finishing}
+        typed={typed}
       />
     </>
   );
@@ -237,8 +239,8 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
 export function Animations({
   view,
   finishing,
-}: {
-  view: PublicView;
+  typed,
+}: Pick<AnimationProps, "view" | "typed"> & {
   /** From `useOpeningFinish`. */
   finishing?: boolean;
 }) {
@@ -248,7 +250,12 @@ export function Animations({
       <CardDetailsMotion view={view} finishing={finishing} />
       {/* Before the scenes: they measure the line with the number it puts back. */}
       <WordValue view={view} />
-      <AnimationQueue view={view} files={files} finishing={finishing} />
+      <AnimationQueue
+        view={view}
+        files={files}
+        finishing={finishing}
+        typed={typed}
+      />
       <CancelPlay view={view} />
       <UndoPlay view={view} />
     </AnimationLayer>

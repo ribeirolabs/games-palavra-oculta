@@ -18,6 +18,7 @@ import { reduce } from "../../engine/reduce";
 import { setPauseReason, startTimer } from "../../engine/timer";
 import type {
   ActionInput,
+  ActiveEffect,
   GameState,
   HeldCard,
   Player,
@@ -29,7 +30,13 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { eventually, record, shown } from "../../fixtures/anim-double";
+import {
+  eventually,
+  pointsAre,
+  record,
+  shown,
+  tilePoints,
+} from "../../fixtures/anim-double";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
@@ -232,6 +239,101 @@ async function typeGuess(canvasElement: HTMLElement, letters: string) {
 export const Guessing: Story = {
   play: async ({ canvasElement }) => {
     await typeGuess(canvasElement, "QU");
+  },
+};
+
+const bet: ActiveEffect = {
+  id: 8,
+  card: "all-or-nothing",
+  from: "nina",
+  on: "nina",
+  sinceRound: 1,
+  spent: false,
+  slot: 1,
+};
+/** Nina's turn with played Doubles, on closed tiles that show what a letter earns. */
+const doubled = (count: number, state?: Partial<GameState>) =>
+  game({
+    playerOverrides: { nina: { hand: [xRay] } },
+    state: {
+      ...state,
+      effects: [
+        ...Array.from({ length: count }, (_, i) => ({
+          ...bet,
+          id: i + 1,
+          card: "double" as const,
+          slot: 0,
+        })),
+        ...(state?.effects ?? []),
+      ],
+    },
+  });
+
+export const DoublePoints: Story = {
+  args: { state: doubled(1) },
+  play: pointsAre("+2"),
+};
+export const DoublePointsFour: Story = {
+  args: { state: doubled(2) },
+  play: pointsAre("+4"),
+};
+export const DoublePointsPaused: Story = {
+  args: { state: setPauseReason(doubled(1), "manual", true, Date.now()) },
+  play: pointsAre("+2"),
+};
+export const DoublePointsBesideBet: Story = {
+  args: { state: doubled(1, { effects: [bet] }) },
+  play: pointsAre("+2"),
+};
+/** A bet alone raises no letter. */
+export const BetNoPoints: Story = {
+  args: { state: doubled(0, { effects: [bet] }) },
+  play: pointsAre(""),
+};
+export const DoubleCursedNoPoints: Story = {
+  args: {
+    state: doubled(1, {
+      effects: [{ ...bet, id: 9, card: "curse", from: "bia" }],
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoubleCutInNoPoints: Story = {
+  args: {
+    state: doubled(1, { phase: { kind: "cutInGuess", player: "davi" } }),
+  },
+  play: pointsAre(""),
+};
+export const DoublePositionPickNoPoints: Story = {
+  args: {
+    state: doubled(1, {
+      phase: {
+        kind: "choosingPosition",
+        play: { player: "nina", card: "x-ray" },
+      },
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoublePointsLetterPick: Story = {
+  args: {
+    state: doubled(1, {
+      phase: {
+        kind: "choosingLetter",
+        play: { player: "nina", card: "banned-letter" },
+      },
+    }),
+  },
+  play: pointsAre("+2"),
+};
+/** None while a guess is typed, and all back at once when it is cancelled. */
+export const DoubleGuessCancelled: Story = {
+  args: { state: doubled(1) },
+  play: async ({ canvasElement }) => {
+    await typeGuess(canvasElement, "Q");
+    await expect(tilePoints(canvasElement)).toBe("");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(tilePoints(canvasElement)).toBe("+2"));
   },
 };
 

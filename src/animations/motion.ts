@@ -15,6 +15,12 @@ import {
   TOSS_LANDS,
   TOSS_UP,
 } from "./anim-played-card.timing";
+import {
+  POINTS_CHANGE,
+  POINTS_IN,
+  POINTS_OUT,
+  pointsGap,
+} from "./anim-tile-points.timing";
 
 // Shared timing and placement for the `anim-*` files. Times are in seconds
 // and positions in canvas px, as in docs/design/animations/index.html.
@@ -284,6 +290,55 @@ export const sayNo = (
     at,
     0.35,
   );
+
+/** The points on the closed tiles under `word`, left to right. */
+export const pointsOn = (word: Element | null | undefined) => [
+  ...(word?.querySelectorAll('[data-part="tile-points"]') ?? []),
+];
+
+/** When the last wave of them starts, on the animations' clock. */
+let waveAt = -Infinity;
+
+/** Whether an undo finds them on the word: not before their wave starts. */
+export const pointsArrived = () => animationTime() >= waveAt;
+
+/** They arrive one by one, and wait hidden until then. */
+export function pointsIn(play: Play, badges: Element[], at: number) {
+  waveAt = animationTime() + at * 1000;
+  const gap = pointsGap(badges.length);
+  badges.forEach((badge, i) =>
+    play(
+      badge,
+      [
+        { scale: 0.6, opacity: 0 },
+        { scale: 1, opacity: 1 },
+      ],
+      at + gap * i,
+      POINTS_IN,
+      ease.back,
+    ),
+  );
+}
+
+/** They have another number. No larger: the tile's edge would cut them. */
+export function pointsChange(play: Play, badges: Element[], at: number) {
+  for (const badge of badges)
+    play(badge, [{ scale: 1.1 }, { scale: 1 }], at, POINTS_CHANGE, ease.io);
+}
+
+export function pointsOut(play: Play, badges: Element[], at: number) {
+  for (const badge of badges)
+    play(
+      badge,
+      [
+        { scale: 1, opacity: 1 },
+        { scale: 0.6, opacity: 0 },
+      ],
+      at,
+      POINTS_OUT,
+      ease.inn,
+    );
+}
 
 /** A Double doubles something: its badge swells and comes back. */
 export const popBadge = (

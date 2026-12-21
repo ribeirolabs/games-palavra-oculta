@@ -27,6 +27,8 @@ type WordBoardProps = {
    * blur fires.
    */
   onPickHover?: (position: number | null) => void;
+  /** What a letter earns on each closed tile, or earned on each `raised` one, which glows: they show `+{points}`. Missing: no points, no glow. */
+  points?: number;
 } & (
   | {
       look: "stage";
@@ -36,8 +38,6 @@ type WordBoardProps = {
       guess?: string;
       /** Positions in `tiles` drawn lifted, as the round end leaves them. */
       raised?: number[];
-      /** What each raised tile earned: it glows and shows `+{points}`. Missing: no glow, no points. */
-      points?: number;
     }
   | {
       look: "host";
@@ -56,6 +56,21 @@ function Star({ className }: { className?: string }) {
     <svg aria-hidden="true" viewBox="12 40 76 73" className={className}>
       <polygon points={starPoints} strokeWidth={5} strokeLinejoin="round" />
     </svg>
+  );
+}
+
+/** Not in the tile's label: every tile has the same number, which the Double's own badge tells. */
+function TilePoints({
+  points,
+  className,
+}: {
+  points: number;
+  className: string;
+}) {
+  return (
+    <div aria-hidden="true" data-part="tile-points" className={className}>
+      +{points}
+    </div>
   );
 }
 
@@ -104,6 +119,7 @@ function StageTile({
   typed,
   caret,
   badged,
+  points,
   pick,
 }: {
   slot: Slot;
@@ -112,6 +128,8 @@ function StageTile({
   caret?: boolean;
   /** The points badge sits on the tile, in the star's place. */
   badged?: boolean;
+  /** Shown while closed. */
+  points?: number;
   pick?: TilePick;
 }) {
   const { letter, number } = slot;
@@ -187,6 +205,9 @@ function StageTile({
               )}
             </svg>
             <div className={s.tab()}>{number}</div>
+            {points !== undefined && (
+              <TilePoints points={points} className={s.points()} />
+            )}
           </>
         ) : (
           <>
@@ -225,6 +246,8 @@ function HostTile({
   chars,
   pick,
   shading,
+  points,
+  order,
 }: {
   slot: Slot;
   prize: boolean;
@@ -232,6 +255,10 @@ function HostTile({
   pick?: TilePick;
   /** `shade()`'s class, when the tile is darkened. */
   shading?: string;
+  /** Shown while closed. */
+  points?: number;
+  /** Its `z-index`. */
+  order?: number;
 }) {
   const hidden = slot.letter === null;
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
@@ -250,10 +277,14 @@ function HostTile({
     <div
       {...(!pick && { role: "img", "aria-label": label })}
       className={s.root({ className: shading })}
+      style={{ zIndex: order }}
     >
       <span className={pick ? s.tab() : s.number()}>{slot.number}</span>
       {prize && <Star className={s.star()} />}
       {letter}
+      {hidden && points !== undefined && (
+        <TilePoints points={points} className={s.points()} />
+      )}
     </div>
   );
 
@@ -271,7 +302,14 @@ function HostTile({
 }
 
 export function WordBoard(props: WordBoardProps) {
-  const { tiles, prizePosition, onPick, dimmed = false, onPickHover } = props;
+  const {
+    tiles,
+    prizePosition,
+    onPick,
+    dimmed = false,
+    onPickHover,
+    points,
+  } = props;
   const guessing = props.look === "stage" && props.guess !== undefined;
   const picking = onPick !== undefined && !dimmed && !guessing;
   const pick = (slot: Slot): TilePick | undefined =>
@@ -303,7 +341,7 @@ export function WordBoard(props: WordBoardProps) {
       <div
         role="group"
         aria-label={t("ui-word.board")}
-        className="flex flex-wrap items-center gap-x-[calc(var(--tile)*0.32)] gap-y-1.5 [--tile:var(--t,75px)]"
+        className="isolate flex flex-wrap items-center gap-x-[calc(var(--tile)*0.32)] gap-y-1.5 [--tile:var(--t,75px)]"
       >
         {parts.map((part, i) =>
           part.kind === "gap" ? (
@@ -332,6 +370,12 @@ export function WordBoard(props: WordBoardProps) {
                   chars={chars}
                   pick={pick(slot)}
                   shading={shadeOf(slot)}
+                  points={points}
+                  // Over every later tile: the points hang over the row below,
+                  // and the prize's star over the next tile.
+                  order={
+                    points === undefined ? undefined : tiles.length - slot.index
+                  }
                 />
               ))}
             </div>
@@ -343,7 +387,7 @@ export function WordBoard(props: WordBoardProps) {
 
   const lines = rows(parts);
   const zoom = stageZoom(tiles, props.maxWidth);
-  const { guess, raised, points } = props;
+  const { guess, raised } = props;
   const up = raisedLook();
   let hiddenCount = 0;
 
@@ -400,6 +444,7 @@ export function WordBoard(props: WordBoardProps) {
                         }
                         caret={guess !== undefined && k === guess.length}
                         badged={badged}
+                        points={points}
                         pick={pick(slot)}
                       />
                       {badged && (

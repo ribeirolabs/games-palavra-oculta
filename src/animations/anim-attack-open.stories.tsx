@@ -27,6 +27,7 @@ import {
   settled,
   shown,
   undo,
+  wordText,
 } from "../fixtures/anim-double";
 import { UndoGame } from "../fixtures/UndoGame";
 import { down, up } from "../fixtures/wire-reaction";
@@ -133,7 +134,7 @@ const opens =
       [...handCards(root)].map(([n, el]) => [n, centre(el)]),
     );
     const stage = centre(wordIn(root)!);
-    const tiles = wordIn(root)!.textContent;
+    const tiles = wordText(wordIn(root)!);
     const cards = record(() => cardsShown(root, card));
     const words = record(() => (opening(root) ? wordsShown(root) : 1));
     const stone = record(

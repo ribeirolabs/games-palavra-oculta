@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect } from "storybook/test";
 
 import { defenses } from "../../engine/deck";
-import { startTimer } from "../../engine/timer";
+import { setPauseReason, startTimer } from "../../engine/timer";
 import type {
   ActiveEffect,
   CardId,
@@ -21,6 +21,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { pointsAre } from "../../fixtures/anim-double";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { TvScreen } from "./TvScreen";
 
@@ -259,22 +260,70 @@ const doubles = (
   })),
 });
 
-/** tv-double-waiting: the word's value is doubled too. */
-export const DoubleWaiting = live(game(doubles(1)));
+/** tv-double-waiting: the word's value is doubled too, and each closed tile shows "+2". */
+export const DoubleWaiting: Story = {
+  ...live(game(doubles(1))),
+  play: pointsAre("+2"),
+};
 
 /** tv-double-waiting-two: "×4". */
-export const TwoDoublesWaiting = live(game(doubles(2)));
+export const TwoDoublesWaiting: Story = {
+  ...live(game(doubles(2))),
+  play: pointsAre("+4"),
+};
 
-/** Picking X-Ray's position: the pile is under the backdrop with the rest. */
-export const DoubleWaitingUnderPick = live(
-  game({
-    ...doubles(1, [down()]),
-    phase: {
-      kind: "choosingPosition",
-      play: { player: "nina", card: "x-ray" },
-    },
-  }),
-);
+/** The points stay. */
+export const DoubleWaitingPaused: Story = {
+  ...live((now) => setPauseReason(game(doubles(1))(now), "manual", true, now)),
+  play: pointsAre("+2"),
+};
+
+/** The next letter earns nothing. */
+export const DoubleWaitingCursed: Story = {
+  ...live(
+    game({
+      ...doubles(1),
+      effects: [...doubles(1).effects!, effect("curse", "nina", 9)],
+    }),
+  ),
+  play: pointsAre(""),
+};
+
+/** Davi guesses, not Nina. */
+export const DoubleWaitingInCutIn: Story = {
+  ...live(
+    game({ ...doubles(1), phase: { kind: "cutInGuess", player: "davi" } }),
+  ),
+  play: pointsAre(""),
+};
+
+/** Picking Banned Letter's letter: the word above the backdrop has the points too. */
+export const DoubleWaitingUnderLetterPick: Story = {
+  ...live(
+    game({
+      ...doubles(1, [down()]),
+      phase: {
+        kind: "choosingLetter",
+        play: { player: "nina", card: "banned-letter" },
+      },
+    }),
+  ),
+  play: pointsAre("+2"),
+};
+
+/** Picking X-Ray's position: the pile is under the backdrop with the rest, and no tile shows points. */
+export const DoubleWaitingUnderPick: Story = {
+  ...live(
+    game({
+      ...doubles(1, [down()]),
+      phase: {
+        kind: "choosingPosition",
+        play: { player: "nina", card: "x-ray" },
+      },
+    }),
+  ),
+  play: pointsAre(""),
+};
 
 /**
  * Nina's Tudo ou nada in the second well, beside `hand`, and a Double in the
@@ -316,17 +365,26 @@ const worth =
     ).toBeNull();
   };
 
-/** all-or-nothing-closed, case 2: lifted, and the word is worth three times. */
-export const BetWaiting: Story = { ...live(game(bet("ae"))), play: worth(42) };
+/** all-or-nothing-closed, case 2: lifted, and the word is worth three times. No letter is, so no tile shows points. */
+export const BetWaiting: Story = {
+  ...live(game(bet("ae"))),
+  play: async (context) => {
+    await worth(42)!(context);
+    await pointsAre("")(context);
+  },
+};
 /** Half of the word is open: grey, almost in its place, and the normal value. */
 export const BetWaitingClosed: Story = {
   ...live(game(bet("aot"))),
   play: worth(8),
 };
-/** Both count: ×6. */
+/** Both count for the word: ×6. Only the Double does for a letter. */
 export const BetBesideDouble: Story = {
   ...live(game(bet("ae", { double: true, hand: [up("x-ray")] }))),
-  play: worth(84),
+  play: async (context) => {
+    await worth(84)!(context);
+    await pointsAre("+2")(context);
+  },
 };
 const full = [up("remove-3-letters"), down(), up("second-chance")];
 export const FivePlaces = live(game(bet("ae", { double: true, hand: full })));
