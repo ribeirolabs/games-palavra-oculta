@@ -23,6 +23,7 @@ export const tile = tv({
     caret: "h-[104px] w-1.5 bg-gold-260",
     tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] text-center font-position",
     // Where the round's end leaves it, `raised().badge`, from inside the border.
+    // anim-letter's BADGE is its middle and text size: change both together.
     points: `top-[235px] left-[7px] ${points}`,
     // The button around a pickable tile. It stays put while the tile lifts, so
     // the pointer never falls off the lower edge; positioned, so the tile it

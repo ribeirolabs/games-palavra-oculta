@@ -241,10 +241,7 @@ export default function LetterAnimation({
   // A wrong letter that ends the turn: the stage's word has none left to go.
   const leaves = !hit && used && worth !== undefined;
   const [tiles, setTiles] = useState(() =>
-    // After a miss that ends the round, the stage's word is all open.
-    (hit || !before ? view : before).tiles.map((c, i) =>
-      positions.includes(i) ? null : c,
-    ),
+    view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
   );
   const [parts, setParts] = useState<Parts | null>(null);
   const [landed, setLanded] = useState(false);
