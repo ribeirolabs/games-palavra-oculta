@@ -54,6 +54,7 @@ const names = [
   "points-up",
   "streak-step",
   "streak-full",
+  "word-right",
   "turn-slide",
   "turn-change",
   "round-start",
@@ -153,25 +154,33 @@ function sceneSounds(
         players: view.players.length,
         freeCard: false,
       });
-      if (!turning) return [];
-      const first = secondsBefore(event, view) + TURN_AT;
+      const start = secondsBefore(event, view);
+      const guessed = event.end.kind === "guessed";
+      const right: Cue[] = guessed
+        ? [{ name: "word-right", at: start, speed: 1 }]
+        : [];
+      if (!turning) return right;
       // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
       const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
-      return event.revealed.flatMap((_, i): Cue[] => {
-        const at = first + turnGap * i;
-        return [
-          cardTurn(at),
-          ...(pays
-            ? [
-                {
-                  name: "points-up" as const,
-                  at: at + POINTS_POP_AT,
-                  speed: 1,
-                },
-              ]
-            : []),
-        ];
-      });
+      return [
+        ...right,
+        ...event.revealed.flatMap((_, i): Cue[] => {
+          const at = start + TURN_AT + turnGap * i;
+          return [
+            // The owner wants no flips under a right guess's own sound.
+            ...(guessed ? [] : [cardTurn(at)]),
+            ...(pays
+              ? [
+                  {
+                    name: "points-up" as const,
+                    at: at + POINTS_POP_AT,
+                    speed: 1,
+                  },
+                ]
+              : []),
+          ];
+        }),
+      ];
     }
     case "cardEarned": {
       const { source, card } = event;

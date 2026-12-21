@@ -331,32 +331,62 @@ const roundEndOf = (view: PublicView) => {
 };
 /** How long the results of a guess play, before its card. */
 const resultsOf = (view: PublicView) => roundEndOf(view).length;
-/** Each letter still hidden turns, and a guess's shows its points, the results starting at `from`. */
+/** The results starting at `from`: a right guess's sound, then its letters' points. Otherwise the letters' flips. */
 const turnsOf = (view: PublicView, from: number) => {
   const event = view.events.find((e) => e.kind === "roundEnded")!;
-  return event.revealed.flatMap((_, i) => {
+  const guessed = event.end.kind === "guessed";
+  const turns = event.revealed.map((_, i) => {
     const at = from + 0.3 + roundEndOf(view).turnGap * i;
-    return [
-      ["card-turn", seconds(at), 1],
-      ...(event.end.kind === "guessed"
-        ? [["points-up", seconds(at + 0.38), 1]]
-        : []),
-    ];
+    return guessed
+      ? ["points-up", seconds(at + 0.38), 1]
+      : ["card-turn", seconds(at), 1];
   });
+  return guessed ? [["word-right", seconds(from), 1], ...turns] : turns;
 };
 const flipsOf = (view: PublicView, reduced = false) =>
   allOf(view, reduced).filter(([name]) => name === "card-turn");
 
-test("a right guess turns each letter left, one by one", () => {
+const rightOf = (view: PublicView, reduced = false) =>
+  allOf(view, reduced).filter(([name]) => name === "word-right");
+/** The view with its round end changed. */
+const roundEndedAs = (
+  view: PublicView,
+  change: (
+    event: Extract<PublicGameEvent, { kind: "roundEnded" }>,
+  ) => PublicGameEvent,
+): PublicView => ({
+  ...view,
+  events: view.events.map((e) => (e.kind === "roundEnded" ? change(e) : e)),
+});
+
+test("a right guess plays its own sound as the results start, and its letters turn in silence", () => {
   // All but the A and the T
   const view = guess(game({}));
-  expect(flipsOf(view)).toHaveLength(7);
-  expect(flipsOf(view).slice(0, 2)).toEqual([
-    ["card-turn", 0.3, 1],
-    ["card-turn", seconds(0.3 + 1.6 / 6), 1],
-  ]);
-  expect(flipsOf(guess(game({}, { called: "AEROT" })))).toEqual([
-    ["card-turn", 0.3, 1],
+  expect(rightOf(view)).toEqual([["word-right", 0, 1]]);
+  expect(flipsOf(view)).toEqual([]);
+});
+
+test("a right Cut In guess sounds like any other", () => {
+  const phase = { kind: "cutInGuess", player: "bruno" } as const;
+  const view = guess(game({}, { phase }));
+  expect(kinds(view)).toEqual(["roundEnded"]);
+  expect(allOf(view)).toEqual(turnsOf(view, 0));
+});
+
+test("a right guess with no letter left to turn plays only its own sound", () => {
+  const view = roundEndedAs(guess(game({})), (e) => ({ ...e, revealed: [] }));
+  expect(allOf(view)).toEqual([["word-right", 0, 1]]);
+});
+
+test("only a right guess plays the right word sound", () => {
+  expect(rightOf(nobody())).toEqual([]);
+  expect(rightOf(call(game({}, { called: "AEROT" }), "P"))).toEqual([]);
+});
+
+test("with reduced motion a right guess plays its sound and one points sound, at once", () => {
+  expect(allOf(guess(game({})), true)).toEqual([
+    ["word-right", 0, 1],
+    ["points-up", 0, 1],
   ]);
 });
 
@@ -365,18 +395,17 @@ test("each letter a right guess turns shows its points on the same note", () => 
     ([name]) => name === "points-up",
   );
   expect(points.map(([, , speed]) => speed)).toEqual(Array(7).fill(1));
-  expect(points[0]).toEqual(["points-up", 0.68, 1]);
+  expect(points.slice(0, 2)).toEqual([
+    ["points-up", 0.68, 1],
+    ["points-up", seconds(0.68 + 1.6 / 6), 1],
+  ]);
 });
 
-test("a guess that scores nothing has no points sound", () => {
-  const view = guess(game({}));
-  const events = view.events.map((e) =>
-    e.kind === "roundEnded" && e.end.kind === "guessed"
-      ? { ...e, end: { ...e.end, points: 0 } }
-      : e,
+test("a guess that scores nothing plays only the right word sound", () => {
+  const view = roundEndedAs(guess(game({})), (e) =>
+    e.end.kind === "guessed" ? { ...e, end: { ...e.end, points: 0 } } : e,
   );
-  const names = allOf({ ...view, events }).map(([name]) => name);
-  expect(names).toEqual(Array(7).fill("card-turn"));
+  expect(allOf(view)).toEqual([["word-right", 0, 1]]);
 });
 
 /** The last player still in guesses wrong. */
@@ -568,7 +597,7 @@ test("reduced motion plays a full streak at once, at its diamond's speed", () =>
     ["streak-full", 0, 1],
   ]);
   expect(allOf(guess(game({ streak: 2 })), true)).toEqual([
-    ["card-turn", 0, 1],
+    ["word-right", 0, 1],
     ["points-up", 0, 1],
     ["streak-full", 0, 1],
   ]);
