@@ -333,3 +333,26 @@ export const FivePlaces = live(game(bet("ae", { double: true, hand: full })));
 export const FivePlacesClosed = live(
   game(bet("aot", { double: true, hand: full })),
 );
+
+/** The longest line, with both icons, in a 4:3 window: they stay inside it, and nothing on the TV is clicked. */
+export const LongestLine: Story = {
+  ...live(
+    game({
+      ...bet("", { double: true, hand: [up("x-ray")] }),
+      settings: { ...sampleSettings, gameEnd: { kind: "points", target: 100 } },
+      round: round("quem não tem cão caça com gato", "e", {
+        category: "expressions",
+      }),
+    }),
+  ),
+  globals: { viewport: { value: "1024x768" } },
+  play: async ({ canvas, canvasElement }) => {
+    const double = canvas.getByRole("img", { name: "Dobro valendo: ×2" });
+    const last = canvas.getByRole("img", { name: "Tudo ou nada valendo: ×3" });
+    await expect(double).toBeVisible();
+    await expect(last.getBoundingClientRect().right).toBeLessThan(
+      canvasElement.ownerDocument.documentElement.clientWidth - 24,
+    );
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};

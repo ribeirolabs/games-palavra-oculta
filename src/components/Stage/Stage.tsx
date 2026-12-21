@@ -41,7 +41,7 @@ export function Stage({
   return (
     <div className={s.root()}>
       <div ref={areaRef} className={s.area()}>
-        <div ref={canvasRef} className={s.canvas()}>
+        <div ref={canvasRef} data-part="stage" className={s.canvas()}>
           <div className={s.players()}>{players}</div>
           <div className={s.word()}>{word}</div>
           <div className={s.info()}>{info}</div>

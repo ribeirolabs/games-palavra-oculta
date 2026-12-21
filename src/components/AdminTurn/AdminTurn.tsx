@@ -25,6 +25,8 @@ import {
   type HandPlace,
   type Waiting,
 } from "../StageFooter/wells";
+import { BET_TIMES, type ValueIcon } from "../ValueIcons/icons";
+import { ValueIcons } from "../ValueIcons/ValueIcons";
 import { ClosedReason } from "./ClosedReason";
 import { turnBody } from "./variants";
 
@@ -47,6 +49,8 @@ export interface AdminTurnProps {
   canCallLetters: boolean;
   /** `view.wordValue`, for "Vale 8". */
   wordValue: number;
+  /** `valueIconsOf(view)`: the played cards, at its right. */
+  icons: ValueIcon[];
   /** The current player's hand, masked by the view. */
   hand: PublicCard[];
   /** Their played cards, until the turn ends. */
@@ -100,6 +104,7 @@ export function AdminTurn({
   highlight,
   canCallLetters,
   wordValue,
+  icons,
   hand,
   waiting,
   playable,
@@ -211,8 +216,10 @@ export function AdminTurn({
                 {t("ui-admin-turn-controls.guess")}
               </div>
               <div className={s.worth()}>
-                {badge}
                 {t("ui-admin-turn-controls.worth", { n: wordValue })}
+                {icons.length > 0 && (
+                  <ValueIcons icons={icons} size="panel" onClick={onOpenCard} />
+                )}
               </div>
             </div>
             <div className={s.guess()}>
@@ -267,6 +274,14 @@ export function AdminTurn({
                             {double && place === "waiting" && (
                               <DoubleBadge
                                 times={double.times}
+                                size="panel"
+                                className={s.badge()}
+                              />
+                            )}
+                            {place === "bet" && !betClosed && (
+                              <DoubleBadge
+                                card="all-or-nothing"
+                                times={BET_TIMES}
                                 size="panel"
                                 className={s.badge()}
                               />

@@ -14,6 +14,7 @@ import {
   offers,
   offersAtOnce,
   oldPile,
+  playedCounts,
   realHand,
   realPile,
   record,
@@ -23,7 +24,9 @@ import {
   shown,
   stageScore,
   stageWord,
+  stageWorth,
   undo,
+  undoneCounts,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
 import { t } from "../i18n";
@@ -73,10 +76,32 @@ export const Played: Story = {
 };
 export const PlayedSingle = single(Played);
 
-/** Another slides in behind it, and the badge pops again as "×4". */
+/** The icon lands beside the number, which counts up. */
+export const PlayedCounts: Story = {
+  args: Played.args!,
+  play: playedCounts("waiting", 8, 16),
+};
+/** Beside a bet: its icon goes to the second place, and the line opens to the longer number. */
+export const PlayedGainsDigit: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 1, called: "", hand: ["double"] },
+    actions: [playDouble],
+  },
+  play: playedCounts("waiting", 54, 108),
+};
+export const PlayedGainsDigitSingle = single(PlayedGainsDigit);
+
+/** Another slides in behind it, and the badge pops again as "×4". Its icon goes into the first one's, which reads "×2" until then. */
 export const SecondPlayed: Story = {
   args: { setup: { hand: ["double", "x-ray"] }, actions: [playDouble] },
   play: async ({ canvasElement }) => {
+    const labels = record(() =>
+      [...canvasElement.querySelectorAll('[data-part="icon-waiting"]')]
+        .filter(shown)
+        .map((icon) => icon.getAttribute("aria-label"))
+        .join(),
+    );
+    const values = record(() => stageWorth(canvasElement));
     await act(canvasElement);
     await eventually(() =>
       expect(badge(canvasElement)).toHaveTextContent("×4"),
@@ -84,8 +109,17 @@ export const SecondPlayed: Story = {
     await expect(
       realPile(canvasElement)!.getAnimations({ subtree: true }),
     ).not.toHaveLength(0);
+    await eventually(() => expect(stageWorth(canvasElement)).toBe("32"));
+    await settled(canvasElement);
+    await expect(labels.stop()).toEqual(
+      [2, 4].map((times) => t("ui-value-icons.double", { times })),
+    );
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(16);
+    await expect(seen).toEqual([...seen].sort((a, b) => a - b));
   },
 };
+export const SecondPlayedSingle = single(SecondPlayed);
 
 /** Played from a hand of four: the others close the gap and grow. */
 export const SecondPlayedFromFour: Story = {
@@ -135,6 +169,28 @@ export const SecondPlayedFromFive: Story = {
   },
 };
 
+/** Undone: as the bet, and the line closes to the shorter number. */
+export const UndoPlay: Story = {
+  args: Played.args!,
+  play: undoneCounts("waiting", 16, 8),
+};
+export const UndoPlaySingle = single(UndoPlay);
+
+/** One icon leaves, and the badge and the other icon read "×2" at once. The other cards make room. */
+export const UndoSecond: Story = {
+  args: SecondPlayedFromFour.args!,
+  play: async (context) => {
+    const { canvasElement } = context;
+    await undoneCounts("waiting", 32, 16)(context);
+    await expect(badge(canvasElement)).toHaveTextContent("×2");
+    await expect(
+      shown(canvasElement.querySelector('[data-part="icon-waiting"]')),
+    ).toBe(true);
+    await expect(realHand(canvasElement)!.children).toHaveLength(4);
+  },
+};
+export const UndoSecondSingle = single(UndoSecond);
+
 /** After a bet in the third place, into the fourth: it lifts there, and nothing else moves. */
 export const PlayedIntoFourthPlace: Story = {
   args: {
@@ -156,15 +212,17 @@ export const PlayedIntoFourthPlace: Story = {
     const places = record(() => realHand(canvasElement)!.children.length);
     const boxes = record(() => others().join());
     await act(canvasElement);
-    await eventually(() => expect(moves(canvasElement)).toHaveLength(2));
+    await eventually(() => expect(moves(canvasElement)).not.toHaveLength(0));
     const moving = moves(canvasElement).map(
       (move) =>
         (move.effect as KeyframeEffect).target as HTMLElement | undefined,
     );
-    await expect(moving.map((el) => el?.dataset.part).sort()).toEqual([
-      "double-badge",
-      "waiting-double",
-    ]);
+    await expect(
+      moving
+        .filter((el) => realHand(canvasElement)!.contains(el!))
+        .map((el) => el?.dataset.part)
+        .sort(),
+    ).toEqual(["double-badge", "waiting-double"]);
     await eventually(() => expect(shown(badge(canvasElement))).toBe(true));
     await settled(canvasElement);
     await expect(realPile(canvasElement)!.parentElement).toBe(
@@ -223,7 +281,7 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
   await expect(counted).toEqual([...counted].sort((a, b) => a - b));
 };
 
-/** The card flies to the score, which keeps its number: the round end counts it once. */
+/** The icon goes to the score while the card drops. The score keeps its number: the round end counts it once. */
 export const WordHit: Story = {
   args: { setup: { hand: ["x-ray", "shield"] }, actions: [right] },
   play: wordHit,

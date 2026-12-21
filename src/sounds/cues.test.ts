@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
-import { doubleEndedSeconds } from "../animations/anim-double.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
+import { endedSeconds } from "../animations/anim-played-card.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
@@ -326,7 +326,8 @@ test("a Double that scores on the guess comes before the results too", () => {
   } as const;
   const view = guess(game({ streak: 2 }, { effects: [double] }));
   expect(kinds(view)).toEqual(["doubleEnded", "roundEnded", "cardEarned"]);
-  const before = doubleEndedSeconds(true) + resultsOf(view);
+  const ended = view.events.find((e) => e.kind === "doubleEnded")!;
+  const before = endedSeconds(ended, view.events) + resultsOf(view);
   expect(allOf(view)).toEqual([
     ["streak-full", seconds(before + 0.4), 1],
     ["card-turn", seconds(before + 1.3), 1],

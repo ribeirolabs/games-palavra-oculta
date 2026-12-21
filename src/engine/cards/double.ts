@@ -6,6 +6,9 @@ import type {
   PublicPlayer,
 } from "../types";
 
+/** How long the TV's scene of lost Doubles lasts. anim-played-card plays it for exactly this long. */
+export const DOUBLE_DROP_MS = 350;
+
 const active = (state: GameState, player: PlayerId) =>
   state.effects.filter((e) => e.card === "double" && e.on === player);
 
@@ -102,19 +105,18 @@ function end(state: GameState, scored: boolean, silent = false): GameState {
 }
 
 /**
- * The turn or the round is over, so the Doubles are lost. Silent after a
- * letter or an X-Ray, whose own scene shows the card leaving, and in a Cut In,
- * whose guess isn't the owner's.
+ * Whether a waiting card ends without an event: after a letter or an X-Ray,
+ * whose own scene shows the card leaving, and in a Cut In, whose guess isn't
+ * the owner's.
  */
-const lose = (state: GameState) =>
-  end(
-    state,
-    false,
-    state.phase.kind === "cutInGuess" ||
-      state.events.some(
-        (e) => e.kind === "letterRevealed" || e.kind === "letterMissed",
-      ),
+export const endsSilently = (state: GameState) =>
+  state.phase.kind === "cutInGuess" ||
+  state.events.some(
+    (e) => e.kind === "letterRevealed" || e.kind === "letterMissed",
   );
+
+/** The turn or the round is over, so the Doubles are lost. */
+const lose = (state: GameState) => end(state, false, endsSilently(state));
 
 /**
  * Doubles every point its player makes from when it is played until that turn

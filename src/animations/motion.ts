@@ -8,7 +8,13 @@ import {
 import type { Letter } from "../engine/types";
 import { t } from "../i18n";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
-import { DROP, FLY, SCORE_POP } from "./anim-double.timing";
+import {
+  DROP,
+  SCORE_POP,
+  TOSS,
+  TOSS_LANDS,
+  TOSS_UP,
+} from "./anim-played-card.timing";
 
 // Shared timing and placement for the `anim-*` files. Times are in seconds
 // and positions in canvas px, as in docs/design/animations/index.html.
@@ -133,6 +139,8 @@ export interface Box {
   h: number;
 }
 
+export const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
+
 /** `el`'s box in `layer`'s canvas px, with the layer's zoom divided out. */
 export function toLayer(el: Element, layer: Element): Box {
   const rect = el.getBoundingClientRect();
@@ -249,7 +257,34 @@ export const panelScore = (copy: Element | null, index: number) =>
     `[data-part="players"] > :nth-child(${index + 1}) > :first-child > :last-child > :first-child`,
   ) ?? undefined;
 
-type Play = ReturnType<typeof timeline>["play"];
+export type Play = ReturnType<typeof timeline>["play"];
+
+/** A played card waits this far out of its well. */
+export const LIFTED = 28;
+/** And a bet that no longer counts, this far. */
+export const SETTLED = 8;
+
+/** The art of a card at this box. */
+export const artOf = ({ x, y, w }: Box): Box => {
+  const k = w / 186;
+  return { x: x + 55 * k, y: y + 51 * k, w: 76 * k, h: 76 * k };
+};
+
+/** The word says no: it shakes its head. */
+export const sayNo = (
+  play: Play,
+  board: Element | null | undefined,
+  at: number,
+) =>
+  play(
+    board,
+    [0, 16, -13, 9, -5, 0].map((x) => ({
+      translate: `${x}px 0`,
+      easing: ease.io,
+    })),
+    at,
+    0.35,
+  );
 
 /** A Double doubles something: its badge swells and comes back. */
 export const popBadge = (
@@ -264,46 +299,66 @@ export const popBadge = (
     SCORE_POP,
   );
 
-/** A Double that scores: its badge swells, then the pile flies to `to`, landing at `landAt`, and fades there. */
-export function flyDouble(
+/** A played card is used up: it drops from its `lift` to 40 px under its place, fading. */
+export const dropCard = (
   play: Play,
-  pile: HTMLElement | null,
-  to: Box,
-  layer: HTMLElement,
-  landAt: number,
-) {
-  if (!pile) return;
-  const from = toLayer(pile, layer);
-  const k = from.w / pile.offsetWidth;
-  const dx = (to.x + to.w / 2 - from.x - from.w / 2) / k;
-  const dy = (to.y + to.h / 2 - from.y - from.h / 2) / k;
-  popBadge(play, pile, landAt - FLY - SCORE_POP);
-  play(
-    pile,
-    [
-      { translate: "0 0", scale: 1 },
-      // As small as a card that anim-earn-card flies to a panel
-      { translate: `${dx}px ${dy}px`, scale: 0.3 },
-    ],
-    landAt - FLY,
-    FLY,
-    ease.io,
-  );
-  play(pile, [{ opacity: 1 }, { opacity: 0 }], landAt - 0.05, 0.06);
-}
-
-/** A Double that is lost: the pile drops from its 28 px lift to 40 px under its slot, fading. */
-export function dropDouble(play: Play, pile: HTMLElement | null, at: number) {
+  pile: Element | null | undefined,
+  at: number,
+  lift = LIFTED,
+) =>
   play(
     pile,
     [
       { translate: "0 0", opacity: 1 },
-      { translate: "0 68px", opacity: 0 },
+      { translate: `0 ${lift + 40}px`, opacity: 0 },
     ],
     at,
     DROP,
     ease.inn,
   );
+
+/** Its icon, when it doesn't pay, drops with it. */
+export const dropIcon = (
+  play: Play,
+  icon: Element | null | undefined,
+  at: number,
+) =>
+  play(
+    icon,
+    [
+      { transform: "none", opacity: 1 },
+      { transform: "translateY(64px)", opacity: 0 },
+    ],
+    at,
+    DROP,
+    ease.inn,
+  );
+
+/** An icon that pays is tossed into `score`, growing on the way up. */
+export function tossIcon(
+  play: Play,
+  icon: Element | null | undefined,
+  score: Element,
+  layer: HTMLElement,
+  at: number,
+) {
+  if (!icon) return;
+  const [from, to] = [icon, score].map((el) => centre(toLayer(el, layer)));
+  play(
+    icon,
+    [
+      { translate: "0 0" },
+      { translate: `${to!.x - from!.x}px ${to!.y - from!.y}px` },
+    ],
+    at,
+    TOSS,
+    ease.io,
+  );
+  track(play, icon, { scale: 1 }, [
+    [at, TOSS_UP, { scale: 2.1 }, ease.out],
+    [at + TOSS_UP, TOSS - TOSS_UP, { scale: 0.7 }, ease.inn],
+  ]);
+  play(icon, [{ opacity: 1 }, { opacity: 0 }], at + TOSS_LANDS - 0.04, 0.06);
 }
 
 /** A bet that stops counting: from its 28 px lift, in full color, to how the hand draws it. */
@@ -534,7 +589,6 @@ export function moveHand(
   const now = placesOf(held, waiting);
   const was = placesBefore(hand);
   const resized = now !== was;
-  const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
 
   [...group.children].forEach((well, i) => {
     const place = placeAt(i, waiting);
