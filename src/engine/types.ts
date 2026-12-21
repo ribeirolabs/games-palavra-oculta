@@ -669,6 +669,8 @@ export interface PublicView {
   events: PublicGameEvent[];
   turnTimer: PublicTimer | null;
   countdown: PublicTimer | null;
+  /** How long Cancelar still works on the open pick, or `null` for a pick with no limit and outside a pick. */
+  cancelWindow: PublicTimer | null;
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
