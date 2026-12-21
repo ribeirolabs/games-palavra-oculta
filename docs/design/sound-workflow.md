@@ -62,7 +62,7 @@ This is the step that matters most. Alone, two versions of the right letter soun
    | -------- | ------------------------------------------------------------------------------------------------------------------- |
    | `scene`  | The scene's name in `animations/index.html`: open it, pick the scene, and read the end of the address               |
    | `file`   | The sound's name. Every version in `src/sounds/` becomes a button, by itself                                        |
-   | `level`  | Peak volume, from 0 to 1. About 0.5 for a medium sound and 0.4 for a quiet one                                      |
+   | `level`  | Peak volume, from 0 to 1. About 0.5 for a medium sound, 0.4 for a quiet one and 0.25 for a very quiet one           |
    | `names`  | Optional: a few words for each version's button                                                                     |
    | `start`  | Optional: the number of the version chosen when the page opens                                                      |
    | `at`     | Seconds from the start of the scene, once for each time it plays                                                    |
@@ -108,6 +108,7 @@ What the owner liked so far:
 - **A bouncy double drum hit for "no":** low and round, one hit for each swing on screen, the second lower. Too low was worse: 150 Hz won over 110 and 80 Hz.
 - **Not knocks on wood:** they sound like someone at the door.
 - **Not sour marimba notes for a mistake:** three versions of an "error" were all rejected.
+- **One click for everything:** of three, one was rejected, and two taking turns lost to one that never changes.
 
 **Editing is free and exact.** When the owner likes a sound but not its pitch, or the generator ignores the number of hits, change the file with `ffmpeg` instead of paying for another round. This plays one hit twice, 0.14 s apart, the second at 0.84 speed, which is three semitones lower:
 
@@ -125,4 +126,5 @@ ffmpeg -i one-hit.mp3 -filter_complex "[0:a]aresample=44100,asplit[a][b];[a]afad
 
 2. In `sounds.md`, set the sound's row to `Done` and put the prompt that made it there, with the row's last sentences and at most 450 characters in all. Add any new sound, its times and the new totals.
 3. Run `pnpm format:check` and commit only your own files, by path. Other sound sessions may share the worktree.
-4. Ask before deleting the numbered versions. The originals stay in the ElevenLabs flow.
+4. A sound that answers a press must start at once. Measure the silence before the hit and cut it: one click came with 90 ms of it.
+5. Ask before deleting the numbered versions. The originals stay in the ElevenLabs flow.
