@@ -31,6 +31,11 @@ import {
   PAID_DROP_AT,
   TOSS_LANDS,
 } from "./anim-played-card.timing";
+import {
+  POINTS_FADE,
+  POINTS_RISE,
+  POINTS_WAVE,
+} from "./anim-tile-points.timing";
 import { Before, Over } from "./Before";
 import {
   dropBet,
@@ -43,6 +48,9 @@ import {
   panelScore,
   partsRoot,
   placesChange,
+  pointsIn,
+  pointsOn,
+  pointsOut,
   popBadge,
   reducedMotion,
   sayNo,
@@ -60,6 +68,10 @@ const { out, io, inn, back } = ease;
 // WordBoard's, not exported there.
 const starPoints =
   "50.0,44.0 59.4,67.1 84.2,68.9 65.2,84.9 71.2,109.1 50.0,96.0 28.8,109.1 34.8,84.9 15.8,68.9 40.6,67.1";
+
+/** The middle of a closed tile's points badge and its text's size, in a full tile, and the text's size once it flies: from WordBoard and the chips below. */
+const BADGE = { x: 71, y: 277, text: 52 };
+const CHIP_TEXT = 84;
 
 const isGap = (c: string | null) => c === " " || c === "-";
 
@@ -223,8 +235,16 @@ export default function LetterAnimation({
   const positions = hit ? event.positions : [];
   /** On the old word's closed tiles. */
   const worth = before ? letterWorth(before) : undefined;
+  /** What they show again: this letter lifted the Curse. */
+  const lifted =
+    hit && before && worth === undefined ? letterWorth(view) : undefined;
+  // A wrong letter that ends the turn: the stage's word has none left to go.
+  const leaves = !hit && used && worth !== undefined;
   const [tiles, setTiles] = useState(() =>
-    view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
+    // After a miss that ends the round, the stage's word is all open.
+    (hit || !before ? view : before).tiles.map((c, i) =>
+      positions.includes(i) ? null : c,
+    ),
   );
   const [parts, setParts] = useState<Parts | null>(null);
   const [landed, setLanded] = useState(false);
@@ -384,6 +404,7 @@ export default function LetterAnimation({
       const share = event.points / n;
       const whole = Number.isInteger(share);
       const copy = part("board");
+      const opened: Element[] = [];
       const copyTiles = copy ? [...copy.querySelectorAll('[role="img"]')] : [];
       const sc = copied ? toLayer(copied, el) : parts.scoreBox;
       if (scores && copied?.firstChild) {
@@ -468,6 +489,20 @@ export default function LetterAnimation({
           io,
         );
 
+        const badges = pointsOn(face);
+        opened.push(...badges);
+        // The number takes over from its badge. With no points, the badge
+        // turns away with the tile.
+        const rises = badges.length > 0 && worth !== undefined && points > 0;
+        if (rises)
+          for (const badge of badges)
+            play(
+              badge,
+              [{ opacity: 1 }, { opacity: 0 }],
+              t + b.turn,
+              POINTS_FADE,
+            );
+
         // The star comes loose and floats above its tile
         if (floats) {
           hold(face.querySelector("polygon"), t);
@@ -513,22 +548,38 @@ export default function LetterAnimation({
         if (!popped) popBadge(flash.play, parts.pile, t + b.show);
         popped = true;
         const chip = part(`chip-${j}`);
+        // The star's chip sits one tile to the left, below the star
+        const [cx, cy] = floats ? [-78, -53] : [70, -113];
         if (chip) {
-          // The star's chip sits one tile to the left, below the star
-          const [cx, cy] = floats ? [-78, -53] : [70, -113];
           chip.style.left = `${box.x + cx * z}px`;
           chip.style.top = `${box.y + cy * z}px`;
         }
-        play(
-          chip,
-          [
-            { scale: 0.6, opacity: 0 },
-            { scale: 1, opacity: 1 },
-          ],
-          t + b.show,
-          0.2,
-          back,
-        );
+        if (rises)
+          play(
+            chip,
+            [
+              {
+                translate: `${(BADGE.x - cx) * z}px ${(BADGE.y - cy) * z}px`,
+                scale: (BADGE.text / CHIP_TEXT) * z,
+                opacity: 1,
+              },
+              { translate: "0 0", scale: 1, opacity: 1 },
+            ],
+            t + b.turn,
+            POINTS_RISE,
+            io,
+          );
+        else
+          play(
+            chip,
+            [
+              { scale: 0.6, opacity: 0 },
+              { scale: 1, opacity: 1 },
+            ],
+            t + b.show,
+            0.2,
+            back,
+          );
         if (event.points === 0 || !sc || !chip) {
           play(chip, [{ opacity: 1 }, { opacity: 0 }], t + b.fly, 0.3);
           return;
@@ -574,11 +625,24 @@ export default function LetterAnimation({
         );
       }
       end = length;
+      if (lifted !== undefined) {
+        for (const badge of opened) hold(badge, 0);
+        pointsIn(
+          open.play,
+          pointsOn(copy).filter((badge) => !opened.includes(badge)),
+          end - POINTS_WAVE,
+        );
+      }
     } else {
       if (used) drops("waiting", shows);
       if (betUsed) drops("bet", shows);
       // The word says no
-      sayNo(play, parts.board, WORD_SHAKES_AT);
+      const copy = part("board");
+      if (copy) {
+        hold(parts.board, 0);
+        pointsOut(play, pointsOn(copy), shows);
+      }
+      sayNo(play, copy ?? parts.board, WORD_SHAKES_AT);
       // One chance less
       play(parts.count, [{ scale: 1.7 }, { scale: 1 }], 1.3, 0.35, out);
       flash.play(
@@ -616,6 +680,8 @@ export default function LetterAnimation({
     stays,
     over,
     oldLine,
+    worth,
+    lifted,
   ]);
 
   const chips =
@@ -640,7 +706,7 @@ export default function LetterAnimation({
 
   return (
     <div ref={root} className="absolute inset-0">
-      {hit && parts?.board && parts.boardBox && (
+      {(hit || leaves) && parts?.board && parts.boardBox && (
         <div
           data-part="board"
           className="absolute"
@@ -651,7 +717,7 @@ export default function LetterAnimation({
             tiles={tiles}
             prizePosition={view.prizePosition}
             maxWidth={parts.boardBox.w}
-            points={worth}
+            points={worth ?? lifted}
           />
         </div>
       )}
