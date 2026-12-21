@@ -339,7 +339,31 @@ export const EightPlayers: Story = {
   },
 };
 
-/** The letter completes the streak: the tray looks full, though its card spent it. */
+/** The trays on screen that count `count` of 3: the real one and the scene's. */
+const traysAt = (root: HTMLElement, count: number) =>
+  within(root).queryAllByRole("img", {
+    name: t("ui-streak-tray.label", { count, length: 3 }),
+    hidden: true,
+  });
+
+/** The new diamond stays empty until it lands, after the points. */
+export const FillsDiamond: Story = {
+  args: { view: after("R", { settings: { streakLength: 3 } }) },
+  play: async ({ canvasElement }) => {
+    const trays = (count: number) => traysAt(canvasElement, count);
+    const real = trays(2)[0]!;
+    await waitFor(() => expect(trays(1)).toHaveLength(1));
+    const copy = trays(1)[0]!;
+    const [a, b] = [copy, real].map((el) => el.getBoundingClientRect());
+    for (const side of ["left", "top", "width", "height"] as const)
+      await expect(Math.abs(a![side] - b![side])).toBeLessThan(1);
+    await eventually(() => expect(trays(1)).toHaveLength(0));
+    // It filled in the scene, not by the scene's end.
+    await expect(copy.isConnected).toBe(true);
+  },
+};
+
+/** The letter completes the streak: the tray fills as the last diamond lands, though its card spent it. */
 export const CompletesStreak: Story = {
   args: {
     view: after("R", {
@@ -348,12 +372,10 @@ export const CompletesStreak: Story = {
     }),
   },
   play: async ({ canvasElement }) => {
-    const tray = (count: number) =>
-      within(canvasElement).queryAllByRole("img", {
-        name: t("ui-streak-tray.label", { count, length: 3 }),
-        hidden: true,
-      });
-    await waitFor(() => expect(tray(3)).toHaveLength(1));
+    const tray = (count: number) => traysAt(canvasElement, count);
+    await waitFor(() => expect(tray(2)).toHaveLength(1));
+    await expect(tray(3)).toHaveLength(0);
+    await eventually(() => expect(tray(3)).toHaveLength(1));
     const full = tray(3)[0]!.getBoundingClientRect();
     const real = tray(0)[0]!.getBoundingClientRect();
     for (const side of ["left", "top", "width", "height"] as const)

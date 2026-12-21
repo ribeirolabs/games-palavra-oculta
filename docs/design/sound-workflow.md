@@ -8,6 +8,8 @@ The short version: make a few versions, let the owner **hear them on the real an
 
 Read the "Feel" section and the sound's row in `sounds.md`, then its scene in [the animations](animations/index.html). Count the separate things that happen on screen. If several happen one after another, each may need its own short sound. The right letter was planned as one sound and became three: the key, each tile that turns, and each time points reach the score. Check whether `sounds.md` already has one of them under another name.
 
+Then try the sounds that are already done. Both streak sounds were made from `points-up` and `letter-right`, at other speeds, and for the diamond the owner preferred that to four new ones. See "Editing is free and exact" below.
+
 ## 2. Make the versions
 
 Use the ElevenLabs connector's `creative_generate_in_flow`:
@@ -23,7 +25,7 @@ Use the ElevenLabs connector's `creative_generate_in_flow`:
 - **Two different ideas, two versions each,** teaches more than four versions of one prompt.
 - Send the prompt without its last sentences, about versions, file names and renaming. Those are only for the website.
 - **Cost:** ElevenLabs reported 1 credit per version for sounds under a second. Calling again charges again, so never repeat a call to retry.
-- Each new round needs the owner to ask for it.
+- **Don't ask the owner about credits.** The amounts are small, so make the versions you need and only tell them if the credits run out.
 
 ## 3. Save them
 
@@ -56,15 +58,18 @@ This is the step that matters most. Alone, two versions of the right letter soun
    }
    ```
 
-   | Field    | Meaning                                                                                                 |
-   | -------- | ------------------------------------------------------------------------------------------------------- |
-   | `scene`  | The scene's name in `animations/index.html`: open it, pick the scene, and read the end of the address   |
-   | `file`   | The sound's name. Every version in `src/sounds/` becomes a button, by itself                            |
-   | `level`  | Peak volume, from 0 to 1. About 0.5 for a medium sound and 0.4 for a quiet one                          |
-   | `names`  | Optional: a few words for each version's button                                                         |
-   | `start`  | Optional: the number of the version chosen when the page opens                                          |
-   | `at`     | Seconds from the start of the scene, once for each time it plays                                        |
-   | `speeds` | Optional: the play speed of each of those times. 1.12 is one step higher, so a repeated sound can climb |
+   | Field    | Meaning                                                                                                             |
+   | -------- | ------------------------------------------------------------------------------------------------------------------- |
+   | `scene`  | The scene's name in `animations/index.html`: open it, pick the scene, and read the end of the address               |
+   | `file`   | The sound's name. Every version in `src/sounds/` becomes a button, by itself                                        |
+   | `level`  | Peak volume, from 0 to 1. About 0.5 for a medium sound, 0.4 for a quiet one and 0.25 for a very quiet one           |
+   | `names`  | Optional: a few words for each version's button                                                                     |
+   | `start`  | Optional: the number of the version chosen when the page opens                                                      |
+   | `at`     | Seconds from the start of the scene, once for each time it plays                                                    |
+   | `speeds` | Optional: the play speed of each of those times. 1.12 is one step higher, so a repeated sound can climb             |
+   | `climb`  | Optional: a list of play speeds. Adds a button that plays them in order, for a sound that climbs over several turns |
+
+   `swaps`, beside `scene`, is optional: pairs of old and new text in the animation page, for when the game's scene differs from the design's. [`streak-full.json`](../../tools/sound-test/streak-full.json) uses it to start with every diamond lit.
 
    A sound with no files yet shows as "Not made yet", so the whole sequence is visible from the start.
 
@@ -98,10 +103,12 @@ What the owner liked so far:
 
 - **Wooden pops with a glowing marimba or kalimba note or chord:** punchy, juicy, like a small win. Two plain marimba notes were boring.
 - **Light, crisp cards.** Heavy card slaps were rejected.
-- **Exciting, but not too much,** warm, and never high-pitched.
+- **Exciting, but not too much,** warm, and never high-pitched. A big moment can still go higher: for the complete streak, the owner chose the highest of three, a chord around 465 and 590 Hz.
+- **Families:** a small step sounds like the points, only lower, and the big moment like the right letter, only higher.
 - **A bouncy double drum hit for "no":** low and round, one hit for each swing on screen, the second lower. Too low was worse: 150 Hz won over 110 and 80 Hz.
 - **Not knocks on wood:** they sound like someone at the door.
 - **Not sour marimba notes for a mistake:** three versions of an "error" were all rejected.
+- **One click for everything:** of three, one was rejected, and two taking turns lost to one that never changes.
 
 **Editing is free and exact.** When the owner likes a sound but not its pitch, or the generator ignores the number of hits, change the file with `ffmpeg` instead of paying for another round. This plays one hit twice, 0.14 s apart, the second at 0.84 speed, which is three semitones lower:
 
@@ -117,6 +124,7 @@ ffmpeg -i one-hit.mp3 -filter_complex "[0:a]aresample=44100,asplit[a][b];[a]afad
    ffmpeg -i src/sounds/letter-right-6.mp3 -af "volume=17.9dB" -c:a libmp3lame -b:a 192k src/sounds/letter-right.mp3
    ```
 
-2. Put the prompt that made it in its row of `sounds.md`, with the row's last sentences and at most 450 characters in all. Add any new sound, its times and the new totals.
+2. In `sounds.md`, set the sound's row to `Done` and put the prompt that made it there, with the row's last sentences and at most 450 characters in all. Add any new sound, its times and the new totals.
 3. Run `pnpm format:check` and commit only your own files, by path. Other sound sessions may share the worktree.
-4. Ask before deleting the numbered versions. The originals stay in the ElevenLabs flow.
+4. A sound that answers a press must start at once. Measure the silence before the hit and cut it: one click came with 90 ms of it.
+5. Ask before deleting the numbered versions. The originals stay in the ElevenLabs flow.

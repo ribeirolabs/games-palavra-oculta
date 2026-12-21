@@ -25,8 +25,8 @@ import type { PublicGameEvent, PublicView } from "../engine/types";
  */
 export const HANDOVER = 0.28;
 
-/** How long one event's scene plays: only those a screen waits for. */
-function sceneSeconds(
+/** How long one event's scene plays: only those a screen or a sound waits for. */
+export function sceneSeconds(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
