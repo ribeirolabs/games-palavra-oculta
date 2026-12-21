@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 3     | 29   |
+| [Later](roadmap/later.md)   | 5     | 29   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,6 +75,7 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **XRayPick "Stage Long Name" fails by timing.** Line 206 measures the card's left edge while the idle 3D turn (`idle-shown`) moves it (about 97.8, wants over 99). Measure something that does not turn, or stop the turn first. (idle animations, 2026-12-21)
 - **Three admin card details stories fail.** `screens/admin/moments`: bannedLetter "Details Open", position "Row Card Opens Details", incomingCard "Under Card Details". They failed at 0b92bc2, on the retry too; in at least the first and last the details title exists but is not visible. Cause not looked for. (idle animations, 2026-12-21)
 - **The five "Layer …" stories crash.** In `src/animations/index.stories.tsx` the mock view has no `phase`, and `activePlayer` reads it. (anim-second-chance, 2026-12-21)
 - **Check Reverse's two sounds together.** When `defense-return` is wired, it will play 0.08 s before Reverse's `card-turn`; for that sound's session. (play-flip-sounds, 2026-12-21)
