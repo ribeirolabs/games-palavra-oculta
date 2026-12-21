@@ -48,6 +48,7 @@ const refusedWhileHeld: Record<Action["type"], boolean> = {
   playerLeaves: false,
   playerJoins: false,
   setScreenMode: false,
+  setTickSeconds: false,
   undo: false,
 };
 

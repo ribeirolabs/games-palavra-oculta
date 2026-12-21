@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-timer
-
-- **Goal:** Tick once a second as a countdown runs out. How long it ticks is a setting, 10 seconds by default, chosen in the lobby and changeable during a game in the game menu (owner decision 210).
-- **Covers:** `docs/design/sounds.md` (the `timer-tick` row), owner requests of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings: no other task touches them until it merges
-- **Depends on:** play-sounds (merged). Needs design (inbox)
-- **Done when:** As its plan says.
-
 ### anim-second-chance
 
 - **Goal:** Playing Second Chance or Extra Life animates, with a smooth transition like the other card actions, instead of just closing the dialog, on every screen that shows the game.
@@ -42,6 +34,22 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
 - **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-word-right
+
+- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess.
+- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
+- **Depends on:** play-sounds, play-flip-sounds (merged)
+- **Done when:** As its plan says.
+
+### sound-round-end
+
+- **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
+- **Covers:** `docs/design/sounds.md` (the `round-end` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-end.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-word-right
+- **Depends on:** play-sounds, play-flip-sounds (merged)
 - **Done when:** As its plan says.
 
 ## Done
@@ -229,4 +237,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `turn-change` row), owner request of 2026-12-21, the follow-up from anim-turn-change
 - **Files owned:** As in its plan, `docs/plans/sound-turn-change.md`
 - **Depends on:** play-sounds, anim-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-timer
+
+- **Goal:** Tick once a second as a countdown runs out. How long it ticks is a setting, 10 seconds by default, chosen in the lobby and changeable during a game in the game menu (owner decision 210). A buzzer, `timer-up`, plays when a countdown reaches zero, also with the ticks off.
+- **Covers:** `docs/design/sounds.md` (the `timer-tick` and `timer-up` rows), owner requests of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings
+- **Depends on:** play-sounds (merged).
 - **Done when:** As its plan says.

@@ -698,8 +698,8 @@ const some=ks=>ks.forEach(k=>from(k,{o:0,w:0}));
 // ---------- Troca de vez: the wooden plate with the gold bar slides to the new player, over the stone panels and under every name and card.
 // go = the slide, and the panels' new widths; out and in = a player's content changing look; the new player's changes from `at`, as the plate gets there;
 // hit = the soft stop: how far down, seconds down and back; drop and rise = one card of the hand, gap = between cards, hand = when the new one starts;
-// fall = the plate coming down when no one had it: a new round, or the player left
-const VZ={go:.55,out:.12,in:.2,at:.27,hit:[7,.07,.2],drop:.2,rise:.3,gap:.05,hand:.27,fall:.4};
+// fall = the plate coming down when no one had it: a new round, or the player left; guess = the wait after a wrong word guess
+const VZ={go:.55,out:.12,in:.2,at:.27,hit:[7,.07,.2],drop:.2,rise:.3,gap:.05,hand:.27,fall:.4,guess:.6};
 const ROW=['Bia','Leo','Nina','Davi','Rui'],wid=(c,i)=>i===c?440:320,px=(c,i)=>{let x=100;for(let j=0;j<i;j++)x+=wid(c,j);return x},HAND={0:'B',2:'N',3:'D'};
 {const v=document.createElement('div');v.className='n';v.id='mkv';v.style.width='1920px';v.innerHTML='<div style="position:absolute;left:100px;top:0;width:1720px;height:4px;background:#ab9c7b"></div>';MR.A.after(v);op('mkv',v,0);
  const rows={A:[...MR.A.firstElementChild.children],B:[...MR.B.firstElementChild.children]},caixa=(k,n,z,h)=>{n.style.cssText+=`;position:absolute;left:0;top:4px;z-index:${z};height:${h}px`;v.append(n);obj(k,n,{w:320,o:1},(n,q)=>{n.style.width=q.w+'px';n.style.opacity=q.o;n.style.visibility=q.o>.002?'visible':'hidden';n.style.transform=`translate(${q.x}px,${q.y}px)`})};
@@ -712,7 +712,9 @@ const ROW=['Bia','Leo','Nina','Davi','Rui'],wid=(c,i)=>i===c?440:320,px=(c,i)=>{
  q(dv,'[role=progressbar]')?.remove();dv.style.cssText+=';'+nu;caixa('vg3',dv,2,214);MR.A.remove();MR.B.remove();
  // the hands, card by card; Davi's is a defense and a Fura-fila
  const hd=$('rdhB').cloneNode(true);hd.id='rdhD';$('rdhB').after(hd);const ff=document.querySelector('[role=group][aria-label="Fura-fila"][style*="width: 186px"]').cloneNode(true);hd.children[1].firstElementChild.replaceChildren(ff);show('hD',hd,0);
- for(const l of'NBD')[...$('rdh'+l).children].forEach((n,i)=>op('h'+l+i,n))}
+ for(const l of'NBD')[...$('rdh'+l).children].forEach((n,i)=>op('h'+l+i,n));
+// Nina's guesses left, on her big and small panels
+[rows.A[2],rows.B[2]].forEach((n,j)=>{const e=[...n.querySelector('[aria-label^="Chutes"]').querySelectorAll('*')].find(x=>!x.children.length&&/^\d$/.test(x.textContent.trim()));num('cg'+j,e,+e.textContent,v=>v)})}
 const cards=l=>[...$('rdh'+l).children].length;
 // the row with player c on the plate; l = whose copy of the panels that stay small, for their marks
 let L='A';const sm=i=>i===0?'vsA0':i===2?'vsB2':'vs'+L+i;
@@ -734,12 +736,14 @@ mk_maldicao(){mesa(0,'B');some(LEO('B').concat('BDaviblock','BNinapressure'));co
 mk_vez(){mesa(2,'B');some(LEO('B').concat('BBiacurse'));mark(.8,'A vez passa');const t=vira(2,0,.8);mark(t,'Pressão e Bloqueio saem');davB(t,['block']);ninB(t,['pressure']);hold(2.6)},
 mk_tres(){mesa(0,'A');some(['BBiacurse','BDaviblock','BNinapressure','ANinapressure','ADaviblock']);mark(.8,'Leo perde a vez');const t=vira(0,2,.8);mark(t,'O Bloqueio sai');leoA(t,['block']);hold(2.9)},
 vz_passa(){mesa(2);some(MARCAS);mark(.8,'A placa sai de Nina');const t=vira(2,3,.8);mark(t,'Chega em Davi');hold(3)},
+// a wrong word guess: the plate waits for the three hits of its sound (0, .15 and .32 s); only the guesses left change meanwhile
+vz_erra(){mesa(2);some(MARCAS);from('cg0',{v:2});from('cg1',{v:1});mark(.8,'Erra o chute');set('cg0',.8,{v:1});const s=.8+VZ.guess;mark(s,'A placa sai de Nina');const t=vira(2,3,s);mark(t,'Chega em Davi');hold(3.6)},
 vz_longe(){mesa(3);some(MARCAS);mark(.8,'A placa sai de Davi');const t=vira(3,0,.8);mark(t,'Chega em Bia');hold(3)},
 vz_desfaz(){mesa(3);from('vp',{f:96});some(MARCAS);mark(.8,'Desfaz');const t=vira(3,2,.8,70);mark(t,'Volta para Nina');hold(3)},
 // no one has the plate: every panel is small and it comes down from the top, onto the player who starts
 vz_rodada(){mesa(0);some(MARCAS);const x=i=>160+320*i;ROW.forEach((_,i)=>{const g={x:x(i),w:320,o:1};from('vb'+i,g);from(sm(i),g)});for(const k of['vg0','vp'])from(k,{x:100,y:-250,w:440,o:1});from('vp',{f:100});from('hB',{o:0});
  const t=.8,T=VZ.fall;mark(t,'A placa desce');ROW.forEach((_,i)=>{const g={x:px(0,i),w:wid(0,i)};to('vb'+i,t,T,g);to(sm(i),t,T,g)});for(const k of['vg0','vp'])to(k,t,T,{y:0},inn);to(sm(0),t+T-.2,VZ.out,{o:0},lin);maoVem(0,t+T-.2);pousa(0,t+T);mark(t+T,'Bia começa');hold(2.8)}});
-const N={rd_acerto:'Acertou a palavra',rd_dobro:'Acertou com Dobro',rd_completa:'Palavra completa',rd_ninguem:'Ninguém acertou',rd_podio:'Pódio',rd_empate:'Pódio com empate',mk_maldicao:'Maldição, na letra certa',mk_vez:'Pressão e Bloqueio, na troca de vez',mk_tres:'Uma de três',vz_passa:'Para o vizinho',vz_longe:'Para o outro lado',vz_desfaz:'Desfaz',vz_rodada:'Começa a rodada'};
+const N={rd_acerto:'Acertou a palavra',rd_dobro:'Acertou com Dobro',rd_completa:'Palavra completa',rd_ninguem:'Ninguém acertou',rd_podio:'Pódio',rd_empate:'Pódio com empate',mk_maldicao:'Maldição, na letra certa',mk_vez:'Pressão e Bloqueio, na troca de vez',mk_tres:'Uma de três',vz_passa:'Para o vizinho',vz_erra:'Depois de um chute errado',vz_longe:'Para o outro lado',vz_desfaz:'Desfaz',vz_rodada:'Começa a rodada'};
 return{measure,scenes:Object.fromEntries(Object.keys(N).map(k=>[k,{name:N[k],group:k.startsWith('mk_')?'Marcas':k.startsWith('vz_')?'Troca de vez':'Rodada',play:S[k]}]))}});
 addStage('st-loja',(E,st)=>{const{obj,op,tf,collect,to,set,from,mark,come,go,shake}=E;
 collect();

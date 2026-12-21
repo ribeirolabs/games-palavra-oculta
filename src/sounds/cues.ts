@@ -22,7 +22,12 @@ import {
 import { boughtSteps } from "../animations/anim-shop.timing";
 import { moves, nextSlide, travelOf } from "../animations/turn-slide.timing";
 import { tilePoints } from "../engine/roundPoints";
-import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
+import type {
+  PlayerId,
+  PublicGameEvent,
+  PublicTimer,
+  PublicView,
+} from "../engine/types";
 import { sceneSeconds } from "../hooks/useRevealing";
 
 // Which sounds each event makes and when, as in docs/design/sounds.md.
@@ -38,6 +43,8 @@ const names = [
   "turn-slide",
   "turn-change",
   "click",
+  "timer-tick",
+  "timer-up",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -244,3 +251,28 @@ const MAX_LATE = 0.2;
 /** In how many seconds to start a sound due `at`, after waiting `waited` for its file; null is too late. */
 export const startIn = (at: number, waited: number): number | null =>
   waited - at > MAX_LATE ? null : Math.max(0, at - waited);
+
+/** A tick as each of a running countdown's last `seconds` appears, down to 1, then the buzzer at zero, also with no ticks. */
+export function ticksFor(
+  timer: PublicTimer | null,
+  seconds: number,
+  now: number,
+): Cue[] {
+  if (!timer || timer.endsAt === null) return [];
+  const { endsAt, durationMs, remainingMs, heldUntil = -Infinity } = timer;
+  const ticks = Array.from({ length: seconds }, (_, i) => (seconds - i) * 1000)
+    .filter((left) => left <= durationMs && endsAt - left >= heldUntil)
+    .map((left) => ({ left, at: (endsAt - left - now) / 1000 }))
+    .filter(
+      // The first tick of a whole countdown is due a moment before the screen hears of it.
+      // A resumed one has less left, so it doesn't tick again.
+      ({ left, at }) =>
+        at >= (left === remainingMs && left === durationMs ? -MAX_LATE : 0),
+    )
+    .map(({ at }): Cue => ({ name: "timer-tick", at, speed: 1 }));
+  // A turn waits at zero for the host, so a resume there has nothing left to announce.
+  const upAt = (endsAt - now) / 1000;
+  return remainingMs > 0 && upAt >= 0
+    ? [...ticks, { name: "timer-up", at: upAt, speed: 1 }]
+    : ticks;
+}

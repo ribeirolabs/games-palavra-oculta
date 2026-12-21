@@ -100,7 +100,7 @@ const pointed = (held: GameState) =>
 
 describe("nothing but Continuar moves the game during the hold", () => {
   // Every action that must do nothing. The others: Continuar,
-  // endGame, setPause, card details, players and the mode have their tests.
+  // endGame, setPause, card details, players, the mode and the ticks have their tests.
   type Allowed =
     | "closeLastPlaceCards"
     | "endGame"
@@ -109,7 +109,8 @@ describe("nothing but Continuar moves the game during the hold", () => {
     | "closeCardDetails"
     | "playerLeaves"
     | "playerJoins"
-    | "setScreenMode";
+    | "setScreenMode"
+    | "setTickSeconds";
   // A Record, so a new action has to pick a side.
   const refused: {
     [K in Exclude<ActionInput["type"], Allowed>]: Extract<

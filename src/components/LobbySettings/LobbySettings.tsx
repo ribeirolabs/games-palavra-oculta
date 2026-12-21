@@ -2,16 +2,8 @@ import { useId, type ReactNode } from "react";
 
 import type { GameEndMode, ScreenMode, Settings } from "../../engine/types";
 import { t } from "../../i18n";
-import {
-  ironButton,
-  panel,
-  row,
-  segment,
-  segmentGroup,
-  stepper,
-  toggle,
-  tvStatus,
-} from "./variants";
+import { Segmented } from "../Segmented/Segmented";
+import { ironButton, panel, row, stepper, toggle, tvStatus } from "./variants";
 
 export interface LobbySettingsProps {
   settings: Settings;
@@ -273,32 +265,6 @@ function Stepper({
       >
         <StrokeIcon d="M5 12H19M12 5V19" />
       </button>
-    </div>
-  );
-}
-
-function Segmented({
-  label,
-  options,
-  size,
-}: {
-  label: string;
-  options: { label: string; selected: boolean; onSelect: () => void }[];
-  size: "sm" | "md" | "lg";
-}) {
-  return (
-    <div role="group" aria-label={label} className={segmentGroup()}>
-      {options.map((o) => (
-        <button
-          key={o.label}
-          type="button"
-          aria-pressed={o.selected}
-          className={segment({ selected: o.selected, size })}
-          onClick={o.onSelect}
-        >
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }

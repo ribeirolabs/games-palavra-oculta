@@ -1,6 +1,7 @@
-import { config } from "../../engine/config";
+import { config, tickSeconds } from "../../engine/config";
 import type { Settings, ShopOption } from "../../engine/types";
 import { t } from "../../i18n";
+import { TickSeconds } from "../Segmented/TickSeconds";
 import {
   chevron,
   priceLabel,
@@ -28,13 +29,14 @@ export interface LobbyMoreOptionsProps {
   defaultOpen?: boolean;
 }
 
-/** The lobby's closed "Mais opções" section: shop prices, or the streak length without the shop. */
+/** The lobby's closed "Mais opções" section: how long the clock ticks, then shop prices, or the streak length without the shop. */
 export function LobbyMoreOptions({
   settings,
   onChange,
   defaultOpen = false,
 }: LobbyMoreOptionsProps) {
-  const r = row({ kind: settings.shop ? "prices" : "streak" });
+  const tick = row({ kind: "plain" });
+  const r = row({ kind: settings.shop ? "prices" : "plain" });
   return (
     <details
       className="group"
@@ -65,6 +67,16 @@ export function LobbyMoreOptions({
       </summary>
       {/* --pad is the page's padding, set by the lobby: opening scrolls to it. */}
       <div className="scroll-mb-(--pad)">
+        <div className={tick.base()}>
+          <div className={tick.label()}>{t("sound-timer.label")}</div>
+          <div className={tick.controls()}>
+            <TickSeconds
+              value={tickSeconds(settings)}
+              size="md"
+              onChange={(seconds) => onChange({ tickSeconds: seconds })}
+            />
+          </div>
+        </div>
         {settings.shop ? (
           <div className={r.base()}>
             <div className={r.label()}>{t("ui-lobby-more-options.prices")}</div>

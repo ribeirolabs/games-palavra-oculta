@@ -21,6 +21,7 @@ export const sampleSettings: Settings = {
   shop: false,
   streakLength: config.streakLength.default,
   shopPrices: { ...config.shopPrices },
+  tickSeconds: config.tickSeconds.default,
 };
 
 /** A player added in the lobby. */

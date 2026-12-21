@@ -61,15 +61,24 @@ swap(
 // Tell the sounds which stretch of the scene each frame crosses
 swap(
   "if(run&&t<end){t=Math.min(end,t+d*speed);",
-  "if(run&&t<end){const p=t;t=Math.min(end,t+d*speed);window.__cross?.(p,t);",
+  "if(run&&t<end){const p=t;t=window.__now?.()??Math.min(end,t+d*speed);window.__cross?.(p,t);",
 );
 // Browsers stay silent until a click, so the scene waits for one
 swap(
   "load(ALL[h0]?h0:Object.keys(ALL)[0],!matchMedia('(prefers-reduced-motion:reduce)').matches);",
-  `const SCENE=${JSON.stringify(config.scene)};load(SCENE,false);window.__go=()=>load(SCENE,true);`,
+  `const SCENE=${JSON.stringify(config.scene)};load(SCENE,false);window.__go=(from=0,play=true)=>{if(!window.__now)load(SCENE,false);t=from;run=play;draw(t);ui()};`,
 );
+// The page's own controls start the scene from 0, which for a countdown is a long silence
+if (rows.some((row) => row.last))
+  swap(
+    "#gs{display:none!important}",
+    "#ui>:not(#snd){display:none!important}#box{pointer-events:none}",
+  );
 // Room for the buttons under the stage
-swap("(H-250)", `(H-${300 + rows.length * 60})`);
+swap(
+  "(H-250)",
+  `(H-${(rows.some((row) => row.last) ? 90 : 300) + rows.reduce((n, r) => n + 1 + !!r.patterns + !!r.last, 0) * 60})`,
+);
 
 /** Runs in the page. */
 function page(rows, data) {
@@ -78,18 +87,36 @@ function page(rows, data) {
   const pick = {};
   // What played, for checking the page without hearing it
   const log = (window.__log = []);
-  for (const name in data) {
-    const bytes = Uint8Array.from(atob(data[name]), (c) => c.charCodeAt(0));
-    ctx.decodeAudioData(bytes.buffer).then((buffer) => {
+  // A click waits for this, or an early one would be silent
+  const ready = Promise.all(
+    Object.keys(data).map(async (name) => {
+      const bytes = Uint8Array.from(atob(data[name]), (c) => c.charCodeAt(0));
+      const buffer = await ctx.decodeAudioData(bytes.buffer);
       const peak = buffer
         .getChannelData(0)
         .reduce((max, x) => Math.max(max, Math.abs(x)), 0);
       clips[name] = { buffer, peak: peak || 1 };
-    });
-  }
+    }),
+  );
+  const playing = new Set();
+  let timers = [];
+  let clicks = 0;
+  const later = (run, ms) => timers.push(setTimeout(run, ms));
+  // Every click stops what the last one started, then begins once the sounds can play
+  const fresh = async (run) => {
+    const click = ++clicks;
+    timers.forEach(clearTimeout);
+    timers = [];
+    playing.forEach((source) => source.stop());
+    window.__now = null;
+    window.__go(begin(), false);
+    await Promise.all([ctx.resume(), ready]);
+    if (click === clicks) run();
+  };
   // Every version plays at its row's peak level, or the louder one always seems better
-  const play = (row, speed = 1) => {
-    const clip = clips[pick[row.file]];
+  const play = (row, i, speed = speedOf(row, i), when = 0) => {
+    const name = pick[row.file];
+    const clip = clips[name];
     if (!clip) return;
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
@@ -97,19 +124,49 @@ function page(rows, data) {
     source.playbackRate.value = speed;
     gain.gain.value = row.level / clip.peak;
     source.connect(gain).connect(ctx.destination);
-    source.start();
-    log.push(pick[row.file]);
+    source.onended = () => playing.delete(source);
+    playing.add(source);
+    source.start(when);
+    log.push(name);
   };
   window.__cross = (from, to) => {
+    if (window.__now) return;
     for (const row of rows)
       row.at.forEach(
-        (at, i) => from < at && to >= at && play(row, row.speeds?.[i]),
+        (at, i) => i >= first(row) && from < at && to >= at && play(row, i),
       );
   };
-  const go = async () => {
-    await ctx.resume();
-    window.__go();
+  // A countdown row can be heard with only its last few times, and with other speeds
+  const last = {};
+  const pattern = {};
+  const first = (row) => row.at.length - (last[row.file] ?? row.at.length);
+  const speedOf = (row, i) =>
+    (row.patterns?.[pattern[row.file]] ?? row.speeds)?.[i] ?? 1;
+  const begin = () => {
+    const row = rows.find((r) => r.last);
+    return row ? Math.max(0, row.at[first(row)] - 0.3) : 0;
   };
+  // A countdown is planned on the audio clock and the picture follows it, so a slow frame
+  // never delays or drops a tick
+  const countdown = rows.some((row) => row.last);
+  const scene = (times = 1) => {
+    const from = begin();
+    const span = window.__end() - from;
+    const start = ctx.currentTime + 0.05;
+    for (let n = 0; n < times; n++)
+      for (const row of rows)
+        row.at.forEach(
+          (at, i) =>
+            i >= first(row) &&
+            play(row, i, undefined, start + n * span + at - from),
+        );
+    window.__now = () => {
+      const passed = Math.max(0, ctx.currentTime - start);
+      return passed < times * span ? from + (passed % span) : window.__end();
+    };
+    window.__go(from);
+  };
+  const go = () => fresh(() => (countdown ? scene() : window.__go()));
 
   const box = document.getElementById("snd");
   const addRow = (label) => {
@@ -143,31 +200,66 @@ function page(rows, data) {
       button.setAttribute("aria-pressed", name === pick[row.file]);
       return button;
     });
+    const choose = (label, options, state) => {
+      const add = addRow(label);
+      state[row.file] = options[0][0];
+      const buttons = options.map(([value, text], i) => {
+        const button = add(text, () => {
+          state[row.file] = value;
+          buttons.forEach((b) => b.setAttribute("aria-pressed", b === button));
+          go();
+        });
+        button.setAttribute("aria-pressed", i === 0);
+        return button;
+      });
+    };
+    if (row.patterns)
+      choose(
+        "Pattern",
+        Object.keys(row.patterns).map((name) => [name, name]),
+        pattern,
+      );
+    if (row.last)
+      choose(
+        "How long",
+        row.last.map((n) => [n, `Last ${n}`]),
+        last,
+      );
   }
   const add = addRow("Try it");
   add("Play it all", go);
   for (const row of rows)
     if (row.options.length)
-      add(`Only ${row.label}`, async () => {
-        await ctx.resume();
-        row.at.forEach((at, i) =>
-          setTimeout(() => play(row, row.speeds?.[i]), (at - row.at[0]) * 1000),
-        );
-      });
+      add(`Only ${row.label}`, () =>
+        fresh(() => {
+          const from = first(row);
+          row.at.forEach(
+            (at, i) =>
+              i >= from &&
+              later(() => play(row, i), (at - row.at[from]) * 1000),
+          );
+        }),
+      );
   // A sound that climbs over several turns, heard step after step
   for (const row of rows)
     if (row.options.length && row.climb)
-      add(`${row.label}: ${row.climb.length} steps`, async () => {
-        await ctx.resume();
-        row.climb.forEach((speed, i) =>
-          setTimeout(() => play(row, speed), i * 600),
-        );
-      });
-  let timers = [];
-  add("Three times in a row", () => {
-    timers.forEach(clearTimeout);
-    timers = [0, 1, 2].map((n) => setTimeout(go, n * window.__end() * 1000));
-  });
+      add(`${row.label}: ${row.climb.length} steps`, () =>
+        fresh(() =>
+          row.climb.forEach((speed, i) =>
+            later(() => play(row, 0, speed), i * 600),
+          ),
+        ),
+      );
+  add("Three times in a row", () =>
+    fresh(() =>
+      countdown
+        ? scene(3)
+        : [0, 1, 2].forEach((n) =>
+            later(() => window.__go(), n * window.__end() * 1000),
+          ),
+    ),
+  );
+  add("Stop", () => fresh(() => {}));
 }
 
 const script = `<script>(${page})(${JSON.stringify(rows)},${JSON.stringify(data)})</script>`;

@@ -18,6 +18,7 @@ import { activePlayer, hostView } from "../../engine/view";
 import { useRevealing } from "../../hooks/useRevealing";
 import { useSounds } from "../../hooks/useSounds";
 import { useTicker } from "../../hooks/useTicker";
+import { useTicks } from "../../hooks/useTicks";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
 import { openTvWindow, useTvConnected } from "../../tv/presence";
@@ -105,6 +106,7 @@ function fitWord(box: HTMLElement) {
 export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const view = useMemo(() => hostView(state), [state]);
   useTicker(view, dispatch);
+  useTicks(view);
   useSounds(view);
   useAdminShortcuts(view, dispatch);
   const tvConnected = useTvConnected();
