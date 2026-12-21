@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
+import { discardSteps } from "../animations/anim-discard.timing";
 import { doubleEndedSeconds } from "../animations/anim-double.timing";
 import {
   CHOOSE_AT,
@@ -59,6 +60,8 @@ function sceneSeconds(
           }).length;
     case "lastPlaceShown":
       return reduced ? 0 : lastPlaceSeconds(view.lastPlaceCards?.length ?? 1);
+    case "incomingCardResolved":
+      return reduced ? 0 : discardSteps(event.discard).length;
     case "doubleEnded":
       return reduced ? 0 : doubleEndedSeconds(event.scored);
     case "podium":

@@ -478,6 +478,16 @@ export type GameEvent = { id: number } & (
   | { kind: "lastPlaceShown" }
   /** The host continued: they go away. */
   | { kind: "lastPlaceClosed" }
+  /**
+   * The full-hand choice was made, as in the action. It names no card, since
+   * one may be a face-down defense: the view before the action has them.
+   */
+  | {
+      kind: "incomingCardResolved";
+      /** The waiting card's id. */
+      pending: number;
+      discard: number | "new";
+    }
 );
 
 // --- Game state ---
