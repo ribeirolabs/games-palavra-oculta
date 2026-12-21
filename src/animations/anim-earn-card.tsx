@@ -14,9 +14,11 @@ import {
   CHOOSE_AT,
   CHOOSE_HOLD,
   DIAMONDS_LIGHT_AT,
+  FLIP_AT,
   HAND_LENGTH,
   REDUCED_LENGTH,
   TRAY_CHOOSE_AT,
+  TRAY_FLIP_AT,
   TRAY_HAND_LENGTH,
 } from "./anim-earn-card.timing";
 import {
@@ -154,7 +156,7 @@ export default function EarnCardAnimation({
     let start: Frame[];
     // The flying card's opacity, as one track
     let shown: Frame[];
-    let flipAt = 1.3;
+    let flipAt = FLIP_AT;
     let streak = false;
     const realTray =
       scene.source === "streak"
@@ -163,7 +165,7 @@ export default function EarnCardAnimation({
     if (realTray && tray.current) {
       // Times of `ganha()` minus 0.45 s: its first beat played in anim-letter.
       streak = true;
-      flipAt = 1.5;
+      flipAt = TRAY_FLIP_AT;
       const at = toLayer(realTray, el);
       const copy = tray.current.firstElementChild as HTMLElement;
       tray.current.style.left = `${at.x}px`;

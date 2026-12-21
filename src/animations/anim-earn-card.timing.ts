@@ -3,6 +3,9 @@
 
 /** A full streak: the first diamond lights up, and each next one 0.1 later. */
 export const DIAMONDS_LIGHT_AT = 0.4;
+/** The card starts turning over, later when it leaves the streak tray. */
+export const FLIP_AT = 1.3;
+export const TRAY_FLIP_AT = 1.5;
 
 /** A full hand: the choose frame takes over, later when the card leaves the streak tray. */
 export const CHOOSE_AT = 2.65;

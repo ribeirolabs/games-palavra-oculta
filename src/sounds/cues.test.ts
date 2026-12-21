@@ -194,6 +194,17 @@ test("a full streak lands its diamond, then plays its card's fanfare", () => {
   ]);
 });
 
+test("a streak's card turns over after the fanfare", () => {
+  const turns = allOf(call(game({ streak: 2 }), "R")).filter(
+    ([name]) => name === "card-turn",
+  );
+  expect(turns).toEqual([
+    ["card-turn", 1, 1],
+    ["card-turn", 1.3, 1],
+    ["card-turn", 5.5, 1],
+  ]);
+});
+
 test("a full hand doesn't change a full streak's sounds", () => {
   const hand = held("double", "x-ray", "curse");
   const view = call(game({ streak: 2, hand }), "R");
@@ -299,6 +310,7 @@ test("a right guess that fills the streak plays the fanfare after the results", 
   expect(kinds(view)).toEqual(["roundEnded", "cardEarned"]);
   expect(allOf(view)).toEqual([
     ["streak-full", seconds(resultsOf(view) + 0.4), 1],
+    ["card-turn", seconds(resultsOf(view) + 1.3), 1],
   ]);
 });
 
@@ -314,12 +326,10 @@ test("a Double that scores on the guess comes before the results too", () => {
   } as const;
   const view = guess(game({ streak: 2 }, { effects: [double] }));
   expect(kinds(view)).toEqual(["doubleEnded", "roundEnded", "cardEarned"]);
+  const before = doubleEndedSeconds(true) + resultsOf(view);
   expect(allOf(view)).toEqual([
-    [
-      "streak-full",
-      seconds(doubleEndedSeconds(true) + resultsOf(view) + 0.4),
-      1,
-    ],
+    ["streak-full", seconds(before + 0.4), 1],
+    ["card-turn", seconds(before + 1.3), 1],
   ]);
 });
 

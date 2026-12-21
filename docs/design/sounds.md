@@ -135,6 +135,7 @@ The streak can be 3, 4 or 5 long, so the last diamond plays its own step, at the
 
 - **No diamond on the TV, no `streak-step`:** after X-Ray, with the shop on, after a letter that ends the round (the tray is gone) and when a full streak finds no card left.
 - **`streak-full` plays for every streak card.** After the round's last letter or a right word guess there is no tray, so it sounds as the card pops in.
+- **The streak card plays `card-turn` as it starts to turn over,** 1.1 s after `streak-full` starts, or 0.9 s with no tray. With reduced motion it doesn't turn, so it adds no sound.
 - **With reduced motion, `streak-step` keeps its diamond's speed,** since that says which diamond it is.
 
 `streak-full` is three climbing notes, 0.1 s apart, one for each diamond that flashes in a streak of 3, then a chord 0.4 s after the first note, as the card leaves the tray. It is the same for a streak of 4 or 5.

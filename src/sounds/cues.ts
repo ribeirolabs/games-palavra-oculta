@@ -1,4 +1,8 @@
-import { DIAMONDS_LIGHT_AT } from "../animations/anim-earn-card.timing";
+import {
+  DIAMONDS_LIGHT_AT,
+  FLIP_AT,
+  TRAY_FLIP_AT,
+} from "../animations/anim-earn-card.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -57,7 +61,11 @@ function diamondOf(view: PublicView, player: PlayerId): number {
   return view.players.find((p) => p.id === player)?.streak ?? 0;
 }
 
-function sceneSounds(event: PublicGameEvent, view: PublicView): Cue[] {
+function sceneSounds(
+  event: PublicGameEvent,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
   switch (event.kind) {
     case "letterRevealed": {
       const { player, positions, points, prize } = event;
@@ -108,6 +116,17 @@ function sceneSounds(event: PublicGameEvent, view: PublicView): Cue[] {
         .reduce((sum, e) => sum + sceneSeconds(e, view, false), 0);
       return [
         { name: "streak-full", at: before + DIAMONDS_LIGHT_AT, speed: 1 },
+        // Reduced motion shows the card already face up.
+        ...(reduced
+          ? []
+          : [
+              {
+                name: "card-turn" as const,
+                // Once the round is over, the card has no tray to leave.
+                at: before + (view.turn ? TRAY_FLIP_AT : FLIP_AT),
+                speed: 1,
+              },
+            ]),
       ];
     }
     default:
@@ -121,7 +140,7 @@ export function soundsFor(
   view: PublicView,
   reduced: boolean,
 ): Cue[] {
-  const cues = sceneSounds(event, view);
+  const cues = sceneSounds(event, view, reduced);
   return reduced
     ? cues
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)

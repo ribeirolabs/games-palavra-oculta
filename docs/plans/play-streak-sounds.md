@@ -10,13 +10,16 @@
 2. **`streak-full` plays for every streak card,** as its row says. After the round's last letter or a right word guess there is no tray, so it sounds as the card pops in.
 3. **With reduced motion, `streak-step` keeps its diamond's speed,** since that says which diamond it is.
 
+4. **The streak card plays `card-turn` as it turns over.** The owner added this after hearing the first three. With reduced motion the card doesn't turn, so it adds no sound.
+5. **A new diamond stays empty until it lands,** as the design's animation does. The owner saw it full from the start of the letter.
+
 ## Files owned
 
-`src/sounds/cues.ts`, `src/sounds/cues.test.ts`, `src/hooks/useRevealing.ts`, `src/hooks/useSounds.stories.tsx`, `src/animations/anim-earn-card.timing.ts`, `src/animations/anim-earn-card.tsx`, `docs/design/sounds.md`
+`src/sounds/cues.ts`, `src/sounds/cues.test.ts`, `src/hooks/useRevealing.ts`, `src/hooks/useSounds.stories.tsx`, `src/animations/anim-earn-card.timing.ts`, `src/animations/anim-earn-card.tsx`, `src/animations/anim-letter.tsx`, `src/animations/anim-letter.stories.tsx`, `docs/design/sounds.md`
 
 ## Not included
 
-`click`, the card's own turn, and the round end's sounds. Until those exist, a guess that fills the streak is silent until its card.
+`click` and the round end's sounds. Until those exist, a guess that fills the streak is silent until its card.
 
 ## Steps
 

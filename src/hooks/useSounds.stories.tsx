@@ -128,7 +128,7 @@ const steps = (root: HTMLElement) => {
 };
 
 const r =
-  "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1, card-turn 1.3 x1, points-up 2.64 x1.12, streak-step 2.9 x1.26, streak-full 4.4 x1";
+  "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1, card-turn 1.3 x1, points-up 2.64 x1.12, streak-step 2.9 x1.26, streak-full 4.4 x1, card-turn 5.5 x1";
 const one = "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1";
 const wrong = "letter-wrong 0.75 x1";
 
