@@ -145,9 +145,13 @@ async function plays(
     { type: "playCard", player: "nina", card },
   ]);
   await expect(details(canvasElement)).toBeNull();
-  await expect(
-    footer(canvasElement).queryByRole("button", { name: nameOf(card) }),
-  ).toBeNull();
+  // It left the hand: only a bet stays, lifted, until the turn ends.
+  const left = footer(canvasElement).queryAllByRole("button", {
+    name: nameOf(card),
+  });
+  await expect(left).toHaveLength(card === "all-or-nothing" ? 1 : 0);
+  for (const el of left)
+    await expect(el.closest('[data-part="waiting-bet"]')).toBeVisible();
 }
 
 /** Nina's face-down Capture opens, with no Jogar and nothing naming it. */
