@@ -9,15 +9,47 @@ import type {
 const active = (state: GameState, player: PlayerId) =>
   state.effects.filter((e) => e.card === "double" && e.on === player);
 
+/**
+ * The wells the player's waiting cards sit in: the Doubles share the first
+ * one's, and a bet sharing it (older saves) takes the next one.
+ */
+export function waitingWells(
+  state: GameState,
+  player: PlayerId,
+): { double: number | null; bet: number | null } {
+  const first = active(state, player)[0];
+  const bet = state.effects.find(
+    (e) => e.card === "all-or-nothing" && e.on === player,
+  );
+  const double = first ? (first.slot ?? 0) : null;
+  const betSlot = bet ? (bet.slot ?? 0) : null;
+  return {
+    double,
+    bet: betSlot !== null && betSlot === double ? betSlot + 1 : betSlot,
+  };
+}
+
+/** The well a card played from hand `index` waits in: the index-th one no waiting card takes. */
+export function waitingWell(
+  state: GameState,
+  player: PlayerId,
+  index: number,
+): number {
+  const { double, bet } = waitingWells(state, player);
+  return [double, bet]
+    .filter((well) => well !== null)
+    .sort((a, b) => a - b)
+    .reduce((well, taken) => (taken <= well ? well + 1 : well), index);
+}
+
 /** What the views say about the player's active Doubles. */
 export function waitingDouble(
   state: GameState,
   player: PlayerId,
 ): PublicPlayer["waitingDouble"] {
   const doubles = active(state, player);
-  return doubles[0]
-    ? { slot: doubles[0].slot ?? 0, times: 2 ** doubles.length }
-    : null;
+  const { double } = waitingWells(state, player);
+  return double !== null ? { slot: double, times: 2 ** doubles.length } : null;
 }
 
 /** What the player's active Doubles multiply by: `2^n`, 1 with none. */
@@ -109,7 +141,10 @@ const double: CardDefinition = {
         on: player,
         sinceRound: state.roundNumber,
         spent: false,
-        slot: index ?? 0,
+        // A second Double joins the first one's well.
+        slot:
+          waitingWells(state, player).double ??
+          waitingWell(state, player, index ?? 0),
       },
     ],
     events: [

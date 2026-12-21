@@ -1,6 +1,10 @@
 import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
 import { allCards, getCard } from "./cards";
+import {
+  allOrNothingClosed,
+  waitingAllOrNothing,
+} from "./cards/all-or-nothing";
 import { waitingDouble } from "./cards/double";
 import { defenses } from "./deck";
 import { lastPlaceHold, lastPlaceRecipients } from "./getting/last-place";
@@ -146,6 +150,7 @@ export function publicView(state: GameState): PublicView {
         tolled: marks.includes("tolled"),
         pressured: marks.includes("pressured"),
         waitingDouble: waitingDouble(state, player.id),
+        waitingAllOrNothing: waitingAllOrNothing(state, player.id),
       };
     }),
     tiles: tiles(state),
@@ -252,6 +257,7 @@ export function hostView(state: GameState): HostView {
           p.id !== state.turn?.player && canPlayCard(state, p.id, "pressure"),
       )
       .map((p) => p.id),
+    allOrNothingClosed: allOrNothingClosed(state),
   };
 }
 
