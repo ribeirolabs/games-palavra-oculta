@@ -22,14 +22,14 @@
 
 1. **Detection and the shared flight** (`self-play.ts` and its test).
    - **Timings.** `SG` holds `{ text 0.15, veil 0.3, fly 0.5, size 0.3, gone 0.1 }`. `VD` holds `{ fly 0.5, size 0.24, gone 0.1, pop [1.5, 0.12, 0.26] }`. The hand reuses `HAND_SLIDE`, and the dip reuses `SLIDE.hit`.
-   - **`selfPlay(before, after)`.** It returns `{ card, player, index, held, waiting }` or `null`. It finds a play only when all of these hold:
+   - **`selfPlay(before, after)`.** It returns `{ before, after, card, player, index, held, waiting }` (`useUndone` needs `after`) or `null`. It finds a play only when all of these hold:
      - The turn player is the same in both views.
      - `after.lastActionType` is `"playCard"`.
      - `after.lastCard` is `second-chance` or `extra-life`.
      - The player holds fewer of that card in `after` than in `before`.
-     - For Second Chance, the phase goes from `afterMiss` to `turn`. For Extra Life, the phase is `turn` in both views.
+     - For Second Chance, the phase goes from `afterMiss` to `turn`. For Extra Life, the phase is `turn` in both views and the player's `maxWrongGuesses` is higher in `after`.
 
-     An undo or a decline never passes these checks, because the hand doesn't shrink.
+     A decline never passes these checks, because the hand doesn't shrink. Undoing a letter that earned a second copy does shrink it, and the limit check stops that for Extra Life. Second Chance's phase check does the same.
 
    - **`target(main, layer, view, player, card)`.** It returns the box of a 186 × 252 card at the card's `size`, centred on the turn player's panel. The panel is `[data-part="players"] > :nth-child(i+1)`, with `i` taken from `view.players`.
      - Second Chance aims at the name text, at `> :first-child > :first-child > :last-child`. The name div is `flex-1`, so the text is measured with a `Range` (`selectNodeContents`), its width capped at the div's box.
@@ -74,8 +74,6 @@ There are no engine changes. The new type is `SelfPlay`, in `self-play.ts`.
 These go in `self-play.test.ts`. The games are built from `doubleGame` and run through `reduce`.
 
 - **Second Chance after a wrong letter:** the play gives a scene with the hand index and the size of the hand left.
-- **Second Chance after a wrong word guess** (`judgeGuess` wrong): it gives a scene.
-- **Second Chance played after the after-miss timer reaches zero:** it still gives a scene.
 - **"Não usar":** it gives `null`.
 - **Undoing the Second Chance play** (turn back to the pause, with `events: []`): it gives `null`.
 - **Second Chance played, the card earned again later, then another miss:** undoing that miss lands on a turn whose `lastCard` is Second Chance, but the hand is unchanged, so it gives `null`.
@@ -83,7 +81,7 @@ These go in `self-play.test.ts`. The games are built from `doubleGame` and run t
 - **A second Extra Life**, after the limit went from 2 to 3: it gives a scene, and the limit goes from 3 to 4.
 - **Extra Life beside a waiting Double:** `waiting` has the Double, and `index` counts only hand places.
 - **Undoing the Extra Life play:** it gives `null`.
-- **Extra Life played, then a letter called and undone:** it gives `null`.
+- **Extra Life played, then a letter that earns another Extra Life, called and undone:** it gives `null`.
 - **Another card's play, a pass and `nextRound`:** each gives `null`.
 
 ## Stories
