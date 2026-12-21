@@ -15,6 +15,7 @@ import {
 } from "../../animations/mark-exit.timing";
 import { ease } from "../../animations/motion";
 import {
+  landsAt,
   moves,
   onSlideTime,
   SLIDE,
@@ -63,6 +64,10 @@ export interface PlayerPanelProps {
   onCardClick?: (index: number) => void;
   /** TV only: the row's plate is sliding. The panel draws its stone in a layer under it, and the current one leaves its wood, light and bar to the plate. */
   plated?: boolean;
+  /** TV only: the plate set off from or to this player, whose look was `was` until then. */
+  swap?: { slide: TurnSlide; was: "current" | undefined };
+  /** A copy of the panel's look before the swap, over its real one: no stone, no clicks. */
+  copy?: boolean;
 }
 
 /** From this many seconds left, the panel shakes twice as hard. */
@@ -79,23 +84,26 @@ interface Drawn {
 }
 
 /** A player's score, cards, counters and marks, on the TV or in the admin's list. */
-export function PlayerPanel({
-  player,
-  layout,
-  role,
-  maxWrongLetters,
-  turnTimer,
-  slide,
-  now,
-  streak,
-  note,
-  answering = false,
-  guessing = false,
-  dense = false,
-  place = 0,
-  onCardClick,
-  plated = false,
-}: PlayerPanelProps) {
+export function PlayerPanel(props: PlayerPanelProps) {
+  const {
+    player,
+    layout,
+    role,
+    maxWrongLetters,
+    turnTimer,
+    slide,
+    now,
+    streak,
+    note,
+    answering = false,
+    guessing = false,
+    dense = false,
+    place = 0,
+    onCardClick,
+    plated = false,
+    swap,
+    copy = false,
+  } = props;
   const admin = layout === "admin";
   const current = role === "current";
   const marks = useDrawnMarks(player);
@@ -121,6 +129,8 @@ export function PlayerPanel({
     </div>
   );
 
+  const { root, copying } = useSwap(swap);
+
   // As the countdown's disc shows them
   const seconds =
     !admin && current && turnTimer && now !== undefined
@@ -129,7 +139,15 @@ export function PlayerPanel({
 
   return (
     <div
+      ref={root}
       className={s.root()}
+      // The copy takes the box its panel has now.
+      style={
+        copy ? { position: "absolute", inset: 0, width: "auto" } : undefined
+      }
+      data-copy={copy || undefined}
+      aria-hidden={copy || undefined}
+      inert={copy || undefined}
       data-hurry={hurryOf(seconds)}
       data-last={seconds <= LAST_SECONDS || undefined}
     >
@@ -201,11 +219,81 @@ export function PlayerPanel({
           <div ref={inStep} className={s.beam()} />
         </div>
       )}
-      {!admin && plated && (
+      {copying && swap && (
+        <PlayerPanel
+          {...props}
+          role={swap.was}
+          swap={undefined}
+          copy
+          onCardClick={undefined}
+        />
+      )}
+      {!admin && plated && !copy && (
         <div aria-hidden="true" data-stone className={s.stone()} />
       )}
     </div>
   );
+}
+
+/**
+ * The panel's look changing as the plate sets off: a copy of the old look
+ * fades out over the new one, which fades in, until the plate lands. The new
+ * player's content falls with the plate instead. On the document's timeline.
+ */
+function useSwap(swap: PlayerPanelProps["swap"]) {
+  const root = useRef<HTMLDivElement>(null);
+  const [, setTick] = useState(0);
+  const slide = swap?.slide;
+  const was = swap?.was;
+  const lands = slide ? landsAt(slide) : null;
+  const copying = lands !== null && timelineNow() < lands;
+  useEffect(() => {
+    if (!copying) return;
+    const timer = setTimeout(
+      () => setTick((t) => t + 1),
+      lands - timelineNow() + 1,
+    );
+    return () => clearTimeout(timer);
+  }, [copying, lands]);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!slide || !el || !copying) return;
+    const ms = (s: number) => s * 1000;
+    const fall = slide.from === null;
+    const old = was === "current";
+    const copy = el.querySelector(":scope > [data-copy]");
+    const parts = el.querySelectorAll(
+      ":scope > :not([data-stone], [data-copy])",
+    );
+    const made = [
+      copy?.animate(
+        { opacity: [1, 0] },
+        {
+          delay: ms(fall ? SLIDE.fallSwap : old ? 0 : SLIDE.at),
+          duration: ms(SLIDE.out),
+          fill: "both",
+        },
+      ),
+      ...[...parts].map((part) =>
+        fall
+          ? part.animate(
+              { translate: [`0 ${-SLIDE.fallFrom}px`, "0 0"] },
+              { duration: ms(SLIDE.fall), easing: ease.inn, fill: "backwards" },
+            )
+          : part.animate(
+              { opacity: [0, 1] },
+              {
+                delay: ms((old ? 0 : SLIDE.at) + SLIDE.out / 2),
+                duration: ms(SLIDE.in),
+                fill: "backwards",
+              },
+            ),
+      ),
+    ].filter((a): a is Animation => !!a);
+    onSlideTime(made, slide.start);
+    return () => made.forEach((a) => a.cancel());
+  }, [slide, was, copying]);
+  return { root, copying };
 }
 
 /** The wooden plate under the current player's content while it slides: wood, light and bar. */
@@ -319,7 +407,7 @@ export function PlayerRow({
     // The new player's content dips with it.
     if (plated)
       for (const part of kids[to]?.querySelectorAll(
-        ":scope > :not([data-stone])",
+        ":scope > :not([data-stone], [data-copy])",
       ) ?? [])
         made.push(
           part.animate(dip, {

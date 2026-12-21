@@ -58,6 +58,16 @@ export function StagePlayers({
             }
             maxWrongLetters={settings.maxWrongLetters}
             plated={plated}
+            swap={
+              plated &&
+              slide.start !== null &&
+              (player.id === slide.from || player.id === slide.to)
+                ? {
+                    slide,
+                    was: player.id === slide.from ? "current" : undefined,
+                  }
+                : undefined
+            }
             turnTimer={isCurrent ? view.turnTimer : undefined}
             slide={isCurrent ? slide : undefined}
             now={isCurrent ? now : undefined}

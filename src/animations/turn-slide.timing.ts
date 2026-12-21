@@ -10,7 +10,8 @@ import { showsAt } from "../hooks/useBeforeLetter";
  * The wooden plate goes to the new player in `go`, then dips `hit.y` px and
  * comes back. A look changing fades out in `out` and in over `in`; the new
  * player's starts `at`. The old hand drops card by card, `gap` apart, and the
- * new one rises from `hand`. With nobody on it, the plate falls in `fall`.
+ * new one rises from `hand`. With nobody on it, the plate falls in `fall`,
+ * and the small look and the hand change from `fallSwap`.
  * The admin's wood slides in `admin`; the same player's bar refills in `refill`.
  */
 export const SLIDE = {
@@ -24,6 +25,8 @@ export const SLIDE = {
   gap: 0.05,
   hand: 0.27,
   fall: 0.4,
+  /** In a fall, when the small look goes and the hand rises. */
+  fallSwap: 0.2,
   /** How far up the plate falls from, and how far the old hand drops, in px. */
   fallFrom: 250,
   dropBy: 290,
