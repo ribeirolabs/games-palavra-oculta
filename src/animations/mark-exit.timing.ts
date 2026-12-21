@@ -4,7 +4,7 @@ import type { PlayerId, PublicView } from "../engine/types";
 import { showsAt } from "../hooks/useBeforeLetter";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
 import { boughtSeconds } from "./anim-shop.timing";
-import { landsAt, moves, SLIDE, type TurnSlide } from "./turn-slide.timing";
+import { landsAt, moves, SLIDE, slideOf } from "./turn-slide.timing";
 
 /**
  * The mark swells, then shrinks and fades; then its space closes. After a
@@ -46,10 +46,6 @@ export interface LeavingMark {
 }
 
 export type Leaving = Record<PlayerId, LeavingMark[]>;
-
-/** The plate's motion on a view from `useTurnSlide`. */
-const slideOf = (v: PublicView) =>
-  (v as PublicView & { slide?: TurnSlide | null }).slide ?? null;
 
 const waits = (v: PublicView) =>
   v.players.some((p) => p.waitingDouble || p.waitingAllOrNothing);

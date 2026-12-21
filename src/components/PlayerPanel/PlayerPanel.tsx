@@ -14,6 +14,7 @@ import {
   type LeavingMark,
 } from "../../animations/mark-exit.timing";
 import { ease } from "../../animations/motion";
+import type { TurnSlide } from "../../animations/turn-slide.timing";
 
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
@@ -37,6 +38,8 @@ export interface PlayerPanelProps {
   maxWrongLetters: number | null;
   /** TV current panel only. */
   turnTimer?: PublicTimer | null;
+  /** TV current panel only: the plate's motion, for the bar. */
+  slide?: TurnSlide | null;
   now?: number;
   /** A StreakTray, or nothing. */
   streak?: ReactNode;
@@ -74,6 +77,7 @@ export function PlayerPanel({
   role,
   maxWrongLetters,
   turnTimer,
+  slide,
   now,
   streak,
   note,
@@ -177,7 +181,7 @@ export function PlayerPanel({
       )}
       {!admin && current && turnTimer && now !== undefined && (
         <div className="absolute inset-x-0 bottom-0">
-          <TurnTimer timer={turnTimer} now={now} />
+          <TurnTimer timer={turnTimer} now={now} slide={slide} />
         </div>
       )}
       {!admin && current && (

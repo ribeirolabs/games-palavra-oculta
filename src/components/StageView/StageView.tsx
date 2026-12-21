@@ -1,3 +1,4 @@
+import { slideOf } from "../../animations/turn-slide.timing";
 import type { MessageKey, PlayerId, PublicView } from "../../engine/types";
 import { activePlayer } from "../../engine/view";
 import { t } from "../../i18n";
@@ -20,6 +21,7 @@ export function StagePlayers({
 }) {
   const { settings } = view;
   const current = activePlayer(view);
+  const slide = slideOf(view);
   return (
     <PlayerRow>
       {view.players.map((player, place) => {
@@ -39,6 +41,7 @@ export function StagePlayers({
             }
             maxWrongLetters={settings.maxWrongLetters}
             turnTimer={isCurrent ? view.turnTimer : undefined}
+            slide={isCurrent ? slide : undefined}
             now={isCurrent ? now : undefined}
             streak={
               // The round's end already reset the streak: no tray then.

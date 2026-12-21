@@ -47,6 +47,10 @@ export interface TurnSlide {
   chained: boolean;
 }
 
+/** The plate's motion on a view from `useTurnSlide`. */
+export const slideOf = (view: PublicView) =>
+  (view as PublicView & { slide?: TurnSlide | null }).slide ?? null;
+
 /** The plate changes place: a slide or a fall, not a refill. */
 export const moves = (slide: TurnSlide) => slide.from !== slide.to;
 
@@ -148,4 +152,17 @@ export function release(
   )
     return slide;
   return { ...slide, start: now };
+}
+
+/**
+ * Puts animations made for a slide on its time: on the document's timeline
+ * from `start`, so a part drawn mid-slide picks it up, or paused at their
+ * start while the slide is held.
+ */
+export function onSlideTime(animations: Animation[], start: number | null) {
+  for (const animation of animations)
+    if (start === null) {
+      animation.pause();
+      animation.currentTime = 0;
+    } else animation.startTime = start;
 }
