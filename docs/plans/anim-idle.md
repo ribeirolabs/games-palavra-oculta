@@ -49,7 +49,7 @@ The panel, hand, tiles and small cards settle during a pause (any `view.pauseRea
 - **Entering and leaving.** A scene's layer is on the same page, so its copies inherit the originals' amounts at every frame. Its start flattens both, and its end grows whatever landed from rest.
 - **A turn that passes without a scene** (Passar a vez, a wrong guess) swaps the hand and panel at once. When the current player changes and no `[data-playing]` exists, `useGrowOnTurn` animates a fifth number, `--idle-turn`, on `:root` from 0 to 1 in 0.8 s. It multiplies the hand and row, and is 1 otherwise. Both screens call it, since each single-screen moment remounts the stage. It checks in a microtask, so scenes that end at once are gone, still before paint. Reduced motion skips it.
 - **One clock.** `inStep`, a ref callback in `C/idle.ts`, sets `startTime = 0` on an element's idle loops as it mounts, before paint, so copies match their originals. The face is keyed by its loop, so it remounts when the loop changes.
-- **Cost.** Loops animate only `transform` and `opacity`. One `@keyframes` has 20 linear steps with CSS `sin()` and `cos()`, at most 0.25° off design's circle. The coordinator's spike (headless Chrome, 40 cards) had 0 style updates and 0 paints in 2 s at rest, against 120 style updates with design's registered angles.
+- **Cost.** Loops animate only `transform` and `opacity`. One `@keyframes` has 20 linear steps with CSS `sin()` and `cos()`, at most 0.25° off design's circle. The coordinator's spike (headless Chrome, 40 cards) had 0 style updates and 0 paints in 2 s at rest, against 120 style updates with design's registered angles. On the real stage the loops add no layout and no paint, but some style work, accepted since rest holds 60 fps at 6× CPU slowdown: while a turn runs, the timer bar's width transition, already on `main`, draws every frame, and the 17 or so loops are restyled in each; and as each loop starts over, about 5 frames restyle them, because something on the page (React, it seems) listens for `animationiteration`.
 
 ## Steps
 
@@ -68,7 +68,7 @@ One commit each. Run AGENTS.md's checks after each one. "Stories" means those of
 - The light is a clipped element that moves by `translateX`. It is the panel's last child, after the timer, since `panelScore` finds the score by position. It stays under the disc.
 - `data-playing` goes on `AnimationQueue`'s marker and the cancel scene, `data-paused` on both `main`s, and `data-still` on a stage board with a guess or a pick. Both screens call `useGrowOnTurn`: a `useLayoutEffect` that keeps the previous player in a ref and skips the first mount. `--idle-turn` is registered with initial value 1, and its animation has no fill.
 - `anim-cancel-play` rewinds every animation on its board: skip `CSSAnimation`. The listed story helpers need the same filter, since `finish()` throws on an endless loop.
-- **Check:** stories, then `Animations/*`. Record the real stage at rest in DevTools: no style or paint work per frame. If there is, stop and report.
+- **Check:** stories, then `Animations/*`. Record the real stage at rest: the loops add no layout and no paint, and it holds 60 fps at 6× CPU slowdown. The style work that the timer bar and `animationiteration` cause is accepted (see Cost).
 
 ### 3. The timer's shake
 

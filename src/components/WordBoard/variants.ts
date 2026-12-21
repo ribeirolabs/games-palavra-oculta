@@ -40,25 +40,25 @@ export const tile = tv({
         stripLetter: "text-prize-50",
       },
       hidden: {
-        face: "overflow-hidden border-brass-420 from-iron-595 to-iron-845",
+        face: "idle-tile overflow-hidden border-brass-420 from-iron-595 to-iron-845",
         oval: "fill-iron-740",
         ovalBack: "fill-iron-845",
       },
       // The two purples below are the hidden prize tile's, from the animations
       // reference and `single-screen-x-ray-position-wrapped`, not in colors.css.
       hiddenPrize: {
-        face: "overflow-hidden border-brass-420 from-prize-480 to-prize-775",
+        face: "idle-tile overflow-hidden border-brass-420 from-prize-480 to-prize-775",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
         ovalBack: "fill-[#33263f]",
       },
       // A hidden tile the host typed a guess letter on, from `single-screen`.
       typed: {
-        face: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
+        face: "idle-tile overflow-hidden border-gold-260 from-iron-595 to-iron-845",
         letter: "text-gold-260",
       },
       // The next hidden tile to type, with the caret.
       caret: {
-        face: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
+        face: "idle-tile overflow-hidden border-gold-260 from-iron-595 to-iron-845",
       },
     },
     // A hidden tile the host can click to pick its position, from

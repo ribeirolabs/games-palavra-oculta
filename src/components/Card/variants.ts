@@ -24,6 +24,7 @@ export const card = tv({
     hatch: "absolute",
     pips: "absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2",
     pip: "rounded-[5px]",
+    glow: "idle-glow pointer-events-none absolute inset-0 rounded-[inherit]",
   },
   variants: {
     look: {
@@ -133,6 +134,10 @@ export const card = tv({
     narrow: { true: {}, false: {} },
     disabled: {
       true: { root: "opacity-32" },
+    },
+    idle: {
+      float: { face: "idle-float" },
+      mini: { face: "idle-mini" },
     },
     filled: {
       true: {

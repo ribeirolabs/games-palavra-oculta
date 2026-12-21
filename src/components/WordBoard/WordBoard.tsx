@@ -1,7 +1,13 @@
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
+import { inStep, TILES_APART } from "../idle";
 import { type Slot, rows, split, stageZoom } from "./rows";
 import { hostTile, raised as raisedLook, shade, tile } from "./variants";
 
@@ -109,6 +115,10 @@ function StageTile({
   pick?: TilePick;
 }) {
   const { letter, number } = slot;
+  // By position, so opening a letter shifts no other tile.
+  const idleAt = {
+    "--idle-at": `${slot.index * TILES_APART}s`,
+  } as CSSProperties;
 
   if (typed || caret) {
     const s = tile({ state: typed ? "typed" : "caret" });
@@ -122,7 +132,7 @@ function StageTile({
       .join(". ");
     return (
       <div role="img" aria-label={label} className={s.root()}>
-        <div className={s.face()}>
+        <div ref={inStep} className={s.face()} style={idleAt}>
           <div className={s.letter()}>
             {typed ? upper(typed) : <span className={s.caret()} />}
           </div>
@@ -155,7 +165,13 @@ function StageTile({
       {...(!pick && { role: "img", "aria-label": label })}
       className={s.root()}
     >
-      <div className={s.face()}>
+      {/* Keyed, so the open letter gets a face with no loop. */}
+      <div
+        key={letter === null ? "closed" : "open"}
+        ref={letter === null ? inStep : undefined}
+        className={s.face()}
+        style={letter === null ? idleAt : undefined}
+      >
         {letter === null ? (
           <>
             <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
@@ -335,6 +351,8 @@ export function WordBoard(props: WordBoardProps) {
     <div
       role="group"
       aria-label={t("ui-word.board")}
+      // Its closed tiles hold still while they are typed on or picked.
+      data-still={guessing || dimmed || onPick !== undefined || undefined}
       className="flex flex-col items-center gap-y-10"
       style={{ zoom }}
     >

@@ -4,6 +4,7 @@ import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { inStep, MINI_APART, PLAYERS_APART } from "../idle";
 import { marksOf } from "../marks";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
@@ -29,6 +30,8 @@ export interface PlayerPanelProps {
   guessing?: boolean;
   /** Admin only: shorter in a window up to 860 px high, for seven or more players. */
   dense?: boolean;
+  /** TV only: its place in the row, so its cards' motion at rest is out of step with the others'. */
+  place?: number;
   /** When given, every card in the panel opens its details. A played Double isn't one: it left the hand. */
   onCardClick?: (index: number) => void;
 }
@@ -49,6 +52,7 @@ export function PlayerPanel({
   answering = false,
   guessing = false,
   dense = false,
+  place = 0,
   onCardClick,
 }: PlayerPanelProps) {
   const admin = layout === "admin";
@@ -118,7 +122,13 @@ export function PlayerPanel({
         </div>
       ) : (
         <div className={s.body()}>
-          <Hand player={player} s={s} size="mini" onCardClick={onCardClick} />
+          <Hand
+            player={player}
+            s={s}
+            size="mini"
+            place={place}
+            onCardClick={onCardClick}
+          />
           <div className="flex min-w-0 flex-1">
             <div className={s.counters()}>
               {letters}
@@ -130,6 +140,12 @@ export function PlayerPanel({
       {!admin && current && turnTimer && now !== undefined && (
         <div className="absolute inset-x-0 bottom-0">
           <TurnTimer timer={turnTimer} now={now} />
+        </div>
+      )}
+      {!admin && current && (
+        // Last, since `panelScore` finds the score by position.
+        <div aria-hidden="true" className={s.light()}>
+          <div ref={inStep} className={s.beam()} />
         </div>
       )}
     </div>
@@ -183,11 +199,13 @@ function Hand({
   player,
   s,
   size,
+  place = 0,
   onCardClick,
 }: {
   player: PublicPlayer;
   s: Slots;
   size: "mini" | "row";
+  place?: number;
   onCardClick?: (index: number) => void;
 }) {
   return (
@@ -201,6 +219,8 @@ function Hand({
             card={card}
             size={size}
             disabled={player.out}
+            idle={size === "mini" && !player.out ? "mini" : undefined}
+            idleAt={i * MINI_APART + place * PLAYERS_APART}
             onClick={onCardClick && (() => onCardClick(i))}
           />
         ) : (

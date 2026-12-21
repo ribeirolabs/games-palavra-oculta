@@ -190,7 +190,10 @@ export function atStart(
   const running: Animation[] = [];
   const hand = `[aria-label="${t("ui-stage-footer.hand")}"]`;
   for (let e: Element | null = el; e && !e.matches(hand); e = e.parentElement) {
-    running.push(...e.getAnimations());
+    // Not the idle loops, which keep the page's time.
+    running.push(
+      ...e.getAnimations().filter((move) => !(move instanceof CSSAnimation)),
+    );
     // Only a card in the hand has a place.
     if (!el.closest(hand)) break;
   }
@@ -208,13 +211,13 @@ export const near = (a: DOMRect, b: DOMRect) =>
   (["x", "y", "width", "height"] as const).every(
     (side) => Math.abs(a[side] - b[side]) < 1,
   );
-/** The scenes' running moves. The turn's clock has a CSS transition of its own, and the cancel window's ring drains on its own. */
+/** The scenes' running moves. The turn's clock has a CSS transition of its own, the idle loops never end, and the cancel window's ring drains on its own. */
 export const moves = (root: HTMLElement) =>
   root
     .getAnimations({ subtree: true })
     .filter(
       (move) =>
-        !(move instanceof CSSTransition) &&
+        !(move instanceof CSSTransition || move instanceof CSSAnimation) &&
         !(move.effect as KeyframeEffect).target?.closest(
           '[data-part="cancel-pill"]',
         ),

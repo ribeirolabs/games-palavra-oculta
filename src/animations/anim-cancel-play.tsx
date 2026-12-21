@@ -204,7 +204,9 @@ function CancelScene({
         word: toLayer(stageWord, layer),
       });
       for (const move of board.board.getAnimations({ subtree: true }))
-        move.currentTime = flight.elapsed * 1000;
+        // The idle loops keep their own time.
+        if (!(move instanceof CSSAnimation))
+          move.currentTime = flight.elapsed * 1000;
     }
     const values = board && partsNow(board);
     const rest = home(picked, layer);
@@ -271,7 +273,12 @@ function CancelScene({
   }, [player, index, onBoard, flight, onDone]);
 
   return (
-    <div ref={root} data-part="cancel-play" className="absolute inset-0">
+    <div
+      ref={root}
+      data-part="cancel-play"
+      data-playing
+      className="absolute inset-0"
+    >
       <div
         ref={copy}
         inert

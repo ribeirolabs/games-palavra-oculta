@@ -12,6 +12,9 @@ export const panel = tv({
     score: "",
     gain: "text-gold-260",
     line: "h-0.5 flex-none",
+    /** The light that crosses the current player's panel, under the countdown's disc. */
+    light: "pointer-events-none absolute inset-0 overflow-hidden",
+    beam: "idle-light absolute inset-y-0 left-0 w-[250%]",
     body: "",
     well: "flex flex-none items-center",
     empty: "flex-none",

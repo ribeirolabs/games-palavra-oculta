@@ -3,6 +3,7 @@ import { t } from "../../i18n";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import { HAND_APART } from "../idle";
 import { footer } from "./variants";
 import {
   betCard,
@@ -95,6 +96,9 @@ export function HandSlots({
         size="hand"
         narrow={places > 3}
         className={s.card()}
+        // A played card that waits is lifted, and stays still.
+        idle={typeof place === "number" ? "float" : undefined}
+        idleAt={i * HAND_APART}
         onClick={onCardClick && (() => onCardClick(place))}
       />
     );
