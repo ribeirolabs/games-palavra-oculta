@@ -42,6 +42,7 @@ export function LastPlaceCards({
           <Card
             card={shown.card}
             size={rows ? "mini" : "detail"}
+            idle={rows ? undefined : "shown"}
             className={s.card()}
             onClick={onOpenCard && (() => onOpenCard(shown))}
           />

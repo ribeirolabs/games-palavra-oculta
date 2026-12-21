@@ -69,9 +69,11 @@ const settled = async (root: HTMLElement, card: CardId) => {
   await eventually(() => expect(scene(root)).toBeNull());
   await expect(shown(heldCard(root, card))).toBe(true);
   await expect(wordsShown(root)).toBe(1);
-  await expect(realHand(root)!.getAnimations({ subtree: true })).toHaveLength(
-    0,
-  );
+  await expect(
+    realHand(root)!
+      .getAnimations({ subtree: true })
+      .filter((move) => !(move instanceof CSSAnimation)),
+  ).toHaveLength(0);
 };
 
 /** The hand's other cards, and the Double with its badge. */
@@ -516,7 +518,7 @@ const early = (card: CardId, seconds: number): Story["play"] => {
     const next = {
       card: centre(flying),
       copy: opacity(scene(root)!.firstElementChild),
-      ring: opacity(flying.firstElementChild),
+      ring: opacity(flying.querySelector('[data-part="card-ring"]')),
       block: block(),
     };
     seek(root, HAND_AT);

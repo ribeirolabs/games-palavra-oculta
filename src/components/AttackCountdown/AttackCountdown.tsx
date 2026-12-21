@@ -94,6 +94,7 @@ export function AttackCountdown({
         >
           <Card
             card={{ faceDown: false, card: attack.card, roundsLeft: null }}
+            idle="shown"
             onClick={onOpenAttack}
             className={s.zoom()}
           />
@@ -127,6 +128,7 @@ export function AttackCountdown({
               <Card
                 card={card}
                 disabled={dim}
+                idle="shown"
                 onClick={onOpenDefense && (() => onOpenDefense(index))}
                 className={s.zoom({ defenses: count })}
               />

@@ -192,8 +192,8 @@ export default function LetterAnimation({
   const hit = event.kind === "letterRevealed";
   const points = hit ? event.points : 0;
   const xRay = view.lastActionType === "choosePosition";
-  // The round is over: the real hand is empty and the row has no current
-  // player, so the old ones stay until the results cover them.
+  // The round is over: the played cards already left the real hand, so the old
+  // hand and row stay until the results cover them.
   const over = !view.turn;
   // The played cards that waited, and whether they leave with this letter: the
   // turn or the round ended. The round end covers them after an X-Ray that

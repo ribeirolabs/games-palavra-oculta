@@ -98,6 +98,11 @@ type Story = StoryObj<typeof meta>;
 /** The real results, not the scene's copy. */
 const results = (canvasElement: HTMLElement) =>
   canvasElement.querySelector<HTMLElement>('[data-part="round-end"]');
+/** Only the current player's panel shows the points of the round. */
+const isCurrent = (canvasElement: HTMLElement) =>
+  !!canvasElement.querySelector(
+    `[data-part="players"] [aria-label="${t("ui-player-panel.roundPoints", { n: 7 })}"]`,
+  );
 /** The earned card's scene. */
 const reveal = (canvasElement: HTMLElement) =>
   canvasElement.querySelector('[data-part="caption"]');
@@ -178,10 +183,12 @@ export const LetterThenCard: Story = {
       ).toBe("none");
     };
     await stageShows();
+    await expect(isCurrent(canvasElement)).toBe(true);
     await waitFor(() => expect(reveal(canvasElement)).not.toBeNull(), {
       timeout: 6000,
     });
     await stageShows();
+    await expect(isCurrent(canvasElement)).toBe(true);
     await waitFor(() => expect(results(canvasElement)).toBeVisible(), {
       timeout: 8000,
     });

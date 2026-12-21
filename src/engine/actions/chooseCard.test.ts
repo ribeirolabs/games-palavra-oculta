@@ -164,6 +164,7 @@ describe("chooseCard", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed" },
+      lastPlayer: "ana",
     });
     expect(next.events.some((e) => e.kind === "roundEnded")).toBe(true);
     expect(next.turnTimer).toBeNull();

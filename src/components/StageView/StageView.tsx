@@ -1,4 +1,5 @@
 import type { MessageKey, PlayerId, PublicView } from "../../engine/types";
+import { activePlayer } from "../../engine/view";
 import { t } from "../../i18n";
 import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../RoundInfo/RoundInfo";
@@ -18,15 +19,17 @@ export function StagePlayers({
   onCardClick?: (owner: PlayerId, place: HandPlace) => void;
 }) {
   const { settings } = view;
+  const current = activePlayer(view);
   return (
     <PlayerRow>
-      {view.players.map((player) => {
-        const isCurrent = player.id === view.turn?.player;
+      {view.players.map((player, place) => {
+        const isCurrent = player.id === current;
         return (
           <PlayerPanel
             key={player.id}
             player={player}
             layout="tv"
+            place={place}
             role={
               isCurrent
                 ? "current"
@@ -38,7 +41,9 @@ export function StagePlayers({
             turnTimer={isCurrent ? view.turnTimer : undefined}
             now={isCurrent ? now : undefined}
             streak={
+              // The round's end already reset the streak: no tray then.
               isCurrent &&
+              view.turn &&
               player.streak !== null && (
                 <StreakTray
                   streak={player.streak}

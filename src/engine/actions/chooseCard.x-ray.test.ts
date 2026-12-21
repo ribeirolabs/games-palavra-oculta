@@ -27,6 +27,7 @@ describe("X-Ray through choosePosition", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed" },
+      lastPlayer: "ana",
     });
     expect(next.players[0]?.score).toBe(2);
   });

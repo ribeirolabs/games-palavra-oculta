@@ -6,6 +6,7 @@ import { AdminMoment, NamedText } from "../AdminMoment/AdminMoment";
 import { optionCard } from "../AdminMoment/variants";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
+import { inStep } from "../idle";
 import { prompt } from "./variants";
 
 export type Miss = { kind: "letter"; letter: Letter } | { kind: "guess" };
@@ -75,7 +76,12 @@ export function AfterMissPrompt({
         <div aria-hidden="true" className={s.veil()} />
         <div className={s.row()}>
           {cards.map((card) => (
-            <div key={card} data-part="after-miss-card" className={s.card()}>
+            <div
+              key={card}
+              ref={inStep}
+              data-part="after-miss-card"
+              className={s.card()}
+            >
               <Card
                 card={face(card)}
                 onClick={onOpenCard && (() => onOpenCard(card))}

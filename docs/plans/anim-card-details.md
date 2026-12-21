@@ -30,7 +30,7 @@ The roadmap has no row for this task, so I propose:
 
 **Merges after anim-all-or-nothing,** which turns `anim-double.tsx` into `anim-played-card.tsx`, adds `undone-play.ts`, and edits `motion.ts`, `index.tsx` and `Stage.tsx`. Steps 1 and 2 can be built before; steps 3 and 4 start from its code.
 
-**Conflicts with anim-idle:** `CardDetails`, `AttackCountdown`, `AfterMissPrompt` and `index.tsx`. Whoever merges second also marks this scene `data-playing`, so cards lie flat while it plays.
+**Conflicts with anim-idle:** `CardDetails`, `AttackCountdown`, `AfterMissPrompt` and `index.tsx`. This scene merged second, so it is marked `data-playing` and cards lie flat while it plays.
 
 ## Not included
 

@@ -219,7 +219,7 @@ export function CardDetails({
         </div>
       </div>
       <div data-part="details-card" className={s.cardSlot()}>
-        <Card card={big} size="detail" className={s.card()} />
+        <Card card={big} size="detail" idle="shown" className={s.card()} />
       </div>
       {onClose && <CardDetailsClose layout="stage" onClose={onClose} />}
     </div>

@@ -12,6 +12,9 @@ export const panel = tv({
     score: "",
     gain: "text-gold-260",
     line: "h-0.5 flex-none",
+    /** The light that crosses the current player's panel, under the countdown's disc. */
+    light: "pointer-events-none absolute inset-0 overflow-hidden",
+    beam: "idle-light absolute inset-y-0 left-0 w-[250%]",
     body: "",
     well: "flex flex-none items-center",
     empty: "flex-none",
@@ -70,7 +73,8 @@ export const panel = tv({
       layout: "tv",
       current: true,
       class: {
-        root: "h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float",
+        // Above both neighbours while it shakes.
+        root: "idle-shake h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float data-hurry:z-1",
         title: "gap-3.5",
         name: "min-w-0 flex-1 text-[50px]/[58px] font-bold",
         points: "gap-3",

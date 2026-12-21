@@ -84,7 +84,10 @@ const clock = (root: HTMLElement) =>
   Math.max(
     -1,
     ...(picker(root)?.parentElement?.getAnimations({ subtree: true }) ?? [])
-      .filter((move) => !(move instanceof CSSTransition))
+      .filter(
+        (move) =>
+          !(move instanceof CSSTransition || move instanceof CSSAnimation),
+      )
       .map((move) => Number(move.currentTime) / 1000),
   );
 const opened = (root: HTMLElement, seconds = 0) =>

@@ -13,6 +13,7 @@ import {
   FALL,
   FALL_AT,
   LIFT,
+  SETTLE,
   VEIL,
 } from "./anim-discard.timing";
 import {
@@ -38,13 +39,20 @@ function sceneOf({ event, view, before }: AnimationProps) {
   const player = before?.players.find((p) => p.id === pending?.player);
   if (!pending || !player) return null;
   const now = view.players.find((p) => p.id === player.id);
+  // The results stay under the scene until the cards are in place.
+  const nextRound =
+    before?.phase.kind === "roundEnd" && view.phase.kind !== "roundEnd";
   return {
     pending,
     player,
     discard: event.discard,
+    nextRound,
     // The hand after the choice, when the footer shows it
     footer:
-      now && view.phase.kind === "turn" && view.turn?.player === player.id
+      now &&
+      !nextRound &&
+      view.phase.kind === "turn" &&
+      view.turn?.player === player.id
         ? { held: now.hand.length, waiting: waitingOf(now) }
         : null,
     // Another choice comes up under the end of this scene.
@@ -72,9 +80,12 @@ export default function DiscardAnimation(props: AnimationProps) {
       return;
     }
     const { play, after, stop } = timeline();
-    const { discard, footer, another } = scene;
+    const { discard, nextRound, footer, another } = scene;
     const refused = discard === "new";
-    const { veilAt, settled, length } = discardSteps(discard);
+    const { handAt, veilAt, settled, length } = discardSteps(
+      discard,
+      nextRound,
+    );
     const hand = [
       ...layer.querySelectorAll<HTMLElement>('[data-part="hand-card"]'),
     ];
@@ -165,11 +176,11 @@ export default function DiscardAnimation(props: AnimationProps) {
       play(
         card,
         [place(box, box.x, box.y, box.w / 186), place(box, x, y, s)],
-        veilAt,
-        0.3,
+        handAt,
+        SETTLE,
         io,
       );
-      nameTo(card, i, veilAt, 0.3);
+      nameTo(card, i, handAt, SETTLE);
     });
 
     play(
@@ -188,7 +199,7 @@ export default function DiscardAnimation(props: AnimationProps) {
           card,
           [{ opacity: 1 }, { opacity: 0 }],
           settled,
-          footer ? 0.001 : 0.25,
+          footer ? 0.001 : nextRound ? VEIL : 0.25,
         );
     after(length, onDone);
     return stop;

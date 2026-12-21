@@ -5,6 +5,7 @@ import { heldByHost } from "../../../engine/reduce";
 import type { HostView, PlayerId } from "../../../engine/types";
 import { useFit } from "../../../hooks/useFit";
 import { t } from "../../../i18n";
+import { playClick } from "../../../sounds/click";
 import type { Dispatch } from "../../../storage/useGame";
 import type { Moment, MomentProps } from "../../moment";
 import { canUndo, undoKeys } from "../../undo";
@@ -118,6 +119,7 @@ function Guess({
     )
       return;
     e.preventDefault();
+    playClick();
     dispatch({ type: "undo" });
   };
 

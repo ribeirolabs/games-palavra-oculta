@@ -8,7 +8,8 @@ import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { heldByHost } from "../../engine/reduce";
 import type { GameState, MessageKey } from "../../engine/types";
-import { hostView } from "../../engine/view";
+import { activePlayer, hostView } from "../../engine/view";
+import { useRevealing } from "../../hooks/useRevealing";
 import { useSounds } from "../../hooks/useSounds";
 import { useTicker } from "../../hooks/useTicker";
 import { t } from "../../i18n";
@@ -125,7 +126,11 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const [shownWord, setShownWord] = useState<string | null>(null);
   const showWord = shownWord === view.word;
 
-  const currentPlayer = view.turn?.player;
+  // The last player stays current while the TV reveals the word, not after:
+  // host-panel-round-end has none.
+  const revealing =
+    useRevealing(view) && view.events.some((e) => e.kind === "roundEnded");
+  const currentPlayer = revealing ? activePlayer(view) : view.turn?.player;
   const currentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: "nearest" });

@@ -1,0 +1,335 @@
+/*
+ * What moves on the stage while nothing happens, from "Em repouso" in
+ * docs/design/animations. The loops animate only `transform` and `opacity`, so
+ * the compositor runs them alone. How far they move is on `:root`, from 0 to 1,
+ * and changes with a transition, which does restyle the page.
+ */
+
+/* The current panel's light and the other players' small cards. */
+@property --idle-row {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* The stage's hand. */
+@property --idle-hand {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* The word's closed tiles. */
+@property --idle-word {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+/* The hand and the row again, from 0 when a turn passes with no scene: `useGrowOnTurn`. */
+@property --idle-turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+/* A card shown on its own. */
+@property --idle-card {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /*
+   * They settle fast, and grow back in 0.8 s. The light is there during a turn,
+   * and still on the last player once the round is over, when nothing moves.
+   */
+  :root {
+    --settle: 0.4s;
+    transition:
+      --idle-row var(--row-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1),
+      --idle-hand var(--hand-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1),
+      --idle-word var(--word-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1),
+      --idle-card var(--card-time, 0.55s) cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  :root:has([data-paused]) {
+    --settle: 0.3s;
+  }
+  :root:has(.idle-light):not(
+      :has([data-playing], [data-paused], .idle-shown, [data-part="round-end"])
+    ) {
+    --idle-hand: 1;
+    --hand-time: 0.8s;
+
+    &:not(:has([data-hurry])) {
+      --idle-row: 1;
+      --row-time: 0.8s;
+    }
+
+    &:not(:has([data-still])) {
+      --idle-word: 1;
+      --word-time: 0.8s;
+    }
+  }
+
+  /* It turns on in a pause and with no turn. A scene that moves one sets its own amount. */
+  :root:has(.idle-shown):not(:has([data-playing])) {
+    --idle-card: 1;
+    --card-time: 0.8s;
+  }
+
+  /* In the timer's warning only the panel moves in the row, so it settles alone. */
+  :root:has([data-hurry]):not(:has([data-playing], [data-paused])) {
+    --row-time: 0.6s;
+  }
+
+  /* Never in a scene, which measures the panel, nor in a pause. */
+  :root:not(:has([data-playing], [data-paused])) .idle-shake {
+    --shake: 1;
+    transform-origin: 50% 0;
+    animation-duration: 0.45s;
+    animation-timing-function: linear;
+
+    &[data-hurry="odd"] {
+      animation-name: idle-shake-odd;
+    }
+    &[data-hurry="even"] {
+      animation-name: idle-shake-even;
+    }
+    &[data-last] {
+      --shake: 2;
+      animation-duration: 0.65s;
+    }
+  }
+
+  /* It crosses the panel in 2.1 s, then waits past its right side. */
+  .idle-light {
+    animation: idle-light 6s cubic-bezier(0.37, 0, 0.63, 1) -5s infinite;
+  }
+
+  .idle-float,
+  .idle-mini,
+  .idle-tile,
+  .idle-shown {
+    animation-delay: calc(-1 * var(--idle-at, 0s));
+    animation-iteration-count: infinite;
+  }
+  .idle-float {
+    animation-name: idle-float;
+    animation-duration: 3.6s;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  .idle-glow {
+    animation: idle-glow 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  }
+  .idle-mini,
+  .idle-tile,
+  .idle-shown {
+    animation-name: idle-circle;
+    animation-duration: 6s;
+    animation-timing-function: linear;
+  }
+}
+
+.idle-light {
+  opacity: calc(var(--idle-row) * var(--idle-turn));
+  background: linear-gradient(
+    105deg,
+    transparent 42%,
+    rgb(255 240 200 / 0.32) 50%,
+    transparent 58%
+  );
+}
+.idle-glow {
+  opacity: 0;
+  box-shadow: 0 0 26px 5px rgb(240 212 138 / 0.75);
+}
+.idle-mini {
+  --idle-amount: calc(var(--idle-row) * var(--idle-turn));
+  --idle-side: 20deg;
+  --idle-up: 10deg;
+  --idle-depth: 260px;
+}
+.idle-tile {
+  --idle-amount: var(--idle-word);
+  --idle-side: 11deg;
+  --idle-up: 7deg;
+  --idle-depth: 1200px;
+}
+
+/* `--idle-depth` is set with it: 4.3 times the card's width. */
+.idle-shown {
+  --idle-amount: var(--idle-card);
+  --idle-side: 13deg;
+  --idle-up: 8deg;
+}
+
+@keyframes idle-light {
+  from {
+    transform: translateX(-60%);
+  }
+  35%,
+  to {
+    transform: translateX(0);
+  }
+}
+/* Two alike, so each new second starts one. */
+@keyframes idle-shake-odd {
+  15% {
+    transform: translateX(calc(var(--shake) * -5px))
+      rotate(calc(var(--shake) * 0.35deg));
+  }
+  35% {
+    transform: translateX(calc(var(--shake) * 5px))
+      rotate(calc(var(--shake) * -0.35deg));
+  }
+  55% {
+    transform: translateX(calc(var(--shake) * -3px))
+      rotate(calc(var(--shake) * 0.2deg));
+  }
+  75% {
+    transform: translateX(calc(var(--shake) * 2px))
+      rotate(calc(var(--shake) * -0.1deg));
+  }
+}
+@keyframes idle-shake-even {
+  15% {
+    transform: translateX(calc(var(--shake) * -5px))
+      rotate(calc(var(--shake) * 0.35deg));
+  }
+  35% {
+    transform: translateX(calc(var(--shake) * 5px))
+      rotate(calc(var(--shake) * -0.35deg));
+  }
+  55% {
+    transform: translateX(calc(var(--shake) * -3px))
+      rotate(calc(var(--shake) * 0.2deg));
+  }
+  75% {
+    transform: translateX(calc(var(--shake) * 2px))
+      rotate(calc(var(--shake) * -0.1deg));
+  }
+}
+/* 10 px of the stage: the card's own zoom is divided out. */
+@keyframes idle-float {
+  50% {
+    transform: translateY(
+      calc(var(--idle-hand) * var(--idle-turn) * -10px / var(--card-zoom, 1))
+    );
+  }
+}
+@keyframes idle-glow {
+  from,
+  to {
+    opacity: calc(var(--idle-hand) * var(--idle-turn) * 0.15);
+  }
+  50% {
+    opacity: calc(var(--idle-hand) * var(--idle-turn));
+  }
+}
+/* A smooth circle: cosine to the sides, sine up and down. Linear steps this short stay within 0.25° of it. */
+@keyframes idle-circle {
+  0% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(0deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(0deg)));
+  }
+  5% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(18deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(18deg)));
+  }
+  10% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(36deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(36deg)));
+  }
+  15% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(54deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(54deg)));
+  }
+  20% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(72deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(72deg)));
+  }
+  25% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(90deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(90deg)));
+  }
+  30% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(108deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(108deg)));
+  }
+  35% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(126deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(126deg)));
+  }
+  40% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(144deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(144deg)));
+  }
+  45% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(162deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(162deg)));
+  }
+  50% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(180deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(180deg)));
+  }
+  55% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(198deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(198deg)));
+  }
+  60% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(216deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(216deg)));
+  }
+  65% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(234deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(234deg)));
+  }
+  70% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(252deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(252deg)));
+  }
+  75% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(270deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(270deg)));
+  }
+  80% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(288deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(288deg)));
+  }
+  85% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(306deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(306deg)));
+  }
+  90% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(324deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(324deg)));
+  }
+  95% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(342deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(342deg)));
+  }
+  100% {
+    transform: perspective(var(--idle-depth))
+      rotateY(calc(var(--idle-side) * var(--idle-amount) * -1 * cos(360deg)))
+      rotateX(calc(var(--idle-up) * var(--idle-amount) * sin(360deg)));
+  }
+}

@@ -292,7 +292,13 @@ export const GuessByClick: Story = {
     await addToGuess(canvasElement, "I");
     // Banned by Leo, but the word may hold it.
     await addToGuess(canvasElement, "J");
-    await addToGuess(canvasElement, "Z");
+    await expect(input).toHaveValue("QUIJ");
+    // Not buttons any more: a press makes no click, and never calls the letter.
+    const letters = within(
+      canvas.getByRole("group", { name: t("ui-alphabet.group") }),
+    );
+    await expect(letters.queryAllByRole("button")).toHaveLength(0);
+    await userEvent.click(letters.getByText("Z"));
     await expect(input).toHaveValue("QUIJ");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await userEvent.keyboard("{Enter}");

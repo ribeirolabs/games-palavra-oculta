@@ -14,13 +14,23 @@ export const BOUNCE_DOWN = 0.12;
 
 export const VEIL = 0.45;
 
-/** When the veil goes, when the hand is as it stays, and the scene's length. */
-export function discardSteps(discard: number | "new") {
-  const veilAt = discard === "new" ? FALL_AT + FALL : ENTER_AT + 0.1;
-  const settled =
-    discard === "new"
-      ? veilAt + VEIL
-      : ENTER_AT + ENTER + BOUNCE_UP + BOUNCE_DOWN;
+/** The hand's other cards, back to their places in the footer. */
+export const SETTLE = 0.3;
+
+/**
+ * When the hand settles, when the veil goes, when every card is as it stays,
+ * and the scene's length. With `nextRound` the veil waits for the cards, and
+ * the next word or the shop comes up under it (useHeldRoundEnd).
+ */
+export function discardSteps(discard: number | "new", nextRound = false) {
+  const refused = discard === "new";
+  const handAt = refused ? FALL_AT + FALL : ENTER_AT + 0.1;
+  const landed = refused
+    ? handAt + SETTLE
+    : ENTER_AT + ENTER + BOUNCE_UP + BOUNCE_DOWN;
+  if (nextRound)
+    return { handAt, veilAt: landed, settled: landed, length: landed + VEIL };
+  const settled = Math.max(landed, handAt + VEIL);
   // The next choice comes up under the still end.
-  return { veilAt, settled, length: settled + HANDOVER };
+  return { handAt, veilAt: handAt, settled, length: settled + HANDOVER };
 }

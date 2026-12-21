@@ -7,6 +7,7 @@ import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
+import { activePlayer } from "../engine/view";
 import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
@@ -105,7 +106,12 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       count: Math.min(player.streak ?? 0, length),
       length,
     }),
-    inTurn: view.turn?.player === event.player && view.phase.kind === "turn",
+    // Their hand is in the footer, after the round's last letter too, until
+    // the results cover it.
+    inTurn:
+      activePlayer(view) === event.player &&
+      (view.phase.kind === "turn" ||
+        view.events.some((e) => e.kind === "roundEnded" && e.id > event.id)),
     // The card's place in the hand.
     index: player.hand.length - 1 - later,
     tiles: view.tiles,
@@ -275,6 +281,19 @@ export default function EarnCardAnimation({
         ...steps([
           [flipAt, { transform: "perspective(1600px) rotateY(180deg)" }, io],
           [flipAt + 0.55, { transform: "perspective(1600px) rotateY(360deg)" }],
+        ]),
+      );
+
+    // Facing us, it turns slowly until it leaves. A full hand's waits for the choice.
+    if (!scene.fullHand)
+      track(
+        tl.play,
+        flying,
+        ...steps([
+          [flipAt + 0.55, { "--idle-card": 0 }, io],
+          [flipAt + 1.35, { "--idle-card": 1 }],
+          [3.15, { "--idle-card": 1 }, io],
+          [3.7, { "--idle-card": 0 }],
         ]),
       );
 
@@ -534,7 +553,11 @@ export default function EarnCardAnimation({
         className="absolute top-0 left-0 h-[252px] w-[186px] opacity-0"
       >
         <div className="size-full transform-3d">
-          <Card card={earned} className="absolute inset-0 backface-hidden" />
+          <Card
+            card={earned}
+            idle="shown"
+            className="absolute inset-0 backface-hidden"
+          />
           {!earned.faceDown && (
             <Card
               card={{ faceDown: true, back: rarityOf(earned.card) }}

@@ -4,6 +4,7 @@ import { Card } from "../components/Card/Card";
 import { CardDetails } from "../components/CardDetails/CardDetails";
 import { cardName } from "../components/CardDetails/cardName";
 import { cardDetails } from "../components/CardDetails/variants";
+import { inStep } from "../components/idle";
 import { waitingOf } from "../components/StageFooter/wells";
 import type { CardId, PublicCardDetails, PublicView } from "../engine/types";
 import { t } from "../i18n";
@@ -367,7 +368,10 @@ export function CardDetailsMotion({
         transformOrigin: "0 0",
         scale: `${box.w / w} ${box.h / h}`,
       });
-      if (place) holder.append(face);
+      if (place) {
+        holder.append(face);
+        inStep(face.firstElementChild);
+      }
     }
 
     const { from, to, veil, band, card, faceAt } = move;
@@ -434,7 +438,7 @@ export function CardDetailsMotion({
   return (
     <div ref={root} className="absolute inset-0">
       {scene && card && (
-        <div key={plays} data-part="details-motion" inert>
+        <div key={plays} data-part="details-motion" data-playing inert>
           {scene.kind !== "open" && (
             <div className="absolute -inset-x-(--bleed) inset-y-0">
               <CardDetails
@@ -457,6 +461,8 @@ export function CardDetailsMotion({
               <Card
                 card={card.faceDown ? card : { ...card, roundsLeft: null }}
                 size="detail"
+                // From the pose the big card is in, then flat.
+                idle="shown"
                 className={styles.card()}
               />
               <div data-part="small-face" className="absolute inset-0">

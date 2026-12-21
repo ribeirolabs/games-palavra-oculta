@@ -29,15 +29,17 @@ function prepare() {
   };
 }
 
-// Not `pointerdown`, which isn't a gesture on a touch screen. `pointerup` still comes before the click.
-const gestures = ["pointerup", "keydown"] as const;
+// `pointerdown` is a gesture for a mouse only. For a touch, `pointerup` still comes before the click.
+const gestures = ["pointerdown", "pointerup", "keydown"] as const;
 
 /** Gets the player ready on the host's clicks and keys, until the result is called. */
 export function prepareOnGesture(): () => void {
-  for (const type of gestures) window.addEventListener(type, prepare, true);
+  // Its own listener, so one caller's cleanup never removes another's.
+  const listener = () => prepare();
+  for (const type of gestures) window.addEventListener(type, listener, true);
   return () => {
     for (const type of gestures)
-      window.removeEventListener(type, prepare, true);
+      window.removeEventListener(type, listener, true);
   };
 }
 
