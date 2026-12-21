@@ -1,32 +1,23 @@
 {
-  "scene": "vz_passa",
+  "scene": "vz_erra",
   "sounds": [
     {
       "file": "word-wrong",
       "label": "1. Wrong word",
       "level": 0.6,
-      "names": {
-        "1": "three hits, from the wrong letter",
-        "2": "two thicker hits, from the wrong letter",
-        "3": "one new drum hit",
-        "4": "one new drum hit",
-        "5": "one heavy hit",
-        "6": "one heavy hit, shorter",
-        "7": "three falling hits, made from 3 and higher"
-      },
       "at": [0.8]
     },
     {
       "file": "turn-slide",
       "label": "2. Slide",
       "level": 0.04,
-      "at": [0.8]
+      "at": [1.4]
     },
     {
       "file": "turn-change",
       "label": "3. Landing",
       "level": 0.4,
-      "at": [1.35]
+      "at": [1.95]
     }
   ]
 }
