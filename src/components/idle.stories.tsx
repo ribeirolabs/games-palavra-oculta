@@ -325,7 +325,12 @@ export const WarningTurnPasses: Story = {
     await expect(shakeOf(root)).toBeDefined();
     await next(root);
     await soon(() => expect(isSliding(root)).toBe(true));
-    await expect(shakeOf(root)).toBeUndefined();
+    // The plate has the light then, and no panel shakes.
+    await expect(
+      [...root.querySelectorAll(".idle-shake")].flatMap((el) =>
+        el.getAnimations(),
+      ),
+    ).toEqual([]);
     await soon(() => expect(isSliding(root)).toBe(false));
     await settles(1, 1, 1);
   },
