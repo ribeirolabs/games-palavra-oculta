@@ -1,0 +1,54 @@
+{
+  "scene": "rd_completa",
+  "swaps": [["const b=leave(3.5,'rdtB'", "const b=leave(4,'rdtB'"]],
+  "sounds": [
+    {
+      "file": "rank-change",
+      "label": "Position change",
+      "level": 0.4,
+      "names": {
+        "1": "same as the turn",
+        "2": "louder slide",
+        "3": "louder, deeper"
+      },
+      "at": [7.42]
+    },
+    {
+      "file": "card-free",
+      "label": "Last-place card",
+      "level": 0.4,
+      "names": {
+        "1": "card flip and one note",
+        "2": "card flip and two notes",
+        "3": "new card and kalimba",
+        "4": "new card and kalimba"
+      },
+      "at": [9.17]
+    },
+    {
+      "file": "round-end",
+      "label": "Round end",
+      "level": 0.7,
+      "at": [4.8]
+    },
+    {
+      "file": "letter-right",
+      "label": "Last letter",
+      "level": 0.5,
+      "at": [0.68]
+    },
+    {
+      "file": "card-turn",
+      "label": "Letters turn",
+      "level": 0.4,
+      "at": [1, 1.3]
+    },
+    {
+      "file": "points-up",
+      "label": "Points",
+      "level": 0.5,
+      "speeds": [1, 1.12],
+      "at": [2.44, 2.74]
+    }
+  ]
+}

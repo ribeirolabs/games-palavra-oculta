@@ -1,0 +1,35 @@
+{
+  "scene": "rd_acerto",
+  "sounds": [
+    {
+      "file": "card-free",
+      "label": "Last-place card",
+      "level": 0.4,
+      "names": {
+        "1": "card flip and one note",
+        "2": "card flip and two notes",
+        "3": "new card and kalimba",
+        "4": "new card and kalimba"
+      },
+      "at": [8.4]
+    },
+    {
+      "file": "round-end",
+      "label": "Round end",
+      "level": 0.7,
+      "at": [4.55]
+    },
+    {
+      "file": "card-turn",
+      "label": "Letters turn",
+      "level": 0.4,
+      "at": [1.35, 1.75, 2.15, 2.55]
+    },
+    {
+      "file": "points-up",
+      "label": "Points",
+      "level": 0.5,
+      "at": [1.73, 2.13, 2.53, 2.93]
+    }
+  ]
+}
