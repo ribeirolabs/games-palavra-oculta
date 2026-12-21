@@ -157,9 +157,7 @@ The streak can be 3, 4 or 5 long, so the last diamond plays its own step and the
 
 ## To decide
 
-The scope says nothing about sound, so these wait for the owner. Once answered, they go into `docs/scope` and this section goes away.
+The scope says [which window plays sound and that there is no mute button](../scope/technical.md). These wait for the owner. Once answered, they go into `docs/scope` too and this section goes away.
 
-1. **Which window plays sound when the TV and the admin are both open?** Recommended: only the notebook's. Both windows run in the same browser, so either can play through the TV's speakers when the computer's sound output is the TV. The notebook's is the one the host clicks, and [browsers can keep a page silent](https://developer.chrome.com/blog/autoplay) until someone does. The catch: the sounds must match the TV's animations, so the notebook has to follow the same timings. The alternative is the TV playing the game and the notebook only the clicks, but then someone may have to click on the TV window once for it to make sound.
-2. **Is there a mute or a volume control?** Recommended: one mute button in the game menu and the lobby, remembered between games. The TV's remote already sets the volume.
-3. **Is there background music?** Recommended: none in version 1. People need to hear each other, and it would cover the quiet sounds.
-4. **How long does the clock tick?** Recommended: the last 5 seconds, as written above. That means the 5 second defense countdown, the 5 second pause after a miss and a turn under Pressure tick from start to end. The alternative is ticking only on the turn timer, or from 10 seconds.
+1. **Is there background music?** Recommended: none in version 1. People need to hear each other, and it would cover the quiet sounds.
+2. **How long does the clock tick?** Recommended: the last 5 seconds, as written above. That means the 5 second defense countdown, the 5 second pause after a miss and a turn under Pressure tick from start to end. The alternative is ticking only on the turn timer, or from 10 seconds.
