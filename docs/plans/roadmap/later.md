@@ -36,6 +36,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** play-sounds (merged). Needs design (inbox)
 - **Done when:** As its plan says.
 
+### anim-second-chance
+
+- **Goal:** Playing Second Chance animates, with a smooth transition like the other card actions, instead of the dialog just closing, on every screen that shows the game.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
