@@ -36,6 +36,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing. Built in the `idle-animations` branch and session
 - **Done when:** As the goal says, and the code reviews pass.
 
+### sound-buzzer
+
+- **Goal:** Replace the buzzer at the end of the turn timer, `timer-up`, with a new sound the owner likes. When it plays doesn't change (owner decision 211).
+- **Covers:** `docs/design/sounds.md` (the `timer-up` row), owner request of 2026-12-21
+- **Files owned:** `src/sounds/timer-up.mp3`, `tools/sound-test/timer-up.json`
+- **Depends on:** sound-timer (merged)
+- **Done when:** The new sound plays in the game and the owner has approved it there.
+
 ## Done
 
 ### anim-ban-letter
