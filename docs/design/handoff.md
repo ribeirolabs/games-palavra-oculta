@@ -138,6 +138,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 - **The older single-screen frames show key hints too.** The owner delayed shortcuts (2026-12-20): a new screen draws only Espaço (pause and resume) and Ctrl Z (undo).
 - **Keys already built stay** (2026-12-20): Enter, Esc, the Cut In judging keys, and Enter on the last-place card's Continuar. Pressão and Fura-fila are click only, and Fura-fila loses keys 4 to 9 (decision 175).
 - **Working on the design canvas:** static pages go in as they are; responsive ones go in as one picture per window size. Section 11 holds the Toll, the marks, the last-place card, Pressão and the round's points. Free space: below y 19300. Read the live `canvas.json` before adding a board.
+- **Tudo ou nada has its own group on the animation page** (design session, 2026-12-20, not put to the owner): played, right guess, miss, unused turn end, and beside a Double. It copies Double's lift, flight and drop. Only the wipe is new: the card hits the score from below, knocks the round's points off, and falls. A closed bet only ever drops, because a flight would promise the triple. On a right guess with a Double, the bet flies first, as the round end counts the word before Double.
 - **The animation page has no Toll scene** at the round end. Its motion is described in words only. Double has one, "Acertou com Dobro".
 - **Never drawn:**
   - two-row "Ninguém acertou" and "Palavra completa" round ends (only their sizes are given)
