@@ -27,6 +27,7 @@ Checked in the ElevenLabs docs on 2026-12-20 ([overview](https://elevenlabs.io/d
 - **Order:** make `letter-right`, `letter-wrong`, `card-play` and `attack-hit` first. If those four sound like one family, the rest will follow.
 - **File names:** every prompt ends by asking for its file name, such as `letter-wrong.mp3`, or `letter-wrong-1.mp3`, `letter-wrong-2.mp3` and so on for several versions. The docs don't say a prompt can name the download, so check the names and rename the files if needed. If a sound comes out with speech in it, remove that last sentence.
 - **After:** trim any silence at the start, or the sound lands late.
+- **Where they go:** put every file in [`src/sounds/`](../../src/sounds/), all versions included. Once you pick one, give it the plain name, such as `letter-wrong.mp3`, and delete the numbered ones. The game will use only the plain names.
 
 ## The sounds
 
