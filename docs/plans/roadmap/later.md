@@ -31,9 +31,9 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 ### play-sounds
 
 - **Goal:** Play the game's sounds: one shared player that loads the files, follows the animations' timings (reduced motion included) and sets each sound's volume and play speed. Starts with the right letter (`letter-right`, `card-turn`, `points-up`), so a later sound only needs its file and an entry in a list. With the TV and the admin both open, only the admin window plays. No mute button.
-- **Covers:** scope technical.md (Sound) and `docs/design/sounds.md` ("A right letter, step by step", "Notes for wiring"), both on branch `sound-map` until it merges
+- **Covers:** scope technical.md (Sound) and `docs/design/sounds.md` ("A right letter, step by step", "Notes for wiring")
 - **Files owned:** Set by its plan
-- **Depends on:** the `sound-map` branch, which merges when the owner says so
+- **Depends on:** nothing left to wait for: `sound-map` is merged (9421d75). Its branch stays open for the remaining sounds
 - **Done when:** Calling a right letter plays its three sounds at the times in sounds.md, once per copy of the letter for the last two and with `points-up` rising a step each time; undo replays nothing; no sound gives away the word or a face-down defense; and all checks pass. Not blocking: background music and how long the clock ticks are still open.
 
 ## Done
