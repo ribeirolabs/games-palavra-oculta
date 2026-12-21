@@ -1,7 +1,4 @@
-import {
-  HostControls,
-  type HostAction,
-} from "../../../components/HostControls/HostControls";
+import { HostControls } from "../../../components/HostControls/HostControls";
 import { LetterPick } from "../../../components/LetterPick/LetterPick";
 import { heldByHost } from "../../../engine/reduce";
 import type { Letter } from "../../../engine/types";
@@ -9,6 +6,7 @@ import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 import { isCovered } from "../covered";
 import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
@@ -28,9 +26,8 @@ function BannedLetterMoment({ view, dispatch }: MomentProps) {
   const paused = view.pauseReasons.includes("manual");
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
   const open = !covered && !held;
-  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
-  // never something else done while picking.
-  const canCancel = view.lastActionType === "playCard" && !held;
+  const { window, usable } = pickCancel(view, now);
+  const canCancel = usable && !held;
   const choose = (letter: Letter) => dispatch({ type: "chooseLetter", letter });
   const cancel = () => dispatch({ type: "undo" });
   const resumeGame = () =>
@@ -52,23 +49,6 @@ function BannedLetterMoment({ view, dispatch }: MomentProps) {
 
   const onMenu = () =>
     dispatch({ type: "setPause", reason: "menu", paused: true });
-  const cancelAction: HostAction = {
-    label: t("ui-target-picker.cancel"),
-    keys: [t("ui-host-controls.keyEsc")],
-    shortcut: "Escape",
-    icon: (
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-        <path
-          d="M5 5l14 14M19 5L5 19"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="4"
-        />
-      </svg>
-    ),
-    onClick: cancel,
-  };
-  const undo = undoAction(view, dispatch);
 
   return (
     <SingleStage
@@ -80,6 +60,7 @@ function BannedLetterMoment({ view, dispatch }: MomentProps) {
         <LetterPick
           view={view}
           now={now}
+          cancel={{ window, onCancel: cancel }}
           pick={held ? "paused" : "open"}
           onLetter={open ? choose : undefined}
           dimmed={held}
@@ -95,7 +76,7 @@ function BannedLetterMoment({ view, dispatch }: MomentProps) {
               text: t("wire-card-letter.choose"),
               detail: t("wire-card-letter.hint"),
             }}
-            actions={canCancel ? [cancelAction, undo] : [undo]}
+            actions={[undoAction(view, dispatch)]}
             onMenu={onMenu}
           />
         )

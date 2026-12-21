@@ -8,6 +8,7 @@ import { WordBoard } from "../components/WordBoard/WordBoard";
 import { StagePick } from "../components/XRayPick/XRayPick";
 import type { HostView, PlayerId, PublicView } from "../engine/types";
 import { t } from "../i18n";
+import { pickCancel } from "../screens/pickCancel";
 import { stealChoice } from "../screens/steal";
 import {
   BACKDROP,
@@ -355,6 +356,9 @@ function PickCopy({ view }: { view: PublicView }) {
   const targets = "targets" in view ? (view as HostView).targets : undefined;
   const acts =
     targets && !view.pauseReasons.includes("manual") ? noop : undefined;
+  const { window } = pickCancel(view, now);
+  const onCancel = targets && window ? noop : acts;
+  const cancel = { window, onCancel };
   const shared = {
     players: view.players,
     tiles: view.tiles,
@@ -362,7 +366,8 @@ function PickCopy({ view }: { view: PublicView }) {
     turnTimer: targets && view.turnTimer,
     now,
     onPick: acts,
-    onCancel: acts,
+    onCancel,
+    cancelWindow: window,
   };
   const pick = pickOf(view);
   const steal = stealChoice(view);
@@ -396,6 +401,7 @@ function PickCopy({ view }: { view: PublicView }) {
         }
         turnTimer={view.turnTimer}
         now={now}
+        cancel={cancel}
         word={
           <WordBoard
             look="stage"
@@ -411,6 +417,7 @@ function PickCopy({ view }: { view: PublicView }) {
     <LetterPick
       view={view}
       now={now}
+      cancel={cancel}
       pick={targets && (acts ? "open" : "paused")}
       onLetter={acts}
       dimmed={dimmed}

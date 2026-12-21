@@ -223,9 +223,11 @@ export const Paused: Story = {
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await expectPausedLine(canvasElement);
     await expect(canvas.getByText("Nina já tem")).toBeVisible();
-    await expect(picker(canvasElement).queryAllByRole("button")).toHaveLength(
-      0,
-    );
+    // Only Cancelar, grey.
+    const buttons = picker(canvasElement).getAllByRole("button");
+    await expect(buttons).toHaveLength(1);
+    await expect(buttons[0]).toHaveAccessibleName("Cancelar");
+    await expect(buttons[0]).toBeDisabled();
     await expect(
       canvas.getByRole("button", { name: "Desfazer Roubo de carta" }),
     ).toBeEnabled();
