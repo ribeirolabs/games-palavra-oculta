@@ -3,26 +3,21 @@
   "swaps": [["const b=leave(3.5,'rdtB'", "const b=leave(4,'rdtB'"]],
   "sounds": [
     {
-      "file": "rank-change",
-      "label": "Position change",
-      "level": 0.4,
-      "names": {
-        "1": "same as the turn",
-        "2": "louder slide",
-        "3": "louder, deeper"
-      },
+      "file": "turn-slide",
+      "label": "Overtaking",
+      "level": 0.13,
       "at": [7.42]
+    },
+    {
+      "file": "turn-change",
+      "label": "Landing",
+      "level": 0.4,
+      "at": [7.97]
     },
     {
       "file": "card-free",
       "label": "Last-place card",
       "level": 0.4,
-      "names": {
-        "1": "card flip and one note",
-        "2": "card flip and two notes",
-        "3": "new card and kalimba",
-        "4": "new card and kalimba"
-      },
       "at": [9.17]
     },
     {

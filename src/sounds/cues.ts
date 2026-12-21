@@ -58,6 +58,7 @@ const names = [
   "points-up",
   "streak-step",
   "streak-full",
+  "word-right",
   "turn-slide",
   "turn-change",
   "round-start",
@@ -162,13 +163,15 @@ function sceneSounds(
         freeCard: false,
       });
       const before = secondsBefore(event, view);
+      const guessed = end.kind === "guessed";
       // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
       const pays = (tilePoints(end, event.revealed.length) ?? 0) > 0;
       const turned = scene.turning ? event.revealed : [];
       const tiles = turned.flatMap((_, i): Cue[] => {
         const at = before + TURN_AT + scene.turnGap * i;
         return [
-          cardTurn(at),
+          // The owner wants no flips under a right guess's own sound.
+          ...(guessed ? [] : [cardTurn(at)]),
           ...(pays
             ? [
                 {
@@ -196,6 +199,7 @@ function sceneSounds(
         rowBefore(row).some((p, i) => p !== row[i]);
       const passAt = scene.passAt + PASS_SLIDE_AT;
       return [
+        ...(guessed ? [sound("word-right", 0)] : []),
         ...tiles,
         ...(end.kind === "nobody" ? [] : [sound("round-end", scene.titleAt)]),
         ...(grows ? [sound("score-grow", scene.risen + GROW_AT)] : []),

@@ -50,7 +50,7 @@ Nothing to add for an undo, which has no events, nor for a round that ends the g
 
 ### 3. Tests, in `cues.test.ts`
 
-- A right guess plays `round-end` once, at `titleAt`, after the last tile.
+- A right guess plays `round-end` once, at `titleAt`, after `word-right` and the last letter's points.
 - A completed word plays it after the letter's scene, and after a streak card's scene when there is one.
 - It waits for a Double that scores first.
 - A round nobody won has no `round-end`, and still has `card-free` when someone gets a card.
