@@ -18,7 +18,21 @@ export default {
     const card = state.pendingCards.find((p) => p.id === pending);
     if (!card) return state;
     const pendingCards = state.pendingCards.filter((p) => p !== card);
-    if (discard === "new") return { ...state, pendingCards };
+    const resolved = {
+      ...state,
+      pendingCards,
+      events: [
+        ...state.events,
+        {
+          id: state.nextId,
+          kind: "incomingCardResolved" as const,
+          pending,
+          discard,
+        },
+      ],
+      nextId: state.nextId + 1,
+    };
+    if (discard === "new") return resolved;
 
     const owner = state.players.find((p) => p.id === card.player);
     if (!owner || !Number.isInteger(discard) || discard < 0) return state;
@@ -36,8 +50,7 @@ export default {
     const hand = [...owner.hand];
     hand[discard] = toHeldCard(card.card);
     return {
-      ...state,
-      pendingCards,
+      ...resolved,
       players: state.players.map((p) => (p === owner ? { ...p, hand } : p)),
     };
   },

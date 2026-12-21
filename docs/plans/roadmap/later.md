@@ -28,6 +28,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing. Implementation waits for all three
 - **Done when:** As its plan says.
 
+### fix-last-active-player
+
+- **Goal:** When a player completes the word, keep showing them as the active player in the player panels while the word is revealed, instead of showing no active player.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
+- **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
+
 ## Done
 
 ### anim-ban-letter
@@ -125,3 +133,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/play-sounds.md`
 - **Depends on:** sound-map (merged)
 - **Done when:** Calling a right letter plays its three sounds at the times in sounds.md, once per copy of the letter for the last two and with `points-up` rising a step each time; undo replays nothing; no sound gives away the word or a face-down defense; and all checks pass. Not blocking: background music and how long the clock ticks are still open.
+
+### play-streak-sounds
+
+- **Goal:** Play the streak's sounds: `streak-step` as each diamond lands, `streak-full` as a full streak's diamonds light up, and `card-turn` as the streak card turns over. A new diamond stays empty until it lands. The merge also brought in `click.mp3`, not wired yet, and the sound test page.
+- **Covers:** `docs/design/sounds.md` ("Streak steps"), owner requests of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/play-streak-sounds.md`
+- **Depends on:** play-sounds (merged)
+- **Done when:** As its plan says.

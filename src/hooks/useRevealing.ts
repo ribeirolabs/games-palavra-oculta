@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-import { doubleEndedSeconds } from "../animations/anim-double.timing";
+import { discardSteps } from "../animations/anim-discard.timing";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
@@ -11,6 +11,7 @@ import {
 } from "../animations/anim-earn-card.timing";
 import { lastPlaceSeconds } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
+import { endedSeconds } from "../animations/anim-played-card.timing";
 import { podiumSteps } from "../animations/anim-podium.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { reducedMotion } from "../animations/motion";
@@ -24,8 +25,8 @@ import type { PublicGameEvent, PublicView } from "../engine/types";
  */
 export const HANDOVER = 0.28;
 
-/** How long one event's scene plays: only those a screen waits for. */
-function sceneSeconds(
+/** How long one event's scene plays: only those a screen or a sound waits for. */
+export function sceneSeconds(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
@@ -59,8 +60,11 @@ function sceneSeconds(
           }).length;
     case "lastPlaceShown":
       return reduced ? 0 : lastPlaceSeconds(view.lastPlaceCards?.length ?? 1);
+    case "incomingCardResolved":
+      return reduced ? 0 : discardSteps(event.discard).length;
+    case "allOrNothingEnded":
     case "doubleEnded":
-      return reduced ? 0 : doubleEndedSeconds(event.scored);
+      return reduced ? 0 : endedSeconds(event, view.events);
     case "podium":
       return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
     default:

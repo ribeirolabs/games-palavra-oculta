@@ -14,6 +14,7 @@ import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { expectReason } from "../../fixtures/all-or-nothing-closed";
 import { t } from "../../i18n";
 import { waitingOf } from "../StageFooter/wells";
+import { valueIconsOf } from "../ValueIcons/icons";
 import { AdminTurn } from "./AdminTurn";
 
 const now = 0;
@@ -92,6 +93,7 @@ function view(
   return {
     letters: v.letters,
     wordValue: v.wordValue,
+    icons: valueIconsOf(v),
     hand: v.players[0]!.hand,
     waiting: waitingOf(v.players[0]),
   };
@@ -319,10 +321,19 @@ export const DoubleWaiting: Story = {
     await expect(args.onOpenCard).toHaveBeenLastCalledWith("waiting");
     await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
     await expect(args.onOpenCard).toHaveBeenLastCalledWith(0);
+    // The icon, 8 px right of the value, opens the same details.
+    const icon = canvas.getByRole("button", { name: "Dobro valendo: ×2" });
+    const value = document.createRange();
+    value.selectNode(canvas.getByText("Vale 16").firstChild!);
+    await expect(
+      icon.getBoundingClientRect().left - value.getBoundingClientRect().right,
+    ).toBeCloseTo(8, 0);
+    await userEvent.click(icon);
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith("waiting");
   },
 };
 
-/** Only the badges change: "×4", "Vale 32". */
+/** Only the badges and the icon change: "×4", "Vale 32". */
 export const TwoDoublesWaiting: Story = {
   args: {
     ...view([down("shield")], ["G"], { doubles: 2 }),
@@ -332,7 +343,10 @@ export const TwoDoublesWaiting: Story = {
     await expect(canvas.getAllByRole("button", { name: "Dobro" })).toHaveLength(
       1,
     );
-    await expect(canvas.getAllByText("×4")).toHaveLength(3);
+    await expect(canvas.getAllByText("×4")).toHaveLength(2);
+    await expect(
+      canvas.getByRole("button", { name: "Dobro valendo: ×4" }),
+    ).toBeVisible();
     await expect(canvas.getByText("Vale 32")).toBeVisible();
   },
 };
@@ -354,8 +368,11 @@ export const FourPlaces: Story = {
     playable: ["x-ray"],
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getAllByText("×2")).toHaveLength(3);
-    const buttons = [...canvasElement.querySelectorAll("button")];
+    await expect(canvas.getAllByText("×2")).toHaveLength(2);
+    // The icon has no label, and its click area is larger than it on purpose.
+    const buttons = [...canvasElement.querySelectorAll("button")].filter(
+      (button) => !button.dataset.part?.startsWith("icon-"),
+    );
     for (const button of buttons)
       await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
   },
@@ -597,7 +614,7 @@ export const BetClosedFourPlaces900: Story = closedAt(900, 4);
 
 const betName = t("i18n-cards.all-or-nothing.name");
 
-/** all-or-nothing-closed, case 2: "Valendo" and three times the letters. */
+/** all-or-nothing-closed, case 2: "Valendo", "×3" on the card and three times the letters. */
 export const BetWaiting: Story = {
   args: {
     ...view([up("x-ray"), down("shield")], [], { bet: 0, open: true }),
@@ -609,8 +626,14 @@ export const BetWaiting: Story = {
     ).toBeDisabled();
     await expect(canvas.getByText("Vale 24")).toBeVisible();
     await expect(canvas.getByText(t("ui-bet-waiting.hint"))).toBeVisible();
-    await expect(canvas.queryByText(/^×/)).toBeNull();
+    await expect(canvas.getAllByText(/^×/)).toHaveLength(1);
+    await expect(canvas.getByText("×3")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: betName }));
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith("bet");
+    await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Tudo ou nada valendo: ×3" }),
+    );
     await expect(args.onOpenCard).toHaveBeenLastCalledWith("bet");
     await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
     await expect(args.onOpenCard).toHaveBeenLastCalledWith(0);
@@ -623,7 +646,12 @@ export const BetWaitingClosed: Story = {
     ...view([up("x-ray"), down("shield")], ["G"], { bet: 0 }),
     playable: ["x-ray"],
   },
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.queryByText(/^×/)).toBeNull();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Tudo ou nada: vale normal" }),
+    );
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith("bet");
     await expect(
       canvas.getByRole("button", { name: t("ui-bet-waiting.closed") }),
     ).toBeDisabled();
@@ -669,7 +697,7 @@ export const BetClosesAndReopens: Story = {
   },
 };
 
-/** Each in its own place, the badge only on the Double, whose hint is first. */
+/** Each in its own place with its badge, the Double's hint first and the icons in the order played. */
 export const BetBesideDouble: Story = {
   args: {
     ...view([up("x-ray")], [], { bet: 0, doubles: 1, slot: 2, open: true }),
@@ -677,6 +705,12 @@ export const BetBesideDouble: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Vale 48")).toBeVisible();
+    await expect(canvas.getByText("×3")).toBeVisible();
+    const icons = canvas.getAllByRole("button", { name: /valendo/ });
+    await expect(icons.map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Dobro valendo: ×2",
+      "Tudo ou nada valendo: ×3",
+    ]);
     const cards = ["Tudo ou nada", "Raio-X", "Dobro"].map((name) =>
       canvas.getByRole("button", { name }).getBoundingClientRect(),
     );
