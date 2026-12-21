@@ -286,3 +286,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** `src/theme/idle.css`, `C/{Startup,Podium,Pedestal,Shop}`, `AN/anim-startup.tsx`, stories
 - **Depends on:** nothing. Built in the `idle-animations` branch and session
 - **Done when:** As the goal says, and the code reviews pass.
+
+### fix-streak-card-dismiss
+
+- **Goal:** A streak card and the star's prize card wait until the host presses Continuar, then fly to the hand, instead of closing on their own. Nothing else happens and the timers stay stopped meanwhile. One letter earning both gives two Continuars, streak first. A full hand keeps the "Qual carta sai?" choice. `config.streakWaitSeconds` is gone.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing
+- **Done when:** As the goal says. Scope updated in `getting-cards.md` and `rules.md`. The rules tester did not run.
