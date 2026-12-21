@@ -382,6 +382,95 @@ describe("the bet's open details", () => {
     const wrong: CardDetails = { ...betDetails, owner: "bruno" };
     expect(act(state, { type: "openCardDetails", details: wrong })).toBe(state);
   });
+
+  describe("rounds left", () => {
+    /** Ana's hand with one held All or Nothing that has 1 round left. */
+    const oneLeft = (state: GameState): GameState => ({
+      ...state,
+      players: state.players.map((p) => ({
+        ...p,
+        hand: p.hand.map((h) =>
+          h.card === "all-or-nothing" ? { ...h, roundsLeft: 1 } : h,
+        ),
+      })),
+    });
+    const shown = (state: GameState, details: CardDetails) =>
+      publicView(act(state, { type: "openCardDetails", details })).cardDetails
+        ?.card;
+    const bet = (roundsLeft: number | null) => ({
+      faceDown: false,
+      card: "all-or-nothing",
+      roundsLeft,
+    });
+    const held = (index: number): CardDetails => ({
+      kind: "hand",
+      owner: "ana",
+      index,
+    });
+
+    it("a held All or Nothing shows its own, and none once played", () => {
+      const state = oneLeft(turn(["x-ray", "all-or-nothing"]));
+      expect(shown(state, held(1))).toEqual(bet(1));
+      expect(shown(play(state, "all-or-nothing"), betDetails)).toEqual(
+        bet(null),
+      );
+    });
+
+    it("a second copy held while a bet is on shows its own, and switching between them keeps both right", () => {
+      const played = play(turn(["all-or-nothing", "x-ray"]), "all-or-nothing");
+      const state = oneLeft(earn(played, "all-or-nothing"));
+      expect(shown(state, held(1))).toEqual(bet(1));
+      const onBet = act(state, openBet);
+      expect(publicView(onBet).cardDetails?.card).toEqual(bet(null));
+      expect(shown(onBet, held(1))).toEqual(bet(1));
+      expect(shown(act(onBet, { type: "closeCardDetails" }), held(1))).toEqual(
+        bet(1),
+      );
+      // Looking never touches the held copy or the bet.
+      expect(onBet.players).toEqual(state.players);
+      expect(onBet.effects).toEqual(state.effects);
+    });
+
+    it("a copy waiting for a full-hand choice still shows all its rounds", () => {
+      const state: GameState = {
+        ...play(turn(["all-or-nothing"]), "all-or-nothing"),
+        pendingCards: [
+          { id: 90, player: "ana", card: "all-or-nothing", source: "streak" },
+        ],
+      };
+      expect(shown(state, { kind: "pending", id: 90 })).toEqual(
+        bet(config.rareExpiryRounds),
+      );
+      expect(shown(state, betDetails)).toEqual(bet(null));
+    });
+
+    it("a Double shows none, held or played, also beside a bet", () => {
+      const double = { faceDown: false, card: "double", roundsLeft: null };
+      const state = play(turn(["all-or-nothing", "double"]), "all-or-nothing");
+      expect(shown(state, held(0))).toEqual(double);
+      expect(
+        shown(play(state, "double"), { kind: "waiting", owner: "ana" }),
+      ).toEqual(double);
+    });
+
+    it("an old save with details already open shows the right card", () => {
+      const state = oneLeft(
+        turn(["all-or-nothing"], {
+          effects: [effect("all-or-nothing", 50), effect("double", 51)],
+        }),
+      );
+      const saved = (cardDetails: CardDetails) =>
+        publicView({ ...state, cardDetails }).cardDetails?.card;
+      // Before kinds, a hand card; before the bet, "waiting" was the Double.
+      expect(saved({ owner: "ana", index: 0 })).toEqual(bet(1));
+      expect(saved({ kind: "waiting", owner: "ana" })).toEqual({
+        faceDown: false,
+        card: "double",
+        roundsLeft: null,
+      });
+      expect(saved(betDetails)).toEqual(bet(null));
+    });
+  });
 });
 
 describe("a game saved before slots", () => {
