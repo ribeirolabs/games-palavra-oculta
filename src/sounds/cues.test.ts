@@ -241,7 +241,7 @@ test("a full hand doesn't change a full streak's sounds", () => {
   ]);
 });
 
-test("a prize card after the streak's adds no sound", () => {
+test("a prize card after the streak's adds no streak sound", () => {
   const view = call(game({ streak: 2 }, { prizePosition: 2 }), "R");
   expect(view.events.slice(1)).toMatchObject([
     { source: "streak" },
@@ -652,12 +652,87 @@ const earned = (source: Earned["source"], card: Earned["card"]): Earned => ({
   fullHand: false,
 });
 const turn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
+const arrive = (at: number): Cue => ({ name: "card-arrive", at, speed: 1 });
 
-test("a prize, stolen or lone last-place card turns over", () => {
+test("a prize, stolen or lone last-place card arrives, then turns over", () => {
   for (const source of ["prize", "steal", "lastPlace"] as const) {
-    expect(hear(earned(source, faceUp)), source).toEqual([turn(FLIP_AT)]);
-    expect(hear(earned(source, faceUp), null, true), source).toEqual([]);
+    expect(hear(earned(source, faceUp)), source).toEqual([
+      arrive(0.45),
+      turn(FLIP_AT),
+    ]);
+    expect(hear(earned(source, faceUp), null, true), source).toEqual([
+      arrive(0),
+    ]);
   }
+});
+
+const arrivalsOf = (view: PublicView, reduced = false) =>
+  only(view, ["card-arrive"], reduced);
+
+test("a prize card arrives after its letter, with a full hand too", () => {
+  for (const hand of [held(), held("double", "x-ray", "curse")]) {
+    const view = call(game({ hand }, { prizePosition: 4 }), "P");
+    expect(arrivalsOf(view)).toEqual([
+      ["card-arrive", seconds(letterSteps(1, true).length + 0.45), 1],
+    ]);
+    expect(arrivalsOf(view, true)).toEqual([["card-arrive", 0, 1]]);
+  }
+});
+
+test("only the prize card arrives when a streak's comes first", () => {
+  const view = call(game({ streak: 2 }, { prizePosition: 2 }), "R");
+  const before = letterSteps(2, true).length + HAND_LENGTH;
+  expect(arrivalsOf(view)).toEqual([
+    ["card-arrive", seconds(before + 0.45), 1],
+  ]);
+});
+
+test("the last-place cards arrive once, however many", () => {
+  const full = held("double", "x-ray", "curse");
+  for (const last of [
+    [makePlayer("ana")],
+    [makePlayer("ana"), makePlayer("bruno")],
+    [makePlayer("ana", { hand: full }), makePlayer("bruno")],
+  ]) {
+    const ended = makeState({
+      phase: { kind: "roundEnd", end: { kind: "completed" } },
+      turn: null,
+      players: [
+        ...last,
+        makePlayer("carla", { score: 5 }),
+        makePlayer("dora", { score: 9 }),
+      ],
+    });
+    const view = hostView(after(ended, { type: "nextRound" }));
+    expect(kinds(view)).toEqual([
+      ...last.map(() => "cardEarned"),
+      "lastPlaceShown",
+    ]);
+    expect(allOf(view)).toEqual([["card-arrive", 0.45, 1]]);
+    expect(allOf(view, true)).toEqual([["card-arrive", 0, 1]]);
+  }
+});
+
+test("the only last-place card arrives in its own scene when it goes to a full hand", () => {
+  const ended = makeState({
+    phase: { kind: "roundEnd", end: { kind: "completed" } },
+    turn: null,
+    players: [
+      makePlayer("ana", { hand: held("double", "x-ray", "curse") }),
+      makePlayer("dora", { score: 9 }),
+    ],
+  });
+  const view = hostView(after(ended, { type: "nextRound" }));
+  expect(kinds(view)).toEqual(["cardEarned"]);
+  expect(arrivalsOf(view)).toEqual([["card-arrive", 0.45, 1]]);
+});
+
+test("a captured card doesn't arrive, nor a streak's", () => {
+  for (const source of ["capture", "streak"] as const)
+    expect(
+      hear(earned(source, faceUp)).map((cue) => cue.name),
+      source,
+    ).not.toContain("card-arrive");
 });
 
 test("cards that don't turn in their own scene are silent", () => {
@@ -667,13 +742,13 @@ test("cards that don't turn in their own scene are silent", () => {
   expect(soundsFor(earned("lastPlace", faceUp), view, false)).toEqual([]);
 });
 
-test("a face-down defense never turns", () => {
-  expect(hear(earned("lastPlace", faceDown))).toEqual([]);
+test("a face-down defense arrives like any card, but never turns", () => {
+  expect(hear(earned("lastPlace", faceDown))).toEqual([arrive(0.45)]);
   const streak = hear(earned("streak", faceDown));
   expect(streak.map((cue) => cue.name)).toEqual(["streak-full"]);
 });
 
-test("a bought card turns over as it comes forward, but not a defense", () => {
+test("a bought card arrives as it comes forward, then turns over, but not a defense", () => {
   const bought = (
     discardedIndex: number | null,
     card: Earned["card"],
@@ -691,12 +766,17 @@ test("a bought card turns over as it comes forward, but not a defense", () => {
     const view = { ...hostView(makeState()), events };
     return allOf(view, reduced);
   };
-  const { flipAt } = shopSteps(false, 1, false, false);
-  expect(bought(null, faceUp)).toEqual([["card-turn", seconds(flipAt), 1]]);
+  const { m, flipAt } = shopSteps(false, 1, false, false);
+  const sounds = (later: number) => [
+    ["card-arrive", seconds(m + later), 1],
+    ["card-turn", seconds(flipAt + later), 1],
+  ];
+  expect(bought(null, faceUp)).toEqual(sounds(0));
   // The discard leaves first.
-  expect(bought(0, faceUp)).toEqual([["card-turn", seconds(flipAt + 0.8), 1]]);
-  expect(bought(null, faceDown)).toEqual([]);
-  expect(bought(null, faceUp, true)).toEqual([]);
+  expect(bought(0, faceUp)).toEqual(sounds(0.8));
+  expect(bought(null, faceDown)).toEqual([["card-arrive", seconds(m), 1]]);
+  for (const card of [faceUp, faceDown])
+    expect(bought(null, card, true)).toEqual([["card-arrive", 0, 1]]);
 });
 
 test("a Reverse turns just after the clash, and a Deflect doesn't", () => {
