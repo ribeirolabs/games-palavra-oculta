@@ -1,6 +1,6 @@
 # Sounds
 
-Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the right and the wrong letter so far.
+Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the right and the wrong letter and the streaks so far.
 
 ## Feel
 
@@ -132,6 +132,10 @@ One file, `streak-step`, makes every step. The game plays it faster to raise its
 | Play speed | 1   | 1.12 | 1.26 | 1.50 | 1.68 |
 
 The streak can be 3, 4 or 5 long, so the last diamond plays its own step, at the end of the right letter, and `streak-full` follows 1.5 s later, in the card's own scene. With the card shop on there are no streaks, so neither plays.
+
+- **No diamond on the TV, no `streak-step`:** after X-Ray, with the shop on, after a letter that ends the round (the tray is gone) and when a full streak finds no card left.
+- **`streak-full` plays for every streak card.** After the round's last letter or a right word guess there is no tray, so it sounds as the card pops in.
+- **With reduced motion, `streak-step` keeps its diamond's speed,** since that says which diamond it is.
 
 `streak-full` is three climbing notes, 0.1 s apart, one for each diamond that flashes in a streak of 3, then a chord 0.4 s after the first note, as the card leaves the tray. It is the same for a streak of 4 or 5.
 
