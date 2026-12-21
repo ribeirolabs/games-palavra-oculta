@@ -1,5 +1,5 @@
-// Timings of anim-shop, in seconds. Only those that set the scene's length;
-// the rest move here when a task changes them (decision 101).
+// Timings of anim-shop, in seconds. Only those that set the scene's length or
+// its sounds' times; the rest move here when a task changes them (decision 101).
 import type { PublicGameEvent, PublicView } from "../engine/types";
 
 type Bought = Extract<PublicGameEvent, { kind: "shopBought" }>;
@@ -9,7 +9,8 @@ export const shopHold = (next: boolean, defense: boolean) =>
   (next ? 1 : 2.9) + (defense ? 0.3 : 0);
 
 /**
- * When the table clears (`a`), the card goes to the hand (`m`), lands (`z`),
+ * When the table clears (`a`), the card comes forward (`m`), starts turning
+ * over (`flipAt`, a face-down defense never does) and lands (`z`),
  * the result shows (`e`) and leaves (`q`), and the scene ends.
  */
 export function shopSteps(
@@ -23,11 +24,11 @@ export function shopSteps(
   const z = m + 1.15;
   const e = z + 0.3 + price * 0.13;
   const q = e + shopHold(next, defense);
-  return { a, m, z, e, q, end: q + 1.1 };
+  return { a, m, flipAt: m + 0.1, z, e, q, end: q + 1.1 };
 }
 
-/** How long the purchase's scene lasts, from the view after it. */
-export function boughtSeconds(event: Bought, view: PublicView): number {
+/** The purchase's steps, from the view after it. */
+export function boughtSteps(event: Bought, view: PublicView) {
   const earned = view.events.find(
     (e) => e.id > event.id && e.kind === "cardEarned" && e.source === "shop",
   );
@@ -36,5 +37,9 @@ export function boughtSeconds(event: Bought, view: PublicView): number {
     view.settings.shopPrices[event.option],
     view.phase.kind === "shop",
     earned?.kind === "cardEarned" && earned.card.faceDown,
-  ).end;
+  );
 }
+
+/** How long the purchase's scene lasts, from the view after it. */
+export const boughtSeconds = (event: Bought, view: PublicView): number =>
+  boughtSteps(event, view).end;

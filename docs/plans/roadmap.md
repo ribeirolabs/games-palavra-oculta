@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 5     | 20   |
+| [Later](roadmap/later.md)   | 4     | 21   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,7 +75,7 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
-- **Turn change sound not wired.** There is no file for it in `src/sounds`; for the sound session. (anim-turn-change, 2026-12-21)
+- **Check Reverse's two sounds together.** When `defense-return` is wired, it will play 0.08 s before Reverse's `card-turn`; for that sound's session. (play-flip-sounds, 2026-12-21)
 - **A lifted Block leaves late.** If the last shop buy starts the round and a letter is called while the shop scene still plays, the Block stays several seconds before its exit (`AN/mark-exit.timing.ts`). Cosmetic. (anim-mark-exit, 2026-12-21)
 - **"Letra vale ×2" while cursed.** The host panel still shows it, though the letter earns nothing. Told to the owner, not decided (ui-tile-points, 2026-12-21).
 - **Cancelar's first 0.55 s on an attack from a hand of four.** The card name jumps slightly because the cancel copy starts at scale 1 (`AN/anim-cancel-play.tsx`). Fix: start from the narrow scale times 1 - reached(FLY_UP). (double-whole-turn, 2026-12-20)

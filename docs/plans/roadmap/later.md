@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### play-flip-sounds
-
-- **Goal:** Play the flip sound, `card-turn`, everywhere a tile or card really turns over, the round end's remaining letters first. Slow idle turning and face-down defenses stay silent.
-- **Covers:** `docs/design/sounds.md` (the `card-turn` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/play-flip-sounds.md`
-- **Depends on:** play-sounds, play-streak-sounds (merged)
-- **Done when:** As its plan says.
-
 ### sound-turn-change
 
 - **Goal:** Make the turn change sound, `turn-change`, with the owner and play it each time the turn passes to another player.
@@ -213,4 +205,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** owner request of 2026-12-21
 - **Files owned:** Set by its plan
 - **Depends on:** anim-mark-exit (merged). Design in `inbox/design/anim-turn-change.md`; plan approved by the owner
+- **Done when:** As its plan says.
+
+### play-flip-sounds
+
+- **Goal:** Play the flip sound, `card-turn`, everywhere a tile or card really turns over, the round end's remaining letters first. Slow idle turning and face-down defenses stay silent.
+- **Covers:** `docs/design/sounds.md` (the `card-turn` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/play-flip-sounds.md`
+- **Depends on:** play-sounds, play-streak-sounds (merged)
 - **Done when:** As its plan says.

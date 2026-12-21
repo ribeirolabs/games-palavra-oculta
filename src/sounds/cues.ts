@@ -1,3 +1,4 @@
+import { REVERSE_TURN_AT } from "../animations/anim-attack-redirect.timing";
 import {
   DIAMONDS_LIGHT_AT,
   FLIP_AT,
@@ -13,6 +14,13 @@ import {
   WORD_SHAKES_AT,
   letterSteps,
 } from "../animations/anim-letter.timing";
+import {
+  POINTS_POP_AT,
+  roundEndSteps,
+  TURN_AT,
+} from "../animations/anim-round-end.timing";
+import { boughtSteps } from "../animations/anim-shop.timing";
+import { tilePoints } from "../engine/roundPoints";
 import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
 import { sceneSeconds } from "../hooks/useRevealing";
 
@@ -62,6 +70,14 @@ function diamondOf(view: PublicView, player: PlayerId): number {
   return view.players.find((p) => p.id === player)?.streak ?? 0;
 }
 
+/** An event's scene waits for those before it. */
+const secondsBefore = (event: PublicGameEvent, view: PublicView) =>
+  view.events
+    .filter((e) => e.id < event.id)
+    .reduce((sum, e) => sum + sceneSeconds(e, view, false), 0);
+
+const cardTurn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
+
 function sceneSounds(
   event: PublicGameEvent,
   view: PublicView,
@@ -80,11 +96,7 @@ function sceneSounds(
           // Points that don't divide evenly all arrive with the last tile.
           const scores = points > 0 && (whole || i === positions.length - 1);
           return [
-            {
-              name: "card-turn",
-              at: at + (star ? STAR_TURN_AFTER : 0),
-              speed: 1,
-            },
+            cardTurn(at + (star ? STAR_TURN_AFTER : 0)),
             ...(scores
               ? [
                   {
@@ -109,27 +121,69 @@ function sceneSounds(
     }
     case "letterMissed":
       return [{ name: "letter-wrong", at: WORD_SHAKES_AT, speed: 1 }];
+    case "roundEnded": {
+      const { turning, turnGap } = roundEndSteps({
+        end: event.end,
+        revealed: event.revealed.length,
+        players: view.players.length,
+        freeCard: false,
+      });
+      if (!turning) return [];
+      const first = secondsBefore(event, view) + TURN_AT;
+      // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
+      const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
+      return event.revealed.flatMap((_, i): Cue[] => {
+        const at = first + turnGap * i;
+        return [
+          cardTurn(at),
+          ...(pays
+            ? [
+                {
+                  name: "points-up" as const,
+                  at: at + POINTS_POP_AT,
+                  speed: 1,
+                },
+              ]
+            : []),
+        ];
+      });
+    }
     case "cardEarned": {
-      if (!isStreakCard(event)) return [];
-      // Its scene waits for those before it.
-      const before = view.events
-        .filter((e) => e.id < event.id)
-        .reduce((sum, e) => sum + sceneSeconds(e, view, false), 0);
+      const { source, card } = event;
+      // The shop's own scene turns its card, and the others aren't drawn.
+      if (source === "shop" || source === "start") return [];
+      if (source === "lastPlace" && view.lastPlaceCards) return [];
+      const before = secondsBefore(event, view);
+      const streak = isStreakCard(event);
+      // Once the round is over, a streak's card has no tray to leave.
+      const flipAt = streak && view.turn ? TRAY_FLIP_AT : FLIP_AT;
       return [
-        { name: "streak-full", at: before + DIAMONDS_LIGHT_AT, speed: 1 },
-        // Reduced motion shows the card already face up.
-        ...(reduced
-          ? []
-          : [
+        ...(streak
+          ? [
               {
-                name: "card-turn" as const,
-                // Once the round is over, the card has no tray to leave.
-                at: before + (view.turn ? TRAY_FLIP_AT : FLIP_AT),
+                name: "streak-full" as const,
+                at: before + DIAMONDS_LIGHT_AT,
                 speed: 1,
               },
-            ]),
+            ]
+          : []),
+        // A face-down defense never turns, and reduced motion shows any card as it ends.
+        ...(card.faceDown || reduced ? [] : [cardTurn(before + flipAt)]),
       ];
     }
+    case "shopBought": {
+      const earned = view.events.find(
+        (e) =>
+          e.id > event.id && e.kind === "cardEarned" && e.source === "shop",
+      );
+      if (reduced || earned?.kind !== "cardEarned" || earned.card.faceDown)
+        return [];
+      return [cardTurn(boughtSteps(event, view).flipAt)];
+    }
+    case "attackRedirected":
+      return event.defense === "reverse" && !reduced
+        ? [cardTurn(REVERSE_TURN_AT)]
+        : [];
     default:
       return [];
   }
