@@ -1231,7 +1231,8 @@ describe("timer ticks", () => {
       letter: "Z",
     });
     expect(missedOne.phase.kind).toBe("afterMiss");
-    expect(ticks(missedOne.countdown)).toEqual(each(0, 5));
+    // From when the wrong letter has shown.
+    expect(ticks(missedOne.countdown)).toEqual(each(1.2, 5));
   });
 
   test("each buyer's time in the shop ticks", () => {
@@ -1323,12 +1324,13 @@ describe("timer ticks", () => {
     expect(back.settings.tickSeconds).toBe(5);
   });
 
-  test("the buzzer sounds once as any countdown reaches zero, with the ticks on or off", () => {
+  test("the buzzer sounds once as a turn reaches zero, with the ticks on or off", () => {
     const { turnTimer } = timed(60);
     expect(ends(turnTimer)).toEqual([60]);
     expect(ends(turnTimer, 0)).toEqual([60]);
+    // The other countdowns end with no buzzer.
     expect(ends(reacting({ path: "countdown" }, "split", 0).countdown)).toEqual(
-      [5],
+      [],
     );
     expect(ends(pressed(40).turnTimer)).toEqual([7.9]);
     expect(ends(act(timed(3), letterR).turnTimer)).toEqual([13]);

@@ -4,7 +4,7 @@ import {
   AdminMoment,
   NamedText,
 } from "../../../components/AdminMoment/AdminMoment";
-import { adminButton } from "../../../components/AdminMoment/variants";
+import { adminButton, riseIn } from "../../../components/AdminMoment/variants";
 import { ClosedReason } from "../../../components/AdminTurn/ClosedReason";
 import {
   CardDetails,
@@ -43,7 +43,7 @@ function Details({
     <AdminMoment
       opaque
       // Only on opening: on closing, the turn's controls are ready at once.
-      className="transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none starting:translate-y-3 starting:opacity-0"
+      className={riseIn}
       timer={turnTimer}
       now={now}
       warnSeconds={config.timerWarningSeconds}

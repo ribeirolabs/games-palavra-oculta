@@ -23,6 +23,7 @@ import {
   toLayer,
   type Box,
 } from "./motion";
+import { flatten, target, VD } from "./self-play";
 import { ground, handOf } from "./undone-play";
 
 const styles = cardDetails({ layout: "stage" });
@@ -130,7 +131,13 @@ function goalOf(
   main: HTMLElement,
   layer: HTMLElement,
   details: PublicCardDetails,
+  view: PublicView,
 ): { card: Box; tilt: number; by: Eased } | undefined {
+  const { card, owner } = details;
+  if (!card.faceDown && card.card === "extra-life") {
+    const to = target(main, layer, view, owner, card.card);
+    return to && { card: to, tilt: 0, by: [VD.fly, "io"] };
+  }
   const waits = waitingPlace(main, details);
   if (waits) return { card: home(waits.card, layer), tilt: 0, by: PLAY.land };
   const by = [FLY_UP, "out"] as const;
@@ -320,7 +327,7 @@ export function CardDetailsMotion({
       kind === "play" ? undefined : placeOf(main, scene.view, details);
     const goal =
       kind === "play"
-        ? goalOf(main, layer, details)
+        ? goalOf(main, layer, details, scene.view)
         : place && {
             card: home(place.card, layer),
             tilt: parseFloat(getComputedStyle(place.whole).rotate) || 0,
@@ -400,6 +407,22 @@ export function CardDetailsMotion({
       faceAt,
       FACE,
     );
+    // Extra Life is gone as it lands on the guesses left.
+    if (
+      kind === "play" &&
+      goal &&
+      !details.card.faceDown &&
+      details.card.card === "extra-life"
+    ) {
+      cardMoves.play(
+        flying,
+        [{ opacity: 1 }, { opacity: 0 }],
+        card[0] - VD.gone,
+        VD.gone,
+      );
+      // Its idle turn freezes and flattens in 0.1 s, as on the stage.
+      flatten(cardMoves.play, flying, "--idle-card");
+    }
     around.after(Math.max(veil[0], band[0], card[0]), () =>
       setState((state) => ({ ...state, scene: null })),
     );

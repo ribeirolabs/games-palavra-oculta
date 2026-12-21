@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
 import { reducedMotion, ease } from "../../animations/motion";
+import { counterOf, selfPlay, VD } from "../../animations/self-play";
 import { guessWait, SLIDE } from "../../animations/turn-slide.timing";
+import { useUndone } from "../../animations/undone-play";
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
 import { measure, thinScrollbar } from "../../components/AdminMoment/variants";
 import { useMarkExits } from "../../components/marks";
@@ -151,6 +153,28 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: "nearest" });
   }, [currentPlayer]);
+
+  // Extra Life: the number in its player's row swells, only as it is played.
+  const { scene: played } = useUndone(view, selfPlay);
+  useLayoutEffect(() => {
+    if (played?.card !== "extra-life" || reducedMotion()) return;
+    const { after, player } = played;
+    const number = counterOf(
+      pageRef.current?.querySelector(`[data-row="${CSS.escape(player)}"]`),
+      after,
+      player,
+    )?.querySelector("span");
+    const [size, up, back] = VD.pop;
+    const swell = number?.animate(
+      [
+        { scale: 1, easing: ease.out },
+        { scale: size, offset: up / (up + back), easing: ease.io },
+        { scale: 1 },
+      ],
+      (up + back) * 1000,
+    );
+    return () => swell?.cancel();
+  }, [played]);
 
   const { phase } = view;
   const answering =
