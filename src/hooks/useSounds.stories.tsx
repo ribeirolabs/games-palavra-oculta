@@ -175,8 +175,11 @@ export const Rules: Story = {
     // Continuar stops the fanfare, and plays nothing itself.
     await click("Continue", ["stop"]);
     await click("P", [`${one}, streak-step 2.6 x1`]);
-    // The letter that ends the round plays, with no diamond.
-    await click("E", ["stop", one], "letterRevealed, roundEnded");
+    // The letter that ends the round plays, with no diamond, then the round's
+    // end: its title, the pedestals changing places and the last-place card.
+    const end =
+      "round-end 4.5 x1, turn-slide 7.12 x1, turn-change 7.67 x1, card-free 8.87 x1";
+    await click("E", ["stop", `${one}, ${end}`], "letterRevealed, roundEnded");
     await click("Undo", ["stop"]);
     await click("Z", [wrong, turn]);
     // Unmounting stops both, and events seen on mount are silent.
