@@ -2,7 +2,14 @@ import { useLayoutEffect, useRef } from "react";
 
 import type { PublicView } from "../engine/types";
 import { partsRoot, reducedMotion } from "./motion";
-import { COUNT_ENDS, countAt, countLook, type Look } from "./word-value.timing";
+import {
+  COUNT_ENDS,
+  countLook,
+  countsTo,
+  type CountStep,
+  type Look,
+  type Shown,
+} from "./word-value.timing";
 
 /** What the number looks like. With no width, the line gives it its own. */
 type Drawn = Omit<Look, "width"> & { width: number | null };
@@ -22,7 +29,8 @@ function wordNumber(main: HTMLElement) {
   let target = 0;
   let frame = 0;
   let running: Count | null = null;
-  let waiting: Count | null = null;
+  /** In the order they start. */
+  let waiting: Count[] = [];
 
   const all = () => [
     ...main.querySelectorAll<HTMLElement>('[data-part="worth"]'),
@@ -52,14 +60,11 @@ function wordNumber(main: HTMLElement) {
   };
 
   const step = (now: number) => {
-    if (waiting) {
-      waiting.start ??= now + waiting.delay * 1000;
-      if (now >= waiting.start) {
-        // From the number on screen, which an earlier count may have left large.
-        const width = drawn.width ?? widthOf(drawn.value);
-        running = { ...waiting, from: { ...drawn, width } };
-        waiting = null;
-      }
+    for (const count of waiting) count.start ??= now + count.delay * 1000;
+    if (waiting[0] && now >= waiting[0].start!) {
+      // From the number on screen, which an earlier count may have left large.
+      const width = drawn.width ?? widthOf(drawn.value);
+      running = { ...waiting.shift()!, from: { ...drawn, width } };
     }
     if (running) {
       const t = (now - running.start!) / 1000;
@@ -70,27 +75,36 @@ function wordNumber(main: HTMLElement) {
       }
     }
     draw(all());
-    frame = running || waiting ? requestAnimationFrame(step) : 0;
+    frame = running || waiting.length ? requestAnimationFrame(step) : 0;
   };
 
   return {
-    shown: () => drawn.value,
+    shown: (): Shown => ({
+      value: drawn.value,
+      to: target,
+      waits: waiting.length > 0,
+    }),
     /** Shows `value` at once, unless a count is on its way to it. */
     show(value: number) {
       if (frame && target === value) return draw(all());
       cancelAnimationFrame(frame);
       frame = 0;
-      running = waiting = null;
+      running = null;
+      waiting = [];
       target = value;
       drawn = { value, width: null, grow: 1 };
       // A scene's copy of the line shows its own old number.
       draw(all().filter((worth) => !worth.closest('[data-part="before"]')));
     },
-    /** Counts to `value` in `delay` seconds. */
-    count(value: number, delay: number) {
-      target = value;
-      const to = { value, width: widthOf(value) };
-      waiting = { start: null, delay, from: { ...drawn, width: 0 }, to };
+    /** Counts to each step's value in turn, in place of any count still to start. */
+    count(steps: CountStep[]) {
+      target = steps.at(-1)!.value;
+      waiting = steps.map(({ value, at }) => ({
+        start: null,
+        delay: at,
+        from: { ...drawn, width: 0 },
+        to: { value, width: widthOf(value) },
+      }));
       draw(all());
       if (!frame) frame = requestAnimationFrame(step);
     },
@@ -119,9 +133,9 @@ export function WordValue({ view }: { view: PublicView }) {
     last.current = view;
     const main = number.current;
     if (!main) return;
-    const at = reducedMotion() ? null : countAt(before, view, main.shown());
-    if (at === null) main.show(view.wordValue);
-    else main.count(view.wordValue, at);
+    const steps = reducedMotion() ? [] : countsTo(before, view, main.shown());
+    if (steps.length === 0) main.show(view.wordValue);
+    else main.count(steps);
   }, [view]);
 
   return <span ref={marker} hidden />;

@@ -10,14 +10,19 @@ export const RIGHT_SHOWS_AT = 0.68;
 export const WRONG_SHOWS_AT = 1.2;
 
 /**
- * A letter that opens half of the word: the bet drops from its lift and goes
- * grey as "Palavra vale" changes, with RIGHT_SHOWS_AT.
+ * A letter that opens half of the word, as "Palavra vale" starts to count: the
+ * bet drops from its lift and goes grey, its badge goes, and its icon turns to
+ * its grey side.
  */
 export const BET_DROP = 0.4;
+export const BET_TURN = 0.45;
 
 /** The first tile starts turning, and each next one this much later. */
 export const FIRST_TILE_AT = 1;
 export const TILE_GAP = 0.3;
+/** "Palavra vale" counts down once for the letter, as its last tile shows its face. */
+export const letterCountsAt = (tiles: number) =>
+  FIRST_TILE_AT + TILE_GAP * (tiles - 1) + 0.35;
 /** From the last tile to the streak's new diamond; a star letter's comes sooner. */
 export const DIAMOND_AFTER = 1.6;
 export const STAR_DIAMOND_AFTER = 1.5;

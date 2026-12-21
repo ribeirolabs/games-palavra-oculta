@@ -44,6 +44,7 @@ import {
   settled,
   shown,
   stageScore,
+  stageWorth,
   staysPut,
   undo,
 } from "../fixtures/anim-double";
@@ -707,22 +708,29 @@ const betNow = (root: HTMLElement) => {
 const settledGrey = "brightness(0.7) saturate(0.3)";
 const inColor = (grey: string) =>
   grey === "none" || grey === "brightness(1) saturate(1)";
-/** What "Palavra vale" shows, in the real line or the old one. */
-const stageWorth = (root: HTMLElement) =>
-  [...root.querySelectorAll('[data-part="info"]')]
-    .filter(shown)
-    .map((el) => /\d+$/.exec(el.textContent)?.[0])
-    .join("+");
+/** The bet's icon and badge as they show: "gold ×3", then "grey" once closed. */
+const betMarks = (root: HTMLElement) => {
+  const icon = [...root.querySelectorAll('[data-part="icon-bet"]')].find(shown);
+  const badge = [
+    ...root.querySelectorAll(
+      '[data-part="waiting-bet"] [data-part="double-badge"]',
+    ),
+  ].some(shown);
+  const gold = icon && getComputedStyle(icon).color === "rgb(240, 212, 138)";
+  return `${gold ? "gold" : "grey"}${badge ? " ×3" : ""}`;
+};
 
 /**
- * The bet stays lifted until the word's value falls from `from` to `to`, then
- * drops once and goes grey. Undone, it is lifted again.
+ * The bet, its badge and its icon stay as they were until the word's value
+ * starts to count from `from` to `to`; then it drops once and goes grey, the
+ * badge goes and the icon turns grey. Undone, all are back at once.
  */
 const betDrops =
   (from: string, to: string): DoubleStory["play"] =>
   async ({ canvasElement }) => {
     await expect(betNow(canvasElement)).toEqual({ lift: 28, grey: "none" });
     const frames: { lift: number; worth: string; at: number }[] = [];
+    const marks = record(() => betMarks(canvasElement));
     const watch = record(() => {
       const bet = betNow(canvasElement);
       const worth = stageWorth(canvasElement);
@@ -738,22 +746,72 @@ const betDrops =
 
     const lifts = frames.map(({ lift }) => lift);
     await expect(lifts).toEqual([...lifts].sort((a, b) => b - a));
-    // Together: no frame drops before the value falls, and it falls with the first.
-    const falls = frames.findIndex(({ worth }) => worth === to);
+    // Together: the first frames of the count barely change the number.
+    const falls = frames.findIndex(({ worth }) => worth !== from);
     const drops = frames.findIndex(({ lift }) => lift < 28);
-    await expect(new Set(frames.map(({ worth }) => worth))).toEqual(
-      new Set([from, to]),
+    await expect(Math.abs(frames[drops]!.at - frames[falls]!.at)).toBeLessThan(
+      200,
     );
-    await expect(drops).toBeGreaterThanOrEqual(falls);
-    await expect(frames[drops]!.at - frames[falls]!.at).toBeLessThan(100);
 
     await settled(canvasElement);
+    await expect(stageWorth(canvasElement)).toBe(to);
+    // The badge goes before the icon is edge-on, where it changes color.
+    await expect(marks.stop()).toEqual(["gold ×3", "gold", "grey"]);
     await undo(canvasElement);
     await eventually(() =>
       expect(betNow(canvasElement)).toEqual({ lift: 28, grey: "none" }),
     );
     await expect(stageWorth(canvasElement)).toBe(from);
+    await expect(betMarks(canvasElement)).toBe("gold ×3");
   };
+
+/** One count, from the old value to the new, and no frame shows the new one before it starts. */
+const countsDown =
+  (from: number, to: number): DoubleStory["play"] =>
+  async ({ canvasElement }) => {
+    const values = record(() => stageWorth(canvasElement));
+    await act(canvasElement);
+    await eventually(() => expect(stageWorth(canvasElement)).toBe(String(to)));
+    await settled(canvasElement);
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.at(-1)).toBe(to);
+    // The last one, for good: no frame before it was already there.
+    await expect(seen.indexOf(to)).toBe(seen.length - 1);
+    await expect(seen.length).toBe(from - to + 1);
+  };
+
+/** "Palavra vale" counts down once, after the last tile. */
+export const CountsDown: DoubleStory = {
+  render: (args) => <DoubleGame {...args} />,
+  args: { setup: { doubles: 0, called: "at" }, actions: [call("P")] },
+  play: countsDown(14, 12),
+};
+export const CountsDownSingle = onSingle(CountsDown);
+
+export const CountsDownThreeTiles: DoubleStory = {
+  ...CountsDown,
+  args: { setup: { doubles: 0, called: "at" }, actions: [call("O")] },
+  play: countsDown(14, 8),
+};
+export const CountsDownThreeTilesSingle = onSingle(CountsDownThreeTiles);
+
+export const CountsDownStar: DoubleStory = {
+  ...CountsDown,
+  args: {
+    setup: { doubles: 0, called: "at", prizePosition: 4 },
+    actions: [call("P")],
+  },
+};
+
+export const CountsDownXRay: DoubleStory = {
+  ...CountsDown,
+  args: {
+    setup: { doubles: 0, called: "at", picking: true },
+    actions: [at(3)],
+  },
+  play: countsDown(14, 8),
+};
 
 /** all-or-nothing-closed: O leaves 4 of 9 hidden, so the bet drops as "Palavra vale" falls. */
 export const BetDrops: DoubleStory = {

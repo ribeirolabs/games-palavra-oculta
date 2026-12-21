@@ -2,15 +2,19 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { key } from "../components/Alphabet/variants";
 import { waitingOf } from "../components/StageFooter/wells";
+import { valueIconsOf } from "../components/ValueIcons/icons";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import { COUNT_UP, DROP, LETTER_LANDS_AT } from "./anim-double.timing";
+import { BADGE_OUT } from "./anim-played-card.timing";
 import {
   BET_DROP,
+  BET_TURN,
   FIRST_TILE_AT,
+  letterCountsAt,
   letterSteps,
   RIGHT_SHOWS_AT,
   TILE_GAP,
@@ -54,7 +58,8 @@ interface Parts extends StageParts {
   score?: HTMLElement;
   scoreBox?: Box;
   gain?: HTMLElement;
-  worth?: HTMLElement;
+  /** The bet's icon beside "Palavra vale". */
+  betIcon?: Element;
   diamond?: Element;
   /** The real tray, emptied by the card this letter earned. */
   spentTray?: { box: Box; w: number };
@@ -136,9 +141,7 @@ function measure(
     gain: gain ?? undefined,
     score: score ?? undefined,
     scoreBox: score ? toLayer(score, root) : undefined,
-    worth: [...main.querySelectorAll("span")].find((el) =>
-      el.textContent?.startsWith(t("ui-round-info.worth")),
-    ),
+    betIcon: main.querySelector('[data-part="icon-bet"]') ?? undefined,
     spentTray:
       tray && spent
         ? { box: toLayer(tray, root), w: tray.offsetWidth }
@@ -194,6 +197,12 @@ export default function LetterAnimation({
   // The round is over: the real hand is empty and the row has no current
   // player, so the old ones stay until the results cover them.
   const stays = waited && !view.turn;
+  // The old line stays only while the new one would tell: WordValue holds its
+  // number, but not an icon that leaves nor a round that is over.
+  const over = !view.turn;
+  const oldLine =
+    over ||
+    (!!before && valueIconsOf(view).length < valueIconsOf(before).length);
   const positions = hit ? event.positions : [];
   const [tiles, setTiles] = useState(() =>
     view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
@@ -214,6 +223,8 @@ export default function LetterAnimation({
     const { play, after, count, stop } = timeline("forwards");
     // For what goes back to the screen's own look while the scene still plays.
     const flash = timeline("none");
+    // And for what keeps its old look until then.
+    const open = timeline("backwards");
     const hold = (target: Element | null | undefined, at: number) =>
       play(target, [{ opacity: 0 }, { opacity: 0 }], at, 0);
 
@@ -224,9 +235,13 @@ export default function LetterAnimation({
     const gone = scores ? LETTER_LANDS_AT : used ? shows + DROP : shows;
     const rowShows = hit && !scores ? shows : gone;
     if (before) {
-      const hide = (target: Element | null | undefined, until: number) =>
+      const hide = (
+        target: Element | null | undefined,
+        until: number,
+        forGood = stays,
+      ) =>
         // Not opacity: a click on a hidden card would open it and end the scene.
-        (stays && target !== parts.infoLine ? play : flash.play)(
+        (forGood ? play : flash.play)(
           target,
           [{ visibility: "hidden" }, { visibility: "hidden" }],
           0,
@@ -234,12 +249,14 @@ export default function LetterAnimation({
         );
       for (const target of parts.early) hide(target, gone);
       hide(parts.row, rowShows);
-      hide(parts.infoLine, hit ? shows : gone);
+      if (oldLine) hide(parts.infoLine, gone, over);
       hide(part("tray"), rowShows);
-      if (hit) hold(part("before-info"), shows);
       if (!stays) {
         hold(part("before-players"), rowShows);
-        hold(part("before"), gone);
+        // Once the round is over, only the old line stays.
+        for (const old of part("before")?.children ?? [])
+          if (!over || !old.matches('[data-part="before-info"]'))
+            hold(old, gone);
       }
     }
     // Cards this letter earned can need new places, open before they arrive.
@@ -257,7 +274,34 @@ export default function LetterAnimation({
     } as const;
     if (before && main && held > old && placesChange(hand))
       moveHand(flash.play, main, el, hand, gone, GLIDE);
-    if (betDrops) dropBet(flash.play, parts.bet, gone, BET_DROP);
+    if (betDrops) {
+      const at = letterCountsAt(hit ? event.positions.length : 1);
+      dropBet(open.play, parts.bet, at, BET_DROP);
+      open.play(
+        parts.bet?.querySelector('[data-part="double-badge"]'),
+        [
+          { visibility: "visible", opacity: 1, scale: 1 },
+          { visibility: "visible", opacity: 0, scale: 0.4 },
+        ],
+        at,
+        BADGE_OUT,
+        inn,
+      );
+      const turned = (deg: number) => `perspective(400px) rotateY(${deg}deg)`;
+      const gold = "var(--color-gold-260)";
+      open.play(
+        parts.betIcon,
+        [
+          { color: gold, transform: turned(0) },
+          { color: gold, transform: turned(90), offset: 0.5 },
+          { transform: turned(-90), offset: 0.5 },
+          { transform: turned(0) },
+        ],
+        at,
+        BET_TURN,
+        io,
+      );
+    }
     const pile = used ? part("waiting-double") : null;
     // The score that bumps: the copy's own when the old row stays.
     const copied = stays
@@ -331,7 +375,6 @@ export default function LetterAnimation({
           ? {
               turn: 0.04,
               drop: 0.32,
-              worth: 0.3,
               show: 0.5,
               fly: 0.9,
               flyFor: 0.45,
@@ -341,7 +384,6 @@ export default function LetterAnimation({
           : {
               turn: 0,
               drop: 0.3,
-              worth: j > 0 ? 0.3 : 0.25,
               show: 0.45,
               fly: 0.85,
               flyFor: 0.5,
@@ -382,17 +424,6 @@ export default function LetterAnimation({
           t + b.drop,
           0.3,
           io,
-        );
-
-        play(
-          parts.worth,
-          [
-            { scale: 1.18, transformOrigin: "0 50%" },
-            { scale: 1, transformOrigin: "0 50%" },
-          ],
-          t + b.worth,
-          0.25,
-          out,
         );
 
         // The star comes loose and floats above its tile
@@ -519,6 +550,7 @@ export default function LetterAnimation({
     return () => {
       stop();
       flash.stop();
+      open.stop();
     };
   }, [
     parts,
@@ -536,6 +568,8 @@ export default function LetterAnimation({
     used,
     scores,
     stays,
+    over,
+    oldLine,
   ]);
 
   const chips =
@@ -575,7 +609,12 @@ export default function LetterAnimation({
         </div>
       )}
       {/* Over the word, which a Double that scores crosses */}
-      {before && parts && <Before view={before} parts={parts} />}
+      {before && parts && (
+        <Before
+          view={before}
+          parts={oldLine ? parts : { ...parts, info: undefined }}
+        />
+      )}
       {parts?.key && (
         <>
           <Over box={parts.key} w={66}>

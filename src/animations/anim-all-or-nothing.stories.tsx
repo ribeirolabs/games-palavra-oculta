@@ -148,15 +148,17 @@ export const PlayedInterrupted: Story = {
     actions: [playBet, { type: "callLetter", letter: "E" }],
   },
   play: async ({ canvasElement: root }) => {
+    const values = record(() => stageWorth(root));
     await act(root);
     await eventually(() => expect(flying(root)).not.toBeNull());
     await act(root);
     await eventually(() => expect(flying(root)).toBeNull());
-    await expect(stageWorth(root)).toBe("42");
+    // From the number on screen, which had no time to rise, to the letter's.
     await eventually(() => expect(stageWord(root)).toContain("E"));
     await settled(root);
     await expect(shown(realBet(root))).toBe(true);
     await expect(stageWorth(root)).toBe("36");
+    await expect(values.stop()).not.toContain("42");
   },
 };
 export const PlayedInterruptedSingle = single(PlayedInterrupted);
@@ -205,6 +207,31 @@ export const UndoMidScene: Story = {
     await expect(values.stop()).toEqual(["14"]);
   },
 };
+
+/** Rui cuts in: the number falls to his at once, without the icons. */
+export const CutInFalls: Story = {
+  args: {
+    setup: { doubles: 2, betSlot: 1, called: "at" },
+    actions: [{ type: "playCard", player: "rui", card: "cut-in" }],
+  },
+  play: async ({ canvasElement: root }) => {
+    const values = record(() => stageWorth(root));
+    await act(root);
+    await eventually(() => expect(stageWorth(root)).toBe("14"));
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(168);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => b - a));
+    await expect(
+      root.querySelector('[data-part^="icon-"][aria-label]'),
+    ).toBeNull();
+    // Undone, it goes back up at once.
+    await undo(root);
+    await eventually(() => expect(stageWorth(root)).toBe("168"));
+    await expect(shown(part(root, "icon-bet"))).toBe(true);
+  },
+};
+export const CutInFallsSingle = single(CutInFalls);
 
 /** The lifted card and the triple at once. Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
