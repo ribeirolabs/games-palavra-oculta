@@ -14,8 +14,13 @@ import {
   WORD_SHAKES_AT,
   letterSteps,
 } from "../animations/anim-letter.timing";
-import { roundEndSteps, TURN_AT } from "../animations/anim-round-end.timing";
+import {
+  POINTS_POP_AT,
+  roundEndSteps,
+  TURN_AT,
+} from "../animations/anim-round-end.timing";
 import { boughtSteps } from "../animations/anim-shop.timing";
+import { tilePoints } from "../engine/roundPoints";
 import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
 import { sceneSeconds } from "../hooks/useRevealing";
 
@@ -52,6 +57,7 @@ export interface Cue {
 
 /** Each step of a sound that repeats is higher than the one before, up to the last. */
 const steps = [1, 1.12, 1.26, 1.5, 1.68];
+const stepSpeed = (i: number) => steps[i] ?? steps.at(-1)!;
 
 const isStreakCard = (event: PublicGameEvent) =>
   event.kind === "cardEarned" && event.source === "streak";
@@ -97,7 +103,7 @@ function sceneSounds(
                   {
                     name: "points-up" as const,
                     at: at + (star ? STAR_POINTS_AFTER : POINTS_AFTER),
-                    speed: whole ? (steps[i] ?? steps.at(-1)!) : 1,
+                    speed: whole ? stepSpeed(i) : 1,
                   },
                 ]
               : []),
@@ -125,7 +131,23 @@ function sceneSounds(
       });
       if (!turning) return [];
       const first = secondsBefore(event, view) + TURN_AT;
-      return event.revealed.map((_, i) => cardTurn(first + turnGap * i));
+      // Only a guess pays for the letters it turns: each one's points pop in.
+      const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
+      return event.revealed.flatMap((_, i): Cue[] => {
+        const at = first + turnGap * i;
+        return [
+          cardTurn(at),
+          ...(pays
+            ? [
+                {
+                  name: "points-up" as const,
+                  at: at + POINTS_POP_AT,
+                  speed: stepSpeed(i),
+                },
+              ]
+            : []),
+        ];
+      });
     }
     case "cardEarned": {
       const { source, card } = event;
