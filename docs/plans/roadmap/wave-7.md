@@ -19,20 +19,12 @@ These share files, so they run one after another:
 
 ## To do
 
-### ui-bet-waiting
-
-- **Goal:** Show a played bet lifted in the hand on the TV and the single screen, and in the host's card row as "Valendo"; when the limit closes it drops, goes grey, and "Vale" falls to the normal value (owner decision 198).
-- **Covers:** cards.md (All or Nothing), decision 198, `docs/design/screens/all-or-nothing-closed.html`
-- **Files owned:** `C/StageFooter/`, `C/AdminTurn/`, `S/moment.ts`, `S/admin/moments/turn.tsx`, `S/single/SingleScreen.tsx`, `S/tv/TvScreen.tsx`, `S/single/moments/betWaiting.stories.tsx` (new), `src/fixtures/ui-bet-waiting.ts` (new), `src/i18n/pt-BR/ui-bet-waiting.ts` (new), `AN/motion.ts`, `AN/Before.tsx`, `AN/index.tsx` (`useHiddenCards` only), `AN/anim-letter.tsx`, `AN/anim-double.tsx`, and the `waiting` line in `AN/anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-remove-letters.tsx`, `anim-earn-card.tsx` and `anim-cancel-play.tsx`
-- **Depends on:** engine-bet-view, and all-or-nothing-closed (same file: `C/AdminTurn/`). Its visuals wait on three open design questions in `inbox/design/all-or-nothing-closed.md`. Shares `AN/anim-cancel-play.tsx` with card-cancel-window, on different lines: whichever merges second rebases
-- **Done when:** The bet shows lifted and drops on closing on all three screens, with stories.
-
 ### anim-all-or-nothing
 
 - **Goal:** Animate a Tudo ou nada when it's played, on a right guess (×3), on a miss (the round's points are wiped), and when the turn ends unused, open or closed, also beside a waiting Double. On the TV and the single screen.
 - **Covers:** cards.md (All or Nothing), owner request of 2026-12-20, design's answer to `inbox/design/anim-all-or-nothing.md`
 - **Files owned:** Set by its plan; mostly `src/animations`, next to `anim-double` and `anim-letter`
-- **Depends on:** ui-bet-waiting, and design's answer. The owner asked so far only for the design, not to build
+- **Depends on:** ui-bet-waiting (merged), and design's answer. The owner asked so far only for the design, not to build
 - **Done when:** Set by its plan.
 
 ## Done
@@ -237,3 +229,12 @@ These share files, so they run one after another:
 - **Also changed:** `S/admin/moments/turn.tsx` (one line) and `AdminScreen.stories.tsx`. The reason sits under Jogar on the host panel and beside it on the single screen.
 - **Depends on:** engine-bet-view
 - **Done when:** Both screens say why for a card in the hand, with stories.
+
+### ui-bet-waiting
+
+- **Goal:** Show a played bet lifted in the hand on the TV and the single screen, and in the host's card row as "Valendo"; when the limit closes it drops, goes grey, and "Vale" falls to the normal value (owner decision 198).
+- **Covers:** cards.md (All or Nothing), decision 198, `docs/design/screens/all-or-nothing-closed.html`
+- **Files owned:** `C/StageFooter/`, `C/AdminTurn/`, `S/moment.ts`, `S/admin/moments/turn.tsx`, `S/single/SingleScreen.tsx`, `S/tv/TvScreen.tsx`, `S/single/moments/betWaiting.stories.tsx` (new), `src/fixtures/ui-bet-waiting.ts` (new), `src/i18n/pt-BR/ui-bet-waiting.ts` (new), `AN/motion.ts`, `AN/Before.tsx`, `AN/index.tsx` (`useHiddenCards` only), `AN/anim-letter.tsx`, `AN/anim-double.tsx`, and the `waiting` line in `AN/anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-remove-letters.tsx`, `anim-earn-card.tsx` and `anim-cancel-play.tsx`
+- **Also changed:** `E/actions/cardDetails.ts` (a played bet's details show no rounds left), and extended `src/fixtures/anim-double.ts` instead of adding `src/fixtures/ui-bet-waiting.ts`.
+- **Depends on:** engine-bet-view, and all-or-nothing-closed (same file: `C/AdminTurn/`). Its visuals wait on three open design questions in `inbox/design/all-or-nothing-closed.md`. Shares `AN/anim-cancel-play.tsx` with card-cancel-window, on different lines: whichever merges second rebases
+- **Done when:** The bet shows lifted and drops on closing on all three screens, with stories.
