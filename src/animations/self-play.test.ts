@@ -73,6 +73,16 @@ describe("finds no Second Chance", () => {
     expect(undo(play(paused, "second-chance"), paused)).toBeNull();
   });
 
+  it("when a letter that earned another one is undone", () => {
+    const played = play(paused, "second-chance");
+    const earned = give(
+      next(played, { type: "callLetter", letter: "R" }),
+      "second-chance",
+    );
+    expect(publicView(played).lastCard).toBe("second-chance");
+    expect(undo(earned, played)).toBeNull();
+  });
+
   it("when a later miss is undone, after the card came back", () => {
     const again = give(play(paused, "second-chance"), "second-chance");
     const missed = miss(again, "C");
