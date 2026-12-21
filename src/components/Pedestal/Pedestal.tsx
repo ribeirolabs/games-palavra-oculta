@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { t } from "../../i18n";
 import { CardArt } from "../CardArt/CardArt";
+import { inStep } from "../idle";
 import { bodyHeights, pedestal } from "./variants";
 
 export interface PedestalProps {
@@ -43,17 +44,21 @@ export function Pedestal({
 }: PedestalProps) {
   const s = pedestal({ size, medal: medal ?? "none" });
   const [min, max] = bodyHeights[size];
+  const winner = size === "podium" && medal === "gold";
+  const light = winner && (
+    <div aria-hidden="true" className={s.light()}>
+      <div ref={inStep} className={s.beam()} />
+    </div>
+  );
   const ratio = topScore > 0 ? Math.min(score / topScore, 1) : 0;
 
-  const winner = size === "podium" && medal === "gold";
-
   return (
-    <div className={s.root({ class: winner ? "try-winner" : undefined })}>
+    <div className={s.root()}>
       <div className={s.header()}>
         <span className={s.name()}>{name}</span>
         {badge && <span className="shrink-0">{badge}</span>}
       </div>
-      <div className={s.cap()} />
+      <div className={s.cap()}>{light}</div>
       <div
         className={s.body()}
         style={{ height: height ?? min + (max - min) * ratio }}
@@ -102,6 +107,8 @@ export function Pedestal({
             <span className="sr-only">{t("ui-pedestal.place", { place })}</span>
           </div>
         )}
+        {light}
+        {winner && <div ref={inStep} aria-hidden="true" className={s.halo()} />}
       </div>
     </div>
   );
