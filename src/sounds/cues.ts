@@ -223,13 +223,15 @@ export function ticksFor(
   now: number,
 ): Cue[] {
   if (!timer || timer.endsAt === null) return [];
-  const { endsAt, durationMs, heldUntil = -Infinity } = timer;
+  const { endsAt, durationMs, remainingMs, heldUntil = -Infinity } = timer;
   return Array.from({ length: seconds }, (_, i) => (seconds - i) * 1000)
     .filter((left) => left <= durationMs && endsAt - left >= heldUntil)
     .map((left) => ({ left, at: (endsAt - left - now) / 1000 }))
     .filter(
       // The first tick of a whole countdown is due a moment before the screen hears of it.
-      ({ left, at }) => at >= (left === durationMs ? -MAX_LATE : 0),
+      // A resumed one has less left, so it doesn't tick again.
+      ({ left, at }) =>
+        at >= (left === remainingMs && left === durationMs ? -MAX_LATE : 0),
     )
     .map(({ at }) => ({ name: "timer-tick", at, speed: 1 }));
 }
