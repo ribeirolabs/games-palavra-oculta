@@ -39,7 +39,7 @@ This is the step that matters most. Alone, two versions of the right letter soun
 
 `tools/sound-test/build.mjs` makes one HTML page: the approved animation, with buttons to choose the sound of each action. It needs no server, and nothing in the game changes.
 
-1. Write a small config. [`letter-right.json`](../../tools/sound-test/letter-right.json) is a finished one, and this one is for the wrong letter:
+1. Write a small config. [`letter-right.json`](../../tools/sound-test/letter-right.json) is a finished one, and this one shows the wrong letter with its versions still named:
 
    ```json
    {
@@ -99,6 +99,15 @@ What the owner liked so far:
 - **Wooden pops with a glowing marimba or kalimba note or chord:** punchy, juicy, like a small win. Two plain marimba notes were boring.
 - **Light, crisp cards.** Heavy card slaps were rejected.
 - **Exciting, but not too much,** warm, and never high-pitched.
+- **A bouncy double drum hit for "no":** low and round, one hit for each swing on screen, the second lower. Too low was worse: 150 Hz won over 110 and 80 Hz.
+- **Not knocks on wood:** they sound like someone at the door.
+- **Not sour marimba notes for a mistake:** three versions of an "error" were all rejected.
+
+**Editing is free and exact.** When the owner likes a sound but not its pitch, or the generator ignores the number of hits, change the file with `ffmpeg` instead of paying for another round. This plays one hit twice, 0.14 s apart, the second at 0.84 speed, which is three semitones lower:
+
+```bash
+ffmpeg -i one-hit.mp3 -filter_complex "[0:a]aresample=44100,asplit[a][b];[a]afade=t=out:st=0.1:d=0.08,volume=0.8[x];[b]asetrate=44100*0.84,aresample=44100,adelay=140:all=1[y];[x][y]amix=inputs=2:normalize=0,atrim=0:0.7,afade=t=out:st=0.6:d=0.1" -c:a libmp3lame -b:a 192k two-hits.mp3
+```
 
 ## 6. Save the pick
 
