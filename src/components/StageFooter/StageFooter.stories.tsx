@@ -175,6 +175,31 @@ export const FourPlacesTwoDoubles: Story = {
   ...FourPlaces,
   args: { ...FourPlaces.args, waiting: { slot: 0, times: 4 } },
 };
+/** Played after a bet that waits in the third place: the fourth is there with no, one or two cards held. */
+export const DoubleInFourthPlace: Story = {
+  render: (args) => (
+    <>
+      {[[], [up("x-ray")], [up("x-ray"), down]].map((hand) => (
+        <div key={hand.length} className="h-[296px] w-[1920px]">
+          <StageFooter {...args} hand={hand} />
+        </div>
+      ))}
+    </>
+  ),
+  args: { waiting: { slot: 3, times: 2 } },
+  play: async ({ canvas }) => {
+    const hands = canvas.getAllByRole("group", {
+      name: t("ui-stage-footer.hand"),
+    });
+    await expect(hands).toHaveLength(3);
+    for (const hand of hands) {
+      await expect(hand.children).toHaveLength(4);
+      await expect(
+        hand.children[3]!.querySelector('[data-part="waiting-double"]'),
+      ).toBeVisible();
+    }
+  },
+};
 /** Played from the last place, with the longest names. */
 export const FourPlacesDoubleLast: Story = {
   ...FourPlaces,
