@@ -2,6 +2,18 @@
   "scene": "rd_acerto",
   "sounds": [
     {
+      "file": "score-grow",
+      "label": "Pedestal grows",
+      "level": 0.5,
+      "names": {
+        "1": "points climbing, big end",
+        "2": "soft pops climbing",
+        "3": "new, one hit",
+        "4": "new marimba run"
+      },
+      "at": [6.5]
+    },
+    {
       "file": "card-free",
       "label": "Last-place card",
       "level": 0.4,
