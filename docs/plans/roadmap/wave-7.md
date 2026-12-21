@@ -19,12 +19,20 @@ These share files, so they run one after another:
 
 ## To do
 
+### engine-bet-events
+
+- **Goal:** The engine says when a bet is played and how it ended (`allOrNothingPlayed`, `allOrNothingEnded`), and the next clock waits for the wiped scene. Its own task because it changes `E/types.ts`: no other open task changes that file until it merges.
+- **Covers:** cards.md (All or Nothing), owner decisions 100, 177 and the wiped-scene wait of 2026-12-20
+- **Files owned:** As in its plan, `docs/plans/engine-bet-events.md`: `E/types.ts`, `K/all-or-nothing.ts`, `K/double.ts`, `K/all-or-nothing.events.test.ts` (new), `A/guessWord.ts` and `E/afterMiss.ts` (the clock's start only), `AN/index.tsx` (two `fileFor` entries), `AN/anim-double.timing.ts` (`DROP` only)
+- **Depends on:** ui-bet-waiting (merged). Approved and being built
+- **Done when:** As its plan says.
+
 ### anim-all-or-nothing
 
 - **Goal:** Animate a Tudo ou nada when it's played, on a right guess (×3), on a miss (the round's points are wiped), and when the turn ends unused, open or closed, also beside a waiting Double. On the TV and the single screen.
 - **Covers:** cards.md (All or Nothing), owner request of 2026-12-20, design's answer to `inbox/design/anim-all-or-nothing.md`
-- **Files owned:** Set by its plan; mostly `src/animations`, next to `anim-double` and `anim-letter`
-- **Depends on:** ui-bet-waiting (merged), and design's answer. The owner asked so far only for the design, not to build
+- **Files owned:** As in its plan, `docs/plans/anim-all-or-nothing.md`
+- **Depends on:** engine-bet-events. Both plans approved by the owner on 2026-12-20
 - **Done when:** Set by its plan.
 
 ## Done
