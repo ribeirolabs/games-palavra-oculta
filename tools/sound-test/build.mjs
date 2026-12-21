@@ -52,6 +52,8 @@ function swap(from, to) {
 if (!new RegExp(`\\b${config.scene}(\\(\\)\\{|:)`).test(html))
   throw new Error(`No scene "${config.scene}"`);
 
+// Where the game's scene differs from the design's
+for (const [from, to] of config.swaps ?? []) swap(from, to);
 swap(
   '<div id="ui">',
   `<style>#gs{display:none!important}#snd{display:grid;gap:8px}#snd b{min-width:110px}#snd button:disabled{opacity:.45;cursor:default}</style><div id="ui"><div id="snd"></div>`,
@@ -86,13 +88,13 @@ function page(rows, data) {
     });
   }
   // Every version plays at its row's peak level, or the louder one always seems better
-  const play = (row, i) => {
+  const play = (row, speed = 1) => {
     const clip = clips[pick[row.file]];
     if (!clip) return;
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     source.buffer = clip.buffer;
-    source.playbackRate.value = row.speeds?.[i] ?? 1;
+    source.playbackRate.value = speed;
     gain.gain.value = row.level / clip.peak;
     source.connect(gain).connect(ctx.destination);
     source.start();
@@ -100,7 +102,9 @@ function page(rows, data) {
   };
   window.__cross = (from, to) => {
     for (const row of rows)
-      row.at.forEach((at, i) => from < at && to >= at && play(row, i));
+      row.at.forEach(
+        (at, i) => from < at && to >= at && play(row, row.speeds?.[i]),
+      );
   };
   const go = async () => {
     await ctx.resume();
@@ -147,7 +151,16 @@ function page(rows, data) {
       add(`Only ${row.label}`, async () => {
         await ctx.resume();
         row.at.forEach((at, i) =>
-          setTimeout(() => play(row, i), (at - row.at[0]) * 1000),
+          setTimeout(() => play(row, row.speeds?.[i]), (at - row.at[0]) * 1000),
+        );
+      });
+  // A sound that climbs over several turns, heard step after step
+  for (const row of rows)
+    if (row.options.length && row.climb)
+      add(`${row.label}: ${row.climb.length} steps`, async () => {
+        await ctx.resume();
+        row.climb.forEach((speed, i) =>
+          setTimeout(() => play(row, speed), i * 600),
         );
       });
   let timers = [];
