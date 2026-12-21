@@ -80,7 +80,7 @@ It says only what the TV shows: whose turn it is. Only the host's window plays i
 Each sound group is its own line, and so is each stop.
 
 - **Rules:** Z logs `letter-wrong 0.75 x1`, then `turn-slide 1.2 x1, turn-change 1.75 x1`. Unmounting then logs two stops.
-- **TurnChange:** Z, then Undo: two stops and no sound. Z, Menu, Menu, Undo: one stop at the menu, for `letter-wrong`, and one at the undo. Z twice: the second stops both and plays both again.
+- **TurnChange:** Z, then Undo: two stops and no sound. Z, Menu, Menu, Undo: one stop at the menu, for `letter-wrong`, and one at the undo. Z, then X, another wrong letter: it stops both and plays both again.
 - **ReducedMotion:** Z logs `letter-wrong 0 x1`, then `turn-change 0 x1`.
 
 ## Risks

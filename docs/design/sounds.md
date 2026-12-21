@@ -1,6 +1,6 @@
 # Sounds
 
-Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the click, the right and the wrong letter and the streaks so far.
+Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the click, the right and the wrong letter, the streaks and the turn change so far.
 
 ## Feel
 

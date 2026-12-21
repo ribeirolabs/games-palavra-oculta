@@ -13,6 +13,7 @@ import {
   WORD_SHAKES_AT,
   letterSteps,
 } from "../animations/anim-letter.timing";
+import { moves, nextSlide, travelOf } from "../animations/turn-slide.timing";
 import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
 import { sceneSeconds } from "../hooks/useRevealing";
 
@@ -26,6 +27,8 @@ const names = [
   "points-up",
   "streak-step",
   "streak-full",
+  "turn-slide",
+  "turn-change",
   "click",
 ] as const;
 export type SoundName = (typeof names)[number];
@@ -147,6 +150,38 @@ export function soundsFor(
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)
         .map((cue) => ({ ...cue, at: 0 }))
     : cues;
+}
+
+/**
+ * The sounds of the turn passing from `before` to `view`: the wooden plate sets
+ * off, then lands. Only a new turn has a higher timer id: an undo restores a
+ * lower one, and a new round comes from a round end, which has no timer.
+ */
+export function turnSounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  if (
+    !before.turnTimer ||
+    !view.turnTimer ||
+    Number(view.turnTimer.id) <= Number(before.turnTimer.id)
+  )
+    return [];
+  // From time 0, so its start is how long it waits.
+  const slide = nextSlide(null, before, view, 0, 0, false);
+  if (!slide || !moves(slide)) return [];
+  // Held only when nothing plays before it, so it sets off at once.
+  const at = (slide.start ?? 0) / 1000;
+  const lands = { name: "turn-change" as const, speed: 1 };
+  if (reduced) return [{ ...lands, at: 0 }];
+  return [
+    // From above, when the turn's player left, it doesn't slide.
+    ...(slide.from === null
+      ? []
+      : [{ name: "turn-slide" as const, at, speed: 1 }]),
+    { ...lands, at: at + travelOf(slide) },
+  ];
 }
 
 /** A sound later than this, in seconds, is worse than none. */
