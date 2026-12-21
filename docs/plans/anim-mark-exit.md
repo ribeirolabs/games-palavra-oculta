@@ -12,7 +12,7 @@ When a Curse, Block, Toll or Pressure mark leaves a player, it swells, shrinks a
 
 ## Files owned
 
-New: `src/animations/mark-exit.timing.ts`, `mark-exit.timing.test.ts` and `mark-exit.stories.tsx`.
+New: `src/animations/mark-exit.timing.ts`, `mark-exit.timing.test.ts`, `mark-exit.stories.tsx` and `anim-shop.timing.ts` (with `anim-shop.tsx` reading it).
 
 Changed:
 
@@ -51,7 +51,7 @@ The delay of one mark is worked out this way:
 - Admin (`stage` false): 0.
 - A Curse, when `view.events` has a `letterRevealed` by its player: `CURSE_LEAVES_AT`. This holds even when that letter ends the round.
 - Otherwise, when `view.turn` is null: held.
-- When a new turn started, even for the same player: the result's show time plus `MARK_EXIT.wait`. That show time comes from `showsAt` (exported from `useBeforeLetter.ts`, with the same card-lost rule), or 0.
+- When a new turn started, even for the same player: the result's show time plus `MARK_EXIT.wait`. When the last shop purchase starts the round, the result is the end of anim-shop's scene (`boughtSeconds`, in a new `anim-shop.timing.ts` that `anim-shop.tsx` also reads). That show time comes from `showsAt` (exported from `useBeforeLetter.ts`, with the same card-lost rule), or 0.
 - Otherwise (undo, or a removal outside the turn player): 0.
 
 A new turn means `view.turnTimer.id` is greater than `before`'s, or `before` had none. Every turn start makes a fresh turn timer with the next id (`E/turn.ts` `startTurnFrom`), and an undo restores the older, lower one. Empty `events` can't tell an undo, because a pass has none either. Pressure's time cap also renews the id, but that action lands a mark rather than removing one.
@@ -64,7 +64,7 @@ A new turn means `view.turnTimer.id` is greater than `before`'s, or `before` had
 
 Each slot owns the gap after it. Drop the flex gap from `marks` and `title`, give each slot a margin-end of the gap between marks, and give the last slot that isn't closing the gap to the name. At rest the spacing is unchanged.
 
-A leaving slot is `aria-hidden` and sits above its neighbours. A layout effect plays two WAAPI animations with `startTime = start`, so a remounted or copied panel picks up mid-exit:
+A leaving slot is `aria-hidden` and sits above its neighbours. A layout effect plays two WAAPI animations with `startTime = start`, so a remounted or copied panel picks up mid-exit. It measures the slot again when its size classes change (a current panel turns small), until its space starts closing:
 
 - the icon swells (`out`), then shrinks and fades (`inn`);
 - from 0.4 s, the slot's measured width and margin go to 0 (`io`).
@@ -81,7 +81,7 @@ A local timer marks the slot as closing at `start + 0.4 s`, and from then on it 
 - `SingleScreen`: `drawn` the same way, so every moment gets it through `MomentProps` as it does today.
 - `AdminScreen`: `useMarkExits(view, false)`.
 - `Animations` keeps the plain view. `AnimationQueue` takes each new object as the next state, so a dropped entry would overwrite the running scene's `before`.
-- `Before` gets an optional `after` view, which `anim-letter` passes. On mount it puts `nextLeaving({}, before, after, document.timeline.currentTime, true, reducedMotion())` on its copy's players, once. That way a Curse lifted by the letter that ends the round exits in the old row, and stays gone.
+- `Before` gets an optional `after` view, which `anim-letter` passes. On mount it puts `nextLeaving(pending, before, after, document.timeline.currentTime, true, reducedMotion())` on its copy's players, once. `pending` is the drawn view's entries, from a `LeavingContext` the TV and single screen put around `Animations`, so a Curse a first letter lifted still exits in the next letter's copy. That way a Curse lifted by the letter that ends the round exits in the old row, and stays gone.
 
 **Check:** the `Animations/MarkExit` stories.
 
@@ -100,6 +100,8 @@ No engine change. There is one new UI type, `LeavingMark`, optional on the playe
 In `mark-exit.timing.test.ts`, one per rule (starting state, then result):
 
 - Admin, Toll gone at round end: 0.
+- Last shop buy starts the round: Block waits for the scene, plus 0.25 s.
+- A pending entry survives a later view during the turn; a finished one goes.
 - Cursed player's right letter: 1.45 s.
 - Round-ending right letter, player cursed and tolled: Curse 1.45 s, Toll held.
 - Spent Pressure at round end: held.
