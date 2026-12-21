@@ -20,6 +20,30 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-timer (merged)
 - **Done when:** The new sound plays in the game and the owner has approved it there.
 
+### sound-letter-out
+
+- **Goal:** Make the sound of an eliminated letter, `letter-out`, with the owner and play it for each letter Eliminar 1 or 3 letras removes.
+- **Covers:** `docs/design/sounds.md` (the `letter-out` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-letter-out.md`
+- **Depends on:** sound-card-play, anim-remove-letters (merged)
+- **Done when:** As its plan says.
+
+### sound-boost
+
+- **Goal:** Make the sound of a boost, `boost`, with the owner and play it as a Double or an All or Nothing reaches the word's value.
+- **Covers:** `docs/design/sounds.md` (the `boost` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-boost.md`
+- **Depends on:** sound-card-play, anim-double, anim-all-or-nothing (merged)
+- **Done when:** As its plan says.
+
+### sound-card-help
+
+- **Goal:** Make the sound of a card that helps its player, `card-help`, with the owner and play it for Second Chance and Extra Life.
+- **Covers:** `docs/design/sounds.md` (the `card-help` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-card-help.md`
+- **Depends on:** sound-card-play, anim-second-chance (merged)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
