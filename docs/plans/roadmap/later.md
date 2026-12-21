@@ -20,6 +20,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing. Design approved (857335a)
 - **Done when:** The motions are built to the design's values, with stories.
 
+### ui-tile-points
+
+- **Goal:** While Double or Tudo ou nada is in play, the word's tiles show what each letter now earns, with the same look as the round end's tile points. Without one, the tiles show no points (the owner's "maybe by default").
+- **Covers:** owner request of 2026-12-21, rules.md (Scoring)
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox). `C/WordBoard` is shared with anim-idle (turning tiles), and anim-all-or-nothing animates the same moments
+- **Done when:** Set by its plan. Ask the owner first: the number for a letter (1) or for a word guess (2) per hidden letter, under each card; and which screens.
+
 ## Done
 
 ### anim-ban-letter
