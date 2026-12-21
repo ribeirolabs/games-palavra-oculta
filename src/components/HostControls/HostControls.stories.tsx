@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, fn } from "storybook/test";
 
 import { t } from "../../i18n";
+import { ClosedReason } from "../AdminTurn/ClosedReason";
 import {
   HostControls,
   type HostAction,
@@ -488,5 +489,30 @@ export const ClicksDisabled: Story = {
     await expect(check).toBeDisabled();
     await userEvent.click(check);
     await expect(args.actions[0]!.onClick).not.toHaveBeenCalled();
+  },
+};
+
+/** A line under a button that can't be used now: the button stays level with the others. */
+export const NoteUnderAction: Story = {
+  args: {
+    status: { text: "Tudo ou nada", detail: "O tempo está parado" },
+    actions: [
+      {
+        label: "Jogar",
+        tone: "gold",
+        disabled: true,
+        note: <ClosedReason reason="half" />,
+        onClick: fn(),
+      },
+      { label: "Fechar", keys: ["Esc"], tone: "neutral", onClick: fn() },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const [play, close] = ["Jogar", "Fechar"].map((name) =>
+      canvas
+        .getByRole("button", { name: new RegExp(`^${name}`) })
+        .getBoundingClientRect(),
+    );
+    await expect(play!.top).toBe(close!.top);
   },
 };

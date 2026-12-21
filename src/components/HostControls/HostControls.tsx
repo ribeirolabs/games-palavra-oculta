@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { t } from "../../i18n";
+import { fadeOff } from "../AdminTurn/variants";
 import * as styles from "./variants";
 
 export interface HostAction {
@@ -15,6 +16,8 @@ export interface HostAction {
   /** `accent` is a text button in gold, as "Chutar a palavra" at zero; `neutral` is framed in grey, as "Não usar". */
   tone?: "plain" | "accent" | "outline" | "neutral" | "gold" | "danger";
   disabled?: boolean;
+  /** A short line centered under the button, as why Jogar is greyed. The button stays level with the others. */
+  note?: ReactNode;
   onClick: () => void;
 }
 
@@ -48,14 +51,18 @@ function ActionButton({
     tone: action.tone,
     disabled: action.disabled ?? false,
   });
-  return (
+  const button = (
     <button
       type="button"
       disabled={action.disabled}
       aria-keyshortcuts={action.shortcut}
       onClick={action.onClick}
       data-short={action.shortLabel ? "" : undefined}
-      className={s.base()}
+      className={s.base({
+        className: action.note
+          ? fadeOff({ off: action.disabled ?? false })
+          : undefined,
+      })}
     >
       <span className={s.row()}>
         {action.icon}
@@ -71,6 +78,15 @@ function ActionButton({
         </span>
       )}
     </button>
+  );
+  if (!action.note) return button;
+  return (
+    <div className="relative shrink-0">
+      {button}
+      <div className="absolute top-full left-1/2 w-max -translate-x-1/2">
+        {action.note}
+      </div>
+    </div>
   );
 }
 

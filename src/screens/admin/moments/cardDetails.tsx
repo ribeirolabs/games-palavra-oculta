@@ -3,6 +3,8 @@ import {
   NamedText,
 } from "../../../components/AdminMoment/AdminMoment";
 import { adminButton } from "../../../components/AdminMoment/variants";
+import { ClosedReason } from "../../../components/AdminTurn/ClosedReason";
+import { fadeOff } from "../../../components/AdminTurn/variants";
 import {
   CardDetails,
   CardDetailsClose,
@@ -52,19 +54,28 @@ function Details({
         />
       }
       actions={
-        <>
+        // From the top, so Jogar stays level with Fechar when a reason hangs under it.
+        <div className="flex flex-wrap items-start gap-2.5">
           {cardPlay && (
-            <button
-              type="button"
-              disabled={cardPlay.disabled}
-              onClick={cardPlay.play}
-              className={adminButton({ disabled: cardPlay.disabled })}
-            >
-              {t("ui-admin-turn-controls.play")}
-            </button>
+            <div className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                disabled={cardPlay.disabled}
+                onClick={cardPlay.play}
+                className={adminButton({
+                  disabled: cardPlay.disabled,
+                  className: fadeOff({ off: cardPlay.disabled }),
+                })}
+              >
+                {t("ui-admin-turn-controls.play")}
+              </button>
+              {cardPlay.closedReason !== undefined && (
+                <ClosedReason reason={cardPlay.closedReason} />
+              )}
+            </div>
           )}
           <CardDetailsClose layout="admin" onClose={close} showEsc={!covered} />
-        </>
+        </div>
       }
     >
       <CardDetails layout="admin" card={details.card} owner={owner} />

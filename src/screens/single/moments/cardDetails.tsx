@@ -1,3 +1,4 @@
+import { ClosedReason } from "../../../components/AdminTurn/ClosedReason";
 import { CardDetails } from "../../../components/CardDetails/CardDetails";
 import { cardName } from "../../../components/CardDetails/cardName";
 import {
@@ -34,6 +35,9 @@ function Details({
           label: t("ui-admin-turn-controls.play"),
           tone: "gold",
           disabled: cardPlay.disabled,
+          note: cardPlay.closedReason !== undefined && (
+            <ClosedReason reason={cardPlay.closedReason} />
+          ),
           onClick: cardPlay.play,
         },
       ]

@@ -16,6 +16,11 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import {
+  betGame,
+  expectReason,
+  type BetSetup,
+} from "../../../fixtures/all-or-nothing-closed";
 import { expectResultsBehind } from "../../../fixtures/round-end-behind";
 import { t } from "../../../i18n";
 import { SingleScreen } from "../SingleScreen";
@@ -69,13 +74,16 @@ function open(
     { kind: "turn", owner: "nina", durationMs: 60_000 },
     now - 15_000,
   );
-  return reduce(timed, {
+  return show(timed, details);
+}
+
+const show = (state: GameState, details: CardDetails) =>
+  reduce(state, {
     type: "openCardDetails",
     details,
-    now,
+    now: Date.now(),
     seed: 0,
   });
-}
 
 const sent = (type: string, rest: object = {}) =>
   expect.objectContaining({ type, ...rest });
@@ -253,5 +261,59 @@ export const EightPlayersLongName: Story = {
         hands: { maria: { hand: [up("cut-in", 3)] } },
       },
     ),
+  },
+};
+
+/** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason under it. */
+const betClosed = (
+  setup: BetSetup,
+  reason: Parameters<typeof expectReason>[1],
+): Story => ({
+  args: {
+    state: show(betGame("single", setup), {
+      kind: "hand",
+      owner: "nina",
+      index: 0,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeDisabled();
+    await expectReason(canvasElement, reason);
+    // Whole, inside the control line at the window's bottom.
+    const box = canvasElement
+      .querySelector('[data-part="closed-reason"]')!
+      .getBoundingClientRect();
+    await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+  },
+});
+
+export const BetClosedHalf: Story = betClosed({ called: "aeo" }, "half");
+export const BetClosedActive: Story = betClosed({ bet: true }, "active");
+export const BetClosedNoPoints: Story = betClosed(
+  { roundPoints: 0 },
+  "noPoints",
+);
+/** Half open and no points: the half-open one shows. */
+export const BetClosedBoth: Story = betClosed(
+  { called: "aeo", roundPoints: 0 },
+  "half",
+);
+
+/** The bet already on, opened after half of the word is open: Jogar is grey, and no reason shows. */
+export const PlayedBetClosed: Story = {
+  args: {
+    state: show(betGame("single", { called: "aeo", bet: true, hand: [] }), {
+      kind: "waiting",
+      owner: "nina",
+      card: "all-or-nothing",
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeDisabled();
+    await expectReason(canvasElement, null);
   },
 };

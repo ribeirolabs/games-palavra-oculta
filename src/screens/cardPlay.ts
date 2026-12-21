@@ -27,9 +27,17 @@ export function useCardPlay(view: HostView, dispatch: Dispatch) {
     owner === view.turn?.player;
   if (!inTurnHand || card.faceDown) return null;
 
+  // Undefined for any other card, and for a bet already played.
+  const closedReason =
+    !waiting && card.card === "all-or-nothing"
+      ? view.allOrNothingClosed
+      : undefined;
+
   return {
+    closedReason,
     disabled:
       waiting ||
+      !!closedReason ||
       !before.includes(card.card) ||
       view.pauseReasons.some((r) => heldByHost.includes(r)),
     play: () => {

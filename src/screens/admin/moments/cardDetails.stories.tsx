@@ -16,6 +16,11 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import {
+  betGame,
+  expectReason,
+  type BetSetup,
+} from "../../../fixtures/all-or-nothing-closed";
 import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
@@ -273,4 +278,60 @@ export const FaceDown960x600: Story = {
   args: { state: long({ kind: "hand", owner: "davi", index: 2 }) },
   globals: at("960x600"),
   play: ({ canvasElement }) => expectPage(canvasElement),
+};
+
+/** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason under it. */
+const betClosed = (
+  setup: BetSetup,
+  reason: Parameters<typeof expectReason>[1],
+): Story => ({
+  args: {
+    state: open(betGame("split", setup), {
+      kind: "hand",
+      owner: "nina",
+      index: 0,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeDisabled();
+    await expectReason(canvasElement, reason);
+    await expectPage(canvasElement);
+  },
+});
+
+export const BetClosedHalf: Story = betClosed({ called: "aeo" }, "half");
+export const BetClosedActive: Story = betClosed({ bet: true }, "active");
+export const BetClosedNoPoints: Story = betClosed(
+  { roundPoints: 0 },
+  "noPoints",
+);
+/** Half open and no points: the half-open one shows. */
+export const BetClosedBoth: Story = betClosed(
+  { called: "aeo", roundPoints: 0 },
+  "half",
+);
+
+/** The bet already on, opened after half of the word is open: Jogar is grey, and no reason shows. */
+export const PlayedBetClosed: Story = {
+  args: {
+    state: open(betGame("split", { called: "aeo", bet: true, hand: [] }), {
+      kind: "waiting",
+      owner: "nina",
+      card: "all-or-nothing",
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeDisabled();
+    await expectReason(canvasElement, null);
+  },
+};
+
+/** The narrowest window, with the longest reason. */
+export const BetClosed960x600: Story = {
+  ...BetClosedHalf,
+  globals: at("960x600"),
 };
