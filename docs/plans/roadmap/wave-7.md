@@ -19,13 +19,29 @@ These share files, so they run one after another:
 
 ## To do
 
+### engine-bet-view
+
+- **Goal:** The engine side of showing Tudo ou nada: selectors for the bet (played, waiting, closed) and the bet's slot, so the screens can show why Jogar is greyed and the lifted bet. First of three tasks split from the all-or-nothing-closed plan (owner-approved).
+- **Covers:** cards.md (All or Nothing), owner decisions 47, 59, 109, 156 and 198
+- **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` (new)
+- **Depends on:** nothing. It merges before engine-card-play-time (same files: `E/types.ts`, `E/view.ts`), which rebases on it
+- **Done when:** The selectors and the slot are in, with tests.
+
 ### all-or-nothing-closed
 
-- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden. Today Jogar is only greyed out. The owner asked for "some sort of like animation or explanation".
-- **Covers:** cards.md (All or Nothing), owner request of 2026-12-20
-- **Files owned:** Set by its plan
-- **Depends on:** cards-mid-turn (merged; the limit is now crossed mid-turn more often). Needs design (inbox): an animation, a text or both, on the TV, the host panel and the single screen
-- **Done when:** All three screens explain it for a card in the hand, with stories. A bet already played that drops to a normal guess is shown too (owner decision, 2026-12-20).
+- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden: the reason under the greyed Jogar on the host panel and the single screen, plus the scope text.
+- **Covers:** cards.md (All or Nothing), screens.md (Word value), owner request of 2026-12-20, decision 198, `docs/design/screens/all-or-nothing-closed.html`, design's answer in `inbox/dev/all-or-nothing-closed.md`
+- **Files owned:** `C/AdminTurn/` (the reason only), `C/HostControls/` (a note under an action), `S/cardPlay.ts`, `S/single/moments/cardDetails.tsx`, `S/admin/moments/cardDetails.tsx`, `src/i18n/pt-BR/all-or-nothing-closed.ts` (new), `src/fixtures/all-or-nothing-closed.ts` (new), `docs/scope/screens.md` ("Word value" and a new bullet), `docs/scope/cards.md` (one line after the card list)
+- **Depends on:** engine-bet-view
+- **Done when:** Both screens say why for a card in the hand, with stories.
+
+### ui-bet-waiting
+
+- **Goal:** Show a played bet lifted in the hand on the TV and the single screen, and in the host's card row as "Valendo"; when the limit closes it drops, goes grey, and "Vale" falls to the normal value (owner decision 198).
+- **Covers:** cards.md (All or Nothing), decision 198, `docs/design/screens/all-or-nothing-closed.html`
+- **Files owned:** `C/StageFooter/`, `C/AdminTurn/`, `S/moment.ts`, `S/admin/moments/turn.tsx`, `S/single/SingleScreen.tsx`, `S/tv/TvScreen.tsx`, `S/single/moments/betWaiting.stories.tsx` (new), `src/fixtures/ui-bet-waiting.ts` (new), `src/i18n/pt-BR/ui-bet-waiting.ts` (new), `AN/motion.ts`, `AN/Before.tsx`, `AN/index.tsx` (`useHiddenCards` only), `AN/anim-letter.tsx`, `AN/anim-double.tsx`, and the `waiting` line in `AN/anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-remove-letters.tsx`, `anim-earn-card.tsx` and `anim-cancel-play.tsx`
+- **Depends on:** engine-bet-view, and all-or-nothing-closed (same file: `C/AdminTurn/`). Its visuals wait on three open design questions in `inbox/design/all-or-nothing-closed.md`. Shares `AN/anim-cancel-play.tsx` with card-cancel-window, on different lines: whichever merges second rebases
+- **Done when:** The bet shows lifted and drops on closing on all three screens, with stories.
 
 ## Done
 

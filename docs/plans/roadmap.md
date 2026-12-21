@@ -16,9 +16,9 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 4](roadmap/wave-4.md) | 0     | 33   |
 | [Wave 5](roadmap/wave-5.md) | 0     | 31   |
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
-| [Wave 7](roadmap/wave-7.md) | 1     | 23   |
+| [Wave 7](roadmap/wave-7.md) | 3     | 23   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 2     | 9    |
+| [Later](roadmap/later.md)   | 3     | 9    |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -81,7 +81,7 @@ Found during wave 6. Not tasks yet.
 - **Screen round-end stories show the old look.** The round-end stories in `src/screens/` don't pass `points`, so they look like an older save. The game isn't affected (round-end-points, 2026-12-20).
 - **Card short text overlaps the card** in the stage target picker and the attack scene, worst on Toll; Pressure's two lines touch it. Design. Untested suggestion for Pressure: "O alvo joga em até 5 segundos." (card-pressure-anytime, 2026-12-20)
 - **Four marks squeeze names.** A short name is cut in the stage target picker ("Rui" becomes "R..") and a long one sits against the score in the current player's panel. Design. (card-pressure-anytime, 2026-12-20)
-- **Flaky stories** `animations-double--played` (TV and single) and `animations-earncard--steal-beside-double-first`, on `main` too (card-pressure-anytime, 2026-12-20). `animations-banletter--first-row` failed 1 run in 3 before the flight-clock fix, and once in about 20 after it. It hasn't failed since, but no error was captured (fix-first-row, 2026-12-20).
+- **Flaky story** `animations-banletter--first-row` failed 1 run in 3 before the flight-clock fix, and once in about 20 after it. It hasn't failed since, but no error was captured (fix-first-row, 2026-12-20).
 - **Old Pressure rule** in `docs/design/screens/cards-detail.html:26`: "O próximo jogador tem 5 segundos para jogar."
 - **Story `Animations/EarnCard/StealBesideDoubleFirst` fails** ("expected 1637 to be less than 2"), also without fix-last-place-card-wait (2026-12-20).
 - **Slow Double test.** `double.waiting.edge.test.ts`, "the waiting Double keeps its limits, its events and its secrets", takes 3 to 4 s in the full suite and has timed out at 5 s under load. Use fewer seeds or a longer timeout.
