@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### anim-second-chance
-
-- **Goal:** Playing Second Chance or Extra Life animates, with a smooth transition like the other card actions, instead of just closing the dialog, on every screen that shows the game.
-- **Covers:** owner requests of 2026-12-21
-- **Files owned:** Set by its plan
-- **Depends on:** Needs design (inbox)
-- **Done when:** As its plan says.
-
 ### sound-round-end
 
 - **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
@@ -254,3 +246,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by the session
 - **Depends on:** nothing
 - **Done when:** As the goal says.
+
+### anim-second-chance
+
+- **Goal:** Playing Second Chance or Extra Life animates, with a smooth transition like the other card actions, instead of just closing the dialog, on every screen that shows the game.
+- **Covers:** owner requests of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox)
+- **Done when:** As its plan says.
