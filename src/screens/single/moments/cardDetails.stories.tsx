@@ -184,10 +184,10 @@ export const AtRoundEnd: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    const [close] = within(canvasElement).getAllByRole("button", {
-      name: /^Fechar/,
-    });
-    await expectResultsBehind(close!);
+    const choice = within(canvasElement).getByLabelText(
+      t("ui-incoming-card.region"),
+    );
+    await expectResultsBehind(choice);
   },
 };
 

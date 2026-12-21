@@ -4,14 +4,16 @@ import { useFit } from "../../hooks/useFit";
 import { stage } from "./variants";
 
 export interface StageProps {
-  players: ReactNode;
-  word: ReactNode;
-  info: ReactNode;
-  footer: ReactNode;
+  players?: ReactNode;
+  word?: ReactNode;
+  info?: ReactNode;
+  footer?: ReactNode;
   /** Full mode: the host's line under the stage. Absent on the TV. */
   controls?: ReactNode;
   /** Covers the whole stage, above every slot: card details, countdowns. */
   overlay?: ReactNode;
+  /** No stone of its own: what is behind shows. */
+  clear?: boolean;
 }
 
 const WIDTH = 1920;
@@ -31,10 +33,11 @@ export function Stage({
   footer,
   controls,
   overlay,
+  clear,
 }: StageProps) {
   const areaRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
-  const s = stage();
+  const s = stage({ clear });
 
   useFit(areaRef, canvasRef, WIDTH, HEIGHT, "both");
 
