@@ -126,6 +126,8 @@ export function nextSlide(
   // A new turn for the same player has a higher timer id; the round end has none.
   if (from === to && (!before.turnTimer || timerId(view) <= timerId(before)))
     return slide;
+  // A plate still on its way to them goes on; their bar is the plate's.
+  if (from === to && chained && slide?.to === to) return slide;
 
   const shows = showTime(before, view);
   const timer = before.turnTimer;
@@ -134,7 +136,8 @@ export function nextSlide(
   return {
     from,
     to,
-    start: shows === null ? null : now + shows * 1000,
+    // A refill with nothing to wait for (Pressure's cap) starts at once.
+    start: shows !== null ? now + shows * 1000 : from === to ? now : null,
     bar: timer && left !== null ? left / timer.durationMs : null,
     seconds:
       seconds !== null && seconds <= config.timerWarningSeconds

@@ -189,6 +189,18 @@ describe("when the plate goes to the new player", () => {
     );
   });
 
+  it("a new timer for the turn player with no result to wait for refills at once", () => {
+    // Pressure on the turn player caps their time with a new timer.
+    expect(slide({}, { timer: 6 })).toEqual(going({ to: "ana", start: NOW }));
+  });
+
+  it("a new timer for the player the plate is still going to keeps the slide", () => {
+    const last = going({ start: NOW - 100 });
+    expect(slide({ turn: "bia" }, { turn: "bia", timer: 6 }, { last })).toBe(
+      last,
+    );
+  });
+
   it("the turn kept with the same timer changes nothing", () => {
     expect(slide({}, {}, { last: null })).toBeNull();
   });
