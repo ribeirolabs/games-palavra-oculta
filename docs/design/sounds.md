@@ -1,6 +1,6 @@
 # Sounds
 
-Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the click, the right and the wrong letter, the streaks and every tile and card that turns over so far.
+Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the click, the right and the wrong letter, the streaks, every tile and card that turns over and the timer so far.
 
 ## Feel
 
@@ -61,7 +61,7 @@ Times such as "at 0.68 s" count from the start of that animation, and "event" is
 | Action           | When it plays                                                                                                                                                                 | File          | Status | Length | Level | Priority  | Prompt                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ | ------ | ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Turn changes     | The current player changes: after a wrong letter, with the panels, at 1.2 s; after a wrong word, once `word-wrong` ends; on a pass, at once. Also each new buyer in the shop. | `turn-change` | To do  | 0.6    | Quiet | Must have | 0.6-second one-shot of a heavy wooden token slid across a wooden table and stopped with a soft knock. Calm and neutral. Dark stone card room, close-miked, warm, dry, no voices, no music. Low to medium pitch, never shrill. Make 4 different versions, each at most 0.6 seconds long, named turn-change-1.mp3 to turn-change-4.mp3. Rename this session to turn-change.                                                           |
-| Time is ending   | Once per second over the last 5 seconds of any countdown: turn, defense, pause after a miss and shop. Silent while paused. A turn under Pressure starts ticking at once.      | `timer-tick`  | Done   | 0.5    | Quiet | Must have | 0.5-second one-shot of a single tick of a countdown: one tight, rounded wooden pop with a short, muted low marimba note inside it. Tense, punchy and juicy, starts at once, damped at once. Only one hit. Close-miked, warm, dry, no voices, no melody. Low to medium pitch, never shrill. Make 4 different versions, each at most 0.5 seconds long, named timer-tick-1.mp3 to timer-tick-4.mp3. Rename this session to timer-tick. |
+| Time is ending   | Each of the last 10 seconds (host's choice: off, 5, 10, 15) of a turn, defense, pause after a miss or shop. Silent while paused. Pressure: once its 5 s count (decision 177). | `timer-tick`  | Done   | 0.5    | Quiet | Must have | 0.5-second one-shot of a single tick of a countdown: one tight, rounded wooden pop with a short, muted low marimba note inside it. Tense, punchy and juicy, starts at once, damped at once. Only one hit. Close-miked, warm, dry, no voices, no melody. Low to medium pitch, never shrill. Make 4 different versions, each at most 0.5 seconds long, named timer-tick-1.mp3 to timer-tick-4.mp3. Rename this session to timer-tick. |
 | Time has run out | Any of those countdowns reaches zero, once.                                                                                                                                   | `timer-up`    | To do  | 1.2    | Loud  | Must have | 1.2-second one-shot of a deep old iron gong struck once and quickly damped by hand, with a low wooden thud under it. Final and serious. Dark stone card room, close-miked, warm, dry, no voices, no music. Low to medium pitch, never shrill. Make 4 different versions, each at most 1.2 seconds long, named timer-up-1.mp3 to timer-up-4.mp3. Rename this session to timer-up.                                                    |
 
 ### Cards
@@ -151,7 +151,8 @@ Both were made with `ffmpeg` from sounds the owner had already chosen, so their 
 ## Left out on purpose
 
 - **The title screen's animation:** browsers block sound until the first click or key, so it can't be heard.
-- **The pause, the menu, card details and undo:** the click is enough, and an undo must not replay old sounds.
+- **The pause, the menu, card details and undo:** the click is enough, and an undo must not replay old sounds. The countdown it brings back ticks as usual.
+- **The time left to cancel a played card:** it is part of the turn, not a countdown of its own.
 - **The All or Nothing icon turning grey:** a tile turns just before it, or `letter-wrong` says it.
 - **The star coming loose, the points on their way to the score, rank arrows and the last-place card at the round end:** another sound plays within a moment of each.
 - **A streak card's flight, a captured card's and anything landing in a hand:** the sound before it already said what happened.
@@ -167,7 +168,6 @@ Both were made with `ffmpeg` from sounds the owner had already chosen, so their 
 
 ## To decide
 
-The scope says [which window plays sound and that there is no mute button](../scope/technical.md). These wait for the owner. Once answered, they go into `docs/scope` too and this section goes away.
+The scope says [which window plays sound and that there is no mute button](../scope/technical.md). This waits for the owner. Once answered, it goes into `docs/scope` too and this section goes away.
 
 1. **Is there background music?** Recommended: none in version 1. People need to hear each other, and it would cover the quiet sounds.
-2. **How long does the clock tick?** Recommended: the last 5 seconds, as written above. That means the 5 second defense countdown, the 5 second pause after a miss and a turn under Pressure tick from start to end. The alternative is ticking only on the turn timer, or from 10 seconds.
