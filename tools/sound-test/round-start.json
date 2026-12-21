@@ -1,0 +1,18 @@
+{
+  "scene": "vz_rodada",
+  "sounds": [
+    {
+      "file": "round-start",
+      "label": "Round starts",
+      "level": 0.5,
+      "names": {
+        "1": "cards",
+        "2": "cards",
+        "3": "cards and marimba pops",
+        "4": "cards and marimba pops",
+        "5": "our flips and points"
+      },
+      "at": [0.8]
+    }
+  ]
+}

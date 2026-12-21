@@ -28,12 +28,20 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** play-sounds, sound-turn-change (merged)
 - **Done when:** As its plan says.
 
-### sound-round-start
+### sound-word-right
 
-- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
-- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
-- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess.
+- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
+- **Depends on:** play-sounds, play-flip-sounds (merged)
+- **Done when:** As its plan says.
+
+### sound-round-end
+
+- **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
+- **Covers:** `docs/design/sounds.md` (the `round-end` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-end.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-word-right
+- **Depends on:** play-sounds, play-flip-sounds (merged)
 - **Done when:** As its plan says.
 
 ## Done
@@ -229,4 +237,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `timer-tick` and `timer-up` rows), owner requests of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings
 - **Depends on:** play-sounds (merged).
+- **Done when:** As its plan says.
+
+### sound-round-start
+
+- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
+- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
 - **Done when:** As its plan says.
