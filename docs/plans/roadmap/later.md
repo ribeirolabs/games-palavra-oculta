@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (all merged). `anim-double` is now in `AN/anim-played-card`
 - **Done when:** As its plan says.
 
-### fix-right-letter-story
-
-- **Goal:** The story `Screens/Single` `RightLetterKeepsTheSecret` passes every time. It was already fixed once in wave 6 (timing: fixed waits, then reading the panel).
-- **Covers:** owner report of 2026-12-21
-- **Files owned:** Set by the session; likely `src/screens/single/SingleScreen.stories.tsx`
-- **Depends on:** nothing
-- **Done when:** The story passes repeatedly, and the cause is reported.
-
 ### anim-mark-exit
 
 - **Goal:** The marks beside a player's name (Curse, Block, Toll, Pressure and any other) animate out when they leave, on every screen with player panels.
@@ -165,3 +157,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by the session
 - **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
 - **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
+
+### fix-right-letter-story
+
+- **Goal:** The story `Screens/Single` `RightLetterKeepsTheSecret` passes every time. It was already fixed once in wave 6 (timing: fixed waits, then reading the panel).
+- **Covers:** owner report of 2026-12-21
+- **Files owned:** Set by the session; likely `src/screens/single/SingleScreen.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The story passes repeatedly, and the cause is reported.
+- **Cause:** a stale story, no leak in the game. Since ef1cb67 the copied panel row fades on its own, but the story checked the whole copy's opacity. `WrongLetterKeepsTheSecret` was fixed too.

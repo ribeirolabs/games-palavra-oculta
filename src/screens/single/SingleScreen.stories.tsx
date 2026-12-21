@@ -9,6 +9,10 @@ import {
   within,
 } from "storybook/test";
 
+import {
+  RIGHT_SHOWS_AT,
+  WRONG_SHOWS_AT,
+} from "../../animations/anim-letter.timing";
 import { defaultSettings } from "../../engine/actions/lobby";
 import { reduce } from "../../engine/reduce";
 import { setPauseReason, startTimer } from "../../engine/timer";
@@ -25,6 +29,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { eventually, record, shown } from "../../fixtures/anim-double";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
@@ -423,33 +428,40 @@ export const GuessPausedUndo: Story = {
   },
 };
 
-/** Calls `letter` for real and returns what the panels show, the copy or the real row. */
-async function call(canvasElement: HTMLElement, letter: string) {
-  await userEvent.keyboard(letter.toLowerCase());
-  const row = () =>
-    [...canvasElement.querySelectorAll('[data-part="players"]')].filter(
-      (el) =>
-        !el.closest('[data-part="before"]') ||
-        getComputedStyle(el.closest('[data-part="before"]')!).opacity === "1",
-    );
-  return () => {
-    const shown = row().filter(
-      (el) => getComputedStyle(el).visibility === "visible",
-    );
-    const bar = shown[0]?.querySelector('[role="progressbar"]');
-    return {
-      rows: shown.length,
-      seconds: Number(bar?.getAttribute("aria-valuenow")),
-      // The current player's panel is the one with the bar.
-      current: ["Bia", "Leo", "Nina", "Davi", "Rui"].find((name) =>
-        [...(shown[0]?.children ?? [])].some(
-          (panel) =>
-            panel.querySelector('[role="progressbar"]') &&
-            panel.textContent?.includes(name),
-        ),
+/**
+ * Calls `letter` for real and reads the panels on every frame, the copy or the
+ * real row, until they show `result`. Returns what they showed, in order, and
+ * the seconds it took: a slow machine can only make that longer.
+ */
+async function call(
+  canvasElement: HTMLElement,
+  letter: string,
+  result: string,
+) {
+  const panels = () => {
+    const rows = [
+      ...canvasElement.querySelectorAll('[data-part="players"]'),
+    ].filter(shown);
+    // The current player's panel is the one with the bar.
+    const bar = rows[0]?.querySelector('[role="progressbar"]');
+    const current = NAMES.find((name) =>
+      [...(rows[0]?.children ?? [])].some(
+        (panel) => panel.contains(bar!) && panel.textContent?.includes(name),
       ),
-    };
+    );
+    const more = Number(bar?.getAttribute("aria-valuenow")) > 30;
+    return `${rows.length} row, ${current}, ${more ? "over 30 s" : "up to 30 s"}`;
   };
+  const { stop } = record(panels);
+  const start = performance.now();
+  await userEvent.keyboard(letter.toLowerCase());
+  await eventually(() => expect(panels()).toBe(result));
+  const seconds = (performance.now() - start) / 1000;
+  // Until the copy leaves, so a second row would show too.
+  await eventually(() =>
+    expect(canvasElement.querySelector('[data-part="before"]')).toBeNull(),
+  );
+  return { seen: stop(), seconds };
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -458,15 +470,10 @@ export const RightLetterKeepsTheSecret: Story = {
   // Built at render: in `args` the clock would run from the file's load.
   render: () => <Playing state={game({ seconds: 30 })} />,
   play: async ({ canvasElement }) => {
-    const panels = await call(canvasElement, "Q");
-    await wait(250);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
-    await expect(panels().seconds).toBeLessThanOrEqual(30);
-    // Not a fixed wait: the scene runs on frames, which a background window slows.
-    await waitFor(() => expect(panels().seconds).toBeGreaterThan(30), {
-      timeout: 4000,
-    });
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
+    const result = "1 row, Nina, over 30 s";
+    const { seen, seconds } = await call(canvasElement, "Q", result);
+    await expect(seen).toEqual(["1 row, Nina, up to 30 s", result]);
+    await expect(seconds).toBeGreaterThanOrEqual(RIGHT_SHOWS_AT);
   },
 };
 
@@ -474,14 +481,10 @@ export const RightLetterKeepsTheSecret: Story = {
 export const WrongLetterKeepsTheSecret: Story = {
   render: () => <Playing state={game({ seconds: 30 })} />,
   play: async ({ canvasElement }) => {
-    const panels = await call(canvasElement, "Z");
-    await wait(500);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
-    await expect(panels().seconds).toBeLessThanOrEqual(30);
-    await waitFor(
-      () => expect(panels()).toMatchObject({ rows: 1, current: "Davi" }),
-      { timeout: 4000 },
-    );
+    const result = "1 row, Davi, over 30 s";
+    const { seen, seconds } = await call(canvasElement, "Z", result);
+    await expect(seen).toEqual(["1 row, Nina, up to 30 s", result]);
+    await expect(seconds).toBeGreaterThanOrEqual(WRONG_SHOWS_AT);
   },
 };
 
