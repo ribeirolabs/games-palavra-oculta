@@ -25,7 +25,7 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Goal:** When the turn passes to another player, an animation draws the eye from the old player to the new one, so the change is obvious, on every screen with player panels.
 - **Covers:** owner request of 2026-12-21
 - **Files owned:** Set by its plan
-- **Depends on:** Needs design (`inbox/design/anim-turn-change.md`). Shares the player panels with anim-mark-exit
+- **Depends on:** anim-mark-exit (merges first). Design in `inbox/design/anim-turn-change.md`; plan approved by the owner
 - **Done when:** As its plan says.
 
 ## Done
