@@ -28,6 +28,22 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** Needs design (inbox)
 - **Done when:** As its plan says.
 
+### sound-word-wrong
+
+- **Goal:** Make the wrong word sound, `word-wrong`, with the owner and play it on every wrong word guess, clear of the turn change sounds.
+- **Covers:** `docs/design/sounds.md` (the `word-wrong` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-wrong.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-round-start
+
+- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
+- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
