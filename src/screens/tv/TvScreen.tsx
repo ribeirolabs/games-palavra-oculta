@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
+import { drawnCurrent, slideOf } from "../../animations/turn-slide.timing";
 import { useTurnSlide } from "../../components/idle";
 import {
   LeavingContext,
@@ -62,8 +63,10 @@ function TvStage({ state }: { state: GameState }) {
   const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
   const view = useMarkExits(useTurnSlide(useHeldRoundEnd(live), idle), true);
   const now = useNow();
-  const current = activePlayer(view);
+  const slide = slideOf(view);
+  const current = drawnCurrent(activePlayer(view), slide);
   const player = view.players.find((p) => p.id === current);
+  const old = view.players.find((p) => p.id === slide?.from);
 
   return (
     <main
@@ -87,6 +90,8 @@ function TvStage({ state }: { state: GameState }) {
             letters={view.letters}
             hand={player?.hand ?? []}
             waiting={waitingOf(player)}
+            slide={slide}
+            was={old && { hand: old.hand, waiting: waitingOf(old) }}
           />
         }
         overlay={

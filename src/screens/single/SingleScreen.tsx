@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
+import { drawnCurrent, slideOf } from "../../animations/turn-slide.timing";
 import { useTurnSlide } from "../../components/idle";
 import {
   LeavingContext,
@@ -147,8 +148,11 @@ export function SingleStage({
   inert,
 }: SingleStageProps) {
   const now = useNow();
-  const current = activePlayer(view);
+  const slide = slideOf(view);
+  // While the plate waits to set off, the old player's hand.
+  const current = drawnCurrent(activePlayer(view), slide) ?? undefined;
   const player = view.players.find((p) => p.id === current);
+  const old = view.players.find((p) => p.id === slide?.from);
   const onPlaceClick =
     onCardClick && current !== undefined
       ? (place: HandPlace) => onCardClick(current, place)
@@ -185,6 +189,8 @@ export function SingleStage({
             onLetter={onLetter}
             onCardClick={onPlaceClick}
             dimmed={dimFooter}
+            slide={slide}
+            was={old && { hand: old.hand, waiting: waitingOf(old) }}
           />
         }
         overlay={

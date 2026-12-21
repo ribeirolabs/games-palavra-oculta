@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, within } from "storybook/test";
+
+import { SLIDE, type TurnSlide } from "../../animations/turn-slide.timing";
 
 import type {
   CardId,
@@ -8,6 +11,7 @@ import type {
   PublicCard,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { timelineNow } from "../marks";
 import { Stage } from "../Stage/Stage";
 import { StageFooter } from "./StageFooter";
 import type { Waiting } from "./wells";
@@ -374,5 +378,99 @@ export const BetWaitingDimmed: Story = {
     await expect(onTop(canvas.getByRole("group", { name: "Raio-X" }))).toBe(
       false,
     );
+  },
+};
+
+// ---------- The turn passes
+
+/** Nina's three cards give way to Davi's two, as the plate sets off when it mounts. */
+function Swap({
+  from = "nina",
+  held = false,
+  chained = false,
+}: {
+  from?: string | null;
+  held?: boolean;
+  chained?: boolean;
+}) {
+  const [start] = useState(() => (held ? null : timelineNow()));
+  const slide: TurnSlide = {
+    from,
+    to: "davi",
+    start,
+    bar: 1,
+    seconds: null,
+    chained,
+  };
+  return (
+    <div className="h-[296px] w-[1920px] overflow-hidden">
+      <StageFooter
+        letters={letters(round)}
+        hand={[up("cut-in"), down]}
+        slide={slide}
+        was={{ hand: [up("block"), up("x-ray"), down] }}
+      />
+    </div>
+  );
+}
+
+const handOf = (root: HTMLElement) =>
+  within(root).getByRole("group", { name: t("ui-stage-footer.hand") });
+const oldHand = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-part="old-hand"]');
+/** Each card's motion, in its well's order: delay and length in ms. */
+const motionOf = (slots: HTMLElement) =>
+  [...slots.children].flatMap((well) =>
+    (well.firstElementChild?.getAnimations() ?? []).map((a) => {
+      const { delay, duration } = a.effect!.getTiming();
+      return [delay, duration];
+    }),
+  );
+
+/** The old cards drop 0.05 s apart; the new rise from 0.27 s. The empty place stays. */
+export const HandSwap: Story = {
+  render: () => <Swap />,
+  play: async ({ canvasElement: root }) => {
+    await expect(motionOf(oldHand(root)!)).toEqual([
+      [0, 200],
+      [50, 200],
+      [100, 200],
+    ]);
+    await expect(motionOf(handOf(root))).toEqual([
+      [270, 300],
+      [320, 300],
+    ]);
+    // Davi's third place is empty, and doesn't move.
+    await expect(handOf(root).children).toHaveLength(3);
+  },
+};
+
+/** Held for a scene: nothing moves yet. */
+export const HandHeld: Story = {
+  render: () => <Swap held />,
+  play: async ({ canvasElement: root }) => {
+    await expect(oldHand(root)).toBeNull();
+    await expect(motionOf(handOf(root))).toEqual([]);
+  },
+};
+
+/** A new round: only the new hand rises, from 0.2 s. */
+export const HandFall: Story = {
+  render: () => <Swap from={null} />,
+  play: async ({ canvasElement: root }) => {
+    await expect(oldHand(root)).toBeNull();
+    await expect(motionOf(handOf(root))).toEqual([
+      [SLIDE.fallSwap * 1000, 300],
+      [(SLIDE.fallSwap + SLIDE.gap) * 1000, 300],
+    ]);
+  },
+};
+
+/** The turn passes again before the plate lands: the hand is the new one at once. */
+export const HandChained: Story = {
+  render: () => <Swap chained />,
+  play: async ({ canvasElement: root }) => {
+    await expect(oldHand(root)).toBeNull();
+    await expect(motionOf(handOf(root))).toEqual([]);
   },
 };

@@ -1,3 +1,12 @@
+import { useLayoutEffect, useRef, type RefObject } from "react";
+
+import { ease } from "../../animations/motion";
+import {
+  moves,
+  onSlideTime,
+  SLIDE,
+  type TurnSlide,
+} from "../../animations/turn-slide.timing";
 import type { Letter, LetterState, PublicCard } from "../../engine/types";
 import { t } from "../../i18n";
 import { Alphabet } from "../Alphabet/Alphabet";
@@ -28,6 +37,10 @@ export interface StageFooterProps {
   onCardClick?: (place: HandPlace) => void;
   /** Faded around the letters that can still go into a word guess. */
   dimmed?: boolean;
+  /** The plate on its way to the player whose hand this is: from `useTurnSlide`. */
+  slide?: TurnSlide | null;
+  /** The hand of the player it left, which drops out as the new one rises. */
+  was?: { hand: PublicCard[]; waiting?: Waiting };
 }
 
 /** The bottom of the stage: the alphabet, a gold diagonal and the hand's places. */
@@ -38,8 +51,19 @@ export function StageFooter({
   onLetter,
   onCardClick,
   dimmed,
+  slide,
+  was,
 }: StageFooterProps) {
   const s = footer({ dimmed });
+  // A chained slide swaps the hand at once.
+  const swap =
+    slide && moves(slide) && slide.start !== null && !slide.chained
+      ? slide
+      : null;
+  const old = swap && swap.from !== null ? was : undefined;
+  const slots = useRef<HTMLDivElement>(null);
+  const oldSlots = useRef<HTMLDivElement>(null);
+  useHandSwap(slots, oldSlots, swap);
 
   return (
     <div className={s.root()}>
@@ -57,7 +81,20 @@ export function StageFooter({
           guess={dimmed}
         />
       </div>
+      {old && (
+        // Only the cards: the places stay where they are.
+        <div
+          ref={oldSlots}
+          aria-hidden="true"
+          inert
+          data-part="old-hand"
+          className={`${s.slots()} [&>*]:invisible [&>*>*]:visible`}
+        >
+          <HandSlots hand={old.hand} waiting={old.waiting} />
+        </div>
+      )}
       <div
+        ref={slots}
         role="group"
         aria-label={t("ui-stage-footer.hand")}
         className={s.slots()}
@@ -72,6 +109,53 @@ export function StageFooter({
       <div className={s.scrim()} />
     </div>
   );
+}
+
+/**
+ * As the plate sets off, the old hand drops out card by card and the new one
+ * rises into the same places; in a fall only the new one rises.
+ */
+function useHandSwap(
+  slots: RefObject<HTMLDivElement | null>,
+  oldSlots: RefObject<HTMLDivElement | null>,
+  slide: TurnSlide | null,
+) {
+  useLayoutEffect(() => {
+    if (!slide) return;
+    const cards = (el: HTMLElement | null) =>
+      [...(el?.children ?? [])].flatMap((well) =>
+        well.firstElementChild ? [well.firstElementChild] : [],
+      );
+    const ms = (s: number) => s * 1000;
+    const away = `0 ${SLIDE.dropBy}px`;
+    const rise = slide.from === null ? SLIDE.fallSwap : SLIDE.hand;
+    const made = [
+      ...cards(oldSlots.current).map((card, i) =>
+        card.animate(
+          { translate: ["0 0", away] },
+          {
+            delay: ms(i * SLIDE.gap),
+            duration: ms(SLIDE.drop),
+            easing: ease.inn,
+            fill: "forwards",
+          },
+        ),
+      ),
+      ...cards(slots.current).map((card, i) =>
+        card.animate(
+          { translate: [away, "0 0"] },
+          {
+            delay: ms(rise + i * SLIDE.gap),
+            duration: ms(SLIDE.rise),
+            easing: ease.out,
+            fill: "backwards",
+          },
+        ),
+      ),
+    ];
+    onSlideTime(made, slide.start);
+    return () => made.forEach((a) => a.cancel());
+  }, [slots, oldSlots, slide]);
 }
 
 /** The hand's wells, also drawn by the animations' copies. */
