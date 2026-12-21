@@ -1,6 +1,6 @@
 # Sounds
 
-Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). None is wired into the game yet.
+Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the right and the wrong letter so far.
 
 ## Feel
 
@@ -112,7 +112,7 @@ A right letter is three actions on screen, one after another, so it is three sou
 | 2.64 s | The second tile's points are added  | `points-up`    |
 | 2.9 s  | The new diamond lands in the streak | `streak-step`  |
 
-`card-turn` starts with the turn, not with the landing. Each `points-up` after the first in the same letter plays one step higher, with the speeds in [Streak steps](#streak-steps), so a letter that is in the word more often builds up.
+`card-turn` starts with the turn, not with the landing. Each `points-up` after the first in the same letter plays one step higher, with the speeds in [Streak steps](#streak-steps), so a letter that is in the word more often builds up. From the fifth copy on, it stays at the last speed.
 
 The owner chose the three together, and their files are ready in `src/sounds/`. If the points don't divide evenly between the tiles, they all arrive with the last one, and `points-up` plays once.
 
@@ -152,7 +152,7 @@ The streak can be 3, 4 or 5 long, so the last diamond plays its own step and the
 ## Notes for wiring
 
 - These moments have no event, so they must be read from the state changing: a wrong word guess, a turn change, the countdowns, the start of a defense countdown, Cut In, a new round, and a full-hand discard.
-- With reduced motion the animations are shorter or skipped, so the times above don't hold: play the same sounds at the shorter animation's moments.
+- With reduced motion the animations are shorter or skipped, so the times above don't hold: play the same sounds at the shorter animation's moments. If the animation is skipped, each different sound plays once, at once.
 - Events play one after another, so a sound waits for its own animation, not for the action.
 
 ## To decide
