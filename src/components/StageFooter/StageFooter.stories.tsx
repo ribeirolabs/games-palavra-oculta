@@ -334,6 +334,24 @@ export const FivePlacesClosed: Story = {
   ...FivePlaces,
   args: { ...FivePlaces.args, waiting: bet(1, true, 3) },
 };
+/** The badge is smaller too, and leaves the next card's icon clear. */
+export const FivePlacesTwoDoubles: Story = {
+  ...FivePlaces,
+  args: {
+    ...FivePlaces.args,
+    waiting: { ...bet(1), double: { slot: 3, times: 4 } },
+  },
+  play: async ({ canvasElement }) => {
+    const badge = canvasElement.querySelector<HTMLElement>(
+      '[data-part="double-badge"]',
+    )!;
+    const well = badge.closest('[data-part="waiting-double"]')!.parentElement!;
+    // Beside the 108.6 px well: 84 px wide in four places, 0.784 of it in five.
+    const ratio =
+      badge.getBoundingClientRect().width / well.getBoundingClientRect().width;
+    await expect(ratio * 108.6).toBeCloseTo(66, 0);
+  },
+};
 
 /** Typing a word guess: the bet stays lit too. */
 export const BetWaitingDimmed: Story = {

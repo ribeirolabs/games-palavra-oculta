@@ -467,6 +467,9 @@ export const GLIDE = 0.25;
 /** A name in a hand of four or five places is drawn this much bigger than in one of three. */
 const nameSize = (places: Places) => (places > 3 ? 37 / 32 : 1);
 
+/** The Double's badge in a hand of five places, beside the one it has in three and four. */
+const badgeSize = (places: Places) => (places === 5 ? 0.784 : 1);
+
 /** The name of a card that flies from the hand or to it has the size it has there on that end. */
 export function sizeName(
   play: Play,
@@ -588,7 +591,7 @@ export function moveHand(
     const name = nameSize(was) / nameSize(now);
     inside("card-name", { scale: 1 + (name - 1) * reached }, { scale: 1 });
     if (typeof place === "number") return;
-    // The lift, the second one's offset and the badge keep their size.
+    // The lift and the second one's offset keep their size, and the badge has its places'.
     const keeps = (x: number, y: number) =>
       `${x * (1 / scale - 1)}px ${y * (1 / scale - 1)}px`;
     inside(
@@ -606,11 +609,12 @@ export function moveHand(
       { translate: keeps(16, -14) },
       { translate: "0 0" },
     );
+    const badge = 1 + (badgeSize(was) / badgeSize(now) - 1) * reached;
     // From the card's corner, 22 px inside the badge's.
     const transformOrigin = "calc(100% - 22px) 22px";
     inside(
       "double-badge",
-      { scale: 1 / scale, transformOrigin },
+      { scale: badge / scale, transformOrigin },
       { scale: 1, transformOrigin },
     );
   });

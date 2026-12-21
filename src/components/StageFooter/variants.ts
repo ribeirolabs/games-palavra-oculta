@@ -59,6 +59,7 @@ export const footer = tv({
       5: {
         well: "my-[53.6px] h-[144.8px] w-[108.6px] rounded-[15px] p-[3.45px]",
         card: "[zoom:.5468]",
+        badge: "[zoom:.784]",
       },
     },
   },
