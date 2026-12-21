@@ -23,7 +23,7 @@ import {
   toLayer,
   type Box,
 } from "./motion";
-import { SG, target, VD } from "./self-play";
+import { flatten, SG, target, VD } from "./self-play";
 import { ground, handOf } from "./undone-play";
 
 const styles = cardDetails({ layout: "stage" });
@@ -423,13 +423,16 @@ export function CardDetailsMotion({
         : played === "extra-life"
           ? VD.gone
           : 0;
-    if (gone)
+    if (gone) {
       cardMoves.play(
         flying,
         [{ opacity: 1 }, { opacity: 0 }],
         card[0] - gone,
         gone,
       );
+      // Its idle turn freezes and flattens in 0.1 s, as on the stage.
+      flatten(cardMoves.play, flying, "--idle-card");
+    }
     around.after(Math.max(veil[0], band[0], card[0]), () =>
       setState((state) => ({ ...state, scene: null })),
     );
