@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRound, makeState } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
 import resolveHandlers from "../actions/resolveIncomingCard";
 import xRay from "../cards/x-ray";
 import { config } from "../config";
@@ -119,16 +120,16 @@ describe("prize: how the star is revealed", () => {
 });
 
 describe("prize and streak on the same letter", () => {
-  it("with two cards in hand the streak card fills it and the prize waits, never the same card", () => {
+  it("with two cards in hand the streak card fills it after Continuar and the prize waits, never the same card", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const state = setAna(withPrize(), {
         streak: 3,
         hand: [held("remove-1-letter"), held("curse")],
       });
-      const next = afterReveal(state, reveal, { now: 0, seed });
+      const shown = afterReveal(state, reveal, { now: 0, seed });
+      const next = continueStreakCards(shown, 0, seed);
       const [streak, prize] = earnedEvents(next);
       expect(streak?.source).toBe("streak");
-      expect(streak?.fullHand).toBe(false);
       expect(prize?.source).toBe("prize");
       expect(prize?.fullHand).toBe(true);
       expect(hand(next)).toHaveLength(3);
@@ -136,7 +137,7 @@ describe("prize and streak on the same letter", () => {
       expect(next.pendingCards).toEqual([
         expect.objectContaining({ player: "ana", source: "prize" }),
       ]);
-      expect(next.heldBack).toBeUndefined();
+      expect(next.heldBack ?? []).toEqual([]);
     }
   });
 
@@ -146,7 +147,11 @@ describe("prize and streak on the same letter", () => {
         streak: 3,
         hand: [held("second-chance")],
       });
-      const next = afterReveal(state, reveal, { now: 0, seed });
+      const next = continueStreakCards(
+        afterReveal(state, reveal, { now: 0, seed }),
+        0,
+        seed,
+      );
       expect(earnedEvents(next).map((e) => e.source)).toEqual([
         "streak",
         "prize",

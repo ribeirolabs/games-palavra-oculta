@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
 import type { WordEntry } from "../../words";
 import { config } from "../config";
 import { createRng } from "../rng";
@@ -161,6 +162,8 @@ describe("word and star", () => {
     const events: GameState["events"] = [];
     for (const letter of ["P", "D", "Q", "J"] as const) {
       state = reduce(state, { type: "callLetter", letter, now: 2000, seed: 1 });
+      // The streak card of the third letter waits for Continuar.
+      state = continueStreakCards(state, 2000);
       events.push(...state.events);
     }
     expect(state.round?.revealed).toEqual(

@@ -7,7 +7,7 @@ import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
-import { activePlayer } from "../engine/view";
+import { activePlayer, isHeldStreakCard } from "../engine/view";
 import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
@@ -17,6 +17,7 @@ import {
   DIAMONDS_LIGHT_AT,
   FLIP_AT,
   HAND_LENGTH,
+  HELD_LENGTH,
   REDUCED_LENGTH,
   TRAY_CHOOSE_AT,
   TRAY_FLIP_AT,
@@ -94,10 +95,13 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       !e.fullHand,
   ).length;
   const length = view.settings.streakLength;
+  // Shown until Continuar: the moment takes over, then anim-discard flies it.
+  const held = event.fullHand && isHeldStreakCard(event, view.players);
   return {
+    held,
     card: event.card,
     source: event.source,
-    fullHand: event.fullHand,
+    fullHand: event.fullHand && !held,
     // The choice comes up under the last scene; any other leads to a scene.
     last: view.events.at(-1)?.id === event.id,
     player,
@@ -146,8 +150,8 @@ export default function EarnCardAnimation({
       return;
     }
     if (reducedMotion()) {
-      // The choose step is already on the screen under the layer.
-      if (scene.fullHand) onDone();
+      // The choose step, or the held card, is already under the layer.
+      if (scene.fullHand || scene.held) onDone();
       else tl.after(REDUCED_LENGTH, onDone);
       return tl.stop;
     }
@@ -411,6 +415,32 @@ export default function EarnCardAnimation({
         ]),
       );
       tl.after(end, onDone);
+      return tl.stop;
+    }
+
+    if (scene.held) {
+      track(tl.play, flying, ...steps([[0, big], ...start]));
+      track(tl.play, flying, ...steps(shown));
+      track(
+        tl.play,
+        veil,
+        ...steps([
+          [veilAt, { opacity: 0 }],
+          [veilAt + 0.4, { opacity: 1 }],
+          // Fades over the moment's own veil, so the stage doesn't blink.
+          [HELD_LENGTH - HANDOVER, { opacity: 1 }],
+          [HELD_LENGTH, { opacity: 0 }],
+        ]),
+      );
+      track(
+        tl.play,
+        caption,
+        ...steps([
+          [captionAt, { opacity: 0 }],
+          [captionAt + 0.3, { opacity: 1 }],
+        ]),
+      );
+      tl.after(HELD_LENGTH, onDone);
       return tl.stop;
     }
 

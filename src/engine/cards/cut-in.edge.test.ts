@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -50,8 +51,9 @@ function setup(
   );
 }
 
+// The host presses Continuar on every streak card shown.
 const act = (state: GameState, input: ActionInput, now: number) =>
-  reduce(state, { ...input, now, seed: 7 });
+  continueStreakCards(reduce(state, { ...input, now, seed: 7 }), now, 7);
 
 const cutIn = (state: GameState, now = 10000, player = "bruno") =>
   act(state, { type: "playCard", player, card: "cut-in" }, now);
@@ -185,10 +187,11 @@ describe("cut-in edge cases", () => {
     expect(
       next.events.flatMap((e) => (e.kind === "cardEarned" ? [e.source] : [])),
     ).toEqual(["streak"]);
-    // owner decision 126: the word plays first, then the card
-    expect(next.events.map((e) => e.kind).slice(-2)).toEqual([
+    // owner decision 126: the word plays first, then the card, until Continuar
+    expect(next.events.map((e) => e.kind).slice(-3)).toEqual([
       "roundEnded",
       "cardEarned",
+      "incomingCardResolved",
     ]);
     expect(next.phase.kind).toBe("roundEnd");
   });

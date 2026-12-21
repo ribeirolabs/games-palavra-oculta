@@ -19,7 +19,7 @@ import type {
   GameState,
   PlayerId,
 } from "../types";
-import { hostView, publicView } from "../view";
+import { hostView, isHeldStreakCard, publicView } from "../view";
 
 // Pressure on any turn mixed with the other cards, through `reduce` only.
 // Ana's 60 s turn timer started at 0 and plays are at 15000: 45 s left. The
@@ -716,8 +716,13 @@ function moves(s: GameState): ActionInput[] {
     return [{ type: "setPause", reason: "menu", paused: false }, ...host];
   if (s.cardDetails) return [{ type: "closeCardDetails" }];
   const pending = s.pendingCards[0];
+  // A streak card shown with room in the hand only has Continuar.
+  const choices = (all: readonly (number | "new")[]) =>
+    pending && isHeldStreakCard(pending, s.players)
+      ? [player(s, pending.player).hand.length]
+      : all;
   if (pending && phase.kind !== "roundEnd")
-    return (["new", 0, 1, 2] as const).map((discard) => ({
+    return choices(["new", 0, 1, 2]).map((discard) => ({
       type: "resolveIncomingCard",
       pending: pending.id,
       discard,
@@ -793,18 +798,14 @@ function moves(s: GameState): ActionInput[] {
         { type: "closeLastPlaceCards" },
         { type: "nextRound" },
         ...(pending
-          ? [
-              {
-                type: "resolveIncomingCard",
-                pending: pending.id,
-                discard: 0,
-              } as const,
-              {
-                type: "resolveIncomingCard",
-                pending: pending.id,
-                discard: "new",
-              } as const,
-            ]
+          ? choices([0, "new"]).map(
+              (discard) =>
+                ({
+                  type: "resolveIncomingCard",
+                  pending: pending.id,
+                  discard,
+                }) as const,
+            )
           : []),
       ];
     default:
@@ -841,8 +842,11 @@ function spentBy(before: GameState, action: ActionInput, after: GameState) {
       const ended = after.events.some((e) => e.kind === "attackDefended");
       return 1 + (ended && !kept ? 1 : 0) + hits;
     }
-    case "resolveIncomingCard":
-      return 1;
+    case "resolveIncomingCard": {
+      // Continuar on a streak card shown: it only goes into the hand.
+      const card = before.pendingCards.find((p) => p.id === action.pending);
+      return card && isHeldStreakCard(card, before.players) ? 0 : 1;
+    }
     default:
       return hits;
   }

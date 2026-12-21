@@ -5,6 +5,8 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { config } from "../config";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -18,8 +20,13 @@ import type {
 import { hostView } from "../view";
 
 // Real cards and real reduce. The word is "jabuticaba": A×3, B×2, the rest once.
+// The host presses Continuar on every streak card shown.
 const at = (state: GameState, now: number, ...inputs: ActionInput[]) =>
-  inputs.reduce((s, input) => reduce(s, { ...input, now, seed: 1 }), state);
+  inputs.reduce(
+    (s, input) =>
+      continueStreakCards(reduce(s, { ...input, now, seed: 1 }), now),
+    state,
+  );
 const act = (state: GameState, ...inputs: ActionInput[]) =>
   at(state, 1000, ...inputs);
 const play = (card: CardId): ActionInput => ({
@@ -180,7 +187,13 @@ describe("turn cards at any point of the turn", () => {
     const attacks: CardId[] = ["block", "curse", "toll"];
     // The first seed whose streak card is one of these attacks.
     const earned = [...Array(200).keys()]
-      .map((seed) => reduce(two, { ...call("C"), now: 1000, seed }))
+      .map((seed) =>
+        continueStreakCards(
+          reduce(two, { ...call("C"), now: 1000, seed }),
+          1000,
+          seed,
+        ),
+      )
       .find((s) => attacks.includes(handOf(s, "ana")[0]!))!;
     const card = handOf(earned, "ana")[0]!;
     expectPlayable(earned, card);
@@ -281,9 +294,11 @@ describe("turn cards at any point of the turn", () => {
         card: "reverse",
       });
       expect(back.turn?.player).toBe("ana");
-      // The streak card's scene (one tile) held the timer until 13250.
+      // The streak card waited for Continuar, at 5000, and its flight to the
+      // hand held the timer after it.
+      const held = 5000 + config.choiceWaitSeconds.keep * 1000;
       expect(back.turnTimer).toMatchObject({
-        endsAt: 23000 + 60000 - (20000 - 13250),
+        endsAt: 23000 + 60000 - (20000 - held),
       });
       check(back);
     },

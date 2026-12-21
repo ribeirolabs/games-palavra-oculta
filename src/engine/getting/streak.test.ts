@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
 import { defenses, drawCard } from "../deck";
 import type { CardId, GameState, HeldCard, Reveal } from "../types";
@@ -81,8 +82,11 @@ describe("streakCard", () => {
     const next = streakCard(withStreaks({ ana: 3 }), reveal, meta);
     const card = earned(next);
     expect(card).toBeDefined();
-    expect(player(next, "ana").hand.map((h) => h.card)).toEqual([card]);
+    // Shown until Continuar, then in the hand.
+    expect(next.pendingCards.map((p) => p.card)).toEqual([card]);
     expect(player(next, "ana").streak).toBe(0);
+    const kept = continueStreakCards(next);
+    expect(player(kept, "ana").hand.map((h) => h.card)).toEqual([card]);
   });
 
   it("no card before the length", () => {
@@ -101,8 +105,14 @@ describe("streakCard", () => {
 
   it("a long run earns two cards", () => {
     const first = streakCard(withStreaks({ ana: 3 }), reveal, meta);
-    const second = streakCard(setAna(first, { streak: 3 }), reveal, meta);
-    const hand = player(second, "ana").hand.map((h) => h.card);
+    const second = streakCard(
+      setAna(continueStreakCards(first), { streak: 3 }),
+      reveal,
+      meta,
+    );
+    const hand = player(continueStreakCards(second), "ana").hand.map(
+      (h) => h.card,
+    );
     expect(hand).toHaveLength(2);
     expect(new Set(hand).size).toBe(2);
     expect(player(second, "ana").streak).toBe(0);
@@ -241,7 +251,9 @@ describe("streakCard edge cases", () => {
 
   it("a rare streak card counts its 3 rounds from now", () => {
     fixed.values = [0.9, 0];
-    const next = streakCard(withStreaks({ ana: 3 }), reveal, meta);
+    const next = continueStreakCards(
+      streakCard(withStreaks({ ana: 3 }), reveal, meta),
+    );
     expect(player(next, "ana").hand).toEqual([
       { card: "cut-in", faceUp: true, roundsLeft: config.rareExpiryRounds },
     ]);

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRound, makeState } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
 import { cardType, drawCard } from "../deck";
 import type { CardId, GameState, HeldCard, Reveal } from "../types";
@@ -181,7 +182,8 @@ describe("prizeCard", () => {
 
   it("both cards when the letter also completes a streak", () => {
     const state = setPlayer(withPrize(), "ana", { streak: 3 });
-    const next = afterReveal(state, reveal, meta);
+    // The prize card is drawn after Continuar on the streak card.
+    const next = continueStreakCards(afterReveal(state, reveal, meta));
     const sources = next.events.flatMap((e) =>
       e.kind === "cardEarned" ? [e.source] : [],
     );

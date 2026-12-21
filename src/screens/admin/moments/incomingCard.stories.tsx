@@ -74,6 +74,14 @@ const waiting = (card: CardId, state?: Partial<GameState>, names?: string[]) =>
     names,
   );
 
+/** Nina has room: her streak card is only shown, until Continuar. */
+const room = () =>
+  game().players.map((p) =>
+    p.id === "nina" ? { ...p, hand: [up("block")] } : p,
+  );
+const shown = (state?: Partial<GameState>) =>
+  waiting("remove-1-letter", { players: room(), ...state });
+
 /** Every action goes through the engine, with the same draw on every run. */
 function Live() {
   const [state, setState] = useState(() => game());
@@ -292,5 +300,36 @@ export const Page960x600: Story = {
     await expect(tops[1]).toBe(tops[0]);
     await expect(tops[2]).toBeGreaterThan(tops[0]!);
     await expect(tops[3]).toBe(tops[2]);
+  },
+};
+
+/** The held card's Continuar, by its exact name. */
+const continueIn = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole("button", {
+    name: t("ui-host-controls.resume"),
+  });
+
+/** A streak card with room in the hand: only shown, with Continuar and no choice. Clicks only. */
+export const HeldStreakCard: Story = {
+  args: { state: shown(), dispatch: fn() },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvasElement).toHaveTextContent("Nina ganhou uma carta");
+    await expect(canvas.getByText(t("ui-incoming-card.streak"))).toBeVisible();
+    await expect(canvas.queryByText("Qual carta sai?")).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: /^(Sai|Recusar)/ }),
+    ).toBeNull();
+    const goOn = continueIn(canvasElement);
+    await expect(goOn).toBeEnabled();
+    await expect(goOn).not.toHaveAttribute("aria-keyshortcuts");
+    await userEvent.keyboard("{Enter} {Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await userEvent.click(goOn);
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "resolveIncomingCard",
+      pending: 7,
+      discard: 1,
+    });
   },
 };

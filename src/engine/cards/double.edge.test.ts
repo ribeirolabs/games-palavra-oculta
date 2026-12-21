@@ -5,6 +5,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { createRng, pick } from "../rng";
@@ -28,7 +29,9 @@ import { hiddenCount, letterAt, letterCount, positionsOf } from "../word";
 
 const act = (state: GameState, ...inputs: ActionInput[]) =>
   inputs.reduce(
-    (s, input) => reduce(s, { ...input, now: 1000, seed: 1 }),
+    // The host presses Continuar on every streak card shown.
+    (s, input) =>
+      continueStreakCards(reduce(s, { ...input, now: 1000, seed: 1 }), 1000),
     state,
   );
 
@@ -471,7 +474,11 @@ const ended = (state: GameState) =>
 /** The state after `action` with the first seed that makes it earn `card`. */
 function earning(state: GameState, action: ActionInput, card: CardId) {
   for (let seed = 1; seed < 500; seed++) {
-    const next = reduce(state, { ...action, now: 1000, seed });
+    const next = continueStreakCards(
+      reduce(state, { ...action, now: 1000, seed }),
+      1000,
+      seed,
+    );
     if (next.events.some((e) => e.kind === "cardEarned" && e.card === card))
       return next;
   }

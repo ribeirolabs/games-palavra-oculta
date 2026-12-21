@@ -5,7 +5,7 @@ import {
   REVERSE_TURN_AT,
 } from "../animations/anim-attack-redirect.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
-import { FLIP_AT, HAND_LENGTH } from "../animations/anim-earn-card.timing";
+import { FLIP_AT } from "../animations/anim-earn-card.timing";
 import { CLOSE } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
 import { DROP, endedSeconds } from "../animations/anim-played-card.timing";
@@ -241,17 +241,34 @@ test("a full hand doesn't change a full streak's sounds", () => {
   ]);
 });
 
+/** Continuar on the streak card the letter `letter` earned. */
+const continued = (state: GameState, letter: Letter) => {
+  const shown = after(state, { type: "callLetter", letter });
+  return hostView(
+    after(shown, {
+      type: "resolveIncomingCard",
+      pending: shown.pendingCards[0]!.id,
+      discard: 0,
+    }),
+  );
+};
+
 test("a prize card after the streak's adds no sound", () => {
-  const view = call(game({ streak: 2 }, { prizePosition: 2 }), "R");
-  expect(view.events.slice(1)).toMatchObject([
-    { source: "streak" },
-    { source: "prize" },
-  ]);
+  const state = game({ streak: 2 }, { prizePosition: 2 });
+  const view = call(state, "R");
+  // The prize card is drawn after Continuar.
+  expect(view.events.slice(1)).toMatchObject([{ source: "streak" }]);
   // The star's diamond, and the scene's end, come 0.1 s sooner.
   expect(streakOf(view)).toEqual([
     ["streak-step", 2.8, 1.26],
     ["streak-full", 4.3, 1],
   ]);
+  const next = continued(state, "R");
+  expect(next.events).toMatchObject([
+    { kind: "incomingCardResolved" },
+    { source: "prize" },
+  ]);
+  expect(streakOf(next)).toEqual([]);
 });
 
 test("a cursed letter still lands its diamond", () => {
@@ -470,13 +487,10 @@ test("a prize card turns over after its letter, with a full hand too", () => {
   }
 });
 
-test("a prize card after the streak's turns over after its scene", () => {
-  const view = call(game({ streak: 2 }, { prizePosition: 2 }), "R");
-  const before = letterSteps(2, true).length + HAND_LENGTH;
-  expect(flipsOf(view).at(-1)).toEqual([
-    "card-turn",
-    seconds(before + FLIP_AT),
-    1,
+test("a prize card after the streak's turns over after its flight to the hand", () => {
+  const view = continued(game({ streak: 2 }, { prizePosition: 2 }), "R");
+  expect(flipsOf(view)).toEqual([
+    ["card-turn", seconds(discardSteps(0).length + FLIP_AT), 1],
   ]);
 });
 

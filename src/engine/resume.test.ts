@@ -92,8 +92,16 @@ describe("the full-hand pause", () => {
   });
 
   it("a card that fits pauses nothing", () => {
+    // The star's card: a streak card would wait for Continuar.
+    const state = turn({ round: makeRound({ prizePosition: 7 }) }, [
+      "double",
+      "x-ray",
+    ]);
     const after = act(
-      turn({}, ["double", "x-ray"]),
+      {
+        ...state,
+        players: state.players.map((p) => ({ ...p, streak: 0 })),
+      },
       { type: "callLetter", letter: "Q" },
       10000,
     );
