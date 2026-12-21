@@ -6,6 +6,7 @@
  * - .idle-single: a card shown on its own turns slowly in 3D.
  * - .idle-tile: the word's closed tiles turn in 3D, one after the other. Open
  *   letters stay still, to be read.
+ * - .idle-mini: the other players' small cards turn in 3D, unless they are out.
  * Only transforms and overlays move, so the layout never shifts.
  */
 
@@ -70,6 +71,24 @@
     animation: idle-turn 6s linear infinite;
   }
 
+  /* The players aren't in step with each other, nor are one player's cards. */
+  [data-idle] [data-part="players"] > :nth-child(3n + 2) {
+    --idle-player: -1.3s;
+  }
+  [data-idle] [data-part="players"] > :nth-child(3n) {
+    --idle-player: -2.5s;
+  }
+  [data-idle] .idle-mini {
+    --idle-delay: var(--idle-player, 0s);
+    animation: idle-mini-tilt 6s ease-in-out var(--idle-delay) infinite;
+  }
+  [data-idle] .idle-mini:nth-child(2) {
+    --idle-delay: calc(var(--idle-player, 0s) - 0.9s);
+  }
+  [data-idle] .idle-mini:nth-child(3) {
+    --idle-delay: calc(var(--idle-player, 0s) - 1.8s);
+  }
+
   /* `transform`, since a raised tile uses `translate`. */
   [data-idle] .idle-tile {
     animation: idle-tile-tilt 6s ease-in-out calc(var(--tile-index) * -0.45s)
@@ -92,6 +111,22 @@
     transform: perspective(1200px) rotateX(-7deg);
   }
 }
+@keyframes idle-mini-tilt {
+  0%,
+  100% {
+    transform: perspective(260px) rotateY(-20deg);
+  }
+  25% {
+    transform: perspective(260px) rotateX(10deg);
+  }
+  50% {
+    transform: perspective(260px) rotateY(20deg);
+  }
+  75% {
+    transform: perspective(260px) rotateX(-10deg);
+  }
+}
+
 @keyframes idle-sheen {
   35%,
   100% {

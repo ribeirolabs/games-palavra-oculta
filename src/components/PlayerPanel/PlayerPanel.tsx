@@ -215,6 +215,8 @@ function Hand({
             card={card}
             size={size}
             disabled={player.out}
+            // EXPERIMENT: idle.css moves them; a player out of the round stays still
+            className={size === "mini" && !player.out ? "idle-mini" : undefined}
             onClick={onCardClick && (() => onCardClick(i))}
           />
         ) : (
