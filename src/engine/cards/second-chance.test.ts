@@ -68,6 +68,12 @@ describe("Second Chance", () => {
     });
   });
 
+  it("counts the pause only once its prompt shows", () => {
+    // A wrong letter's scene hides the prompt first; a wrong guess has none.
+    expect(miss(game()).countdown?.endsAt).toBe(16200);
+    expect(wrongGuess(game()).countdown?.endsAt).toBe(15000);
+  });
+
   it("keeps the turn after a wrong letter", () => {
     const missed = miss(game());
     expect(missed.phase).toMatchObject({

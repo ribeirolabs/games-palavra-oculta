@@ -15,6 +15,9 @@ export const GROW = 1.1;
 /** After a doubled word, Double's band opens DOUBLE_AFTER later for DOUBLE_OPEN. */
 export const DOUBLE_AFTER = 0.25;
 export const DOUBLE_OPEN = 0.6;
+/** After a completed word, who overtakes slides to their place, this long after `passAt`. */
+export const PASS_SLIDE_AT = 0.2;
+export const PASS_SLIDE = 0.55;
 /** Under a Toll it holds, then the Toll's part moves to the players who took it. */
 export const TOLL_HOLD = 0.35;
 export const TOLL_MOVE = 0.8;
@@ -30,6 +33,12 @@ const RISE = {
   completed: { after: 0.8, gap: 0.08, duration: 0.7 },
   nobody: { after: 0.95, gap: 0, duration: 0.8 },
 };
+
+/** The pedestals' row before the round's points, from the row as it ends. Ties keep their order. */
+export const rowBefore = <P extends { score: number; roundPoints: number }>(
+  row: P[],
+): P[] =>
+  [...row].sort((a, b) => b.score - b.roundPoints - (a.score - a.roundPoints));
 
 /** The scene's step times, up to `length`, when it ends. */
 export function roundEndSteps({
@@ -80,6 +89,8 @@ export function roundEndSteps({
     riseGap,
     riseFor,
     risen,
+    /** After a completed word, whoever was overtaken starts to drop. */
+    passAt: risen + 0.6,
     freeCardAt,
     barAt,
     length: barAt + BAR + HOLD,

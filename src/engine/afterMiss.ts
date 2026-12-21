@@ -59,6 +59,10 @@ export const offerAfterMiss: OfferAfterMiss = (state, player, { now }) => {
       durationMs: config.afterMissSeconds * 1000,
     },
     // Only this countdown waits: the turn timer above stops at the real `now`.
-    afterWipe(state, player, now, false),
+    // Nor does it count while the wrong letter's scene still hides the prompt.
+    Math.max(
+      afterWipe(state, player, now, false),
+      now + (missed ? config.wrongLetterSceneMs : 0),
+    ),
   );
 };

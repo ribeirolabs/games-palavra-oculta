@@ -17,8 +17,12 @@ import {
   letterSteps,
 } from "../animations/anim-letter.timing";
 import {
+  GROW_AT,
+  PASS_SLIDE,
+  PASS_SLIDE_AT,
   POINTS_POP_AT,
   roundEndSteps,
+  rowBefore,
   TURN_AT,
 } from "../animations/anim-round-end.timing";
 import {
@@ -32,7 +36,7 @@ import {
   nextSlide,
   travelOf,
 } from "../animations/turn-slide.timing";
-import { tilePoints } from "../engine/roundPoints";
+import { roundBands, tilePoints } from "../engine/roundPoints";
 import type {
   GameState,
   PlayerId,
@@ -58,6 +62,9 @@ const names = [
   "turn-slide",
   "turn-change",
   "round-start",
+  "round-end",
+  "score-grow",
+  "card-free",
   "click",
   "timer-tick",
   "timer-up",
@@ -148,38 +155,63 @@ function sceneSounds(
     case "letterMissed":
       return [{ name: "letter-wrong", at: WORD_SHAKES_AT, speed: 1 }];
     case "roundEnded": {
-      const { turning, turnGap } = roundEndSteps({
-        end: event.end,
+      const { end } = event;
+      const scene = roundEndSteps({
+        end,
         revealed: event.revealed.length,
         players: view.players.length,
         freeCard: false,
       });
-      const start = secondsBefore(event, view);
-      const guessed = event.end.kind === "guessed";
-      const right: Cue[] = guessed
-        ? [{ name: "word-right", at: start, speed: 1 }]
-        : [];
-      if (!turning) return right;
+      const before = secondsBefore(event, view);
+      const guessed = end.kind === "guessed";
       // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
-      const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
+      const pays = (tilePoints(end, event.revealed.length) ?? 0) > 0;
+      const turned = scene.turning ? event.revealed : [];
+      const tiles = turned.flatMap((_, i): Cue[] => {
+        const at = before + TURN_AT + scene.turnGap * i;
+        return [
+          // The owner wants no flips under a right guess's own sound.
+          ...(guessed ? [] : [cardTurn(at)]),
+          ...(pays
+            ? [
+                {
+                  name: "points-up" as const,
+                  at: at + POINTS_POP_AT,
+                  speed: 1,
+                },
+              ]
+            : []),
+        ];
+      });
+      const sound = (name: SoundName, at: number): Cue => ({
+        name,
+        at: before + at,
+        speed: 1,
+      });
+      // Nothing grows or changes place with reduced motion.
+      const grows =
+        !reduced && view.players.some((p) => roundBands(p, end).word);
+      // After a guess the pedestals rise already in order.
+      const row = [...view.players].sort((a, b) => b.score - a.score);
+      const passes =
+        !reduced &&
+        end.kind === "completed" &&
+        rowBefore(row).some((p, i) => p !== row[i]);
+      const passAt = scene.passAt + PASS_SLIDE_AT;
       return [
-        ...right,
-        ...event.revealed.flatMap((_, i): Cue[] => {
-          const at = start + TURN_AT + turnGap * i;
-          return [
-            // The owner wants no flips under a right guess's own sound.
-            ...(guessed ? [] : [cardTurn(at)]),
-            ...(pays
-              ? [
-                  {
-                    name: "points-up" as const,
-                    at: at + POINTS_POP_AT,
-                    speed: 1,
-                  },
-                ]
-              : []),
-          ];
-        }),
+        ...(guessed ? [sound("word-right", 0)] : []),
+        ...tiles,
+        ...(end.kind === "nobody" ? [] : [sound("round-end", scene.titleAt)]),
+        ...(grows ? [sound("score-grow", scene.risen + GROW_AT)] : []),
+        ...(passes
+          ? [
+              sound("turn-slide", passAt),
+              sound("turn-change", passAt + PASS_SLIDE),
+            ]
+          : []),
+        ...(view.afterRound?.lastPlace.length
+          ? [sound("card-free", scene.freeCardAt)]
+          : []),
       ];
     }
     case "cardEarned": {
@@ -329,7 +361,7 @@ const MAX_LATE = 0.2;
 export const startIn = (at: number, waited: number): number | null =>
   waited - at > MAX_LATE ? null : Math.max(0, at - waited);
 
-/** A tick as each of a running countdown's last `seconds` appears, down to 1, then the buzzer at zero, also with no ticks. */
+/** A tick as each of a running countdown's last `seconds` appears, down to 1, then, for a turn only, the buzzer at zero, also with no ticks. */
 export function ticksFor(
   timer: PublicTimer | null,
   seconds: number,
@@ -349,7 +381,7 @@ export function ticksFor(
     .map(({ at }): Cue => ({ name: "timer-tick", at, speed: 1 }));
   // A turn waits at zero for the host, so a resume there has nothing left to announce.
   const upAt = (endsAt - now) / 1000;
-  return remainingMs > 0 && upAt >= 0
+  return timer.kind === "turn" && remainingMs > 0 && upAt >= 0
     ? [...ticks, { name: "timer-up", at: upAt, speed: 1 }]
     : ticks;
 }

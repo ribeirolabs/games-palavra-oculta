@@ -18,9 +18,12 @@ import {
   DOUBLE_OPEN,
   GROW,
   GROW_AT,
+  PASS_SLIDE,
+  PASS_SLIDE_AT,
   POINTS_POP,
   POINTS_POP_AT,
   roundEndSteps,
+  rowBefore,
   TOLL_HOLD,
   TOLL_MOVE,
   TURN_AT,
@@ -187,6 +190,7 @@ export default function RoundEndAnimation({
       riseGap,
       riseFor,
       risen: c,
+      passAt: z,
       freeCardAt: e,
       barAt,
       length,
@@ -363,14 +367,10 @@ export default function RoundEndAnimation({
     // A completed word shows the row as it was, then "Bia passa Nina"
     const before =
       end.kind === "completed"
-        ? [...columns].sort(
-            (a, b) =>
-              b.player.score -
-              b.player.roundPoints -
-              (a.player.score - a.player.roundPoints),
+        ? rowBefore(row).flatMap(
+            (p) => columns.find((col) => col.player === p) ?? [],
           )
         : columns;
-    const z = c + 0.6;
     [...before].reverse().forEach((col, i) => {
       const { column, box, zoom } = col;
       const start = rise + riseGap * i;
@@ -385,7 +385,8 @@ export default function RoundEndAnimation({
       const dx = (columns[was]!.box.x - box.x) / zoom;
       const from = { transform: `translateX(${dx}px)` };
       const home = { transform: "translateX(0)" };
-      if (was > now) play(column, [from, home], z + 0.2, 0.55, io);
+      if (was > now)
+        play(column, [from, home], z + PASS_SLIDE_AT, PASS_SLIDE, io);
       if (was < now) {
         play(column, [from, home], z + 0.5, 0);
         // Rise, then drop out of the way and come back up in the new place

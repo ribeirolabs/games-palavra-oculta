@@ -19,7 +19,7 @@ function useTimerTicks(
   useEffect(() => {
     const stop = plan();
     return () => {
-      // At zero the countdown goes away as its buzzer starts, which must still sound.
+      // At zero the timer can go away as its buzzer starts, which must still sound.
       // Much later, only ticks left over from a notebook that slept are still to come.
       const past = endsAt === null ? -1 : Date.now() - endsAt;
       if (past < 0 || past > 1000) stop?.();
@@ -29,7 +29,7 @@ function useTimerTicks(
 
 /**
  * Ticks over the last seconds of any countdown, for as long as the host chose,
- * and buzzes when it reaches zero.
+ * and buzzes when a turn reaches zero.
  * Only the host's window calls it, never the TV.
  */
 export function useTicks(

@@ -79,6 +79,8 @@ export const config = {
   cancelWindowSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
   afterMissSeconds: 5,
+  /** A wrong letter's scene, which the pause's prompt stays hidden under. */
+  wrongLetterSceneMs: 1200,
   // Scope: screens.md (words page): its first words, and each "10 more"
   wordsPerPage: 10,
   // Scope: screens.md (words page): characters in a typed word

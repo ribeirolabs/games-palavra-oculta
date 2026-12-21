@@ -6,6 +6,7 @@ import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
 import { activePlayer } from "../engine/view";
 import { RIGHT_SHOWS_AT, WRONG_SHOWS_AT } from "./anim-letter.timing";
 import { DROP, endedSeconds } from "./anim-played-card.timing";
+import { ease } from "./motion";
 
 /**
  * The wooden plate goes to the new player in `go`, then dips `hit.y` px and
@@ -36,6 +37,17 @@ export const SLIDE = {
   refill: 0.3,
   guess: 0.6,
 } as const;
+
+/** The plate dips as it lands, and comes back: as the turn arrives, and as Second Chance keeps it. */
+export const dip = [
+  { translate: "0 0", easing: ease.out },
+  {
+    translate: `0 ${SLIDE.hit.y}px`,
+    offset: SLIDE.hit.down / (SLIDE.hit.down + SLIDE.hit.back),
+    easing: ease.io,
+  },
+  { translate: "0 0" },
+];
 
 /**
  * The plate going to `to`: from `from`, from above when `from` is null (a

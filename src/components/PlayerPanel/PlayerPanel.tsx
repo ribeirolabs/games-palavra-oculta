@@ -18,6 +18,7 @@ import {
   landsAt,
   moves,
   onSlideTime,
+  dip,
   SLIDE,
   travelOf,
   type TurnSlide,
@@ -327,17 +328,6 @@ export function PlayerPlate({
 /** A panel's width in the row, at zoom 1. */
 const WIDE = 440;
 const NARROW = 320;
-
-/** The plate dips as it lands, and comes back. */
-const dip = [
-  { translate: "0 0", easing: ease.out },
-  {
-    translate: `0 ${SLIDE.hit.y}px`,
-    offset: SLIDE.hit.down / (SLIDE.hit.down + SLIDE.hit.back),
-    easing: ease.io,
-  },
-  { translate: "0 0" },
-];
 
 /**
  * The TV's row of panels, shrunk to fit the 1720 px between the stage's margins:
