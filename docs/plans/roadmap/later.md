@@ -28,6 +28,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
 - **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
 
+### fix-right-letter-story
+
+- **Goal:** The story `Screens/Single` `RightLetterKeepsTheSecret` passes every time. It was already fixed once in wave 6 (timing: fixed waits, then reading the panel).
+- **Covers:** owner report of 2026-12-21
+- **Files owned:** Set by the session; likely `src/screens/single/SingleScreen.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The story passes repeatedly, and the cause is reported.
+
 ## Done
 
 ### anim-ban-letter
