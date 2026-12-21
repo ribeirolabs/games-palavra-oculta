@@ -356,6 +356,11 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       [q + 0.85, 0.09, { ...center(slot, 1.03, -4), opacity: 1 }, out],
       [q + 0.94, 0.14, { ...center(slot), opacity: 1 }, io],
     ]);
+    // In the middle it turns slowly, and it lands flat
+    track(play, fly.current, { "--idle-card": 0 }, [
+      [m + 0.75, 0.8, { "--idle-card": 1 }, io],
+      [q + 0.2, 0.65, { "--idle-card": 0 }, io],
+    ]);
     if (!defense)
       track(
         play,
@@ -455,7 +460,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
   const front = (
     <>
       <div ref={big}>
-        <Card card={card} size="detail" />
+        <Card card={card} size="detail" idle="shown" />
       </div>
       <div
         ref={small}
@@ -463,7 +468,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
         // A zoomed element's own lengths are zoomed too.
         style={{ top: (CARD_H / HAND_ZOOM - HAND_H) / 2, zoom: HAND_ZOOM }}
       >
-        <Card card={card} />
+        <Card card={card} idle="shown" />
       </div>
     </>
   );

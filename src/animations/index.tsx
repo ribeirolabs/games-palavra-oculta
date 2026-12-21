@@ -177,7 +177,7 @@ export function AnimationQueue({
   const Animation = files[fileFor[event.kind]]!;
   return (
     <>
-      <span ref={marker} hidden />
+      <span ref={marker} data-playing hidden />
       <Animation
         key={event.id}
         event={event}

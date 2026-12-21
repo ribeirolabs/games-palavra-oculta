@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
+import { inStep } from "../components/idle";
 import { LetterPick } from "../components/LetterPick/LetterPick";
 import { waitingOf } from "../components/StageFooter/wells";
 import { StealPicker } from "../components/StealPicker/StealPicker";
@@ -166,7 +167,9 @@ function CancelScene({
         word: toLayer(stageWord, layer),
       });
       for (const move of board.board.getAnimations({ subtree: true }))
-        move.currentTime = flight.elapsed * 1000;
+        // The idle loops keep their own time.
+        if (!(move instanceof CSSAnimation))
+          move.currentTime = flight.elapsed * 1000;
     }
     const values = board && partsNow(board);
     const rest = home(picked, layer);
@@ -199,7 +202,7 @@ function CancelScene({
       io,
     );
     play(
-      flying.firstElementChild,
+      flying.querySelector('[data-part="card-ring"]'),
       backdrop,
       0,
       onBoard ? FADE : BACKDROP,
@@ -233,7 +236,12 @@ function CancelScene({
   }, [player, index, onBoard, flight, onDone]);
 
   return (
-    <div ref={root} data-part="cancel-play" className="absolute inset-0">
+    <div
+      ref={root}
+      data-part="cancel-play"
+      data-playing
+      className="absolute inset-0"
+    >
       <div
         ref={copy}
         inert
@@ -244,15 +252,25 @@ function CancelScene({
         <PickCopy view={before} />
       </div>
       <div ref={card} data-part="flying-card" className="absolute top-0 left-0">
+        {/* It turns as its pick's does, whole or only its face, inside what flies and is measured. */}
         <div
-          className={`absolute inset-0 ${onBoard ? "rounded-[44px] shadow-glow-attack" : "rounded-[24px] ring-4 ring-gold-260"}`}
-        />
-        {player && (
-          <Card
-            card={player.hand[index]!}
-            className={onBoard ? "[zoom:2]" : "[zoom:1.05]"}
+          ref={onBoard ? undefined : inStep}
+          className={
+            onBoard ? "relative" : "idle-shown relative [--idle-depth:840px]"
+          }
+        >
+          <div
+            data-part="card-ring"
+            className={`absolute inset-0 ${onBoard ? "rounded-[44px] shadow-glow-attack" : "rounded-[24px] ring-4 ring-gold-260"}`}
           />
-        )}
+          {player && (
+            <Card
+              card={player.hand[index]!}
+              idle={onBoard ? "shown" : undefined}
+              className={onBoard ? "[zoom:2]" : "[zoom:1.05]"}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

@@ -221,7 +221,7 @@ export function StealPicker({
       </div>
 
       <div data-part="picker-card" className={st.tilt()}>
-        <Card card={stealCard} className={st.zoom()} />
+        <Card card={stealCard} idle="shown" className={st.zoom()} />
       </div>
       <div className={st.caption()}>{t("i18n-cards.card-steal.short")}</div>
 

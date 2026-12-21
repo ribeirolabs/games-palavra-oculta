@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { config } from "../config";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -395,7 +396,9 @@ describe("pressure edge cases", () => {
       start + 20000,
     );
     expect(turnOf(chosen)).toEqual(["bruno", 5000]);
-    expect(chosen.turnTimer?.endsAt).toBe(start + 25000);
+    expect(chosen.turnTimer?.endsAt).toBe(
+      start + 25000 + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("Second Chance during the 5 s turn keeps the time left, not a fresh turn", () => {

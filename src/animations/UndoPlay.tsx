@@ -191,7 +191,12 @@ function UndoScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   }, [scene, boxes, onDone]);
 
   return (
-    <div ref={root} data-part="undo-play" className="absolute inset-0">
+    <div
+      ref={root}
+      data-part="undo-play"
+      data-playing
+      className="absolute inset-0"
+    >
       {boxes && (
         <>
           {!second && (

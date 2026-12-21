@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
+import { useGrowOnTurn } from "../../components/idle";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
@@ -9,6 +10,7 @@ import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { activePlayer, singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
+import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useSounds } from "../../hooks/useSounds";
 import { useNow, useTicker } from "../../hooks/useTicker";
@@ -35,17 +37,23 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(live, dispatch);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
+  const drawn = useHeldRoundEnd(view);
+  useGrowOnTurn(drawn.turn?.player);
   useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
     dispatch({ type: "openCardDetails", details: handDetails(owner, place) });
 
   return (
-    <main className="relative h-dvh w-full" data-phase={view.phase.kind}>
+    <main
+      className="relative h-dvh w-full"
+      data-phase={view.phase.kind}
+      data-paused={view.pauseReasons.length > 0 || undefined}
+    >
       {moments.map(([path, M]) => (
         <M
           key={path}
-          view={view}
+          view={drawn}
           dispatch={dispatch}
           panel={panel}
           setPanel={setPanel}
