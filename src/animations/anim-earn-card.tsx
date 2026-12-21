@@ -13,9 +13,12 @@ import type { AnimationProps } from ".";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
+  DIAMONDS_LIGHT_AT,
+  FLIP_AT,
   HAND_LENGTH,
   REDUCED_LENGTH,
   TRAY_CHOOSE_AT,
+  TRAY_FLIP_AT,
   TRAY_HAND_LENGTH,
 } from "./anim-earn-card.timing";
 import {
@@ -153,7 +156,7 @@ export default function EarnCardAnimation({
     let start: Frame[];
     // The flying card's opacity, as one track
     let shown: Frame[];
-    let flipAt = 1.3;
+    let flipAt = FLIP_AT;
     let streak = false;
     const realTray =
       scene.source === "streak"
@@ -162,7 +165,7 @@ export default function EarnCardAnimation({
     if (realTray && tray.current) {
       // Times of `ganha()` minus 0.45 s: its first beat played in anim-letter.
       streak = true;
-      flipAt = 1.5;
+      flipAt = TRAY_FLIP_AT;
       const at = toLayer(realTray, el);
       const copy = tray.current.firstElementChild as HTMLElement;
       tray.current.style.left = `${at.x}px`;
@@ -177,17 +180,18 @@ export default function EarnCardAnimation({
           [1.55, { opacity: 0 }],
         ]),
       );
-      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) =>
+      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) => {
+        const at = DIAMONDS_LIGHT_AT + 0.1 * i;
         track(
           tl.play,
           diamond,
           ...steps([
-            [0.4 + 0.1 * i, { scale: 1 }, out],
-            [0.52 + 0.1 * i, { scale: 1.35 }, io],
-            [0.68 + 0.1 * i, { scale: 1 }],
+            [at, { scale: 1 }, out],
+            [at + 0.12, { scale: 1.35 }, io],
+            [at + 0.28, { scale: 1 }],
           ]),
-        ),
-      );
+        );
+      });
       // Without its card slot, the card leaves from the tray's center
       const slot = copy.querySelector('[data-part="card-slot"]');
       const s = toLayer(slot ?? copy, el);
@@ -271,6 +275,19 @@ export default function EarnCardAnimation({
         ...steps([
           [flipAt, { transform: "perspective(1600px) rotateY(180deg)" }, io],
           [flipAt + 0.55, { transform: "perspective(1600px) rotateY(360deg)" }],
+        ]),
+      );
+
+    // Facing us, it turns slowly until it leaves. A full hand's waits for the choice.
+    if (!scene.fullHand)
+      track(
+        tl.play,
+        flying,
+        ...steps([
+          [flipAt + 0.55, { "--idle-card": 0 }, io],
+          [flipAt + 1.35, { "--idle-card": 1 }],
+          [3.15, { "--idle-card": 1 }, io],
+          [3.7, { "--idle-card": 0 }],
         ]),
       );
 
@@ -530,7 +547,11 @@ export default function EarnCardAnimation({
         className="absolute top-0 left-0 h-[252px] w-[186px] opacity-0"
       >
         <div className="size-full transform-3d">
-          <Card card={earned} className="absolute inset-0 backface-hidden" />
+          <Card
+            card={earned}
+            idle="shown"
+            className="absolute inset-0 backface-hidden"
+          />
           {!earned.faceDown && (
             <Card
               card={{ faceDown: true, back: rarityOf(earned.card) }}

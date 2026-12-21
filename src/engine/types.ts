@@ -292,6 +292,8 @@ export interface Timer {
   durationMs: number;
   /** `null` while paused. */
   endsAt: number | null;
+  /** Running, but the count only starts then: a streak card's scene plays first. */
+  heldUntil?: number;
   remainingMs: number;
   /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */
   onExpire?: ActionInput;
@@ -455,6 +457,18 @@ export type GameEvent = { id: number } & (
    * X-Ray, a Cut In guess or a leaving player ends it.
    */
   | { kind: "doubleEnded"; player: PlayerId; scored: boolean }
+  | { kind: "allOrNothingPlayed"; player: PlayerId }
+  /**
+   * The bet ended: `paid` tripled a right word guess, `wiped` took the round's
+   * points on a miss, `lost` did neither, because half or less was hidden at
+   * the guess or the turn ended without one. None when a letter, an X-Ray, a
+   * Cut In guess or a leaving player ends it.
+   */
+  | {
+      kind: "allOrNothingEnded";
+      player: PlayerId;
+      outcome: "paid" | "wiped" | "lost";
+    }
   | {
       kind: "shopBought";
       player: PlayerId;
@@ -476,6 +490,16 @@ export type GameEvent = { id: number } & (
   | { kind: "lastPlaceShown" }
   /** The host continued: they go away. */
   | { kind: "lastPlaceClosed" }
+  /**
+   * The full-hand choice was made, as in the action. It names no card, since
+   * one may be a face-down defense: the view before the action has them.
+   */
+  | {
+      kind: "incomingCardResolved";
+      /** The waiting card's id. */
+      pending: number;
+      discard: number | "new";
+    }
 );
 
 // --- Game state ---

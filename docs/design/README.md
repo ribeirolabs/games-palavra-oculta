@@ -88,6 +88,10 @@ The TV screens are drawn at 1920x1080; in the game the stage stretches to the wi
 
 Open `animations/index.html` in a browser. It plays every approved animation, with slow motion, a timeline and a button for each step. Its script has the timings: each `to(...)` call is an object, a start time, a duration in seconds and the values it ends with. It is a reference for timing and movement, not code to copy.
 
+## Sounds
+
+[`sounds.md`](sounds.md) lists every sound, when it plays and the ElevenLabs prompt that makes it.
+
 ## Look
 
 - Simple wins: plain shapes, one clear focus, few effects. No glows, light rays, cracks or brick texture beyond what is already here.

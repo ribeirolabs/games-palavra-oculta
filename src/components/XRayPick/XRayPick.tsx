@@ -10,6 +10,7 @@ import { PickActions } from "../AdminMoment/PickActions";
 import { pick } from "../AdminMoment/variants";
 import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
+import { inStep } from "../idle";
 import { stage } from "../Stage/variants";
 import { stagePick } from "./variants";
 
@@ -47,7 +48,7 @@ export function StagePick({
         {word}
       </div>
       <div className={s.top()}>
-        <div data-part="pick-card" className={s.card()}>
+        <div ref={inStep} data-part="pick-card" className={s.card()}>
           <Card
             card={{ faceDown: false, card, roundsLeft: null }}
             className="[zoom:1.05]"

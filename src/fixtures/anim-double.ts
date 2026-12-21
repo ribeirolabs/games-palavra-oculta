@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { DROP } from "../animations/anim-double.timing";
+import { DROP } from "../animations/anim-played-card.timing";
 import { panelScore } from "../animations/motion";
 import { positionsOf } from "../engine/word";
 import { startTimer } from "../engine/timer";
@@ -14,10 +14,11 @@ import type {
 } from "../engine/types";
 import { t } from "../i18n";
 import { makePlayer, makeRound, makeState, sampleSettings } from ".";
+import { finishAmounts } from "./idle";
 import { down, up } from "./wire-reaction";
 
 // Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
-// anim-double and anim-letter.
+// anim-played-card, anim-double and anim-letter.
 
 export interface DoubleSetup {
   /** Doubles already active. */
@@ -38,6 +39,10 @@ export interface DoubleSetup {
   cursed?: boolean;
   /** Only Nina still plays, with one wrong guess left. */
   alone?: boolean;
+  /** Nina has one wrong guess left. */
+  lastGuess?: boolean;
+  /** Nina's points of this round, in her 17. */
+  roundPoints?: number;
   /** Nina picks X-Ray's position. */
   picking?: boolean;
   /** Nina's clock is at zero. */
@@ -59,6 +64,8 @@ export function doubleGame(
     prizePosition,
     cursed = false,
     alone = false,
+    lastGuess = alone,
+    roundPoints = 4,
     picking = false,
     timeUp = false,
     crowd = false,
@@ -91,9 +98,9 @@ export function doubleGame(
         makePlayer("nina", {
           name: crowd ? "Maria Eduarda Albuquerque" : "Nina",
           score: 17,
-          roundPoints: 4,
+          roundPoints,
           streak,
-          wrongGuesses: alone ? 1 : 0,
+          wrongGuesses: lastGuess ? 1 : 0,
           hand: hand.map(up),
         }),
         // Next: a hand that differs from Nina's, with a Cut In to offer
@@ -190,7 +197,10 @@ export function atStart(
   const running: Animation[] = [];
   const hand = `[aria-label="${t("ui-stage-footer.hand")}"]`;
   for (let e: Element | null = el; e && !e.matches(hand); e = e.parentElement) {
-    running.push(...e.getAnimations());
+    // Not the idle loops, which keep the page's time.
+    running.push(
+      ...e.getAnimations().filter((move) => !(move instanceof CSSAnimation)),
+    );
     // Only a card in the hand has a place.
     if (!el.closest(hand)) break;
   }
@@ -208,13 +218,13 @@ export const near = (a: DOMRect, b: DOMRect) =>
   (["x", "y", "width", "height"] as const).every(
     (side) => Math.abs(a[side] - b[side]) < 1,
   );
-/** The scenes' running moves. The turn's clock has a CSS transition of its own, and the cancel window's ring drains on its own. */
+/** The scenes' running moves. The turn's clock has a CSS transition of its own, the idle loops never end, and the cancel window's ring drains on its own. */
 export const moves = (root: HTMLElement) =>
   root
     .getAnimations({ subtree: true })
     .filter(
       (move) =>
-        !(move instanceof CSSTransition) &&
+        !(move instanceof CSSTransition || move instanceof CSSAnimation) &&
         !(move.effect as KeyframeEffect).target?.closest(
           '[data-part="cancel-pill"]',
         ),
@@ -232,6 +242,14 @@ export const stageScore = (root: HTMLElement) =>
     root.querySelector('[data-part="score"]'),
   ]
     .filter(shown)
+    .map((el) => el!.textContent)
+    .join("+");
+
+/** What "Palavra vale" says, on the stage's line or a scene's copy. */
+export const stageWorth = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-part="info"]')]
+    .filter(shown)
+    .map((line) => line.querySelector('[data-part="worth-number"]'))
     .map((el) => el!.textContent)
     .join("+");
 
@@ -295,8 +313,11 @@ export async function offersAtOnce(root: HTMLElement) {
 }
 
 /** Plays the story's next action. */
-export const act = (root: HTMLElement) =>
-  userEvent.click(within(root).getByRole("button", { name: "Host" }));
+export const act = async (root: HTMLElement) => {
+  // A card the story before left may still be settling, and these are measured.
+  if (!root.querySelector(".idle-shown")) await finishAmounts();
+  await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+};
 export const undo = (root: HTMLElement) =>
   userEvent.click(within(root).getByRole("button", { name: "Back" }));
 
@@ -309,6 +330,69 @@ export async function doubleLeaves(root: HTMLElement) {
   await eventually(() => expect(shown(oldPile(root))).toBe(true));
   await eventually(() => expect(shown(oldPile(root))).toBe(false));
 }
+
+/** "Palavra vale" is as wide as its number again, at its own size. */
+const worthRests = (root: HTMLElement) =>
+  getComputedStyle(part(root, "worth-number")!).scale === "1" &&
+  part(root, "worth-number")!.style.width === "";
+
+/** The played card lifts, its icon lands beside the number, and the number counts up from `from` to `to`. */
+export const playedCounts =
+  (card: "bet" | "waiting", from: number, to: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const icon = () => part(root, `icon-${card}`);
+    const flying = () => part(root, "flying-icon");
+    await expect(stageWorth(root)).toBe(String(from));
+    const values = record(() => stageWorth(root));
+    const touches = record(() => {
+      const mark = [flying(), icon()].find(shown);
+      if (!mark || mark === flying()) return false;
+      return (
+        mark.getBoundingClientRect().left <=
+        part(root, "worth-number")!.getBoundingClientRect().right
+      );
+    });
+    const twice = record(() => shown(flying()) && shown(icon()));
+    await act(root);
+    await eventually(() => expect(shown(flying())).toBe(true));
+    await eventually(() => expect(shown(icon())).toBe(true));
+    await eventually(() => expect(stageWorth(root)).toBe(String(to)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    await expect(flying()).toBeNull();
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.at(-1)).toBe(to);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    await expect(touches.stop()).toEqual([false]);
+    await expect(twice.stop()).toEqual([false]);
+  };
+
+/** Plays the card, then undoes it at rest: its icon flies back and the number counts down from `from` to `to`. */
+export const undoneCounts =
+  (card: "bet" | "waiting", from: number, to: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const flying = () => part(root, "flying-icon");
+    await act(root);
+    await eventually(() => expect(stageWorth(root)).toBe(String(from)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    const icon = part(root, `icon-${card}`)!.getBoundingClientRect();
+    const values = record(() => stageWorth(root));
+    await undo(root);
+    await eventually(() => expect(flying()).not.toBeNull());
+    // From where the icon was, so nothing jumps.
+    await expect(near(atStart(flying()!), icon)).toBe(true);
+    await eventually(() => expect(flying()).toBeNull());
+    await eventually(() => expect(stageWorth(root)).toBe(String(to)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => b - a));
+  };
 
 /** How many times the real badge grows, until `stop()`. */
 export function badgePops(root: HTMLElement) {

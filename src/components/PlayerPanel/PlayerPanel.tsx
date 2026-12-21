@@ -1,9 +1,12 @@
 import { Children, type ReactNode } from "react";
 
+import { config } from "../../engine/config";
+import { timeLeft } from "../../engine/timer";
 import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
+import { inStep, MINI_APART, PLAYERS_APART } from "../idle";
 import { marksOf } from "../marks";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
@@ -29,9 +32,14 @@ export interface PlayerPanelProps {
   guessing?: boolean;
   /** Admin only: shorter in a window up to 860 px high, for seven or more players. */
   dense?: boolean;
+  /** TV only: its place in the row, so its cards' motion at rest is out of step with the others'. */
+  place?: number;
   /** When given, every card in the panel opens its details. A played Double isn't one: it left the hand. */
   onCardClick?: (index: number) => void;
 }
+
+/** From this many seconds left, the panel shakes twice as hard. */
+const LAST_SECONDS = 3;
 
 type Slots = ReturnType<typeof panel>;
 type MarkCard = ReturnType<typeof marksOf>[number];
@@ -49,6 +57,7 @@ export function PlayerPanel({
   answering = false,
   guessing = false,
   dense = false,
+  place = 0,
   onCardClick,
 }: PlayerPanelProps) {
   const admin = layout === "admin";
@@ -74,8 +83,18 @@ export function PlayerPanel({
     </div>
   );
 
+  // As the countdown's disc shows them
+  const seconds =
+    !admin && current && turnTimer && now !== undefined
+      ? Math.ceil(timeLeft(turnTimer, now) / 1000)
+      : Infinity;
+
   return (
-    <div className={s.root()}>
+    <div
+      className={s.root()}
+      data-hurry={hurryOf(seconds)}
+      data-last={seconds <= LAST_SECONDS || undefined}
+    >
       <div className={s.header()}>
         <div className={s.title()}>
           <Marks cards={marks} s={s} />
@@ -118,7 +137,13 @@ export function PlayerPanel({
         </div>
       ) : (
         <div className={s.body()}>
-          <Hand player={player} s={s} size="mini" onCardClick={onCardClick} />
+          <Hand
+            player={player}
+            s={s}
+            size="mini"
+            place={place}
+            onCardClick={onCardClick}
+          />
           <div className="flex min-w-0 flex-1">
             <div className={s.counters()}>
               {letters}
@@ -130,6 +155,12 @@ export function PlayerPanel({
       {!admin && current && turnTimer && now !== undefined && (
         <div className="absolute inset-x-0 bottom-0">
           <TurnTimer timer={turnTimer} now={now} />
+        </div>
+      )}
+      {!admin && current && (
+        // Last, since `panelScore` finds the score by position.
+        <div aria-hidden="true" className={s.light()}>
+          <div ref={inStep} className={s.beam()} />
         </div>
       )}
     </div>
@@ -148,6 +179,13 @@ export function PlayerRow({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** In the timer's warning, the panel shakes once a second: each new number swaps the animation. */
+function hurryOf(seconds: number) {
+  if (seconds > config.timerWarningSeconds) return undefined;
+  if (seconds === 0) return "over";
+  return seconds % 2 ? "odd" : "even";
 }
 
 function label(
@@ -183,11 +221,13 @@ function Hand({
   player,
   s,
   size,
+  place = 0,
   onCardClick,
 }: {
   player: PublicPlayer;
   s: Slots;
   size: "mini" | "row";
+  place?: number;
   onCardClick?: (index: number) => void;
 }) {
   return (
@@ -201,6 +241,8 @@ function Hand({
             card={card}
             size={size}
             disabled={player.out}
+            idle={size === "mini" && !player.out ? "mini" : undefined}
+            idleAt={i * MINI_APART + place * PLAYERS_APART}
             onClick={onCardClick && (() => onCardClick(i))}
           />
         ) : (

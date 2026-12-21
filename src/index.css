@@ -3,6 +3,7 @@
 @import "./theme/colors.css";
 @import "./theme/shadows.css";
 @import "./theme/textures.css";
+@import "./theme/idle.css";
 
 @theme static {
   --font-*: initial;

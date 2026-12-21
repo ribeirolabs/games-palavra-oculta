@@ -4,6 +4,8 @@ import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../RoundInfo/RoundInfo";
 import type { HandPlace } from "../StageFooter/wells";
 import { StreakTray } from "../StreakTray/StreakTray";
+import { valueIconsOf } from "../ValueIcons/icons";
+import { ValueIcons } from "../ValueIcons/ValueIcons";
 
 /** The stage's row of panels, for the TV, the single screen and anim-letter's copy. */
 export function StagePlayers({
@@ -18,13 +20,14 @@ export function StagePlayers({
   const { settings } = view;
   return (
     <PlayerRow>
-      {view.players.map((player) => {
+      {view.players.map((player, place) => {
         const isCurrent = player.id === view.turn?.player;
         return (
           <PlayerPanel
             key={player.id}
             player={player}
             layout="tv"
+            place={place}
             role={
               isCurrent
                 ? "current"
@@ -55,7 +58,14 @@ export function StagePlayers({
 }
 
 /** The stage's line under the word, for the same three. */
-export function StageInfo({ view }: { view: PublicView }) {
+export function StageInfo({
+  view,
+  onCardClick,
+}: {
+  view: PublicView;
+  /** The footer's: an icon opens its card's details. */
+  onCardClick?: (place: HandPlace) => void;
+}) {
   return (
     <RoundInfo
       hint={
@@ -66,6 +76,13 @@ export function StageInfo({ view }: { view: PublicView }) {
       round={view.roundNumber}
       gameEnd={view.settings.gameEnd}
       worth={view.wordValue}
+      worthIcons={
+        <ValueIcons
+          icons={valueIconsOf(view)}
+          size="stage"
+          onClick={onCardClick}
+        />
+      }
     />
   );
 }

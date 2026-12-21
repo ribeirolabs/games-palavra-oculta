@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
+import { useGrowOnTurn } from "../../components/idle";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf } from "../../components/StageFooter/wells";
@@ -47,11 +48,15 @@ function TvStage({ state }: { state: GameState }) {
   const { view, finishing } = useOpeningFinish(
     useMemo(() => publicView(state), [state]),
   );
+  useGrowOnTurn(view.turn?.player);
   const now = useNow();
   const player = view.players.find((p) => p.id === view.turn?.player);
 
   return (
-    <main className="relative h-dvh w-full">
+    <main
+      className="relative h-dvh w-full"
+      data-paused={view.pauseReasons.length > 0 || undefined}
+    >
       <Stage
         players={<StagePlayers view={view} now={now} />}
         word={

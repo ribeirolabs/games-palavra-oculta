@@ -49,6 +49,13 @@ export const Zero: Story = { args: { timer: turn(0) } };
 
 export const Paused: Story = { args: { timer: turn(45_000, true) } };
 
+/** Waits for a streak card's scene: looks paused, though its end is set. */
+export const Held: Story = {
+  args: {
+    timer: { ...turn(45_000), endsAt: 53_000, heldUntil: 8_000 },
+  },
+};
+
 export const PausedInWarning: Story = { args: { timer: turn(8_000, true) } };
 
 export const PausedAtZero: Story = { args: { timer: turn(0, true) } };

@@ -1,0 +1,179 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { StrictMode, useMemo, useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
+
+import { reduce } from "../engine/reduce";
+import type { ActionInput, GameState, Letter } from "../engine/types";
+import { hostView } from "../engine/view";
+import { doubleGame } from "../fixtures/anim-double";
+import type { Cue } from "../sounds/cues";
+import { restore } from "../storage/history";
+import { useSounds } from "./useSounds";
+
+// Developer text, not game text.
+
+const apply = (state: GameState, action: ActionInput) =>
+  reduce(state, { ...action, now: Date.now(), seed: 1 });
+
+function Listener({
+  state,
+  play,
+}: {
+  state: GameState;
+  play: (cues: Cue[]) => () => void;
+}) {
+  const view = useMemo(() => hostView(state), [state]);
+  useSounds(view, play);
+  return null;
+}
+
+/** A game whose "aeroporto" lacks E, R and P, and what the hook asks the player for. */
+function Demo() {
+  // The next letter gives a card.
+  const [state, setState] = useState(() =>
+    doubleGame({ doubles: 0, streak: 2 }, "split", Date.now()),
+  );
+  const [saved, setSaved] = useState<{ state: GameState; at: number }[]>([]);
+  const [mounted, setMounted] = useState(true);
+  const [log, setLog] = useState<string[]>([]);
+
+  const play = (cues: Cue[]) => {
+    const line = cues.map(
+      ({ name, at, speed }) => `${name} ${Number(at.toFixed(2))} x${speed}`,
+    );
+    setLog((l) => [...l, line.join(", ")]);
+    return () => setLog((l) => [...l, "stop"]);
+  };
+  const call = (letter: Letter) => {
+    setSaved([...saved, { state, at: Date.now() }]);
+    setState(apply(state, { type: "callLetter", letter }));
+  };
+  const undo = () => {
+    const last = saved.at(-1);
+    if (!last) return;
+    setSaved(saved.slice(0, -1));
+    setState(restore(last, state, Date.now()));
+  };
+  const menu = () =>
+    setState(
+      apply(state, {
+        type: "setPause",
+        reason: "menu",
+        paused: !state.pauseReasons.includes("menu"),
+      }),
+    );
+
+  const buttons: [string, () => void][] = [
+    ...(["R", "P", "E", "Z"] as const).map((letter): [string, () => void] => [
+      letter,
+      () => call(letter),
+    ]),
+    ["Menu", menu],
+    ["Undo", undo],
+    // As another read of the saved game
+    ["Again", () => setState(structuredClone(state))],
+    ["Mount", () => setMounted(!mounted)],
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      {mounted && (
+        <StrictMode>
+          <Listener state={state} play={play} />
+        </StrictMode>
+      )}
+      <div className="flex gap-2">
+        {buttons.map(([name, onClick]) => (
+          <button
+            key={name}
+            type="button"
+            className="rounded border border-iron-440 px-3 py-1"
+            onClick={onClick}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <p aria-label="Events">
+        {state.events.map((event) => event.kind).join(", ")}
+      </p>
+      <ol aria-label="Asked" className="list-decimal pl-6">
+        {log.map((entry, i) => (
+          <li key={i}>{entry}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const meta = {
+  title: "Hooks/useSounds",
+  component: Demo,
+} satisfies Meta<typeof Demo>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Clicks a button and checks what it added to the log, and the events it left. */
+const steps = (root: HTMLElement) => {
+  const page = within(root);
+  const log = () =>
+    [...page.getByLabelText("Asked").children].map((el) => el.textContent);
+  return async (button: string, asked: string[], events?: string) => {
+    const before = log();
+    await userEvent.click(page.getByRole("button", { name: button }));
+    await expect(log()).toEqual([...before, ...asked]);
+    if (events !== undefined)
+      await expect(page.getByLabelText("Events")).toHaveTextContent(events);
+  };
+};
+
+const r =
+  "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1, card-turn 1.3 x1, points-up 2.64 x1.12, streak-step 2.9 x1.26, streak-full 4.4 x1, card-turn 5.5 x1";
+const one = "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1";
+const wrong = "letter-wrong 0.75 x1";
+
+export const Rules: Story = {
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    // The letter that fills the streak plays, then the fanfare of its card.
+    await click("R", [r], "letterRevealed, cardEarned");
+    await click("Again", []);
+    // The menu stops it, and closing it plays nothing.
+    await click("Menu", ["stop"], "");
+    await click("Menu", []);
+    // Undo is silent, and the same letter plays again.
+    await click("Undo", []);
+    await click("R", [r]);
+    await click("Undo", ["stop"]);
+    await click("R", [r]);
+    // A second letter mid-scene replaces the first.
+    await click("P", ["stop", `${one}, streak-step 2.6 x1`]);
+    // The letter that ends the round plays, with no diamond.
+    await click("E", ["stop", one], "letterRevealed, roundEnded");
+    await click("Undo", ["stop"]);
+    await click("Z", [wrong]);
+    // Unmounting stops, and events seen on mount are silent.
+    await click("Mount", ["stop"], "letterMissed");
+    await click("Mount", []);
+    await click("Again", []);
+  },
+};
+
+export const ReducedMotion: Story = {
+  beforeEach: () => {
+    const real = window.matchMedia;
+    window.matchMedia = (query) =>
+      query === "(prefers-reduced-motion: reduce)"
+        ? ({ matches: true } as MediaQueryList)
+        : real.call(window, query);
+    return () => {
+      window.matchMedia = real;
+    };
+  },
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    await click("R", [
+      "letter-right 0 x1, card-turn 0 x1, points-up 0 x1, streak-step 0 x1.26, streak-full 0 x1",
+    ]);
+  },
+};

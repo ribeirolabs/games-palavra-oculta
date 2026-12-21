@@ -98,8 +98,8 @@ function lastPlaceCards(state: GameState): LastPlaceCard[] | null {
 // Field by field, so `onExpire` (an action) never reaches a screen.
 function publicTimer(timer: Timer | null): PublicTimer | null {
   if (!timer) return null;
-  const { id, kind, owner, durationMs, endsAt, remainingMs } = timer;
-  return { id, kind, owner, durationMs, endsAt, remainingMs };
+  const { id, kind, owner, durationMs, endsAt, heldUntil, remainingMs } = timer;
+  return { id, kind, owner, durationMs, endsAt, heldUntil, remainingMs };
 }
 
 function letterState(round: RoundState | null, letter: Letter): LetterState {

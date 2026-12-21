@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { config } from "../../engine/config";
 import { cardType, defenses } from "../../engine/deck";
 import type {
@@ -9,6 +11,7 @@ import type {
 } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt, CardBackArt, CardHatch, RareFrame } from "../CardArt/CardArt";
+import { inStep } from "../idle";
 import { card as styles, type CardVariants } from "./variants";
 
 export type CardFace =
@@ -23,6 +26,10 @@ export interface CardProps {
   /** "hand" and "panel" only: one of four places, so its name changes size to stay readable. */
   narrow?: boolean;
   disabled?: boolean;
+  /** How it moves while nothing happens: in the stage's hand, small in another player's panel, or shown on its own. */
+  idle?: "float" | "mini" | "shown";
+  /** How far ahead of the page its loop is, in seconds: from its place alone, so a face-down card tells nothing. */
+  idleAt?: number;
   /** When given, the card is a button (open the card details). */
   onClick?: () => void;
   className?: string;
@@ -57,6 +64,8 @@ export function Card({
   size = "hand",
   narrow = false,
   disabled = false,
+  idle,
+  idleAt = 0,
   onClick,
   className,
 }: CardProps) {
@@ -66,7 +75,7 @@ export function Card({
   const look = back ? backLook[back] : faceLook!;
   const rarity = id ? rarityOf[id] : null;
   const rare = back ? back === "rare" : rarity === "rare";
-  const s = styles({ look, rare, size, narrow, disabled });
+  const s = styles({ look, rare, size, narrow, disabled, idle });
 
   const name = id
     ? t(`i18n-cards.${id}.name`)
@@ -87,7 +96,13 @@ export function Card({
   );
 
   const body = (
-    <>
+    // Keyed, so a new loop starts in step.
+    <div
+      key={idle}
+      ref={idle && inStep}
+      className={s.face()}
+      style={idle && ({ "--idle-at": `${idleAt}s` } as CSSProperties)}
+    >
       <div className={s.frame()}>
         {size === "mini" || size === "row" ? (
           icon
@@ -143,7 +158,10 @@ export function Card({
           ))}
         </div>
       )}
-    </>
+      {idle === "float" && id && rare && (
+        <div ref={inStep} aria-hidden="true" className={s.glow()} />
+      )}
+    </div>
   );
 
   const root = s.root({ className });

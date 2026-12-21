@@ -15,7 +15,7 @@ export const turnBody = tv({
     // Beside the title when the legend drops.
     letterWorth:
       "mr-auto flex items-center gap-1.5 text-[15px]/5 text-brass-305",
-    worth: "flex items-center gap-1.5 text-[17px]/5 font-bold text-gold-260",
+    worth: "flex items-center gap-2 text-[17px]/5 font-bold text-gold-260",
     guess: "grid grid-cols-2 gap-3 @max-[320px]:grid-cols-1",
     hand: "grid @max-[320px]:grid-cols-2",
     // Clear of the expiry pips, which hang under a rare card.

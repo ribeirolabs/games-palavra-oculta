@@ -19,6 +19,7 @@ Every word belongs to a category, such as animal or food, and the category is sh
 - Each correct letter gives 10 seconds back to the turn timer, once per letter called, however many times it appears. The timer never goes past the time the turn started with, or past 5 seconds once the player is under Pressure, even if it hit them mid-turn (owner decisions 123 and 163).
 - When the turn timer reaches zero, nothing happens by itself: the host passes the turn. That resets the streak but doesn't count as a wrong letter.
 - The turn timer pauses while the host looks at the word, has the game menu open or presses pause. So does every other countdown: the defense countdown, the pause after a miss and the shop timer.
+- When a letter earns a streak card, the turn timer also pauses until the letter's and the cards' animations end, then resumes by itself. With a full hand, it waits for the discard choice instead ([cards.md](cards.md), Hand rules).
 - A new game, from the lobby or Play Again, starts paused: the first turn's timer waits until the host resumes, so nobody loses time before everyone is at the table.
 - While the host's pause, the game menu or the word peek is on, the game refuses letters, word guesses, cards, defenses and shop choices until the host resumes.
 - On their turn, a player can guess the whole word instead of asking for a letter. Guessing outside the turn requires the Cut In card.
