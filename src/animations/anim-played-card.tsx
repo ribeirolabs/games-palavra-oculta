@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { waitingOf } from "../components/StageFooter/wells";
 import type { ValueIcon } from "../components/ValueIcons/icons";
 import { WordBoard } from "../components/WordBoard/WordBoard";
+import { letterWorth } from "../engine/letterWorth";
 import type { AnimationProps } from ".";
 import { HAND_SLIDE } from "./anim-card-play.timing";
 import {
@@ -238,7 +239,13 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
  * pays, or drops with the card when it is lost. The bet's event plays a Double
  * that ends with it too. One that ends with a letter plays inside anim-letter.
  */
-function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
+function Ended({
+  event: liveEvent,
+  view,
+  before,
+  onDone,
+  typed,
+}: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount: what the scene draws doesn't follow later views.
   const [scene] = useState(() => {
@@ -250,7 +257,8 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
     if (!before || index < 0 || length === 0) return null;
     const double = view.events.find((e) => e.kind === "doubleEnded");
     const bet = event.kind === "allOrNothingEnded" ? event.outcome : null;
-    return { before, view, index, length, double, bet };
+    const points = typed ? undefined : letterWorth(before);
+    return { before, view, index, length, double, bet, points };
   });
   const [parts, setParts] = useState<StageParts | null>(null);
 
@@ -342,6 +350,7 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
                 tiles={scene.before.tiles}
                 prizePosition={scene.before.prizePosition}
                 maxWidth={parts.boardBox.w}
+                points={scene.points}
               />
             </div>
           )}

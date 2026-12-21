@@ -1,3 +1,4 @@
+import { closedTilePoints } from "../../engine/letterWorth";
 import type { Letter, PublicView } from "../../engine/types";
 import { t } from "../../i18n";
 import { Alphabet } from "../Alphabet/Alphabet";
@@ -48,6 +49,7 @@ export function LetterPick({
             tiles={view.tiles}
             prizePosition={view.prizePosition}
             dimmed={dimmed}
+            points={closedTilePoints(view)}
           />
         }
       />

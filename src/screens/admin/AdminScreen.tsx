@@ -6,6 +6,7 @@ import { measure, thinScrollbar } from "../../components/AdminMoment/variants";
 import { PlayerPanel } from "../../components/PlayerPanel/PlayerPanel";
 import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
+import { closedTilePoints } from "../../engine/letterWorth";
 import { heldByHost } from "../../engine/reduce";
 import type { GameState, MessageKey } from "../../engine/types";
 import { hostView } from "../../engine/view";
@@ -250,6 +251,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                 word={showWord ? view.word : ""}
                 tiles={view.tiles}
                 prizePosition={view.prizePosition}
+                points={closedTilePoints(view)}
                 onPick={
                   picking && !held
                     ? (position) =>

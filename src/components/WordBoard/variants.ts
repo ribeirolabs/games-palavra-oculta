@@ -1,5 +1,9 @@
 import { tv } from "tailwind-variants";
 
+/** "+2" on a stage tile. */
+const points =
+  "absolute flex h-[66px] w-[110px] items-center justify-center rounded-2xl bg-gold-890 font-ui text-[52px] font-bold text-gold-260 inset-ring-3 inset-ring-brass-470";
+
 /** A big tile of the fanned word on the TV, from `tv-round`. */
 export const tile = tv({
   slots: {
@@ -18,6 +22,8 @@ export const tile = tv({
     ovalBack: "",
     caret: "h-[104px] w-1.5 bg-gold-260",
     tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] text-center font-position",
+    // Where the round's end leaves it, `raised().badge`, from inside the border.
+    points: `top-[235px] left-[7px] ${points}`,
     // The button around a pickable tile. It stays put while the tile lifts, so
     // the pointer never falls off the lower edge; positioned, so the tile it
     // overlaps doesn't take the pointer there.
@@ -124,6 +130,9 @@ export const hostTile = tv({
     tab: "absolute -top-0.5 -left-0.5 h-5.5 min-w-5.5 rounded-[8px_0_8px_0] bg-linear-to-b from-gold-260 to-gold-465 px-0.5 text-center font-position text-sm/5.5 font-normal text-wood-900",
     // On a small tile it hangs on the corner with a dark outline, clear of a two-digit number.
     star: "absolute top-1 right-1 w-[15px] @max-[44px]:-top-2 @max-[44px]:-right-2 @max-[44px]:w-[17px] @max-[44px]:overflow-visible @max-[44px]:stroke-ink @max-[44px]:[paint-order:stroke] @max-[44px]:*:[stroke-width:8]",
+    /** 7 px out of the bottom edge, from inside the border. */
+    points:
+      "absolute -bottom-[9px] left-1/2 h-5 -translate-x-1/2 rounded-md bg-gold-890 px-1.5 font-ui text-[15px]/5 font-bold text-gold-260 inset-ring-[1.5px] inset-ring-brass-470",
     /** Around a pickable tile, as on the stage look. */
     button: "group/pick flex-none cursor-pointer outline-none",
   },
@@ -188,7 +197,6 @@ export const raised = tv({
     lift: "relative -translate-y-7",
     glow: "rounded-[30px] shadow-glow-gold",
     // "+2" inside the tile, on one row or two (decision 155)
-    badge:
-      "absolute top-[244px] left-4 flex h-[66px] w-[110px] items-center justify-center rounded-2xl bg-gold-890 font-ui text-[52px] font-bold text-gold-260 inset-ring-3 inset-ring-brass-470",
+    badge: `top-[244px] left-4 ${points}`,
   },
 });

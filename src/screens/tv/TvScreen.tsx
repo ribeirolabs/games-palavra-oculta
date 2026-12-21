@@ -8,6 +8,7 @@ import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
+import { closedTilePoints } from "../../engine/letterWorth";
 import type { GameState, PublicView } from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
@@ -64,6 +65,7 @@ function TvStage({ state }: { state: GameState }) {
             look="stage"
             tiles={view.tiles}
             prizePosition={view.prizePosition}
+            points={closedTilePoints(view)}
           />
         }
         info={<StageInfo view={view} />}

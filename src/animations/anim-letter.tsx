@@ -6,6 +6,7 @@ import { valueIconsOf } from "../components/ValueIcons/icons";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
+import { letterWorth } from "../engine/letterWorth";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
@@ -220,6 +221,8 @@ export default function LetterAnimation({
     over ||
     (!!before && valueIconsOf(view).length < valueIconsOf(before).length);
   const positions = hit ? event.positions : [];
+  /** On the old word's closed tiles. */
+  const worth = before ? letterWorth(before) : undefined;
   const [tiles, setTiles] = useState(() =>
     view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
   );
@@ -648,6 +651,7 @@ export default function LetterAnimation({
             tiles={tiles}
             prizePosition={view.prizePosition}
             maxWidth={parts.boardBox.w}
+            points={worth}
           />
         </div>
       )}

@@ -259,11 +259,33 @@ export const scoreSwells = (root: HTMLElement) =>
     .map((row) => panelScore(row.parentElement, 2))
     .some((el) => !!el && parseFloat(getComputedStyle(el).scale) > 1);
 
-/** The letters on the boards that show. */
+/** The points on the closed tiles that show, once each: "+2", or "" for none. */
+export const tilePoints = (root: HTMLElement) =>
+  [
+    ...new Set(
+      [...root.querySelectorAll('[data-part="tile-points"]')]
+        .filter(shown)
+        .map((badge) => badge.textContent),
+    ),
+  ].join();
+
+/** For `play`: the closed tiles show these points, or none. */
+export const pointsAre =
+  (points: "" | `+${number}`) =>
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await expect(tilePoints(canvasElement)).toBe(points);
+  };
+
+/** The letters on the boards that show, without their points. */
 export const stageWord = (root: HTMLElement) =>
   [...root.querySelectorAll(`[aria-label="${t("ui-word.board")}"]`)]
     .filter(shown)
-    .map((el) => el.textContent)
+    .map((el) => {
+      const word = el.cloneNode(true) as HTMLElement;
+      for (const badge of word.querySelectorAll('[data-part="tile-points"]'))
+        badge.remove();
+      return word.textContent;
+    })
     .join("+");
 
 /** Reads the screen on every frame until `stop()`, which returns each new value in order. */
