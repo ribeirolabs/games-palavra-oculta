@@ -1,3 +1,4 @@
+import { tickSeconds } from "../engine/config";
 import { setPauseReason, timeLeft } from "../engine/timer";
 import type { ActionInput, GameState, PauseReason } from "../engine/types";
 import { db, gameKey, type HistoryEntry } from "./db";
@@ -11,6 +12,8 @@ export const noHistory: ReadonlySet<ActionInput["type"]> = new Set([
   "timerExpired",
   // The mode is the host's setup, not a game step; restore keeps it.
   "setScreenMode",
+  // So is how long the clock ticks.
+  "setTickSeconds",
 ]);
 
 /**
@@ -37,7 +40,7 @@ const hostReasons: readonly PauseReason[] = ["manual", "menu", "peek"];
 
 /**
  * The saved state, with no events, its countdowns at the time they had left
- * and the host's current pauses and screen mode. Card details close.
+ * and the host's current pauses, screen mode and ticking. Card details close.
  */
 export function restore(
   entry: HistoryEntry,
@@ -49,7 +52,11 @@ export function restore(
     timer && { ...timer, endsAt: null, remainingMs: timeLeft(timer, entry.at) };
   const held: GameState = {
     ...saved,
-    settings: { ...saved.settings, screenMode: current.settings.screenMode },
+    settings: {
+      ...saved.settings,
+      screenMode: current.settings.screenMode,
+      tickSeconds: tickSeconds(current.settings),
+    },
     events: [],
     cardDetails: null,
     turnTimer: hold(saved.turnTimer),

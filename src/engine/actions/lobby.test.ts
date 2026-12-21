@@ -61,6 +61,7 @@ describe("lobby", () => {
       hints: true,
       streakLength: 3,
       shopPrices: config.shopPrices,
+      tickSeconds: 10,
     });
     expect(newLobby().settings).toEqual(defaultSettings);
   });
@@ -256,6 +257,20 @@ describe("lobby", () => {
         act(state, { type: "updateSettings", settings: { streakLength } }),
       ).toBe(state);
     }
+  });
+
+  it("the clock ticks for one of the choices", () => {
+    const state = newLobby();
+    expect(state.settings.tickSeconds).toBe(10);
+    for (const tickSeconds of [0, 5, 10, 15]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { tickSeconds } })
+          .settings.tickSeconds,
+      ).toBe(tickSeconds);
+    }
+    expect(
+      act(state, { type: "updateSettings", settings: { tickSeconds: 7 } }),
+    ).toBe(state);
   });
 
   it("settings change only in the lobby", () => {

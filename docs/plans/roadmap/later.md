@@ -12,18 +12,10 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-timer
-
-- **Goal:** Tick once a second as a countdown runs out. How long it ticks is a setting, 10 seconds by default, chosen in the lobby and changeable during a game in the game menu (owner decision 210).
-- **Covers:** `docs/design/sounds.md` (the `timer-tick` row), owner requests of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings: no other task touches them until it merges
-- **Depends on:** play-sounds (merged). Needs design (inbox)
-- **Done when:** As its plan says.
-
 ### anim-second-chance
 
-- **Goal:** Playing Second Chance animates, with a smooth transition like the other card actions, instead of the dialog just closing, on every screen that shows the game.
-- **Covers:** owner request of 2026-12-21
+- **Goal:** Playing Second Chance or Extra Life animates, with a smooth transition like the other card actions, instead of just closing the dialog, on every screen that shows the game.
+- **Covers:** owner requests of 2026-12-21
 - **Files owned:** Set by its plan
 - **Depends on:** Needs design (inbox)
 - **Done when:** As its plan says.
@@ -229,4 +221,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `turn-change` row), owner request of 2026-12-21, the follow-up from anim-turn-change
 - **Files owned:** As in its plan, `docs/plans/sound-turn-change.md`
 - **Depends on:** play-sounds, anim-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-timer
+
+- **Goal:** Tick once a second as a countdown runs out. How long it ticks is a setting, 10 seconds by default, chosen in the lobby and changeable during a game in the game menu (owner decision 210). A buzzer, `timer-up`, plays when a countdown reaches zero, also with the ticks off.
+- **Covers:** `docs/design/sounds.md` (the `timer-tick` and `timer-up` rows), owner requests of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings
+- **Depends on:** play-sounds (merged).
 - **Done when:** As its plan says.

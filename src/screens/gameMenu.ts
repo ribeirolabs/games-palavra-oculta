@@ -1,4 +1,4 @@
-import { config } from "../engine/config";
+import { config, tickSeconds } from "../engine/config";
 import { nameIsFree } from "../engine/names";
 import type { HostView } from "../engine/types";
 import type { Dispatch } from "../storage/useGame";
@@ -30,6 +30,9 @@ export function gameMenuProps(view: HostView, dispatch: Dispatch) {
         ? undefined
         : () =>
             dispatch({ type: "setPause", reason: "manual", paused: !paused }),
+    tickSeconds: tickSeconds(view.settings),
+    onTickSeconds: (seconds: number) =>
+      dispatch({ type: "setTickSeconds", seconds }),
     onRemove: (player: string) => dispatch({ type: "playerLeaves", player }),
     onAddPlayer: (name: string) => dispatch({ type: "playerJoins", name }),
     // toPodium clears every pause reason, the menu's included.

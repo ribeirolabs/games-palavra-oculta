@@ -153,6 +153,19 @@ export const HeaderToggles: Story = {
   },
 };
 
+/** How long the clock ticks changes at once, also with the clock stopped. */
+export const ChoosesTicks: Story = {
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      menuIn(canvasElement).getByRole("button", { name: "5 s" }),
+    );
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "setTickSeconds",
+      seconds: 5,
+    });
+  },
+};
+
 export const TwoPlayers: Story = {
   args: { state: game(["Nina", "Leo"]) },
   play: async ({ canvasElement }) => {

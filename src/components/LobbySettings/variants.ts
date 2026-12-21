@@ -55,27 +55,6 @@ export const stepper = tv({
   defaultVariants: { wide: false, text: false },
 });
 
-/** The dark well holding option buttons. */
-export const segmentGroup = tv({
-  base: "flex h-12 gap-1 rounded-[11px] border border-ink bg-iron-910 p-[3px] shadow-well-md",
-});
-
-export const segment = tv({
-  base: "h-10 cursor-pointer rounded-lg text-[19px] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-  variants: {
-    selected: {
-      true: "bg-linear-to-b from-gold-260 to-gold-470 text-wood-900 shadow-lift",
-      false: "bg-transparent text-brass-305",
-    },
-    size: {
-      sm: "px-3.5",
-      md: "px-4.5",
-      lg: "px-5.5",
-    },
-  },
-  defaultVariants: { selected: false, size: "md" },
-});
-
 export const toggle = tv({
   slots: {
     base: "flex h-12 cursor-pointer items-center gap-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",

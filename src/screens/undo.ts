@@ -46,6 +46,7 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   playerLeaves: "wire-undo.playerLeaves",
   playerJoins: "wire-undo.playerJoins",
   setScreenMode: null,
+  setTickSeconds: null,
   undo: null,
 };
 
