@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-round-end
-
-- **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
-- **Covers:** `docs/design/sounds.md` (the `round-end` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-round-end.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-word-right
-- **Depends on:** play-sounds, play-flip-sounds (merged)
-- **Done when:** As its plan says.
-
 ## Done
 
 ### anim-ban-letter
@@ -253,4 +245,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** owner requests of 2026-12-21
 - **Files owned:** Set by its plan
 - **Depends on:** Needs design (inbox)
+- **Done when:** As its plan says.
+
+### sound-round-end
+
+- **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives. Also `score-grow` as the guesser's pedestal grows, `card-free` for the last-place card, `turn-slide` and `turn-change` when a player overtakes another, and a louder `turn-slide` everywhere. `round-nobody` was not made.
+- **Covers:** `docs/design/sounds.md` (the `round-end`, `score-grow` and `card-free` rows), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-end.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-word-right
+- **Depends on:** play-sounds, play-flip-sounds (merged)
 - **Done when:** As its plan says.
