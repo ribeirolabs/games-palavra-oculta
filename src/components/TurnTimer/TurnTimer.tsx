@@ -1,5 +1,5 @@
 import { config } from "../../engine/config";
-import { timeLeft } from "../../engine/timer";
+import { isPaused, timeLeft } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { bar, disc } from "./variants";
@@ -14,7 +14,7 @@ interface TurnTimerProps {
 export function TurnTimer({ timer, now }: TurnTimerProps) {
   const ms = timeLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
-  const paused = timer.endsAt === null;
+  const paused = isPaused(timer, now);
   const warning = seconds <= config.timerWarningSeconds;
   const percent = (ms / timer.durationMs) * 100;
   const { track, fill } = bar({
