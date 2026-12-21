@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
+import { inStep } from "../components/idle";
 import { LetterPick } from "../components/LetterPick/LetterPick";
 import { waitingOf } from "../components/StageFooter/wells";
 import { StealPicker } from "../components/StealPicker/StealPicker";
@@ -239,7 +240,7 @@ function CancelScene({
       io,
     );
     play(
-      flying.firstElementChild,
+      flying.querySelector('[data-part="card-ring"]'),
       backdrop,
       0,
       onBoard ? FADE : BACKDROP,
@@ -289,15 +290,25 @@ function CancelScene({
         <PickCopy view={before} />
       </div>
       <div ref={card} data-part="flying-card" className="absolute top-0 left-0">
+        {/* It turns as its pick's does, whole or only its face, inside what flies and is measured. */}
         <div
-          className={`absolute inset-0 ${onBoard ? "rounded-[44px] shadow-glow-attack" : "rounded-[24px] ring-4 ring-gold-260"}`}
-        />
-        {player && (
-          <Card
-            card={player.hand[index]!}
-            className={onBoard ? "[zoom:2]" : "[zoom:1.05]"}
+          ref={onBoard ? undefined : inStep}
+          className={
+            onBoard ? "relative" : "idle-shown relative [--idle-depth:840px]"
+          }
+        >
+          <div
+            data-part="card-ring"
+            className={`absolute inset-0 ${onBoard ? "rounded-[44px] shadow-glow-attack" : "rounded-[24px] ring-4 ring-gold-260"}`}
           />
-        )}
+          {player && (
+            <Card
+              card={player.hand[index]!}
+              idle={onBoard ? "shown" : undefined}
+              className={onBoard ? "[zoom:2]" : "[zoom:1.05]"}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

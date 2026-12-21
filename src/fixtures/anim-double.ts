@@ -14,6 +14,7 @@ import type {
 } from "../engine/types";
 import { t } from "../i18n";
 import { makePlayer, makeRound, makeState, sampleSettings } from ".";
+import { finishAmounts } from "./idle";
 import { down, up } from "./wire-reaction";
 
 // Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
@@ -298,8 +299,11 @@ export async function offersAtOnce(root: HTMLElement) {
 }
 
 /** Plays the story's next action. */
-export const act = (root: HTMLElement) =>
-  userEvent.click(within(root).getByRole("button", { name: "Host" }));
+export const act = async (root: HTMLElement) => {
+  // A card the story before left may still be settling, and these are measured.
+  if (!root.querySelector(".idle-shown")) await finishAmounts();
+  await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+};
 export const undo = (root: HTMLElement) =>
   userEvent.click(within(root).getByRole("button", { name: "Back" }));
 

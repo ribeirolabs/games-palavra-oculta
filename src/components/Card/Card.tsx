@@ -26,8 +26,8 @@ export interface CardProps {
   /** "hand" and "panel" only: one of four places, so its name changes size to stay readable. */
   narrow?: boolean;
   disabled?: boolean;
-  /** How it moves while nothing happens: in the stage's hand, or small in another player's panel. */
-  idle?: "float" | "mini";
+  /** How it moves while nothing happens: in the stage's hand, small in another player's panel, or shown on its own. */
+  idle?: "float" | "mini" | "shown";
   /** How far ahead of the page its loop is, in seconds: from its place alone, so a face-down card tells nothing. */
   idleAt?: number;
   /** When given, the card is a button (open the card details). */

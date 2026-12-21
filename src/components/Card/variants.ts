@@ -138,6 +138,7 @@ export const card = tv({
     idle: {
       float: { face: "idle-float" },
       mini: { face: "idle-mini" },
+      shown: { face: "idle-shown" },
     },
     filled: {
       true: {
@@ -150,6 +151,10 @@ export const card = tv({
     },
   },
   compoundVariants: [
+    // Seen from 4.3 times its width.
+    { size: "hand", idle: "shown", class: { face: "[--idle-depth:800px]" } },
+    { size: "detail", idle: "shown", class: { face: "[--idle-depth:1548px]" } },
+
     // Names: smaller in a narrow panel card, bigger on a hand card drawn smaller.
     { size: "hand", narrow: false, class: { label: "text-[32px]/[33px]" } },
     { size: "hand", narrow: true, class: { label: "text-[37px]/[37px]" } },

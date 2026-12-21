@@ -518,7 +518,7 @@ const early = (card: CardId, seconds: number): Story["play"] => {
     const next = {
       card: centre(flying),
       copy: opacity(scene(root)!.firstElementChild),
-      ring: opacity(flying.firstElementChild),
+      ring: opacity(flying.querySelector('[data-part="card-ring"]')),
       block: block(),
     };
     seek(root, HAND_AT);

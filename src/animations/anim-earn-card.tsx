@@ -274,6 +274,19 @@ export default function EarnCardAnimation({
         ]),
       );
 
+    // Facing us, it turns slowly until it leaves. A full hand's waits for the choice.
+    if (!scene.fullHand)
+      track(
+        tl.play,
+        flying,
+        ...steps([
+          [flipAt + 0.55, { "--idle-card": 0 }, io],
+          [flipAt + 1.35, { "--idle-card": 1 }],
+          [3.15, { "--idle-card": 1 }, io],
+          [3.7, { "--idle-card": 0 }],
+        ]),
+      );
+
     // The reveal frame: veil, then caption; its own card is the flying one
     const veilAt = streak ? 0.8 : 0;
     const captionAt = streak ? 2.05 : 1.85;
@@ -530,7 +543,11 @@ export default function EarnCardAnimation({
         className="absolute top-0 left-0 h-[252px] w-[186px] opacity-0"
       >
         <div className="size-full transform-3d">
-          <Card card={earned} className="absolute inset-0 backface-hidden" />
+          <Card
+            card={earned}
+            idle="shown"
+            className="absolute inset-0 backface-hidden"
+          />
           {!earned.faceDown && (
             <Card
               card={{ faceDown: true, back: rarityOf(earned.card) }}

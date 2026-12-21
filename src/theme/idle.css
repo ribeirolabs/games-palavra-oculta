@@ -30,6 +30,13 @@
   initial-value: 1;
 }
 
+/* A card shown on its own. */
+@property --idle-card {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* They settle fast, and grow back in 0.8 s. The light is there only during a turn. */
   :root {
@@ -37,12 +44,13 @@
     transition:
       --idle-row var(--row-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1),
       --idle-hand var(--hand-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1),
-      --idle-word var(--word-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1);
+      --idle-word var(--word-time, var(--settle)) cubic-bezier(0.65, 0, 0.35, 1),
+      --idle-card var(--card-time, 0.55s) cubic-bezier(0.65, 0, 0.35, 1);
   }
   :root:has([data-paused]) {
     --settle: 0.3s;
   }
-  :root:has(.idle-light):not(:has([data-playing], [data-paused])) {
+  :root:has(.idle-light):not(:has([data-playing], [data-paused], .idle-shown)) {
     --idle-hand: 1;
     --hand-time: 0.8s;
 
@@ -55,6 +63,12 @@
       --idle-word: 1;
       --word-time: 0.8s;
     }
+  }
+
+  /* It turns on in a pause and with no turn. A scene that moves one sets its own amount. */
+  :root:has(.idle-shown):not(:has([data-playing])) {
+    --idle-card: 1;
+    --card-time: 0.8s;
   }
 
   /* In the timer's warning only the panel moves in the row, so it settles alone. */
@@ -88,7 +102,8 @@
 
   .idle-float,
   .idle-mini,
-  .idle-tile {
+  .idle-tile,
+  .idle-shown {
     animation-delay: calc(-1 * var(--idle-at, 0s));
     animation-iteration-count: infinite;
   }
@@ -101,7 +116,8 @@
     animation: idle-glow 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   }
   .idle-mini,
-  .idle-tile {
+  .idle-tile,
+  .idle-shown {
     animation-name: idle-circle;
     animation-duration: 6s;
     animation-timing-function: linear;
@@ -132,6 +148,13 @@
   --idle-side: 11deg;
   --idle-up: 7deg;
   --idle-depth: 1200px;
+}
+
+/* `--idle-depth` is set with it: 4.3 times the card's width. */
+.idle-shown {
+  --idle-amount: var(--idle-card);
+  --idle-side: 13deg;
+  --idle-up: 8deg;
 }
 
 @keyframes idle-light {

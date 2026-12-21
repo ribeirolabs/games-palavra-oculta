@@ -12,6 +12,7 @@ import {
   three,
   type LastPlayer,
 } from "../../fixtures/fix-last-place-card-wait";
+import { still } from "../../fixtures/idle";
 import { LastPlaceCards, type LastPlaceCardsProps } from "./LastPlaceCards";
 import { shownCards } from "./shownCards";
 
@@ -23,6 +24,8 @@ const meta = {
   title: "Components/LastPlaceCards",
   component: LastPlaceCards,
   parameters: { layout: "fullscreen" },
+  // Its cards are measured
+  beforeEach: still,
   decorators: [
     (Story, { args, parameters }) => (
       <div

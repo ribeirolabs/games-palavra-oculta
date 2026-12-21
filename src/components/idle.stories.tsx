@@ -3,8 +3,17 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { reduce } from "../engine/reduce";
-import type { ActionInput } from "../engine/types";
+import { startTimer } from "../engine/timer";
+import type { ActionInput, CardId, HeldCard } from "../engine/types";
 import { publicView } from "../engine/view";
+import { seek } from "../fixtures/anim-attack-open";
+import {
+  davi,
+  heldCards,
+  seven,
+  three,
+  type LastPlayer,
+} from "../fixtures/fix-last-place-card-wait";
 import {
   act,
   amount,
@@ -496,6 +505,219 @@ export const SceneStartsAndEnds: Story = {
 export const SceneStartsAndEndsSingle: Story = {
   args: { steps: [letter], single: true },
   play: sceneStarts,
+};
+
+// ---------- Cards shown on their own
+
+/** `count` of them turn, and all else is settled. */
+const shows = async (root: Element, count: number) => {
+  await soon(() => expect(moving(root, "idle-shown")).toHaveLength(count));
+  await soon(() => expect(playing(root)).toBeNull());
+  await settles(0, 0, 0, count && 1);
+  for (const el of moving(root, "idle-shown")) {
+    // 4.3 times its width, whatever its zoom
+    const depth = parseFloat(
+      getComputedStyle(el).getPropertyValue("--idle-depth"),
+    );
+    await expect(Math.abs(depth / el.offsetWidth - 4.3)).toBeLessThan(0.02);
+    const pose = poseAt(el, 0, anglesOf);
+    await expect(pose.side).toBeCloseTo(-13, 1);
+    await expect(poseAt(el, 1.5, anglesOf).up).toBeCloseTo(8, 1);
+  }
+};
+const afterSteps =
+  (count: number): Story["play"] =>
+  async ({ canvasElement: root, args }) => {
+    for (let i = 0; i < args.steps!.length; i++) await next(root);
+    await shows(root, count);
+  };
+
+/** Its details hold the time, and the host's pause comes on top. */
+export const ShownWhilePaused: Story = {
+  args: {
+    steps: [
+      act({
+        type: "openCardDetails",
+        details: { kind: "hand", owner: "nina", index: 1 },
+      }),
+      pause(true),
+    ],
+  },
+  play: afterSteps(1),
+};
+
+/** With no turn on. From four they are small, and still. */
+const lastPlace = (...last: LastPlayer[]): Story => ({
+  render: () => <TvScreen state={heldCards(last, "split")} />,
+  play: ({ canvasElement: root }) =>
+    shows(root, last.length > 3 ? 0 : last.length),
+});
+export const LastPlaceOne = lastPlace(davi);
+export const LastPlaceThree = lastPlace(...three);
+export const LastPlaceFour = lastPlace(...seven.slice(0, 4));
+
+/** The attack's card and each defense shown. */
+const defenses = (...ids: CardId[]): Story => ({
+  args: {
+    setup: { hand: [up("block")] },
+    steps: [
+      silently((state, now) =>
+        act(
+          { type: "playCard", player: "nina", card: "block" },
+          { type: "chooseTarget", target: "bia" },
+        )(
+          {
+            ...state,
+            players: state.players.map((p) =>
+              p.id === "bia" ? { ...p, hand: ids.map((id) => up(id)) } : p,
+            ),
+          },
+          now,
+        ),
+      ),
+    ],
+  },
+  play: afterSteps(1 + ids.length),
+});
+export const DefensesOne = defenses("shield");
+export const DefensesThree = defenses("shield", "reverse", "deflect");
+
+export const AfterMiss: Story = {
+  args: {
+    setup: { hand: [up("second-chance")] },
+    steps: [silently(act({ type: "callLetter", letter: "S" }))],
+  },
+  play: afterSteps(1),
+};
+export const PickXRay: Story = {
+  args: { steps: [openXRay] },
+  play: afterSteps(1),
+};
+export const PickBannedLetter: Story = {
+  args: {
+    setup: { hand: [up("banned-letter")] },
+    steps: [
+      silently(
+        act({ type: "playCard", player: "nina", card: "banned-letter" }),
+      ),
+    ],
+  },
+  play: afterSteps(1),
+};
+export const PickTarget: Story = {
+  args: {
+    setup: { hand: [up("block")] },
+    steps: [silently(act({ type: "playCard", player: "nina", card: "block" }))],
+  },
+  play: afterSteps(1),
+};
+
+/** How far the card on its way turns, `seconds` into its scene. */
+const turned = (root: HTMLElement, face: HTMLElement, seconds: number) => {
+  seek(root, seconds);
+  return Number(getComputedStyle(face).getPropertyValue("--idle-card"));
+};
+/** Turning by `at`, and flat from when it lands. The rest of the stage is still. */
+const lands =
+  (at: number, land: number): Story["play"] =>
+  async ({ canvasElement: root }) => {
+    await next(root);
+    await soon(() => expect(playing(root)).not.toBeNull());
+    const flying = moving(playing(root)!.parentElement!, "idle-shown").at(-1)!;
+    await expect(turned(root, flying, 0)).toBe(0);
+    await expect(turned(root, flying, at)).toBeCloseTo(1, 3);
+    await expect(turned(root, flying, land)).toBeCloseTo(0, 3);
+    seek(root, 0);
+    await settles(0, 0, 0, 0);
+  };
+const earns =
+  (held: HeldCard): Step =>
+  (state) => ({
+    ...state,
+    players: state.players.map((p) =>
+      p.id === "nina" ? { ...p, hand: [...p.hand, held] } : p,
+    ),
+    events: [
+      {
+        id: 1,
+        kind: "cardEarned",
+        player: "nina",
+        card: held.card,
+        source: "steal",
+        fullHand: false,
+      },
+    ],
+  });
+const oneCard = { hand: [up("block")] };
+export const CardLandsEarned: Story = {
+  args: { setup: oneCard, steps: [earns(up("x-ray"))] },
+  play: lands(2.65, 3.7),
+};
+/** At the same time, though it never turned over. */
+export const CardLandsEarnedFaceDown: Story = {
+  args: { setup: oneCard, steps: [earns(down("shield"))] },
+  play: lands(2.65, 3.7),
+};
+/** In the shop, with no turn on. */
+export const CardLandsBought: Story = {
+  args: {
+    setup: oneCard,
+    steps: [
+      (state, now) => ({
+        ...startTimer(
+          {
+            ...earns(up("x-ray"))(state, now),
+            turn: null,
+            turnTimer: null,
+            phase: {
+              kind: "shop",
+              order: ["nina", "bia"],
+              index: 1,
+              option: null,
+            },
+          },
+          "countdown",
+          { kind: "shop", owner: null, durationMs: 15_000 },
+          now,
+        ),
+        events: [
+          {
+            id: 1,
+            kind: "shopBought",
+            player: "nina",
+            option: "uncommon",
+            discarded: null,
+            discardedIndex: null,
+          },
+          {
+            id: 2,
+            kind: "cardEarned",
+            player: "nina",
+            card: "x-ray",
+            source: "shop",
+            fullHand: false,
+          },
+        ],
+      }),
+    ],
+  },
+  play: lands(2.2, 4.4),
+};
+/** It leaves its pick turning, and is flat 0.5 s later, when it lands. */
+export const CardLandsCancelled: Story = {
+  args: { steps: [openXRay, cancelXRay] },
+  play: async ({ canvasElement: root }) => {
+    await next(root);
+    await shows(root, 1);
+    await next(root);
+    const flying = root.querySelector('[data-part="flying-card"]')!;
+    await expect(moving(flying, "idle-shown")).toHaveLength(1);
+    await expect(amount("card")).toBeGreaterThan(0.9);
+    await expect(settlingTime("card")).toBe(550);
+    for (const change of document.documentElement.getAnimations())
+      change.currentTime = 500;
+    await expect(amount("card")).toBeLessThan(0.01);
+  },
 };
 
 // ---------- Never

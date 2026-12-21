@@ -195,6 +195,14 @@ export function anglesOf(el: HTMLElement) {
   };
 }
 
+/** For `beforeEach`: nothing moves at rest, so a story can measure what turns. */
+export const still = () => {
+  const style = document.createElement("style");
+  style.textContent = `:root { transition: none !important; ${["row", "hand", "word", "card"].map((kind) => `--idle-${kind}: 0 !important;`).join(" ")} }`;
+  document.head.append(style);
+  return () => style.remove();
+};
+
 /** Checks on the next frames until it holds. */
 export const soon = (check: () => void | Promise<void>) =>
   waitFor(check, { timeout: 15_000, interval: 16 });
