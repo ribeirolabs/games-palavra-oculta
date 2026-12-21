@@ -143,22 +143,16 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
 
     // The others close the gap, and grow from a hand of four or five.
     if (second) moveHand(playAt, main, layer, hand, 0, HAND_SLIDE);
-    if (landing) {
-      // CardDetailsMotion brings it, already lifted.
-    } else if (second)
+    // From its details, CardDetailsMotion brings it, already lifted.
+    if (!landing)
       play(
-        pile?.firstElementChild,
-        [{ translate: "-16px 14px" }, { translate: "0 0" }],
+        second ? pile?.firstElementChild : pile,
+        [
+          { translate: second ? "-16px 14px" : `0 ${LIFTED}px` },
+          { translate: "0 0" },
+        ],
         0,
-        SECOND,
-        out,
-      );
-    else
-      play(
-        pile,
-        [{ translate: `0 ${LIFTED}px` }, { translate: "0 0" }],
-        0,
-        LIFT,
+        second ? SECOND : LIFT,
         out,
       );
     // The second's "×4" is already there, in place of "×2": it pops at once, or
