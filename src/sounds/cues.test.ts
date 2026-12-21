@@ -713,6 +713,20 @@ test("the last-place cards arrive once, however many", () => {
   }
 });
 
+test("the only last-place card arrives in its own scene when it goes to a full hand", () => {
+  const ended = makeState({
+    phase: { kind: "roundEnd", end: { kind: "completed" } },
+    turn: null,
+    players: [
+      makePlayer("ana", { hand: held("double", "x-ray", "curse") }),
+      makePlayer("dora", { score: 9 }),
+    ],
+  });
+  const view = hostView(after(ended, { type: "nextRound" }));
+  expect(kinds(view)).toEqual(["cardEarned"]);
+  expect(arrivalsOf(view)).toEqual([["card-arrive", 0.45, 1]]);
+});
+
 test("a captured card doesn't arrive, nor a streak's", () => {
   for (const source of ["capture", "streak"] as const)
     expect(
