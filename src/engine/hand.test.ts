@@ -74,7 +74,7 @@ describe("toHeldCard", () => {
 describe("giveCard", () => {
   it("puts a card into a hand with room", () => {
     const state = game([player("p1", [up("shield"), up("double")])]);
-    const next = giveCard(state, "p1", "block", "streak");
+    const next = giveCard(state, "p1", "block", "lastPlace");
     expect(next.players[0]?.hand).toHaveLength(3);
     expect(next.players[0]?.hand[2]).toEqual({
       card: "block",
@@ -88,11 +88,23 @@ describe("giveCard", () => {
         kind: "cardEarned",
         player: "p1",
         card: "block",
-        source: "streak",
+        source: "lastPlace",
         fullHand: false,
       },
     ]);
     expect(next.nextId).toBe(11);
+  });
+
+  it("a streak card waits for Continuar even with room in the hand", () => {
+    const state = game([player("p1", [up("shield")])]);
+    const next = giveCard(state, "p1", "block", "streak");
+    expect(next.players[0]?.hand).toEqual([up("shield")]);
+    expect(next.pendingCards).toEqual([
+      { id: 10, player: "p1", card: "block", source: "streak" },
+    ]);
+    expect(next.events).toEqual([
+      expect.objectContaining({ kind: "cardEarned", fullHand: true }),
+    ]);
   });
 
   it("makes a card wait when the hand is full", () => {
@@ -158,7 +170,7 @@ describe("giveCard", () => {
 
   it("gives a second copy of a held defense", () => {
     const state = game([player("p1", [toHeldCard("shield")])]);
-    const next = giveCard(state, "p1", "shield", "streak");
+    const next = giveCard(state, "p1", "shield", "lastPlace");
     expect(next.players[0]?.hand).toEqual([
       toHeldCard("shield"),
       toHeldCard("shield"),
@@ -203,7 +215,7 @@ describe("giveCard", () => {
       [player("p1", fullHand()), player("p2")],
       [{ id: 1, player: "p1", card: "curse", source: "streak" }],
     );
-    const next = giveCard(state, "p2", "curse", "streak");
+    const next = giveCard(state, "p2", "curse", "lastPlace");
     expect(next.players[1]?.hand).toEqual([up("curse")]);
     expect(next.pendingCards).toHaveLength(1);
   });
@@ -223,7 +235,7 @@ describe("giveCard with two cards at once", () => {
   it("fills the last free slot with the first of two cards and makes the second wait", () => {
     const state = game([player("p1", [up("block"), up("double")])]);
     const next = giveCard(
-      giveCard(state, "p1", "x-ray", "prize"),
+      giveCard(state, "p1", "x-ray", "lastPlace"),
       "p1",
       "curse",
       "streak",

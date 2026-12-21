@@ -1,9 +1,17 @@
 import { AdminDiscard } from "../../../components/AdminChoice/AdminChoice";
+import {
+  AdminMoment,
+  NamedText,
+} from "../../../components/AdminMoment/AdminMoment";
+import { adminButton } from "../../../components/AdminMoment/variants";
+import { LastPlaceCards } from "../../../components/LastPlaceCards/LastPlaceCards";
 import { heldByHost } from "../../../engine/reduce";
+import { isHeldCard } from "../../../engine/view";
 import { useRevealing } from "../../../hooks/useRevealing";
+import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
 
-/** "Qual carta sai?" in the center, disabled until the TV's reveal ends. Clicks only: no keys (screens.md, Admin keyboard). */
+/** A held streak or prize card with Continuar, or "Qual carta sai?", in the center, disabled until the TV's reveal ends. Clicks only: no keys (screens.md, Admin keyboard). */
 const IncomingCard: Moment = ({ view, dispatch }) => {
   // Before the return: it must be mounted when the card arrives.
   const revealing = useRevealing(view);
@@ -14,36 +22,69 @@ const IncomingCard: Moment = ({ view, dispatch }) => {
   const { pauseReasons } = view;
   const player = view.players.find((p) => p.id === pending.player);
 
+  const locked = revealing || pauseReasons.some((r) => heldByHost.includes(r));
+  const resolve = (discard: number | "new") =>
+    dispatch({ type: "resolveIncomingCard", pending: pending.id, discard });
+  const resume = pauseReasons.includes("manual")
+    ? () => dispatch({ type: "setPause", reason: "manual", paused: false })
+    : undefined;
+  const openCard = () =>
+    dispatch({
+      type: "openCardDetails",
+      details: { kind: "pending", id: pending.id },
+    });
+  const name = player?.name ?? pending.player;
+  const hand = player?.hand ?? [];
+
+  if (isHeldCard(pending, view.players))
+    return (
+      <AdminMoment
+        timer={null}
+        now={0}
+        title={<NamedText text={t("ui-incoming-card.earned")} name={name} />}
+        subtitle={t(
+          pending.source === "prize"
+            ? "ui-incoming-card.prize"
+            : "ui-incoming-card.streak",
+        )}
+      >
+        {/* Under the host's pause the engine refuses Continuar: resume first. */}
+        <button
+          type="button"
+          disabled={revealing || (locked && !resume)}
+          onClick={resume ?? (() => resolve(hand.length))}
+          className={`mt-1.5 ${adminButton({ size: "wide", tone: "gold", disabled: revealing || (locked && !resume) })}`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="fill-current">
+            <path d="M7 4l13 8-13 8z" />
+          </svg>
+          {t("ui-host-controls.resume")}
+        </button>
+        <LastPlaceCards
+          cards={[
+            {
+              player: pending.player,
+              name,
+              card: pending.card,
+              at: { kind: "pending", id: pending.id },
+            },
+          ]}
+          layout="admin"
+          onOpenCard={openCard}
+        />
+      </AdminMoment>
+    );
+
   return (
     <AdminDiscard
-      playerName={player?.name ?? pending.player}
+      playerName={name}
       card={pending.card}
       source={pending.source}
-      hand={player?.hand ?? []}
-      locked={revealing || pauseReasons.some((r) => heldByHost.includes(r))}
-      onDiscard={(discard) =>
-        dispatch({
-          type: "resolveIncomingCard",
-          pending: pending.id,
-          discard,
-        })
-      }
-      onResume={
-        pauseReasons.includes("manual")
-          ? () =>
-              dispatch({
-                type: "setPause",
-                reason: "manual",
-                paused: false,
-              })
-          : undefined
-      }
-      onOpenCard={() =>
-        dispatch({
-          type: "openCardDetails",
-          details: { kind: "pending", id: pending.id },
-        })
-      }
+      hand={hand}
+      locked={locked}
+      onDiscard={resolve}
+      onResume={resume}
+      onOpenCard={openCard}
     />
   );
 };

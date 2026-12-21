@@ -6,6 +6,7 @@ import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 import { isCovered } from "../covered";
+import { useHeldCard } from "../heldCard";
 import { useGuessLine } from "../guessLine";
 import { SingleStage } from "../SingleScreen";
 import { TurnControls } from "../TurnControls";
@@ -31,6 +32,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   const [guess, setGuess] = useState<string | null>(null);
   const player = view.players.find((p) => p.id === view.turn?.player);
   const name = player?.name ?? "";
+  const held = useHeldCard(view, dispatch);
   const covered = isCovered(view);
   const { locked, paused, canPass, canCall } = turnState(view, now);
   const hidden = view.tiles.filter((tile) => tile === null).length;
@@ -95,14 +97,20 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
     <SingleStage
       view={view}
       onCardClick={onCardClick}
-      inert={covered}
+      inert={held ? held.inert : covered}
+      overlay={held?.overlay}
       word={line.word}
       dimFooter={guess !== null}
       // Never a call while a guess is open, even when it takes no more letters.
       onLetter={
-        guess !== null ? line.addLetter : canCall ? callLetter : undefined
+        guess !== null
+          ? line.addLetter
+          : canCall && !held
+            ? callLetter
+            : undefined
       }
       controls={
+        held?.controls ??
         line.controls ?? (
           <TurnControls
             view={view}
@@ -119,7 +127,9 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
   return (
     <>
       {stage}
-      {guess === null && <CutInOffer view={view} dispatch={dispatch} />}
+      {guess === null && !held && (
+        <CutInOffer view={view} dispatch={dispatch} />
+      )}
     </>
   );
 }

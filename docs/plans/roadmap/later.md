@@ -12,30 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-card-play
-
-- **Goal:** Make the sound of playing a card, `card-play`, with the owner and play it once for each card played from a hand. Cut In and defenses get their own later.
-- **Covers:** `docs/design/sounds.md` (the `card-play` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-card-play.md`
-- **Depends on:** play-sounds, sound-round-end (merged)
-- **Done when:** As its plan says.
-
-### sound-card-arrive
-
-- **Goal:** Make the sound of a new card, `card-arrive`, with the owner and play it as each new card arrives, the same for every card.
-- **Covers:** `docs/design/sounds.md` (the `card-arrive` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-card-arrive.md`
-- **Depends on:** play-sounds, sound-round-end (merged)
-- **Done when:** As its plan says.
-
-### anim-idle-screens
-
-- **Goal:** Idle motion on the title screen (big card turns in 3D with crossing light, back cards drift), the podium (light crosses the winners' blocks, gold glow behind) and the shop (cards for sale turn, out of step; Rara glows; hand cards float at the discard step). Unaffordable and unchosen cards, rays and other places stay still. Nothing moves with reduced motion.
-- **Covers:** owner request of 2026-12-21
-- **Files owned:** `src/theme/idle.css`, `C/{Startup,Podium,Pedestal,Shop}`, `AN/anim-startup.tsx`, stories
-- **Depends on:** nothing. Built in the `idle-animations` branch and session
-- **Done when:** As the goal says, and the code reviews pass.
-
 ### sound-buzzer
 
 - **Goal:** Replace the buzzer at the end of the turn timer, `timer-up`, with a new sound the owner likes. When it plays doesn't change (owner decision 211).
@@ -286,3 +262,35 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/sound-round-end.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-word-right
 - **Depends on:** play-sounds, play-flip-sounds (merged)
 - **Done when:** As its plan says.
+
+### sound-card-arrive
+
+- **Goal:** Make the sound of a new card, `card-arrive`, with the owner and play it as each new card arrives, the same for every card. A streak's card keeps `streak-full`, and the results keep `card-free`.
+- **Covers:** `docs/design/sounds.md` (the `card-arrive` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-card-arrive.md`
+- **Depends on:** play-sounds, sound-round-end (merged)
+- **Done when:** As its plan says.
+
+### sound-card-play
+
+- **Goal:** Make the sound of playing a card, `card-play`, with the owner and play it once for each card played from a hand. Cut In and defenses get their own later.
+- **Covers:** `docs/design/sounds.md` (the `card-play` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-card-play.md`
+- **Depends on:** play-sounds, sound-round-end (merged)
+- **Done when:** As its plan says.
+
+### anim-idle-screens
+
+- **Goal:** Idle motion on the title screen (big card turns in 3D with crossing light, back cards drift), the podium (light crosses the winners' blocks, gold glow behind) and the shop (cards for sale turn, out of step; Rara glows; hand cards float at the discard step). Unaffordable and unchosen cards, rays and other places stay still. Nothing moves with reduced motion.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** `src/theme/idle.css`, `C/{Startup,Podium,Pedestal,Shop}`, `AN/anim-startup.tsx`, stories
+- **Depends on:** nothing. Built in the `idle-animations` branch and session
+- **Done when:** As the goal says, and the code reviews pass.
+
+### fix-streak-card-dismiss
+
+- **Goal:** A streak card and the star's prize card wait until the host presses Continuar, then fly to the hand, instead of closing on their own. Nothing else happens and the timers stay stopped meanwhile. One letter earning both gives two Continuars, streak first. A full hand keeps the "Qual carta sai?" choice. `config.streakWaitSeconds` is gone.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing
+- **Done when:** As the goal says. Scope updated in `getting-cards.md` and `rules.md`. The rules tester did not run.

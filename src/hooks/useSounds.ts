@@ -2,11 +2,16 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
 import { reducedMotion } from "../animations/motion";
 import type { PublicView } from "../engine/types";
-import { soundsFor, turnSounds, wrongWordSounds } from "../sounds/cues";
+import {
+  selfPlaySounds,
+  soundsFor,
+  turnSounds,
+  wrongWordSounds,
+} from "../sounds/cues";
 import { playSounds, prepareOnGesture } from "../sounds/player";
 
 /**
- * Plays the last action's sounds, a wrong word guess and the turn passing, in time with their scenes, by `AnimationQueue`'s
+ * Plays the last action's sounds, a wrong word guess, a card with no event and the turn passing, in time with their scenes, by `AnimationQueue`'s
  * rule: events seen on mount are silent, and an empty list (after an undo)
  * resets the ids seen. Only the host's window calls it, never the TV.
  */
@@ -39,14 +44,17 @@ export function useSounds(
     return cues.length > 0 ? play(cues) : undefined;
   });
   useLayoutEffect(() => playTurn(), [view.turn?.player]);
-  const playWrongWord = useEffectEvent(() => {
-    const cues = wrongWordSounds(last.current, view);
+  const playEventless = useEffectEvent(() => {
+    const cues = [
+      ...wrongWordSounds(last.current, view),
+      ...selfPlaySounds(last.current, view),
+    ];
     // At once, so there is nothing to stop.
     if (cues.length > 0) play(cues);
   });
   // After the one above, which needs the view before.
   useLayoutEffect(() => {
-    playWrongWord();
+    playEventless();
     last.current = view;
   }, [view]);
 }

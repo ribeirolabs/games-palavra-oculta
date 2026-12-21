@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
@@ -447,7 +448,7 @@ describe("pressure edge cases", () => {
         { type: "callLetter", letter: "P" },
         s.turnTimer!.endsAt! - 1000,
       );
-      s = pass(s);
+      s = pass(continueHeldCards(s));
       return s;
     };
     const a = run();

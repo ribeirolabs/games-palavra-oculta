@@ -71,7 +71,7 @@ export function settleIncoming(
   return holdTurnTimer(state, choiceSceneMs(state), meta.now);
 }
 
-/** How long the full-hand choice just made plays; 0 without one. */
+/** How long the choice just made plays; 0 without one. */
 function choiceSceneMs(state: GameState): number {
   const made = state.events.find((e) => e.kind === "incomingCardResolved");
   if (!made) return 0;

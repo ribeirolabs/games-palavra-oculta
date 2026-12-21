@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  HAND_LENGTH,
-  TRAY_HAND_LENGTH,
-} from "../../animations/anim-earn-card.timing";
 import { discardSteps } from "../../animations/anim-discard.timing";
-import { letterSteps } from "../../animations/anim-letter.timing";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { restore } from "../../storage/history";
 import { config } from "../config";
@@ -12,16 +7,19 @@ import { reduce } from "../reduce";
 import { isPaused, startTimer, timeLeft } from "../timer";
 import type { ActionInput, CardId, GameState, RoundState } from "../types";
 
-// rules.md, Turns: the turn timer waits for the scenes of a streak card.
+// getting-cards.md, Streak, and rules.md, Turns: a streak card is shown until
+// the host continues, and the turn timer waits for it.
 
 /** The letter is called at `T`, with 30 seconds left: it gives 10 back. */
 const T = 30000;
 const LEFT = 40000;
-const { letter, nextTile, card } = config.streakWaitSeconds;
+const { keep } = config.choiceWaitSeconds;
 
 const act = (s: GameState, action: ActionInput, now = T) =>
   reduce(s, { ...action, now, seed: 1 });
 const left = (s: GameState, now: number) => timeLeft(s.turnTimer!, now);
+const handOf = (s: GameState) =>
+  s.players.find((p) => p.id === "ana")!.hand.map((h) => h.card);
 
 /** Ana's turn on "pão de queijo", one letter from a streak card. */
 function table(
@@ -51,48 +49,118 @@ function table(
 }
 
 const callE = (s: GameState) => act(s, { type: "callLetter", letter: "E" });
+/** Continuar: the waiting card goes into the hand's empty slot. */
+const proceed = (s: GameState, now = T) =>
+  act(
+    s,
+    {
+      type: "resolveIncomingCard",
+      pending: s.pendingCards[0]!.id,
+      discard: handOf(s).length,
+    },
+    now,
+  );
 const full: CardId[] = ["second-chance", "remove-1-letter", "pressure"];
 
-describe("the turn timer while a streak card is won", () => {
-  it("covers the scenes' real lengths", () => {
-    expect(card).toBeGreaterThanOrEqual(
-      Math.max(HAND_LENGTH, TRAY_HAND_LENGTH),
-    );
-    for (const tiles of [1, 2, 5])
-      for (const prize of [false, true])
-        expect(letter + nextTile * (tiles - 1) + 1e-9).toBeGreaterThanOrEqual(
-          letterSteps(tiles, prize).length,
-        );
+describe("a streak card is shown until Continuar", () => {
+  it("the scenes after Continuar fit the timer's wait", () => {
+    for (const nextRound of [false, true])
+      expect(keep + 1e-9).toBeGreaterThanOrEqual(
+        discardSteps(2, nextRound).length,
+      );
   });
 
-  it("stops until the scenes end, then counts on by itself", () => {
-    const s = callE(table());
-    const end = T + Math.round((letter + nextTile + card) * 1000);
-    expect(s.pendingCards).toEqual([]);
-    expect([T, end - 1, end, end + 1000].map((now) => left(s, now))).toEqual([
-      LEFT,
-      LEFT,
-      LEFT,
-      LEFT - 1000,
+  it("the card waits until Continuar, even with room in the hand", () => {
+    const s = callE(table(["pressure"]));
+    expect(handOf(s)).toEqual(["pressure"]);
+    expect(s.pendingCards).toEqual([
+      expect.objectContaining({ player: "ana", source: "streak" }),
     ]);
-    expect(isPaused(s.turnTimer!, end - 1)).toBe(true);
-    expect(isPaused(s.turnTimer!, end)).toBe(false);
+    expect(s.pauseReasons).toEqual(["incomingCard"]);
+
+    const after = proceed(s, T + 90000);
+    expect(after.pendingCards).toEqual([]);
+    expect(handOf(after)).toEqual(["pressure", s.pendingCards[0]!.card]);
+    expect(after.pauseReasons).toEqual([]);
   });
 
-  it("waits for the prize card of the same letter too", () => {
+  it("the timer is stopped until Continuar, however long it takes, then waits for the card's flight", () => {
+    const s = callE(table());
+    expect(left(s, T + 90000)).toBe(LEFT);
+    expect(isPaused(s.turnTimer!, T + 90000)).toBe(true);
+
+    const at = T + 90000;
+    const after = proceed(s, at);
+    const end = at + Math.round(keep * 1000);
+    expect(isPaused(after.turnTimer!, end - 1)).toBe(true);
+    expect(isPaused(after.turnTimer!, end)).toBe(false);
+    expect(left(after, end)).toBe(LEFT);
+    expect(left(after, end + 1000)).toBe(LEFT - 1000);
+  });
+
+  it("nothing else can happen while the card waits", () => {
+    const s = callE(table(["double"]));
+    const refused: ActionInput[] = [
+      { type: "callLetter", letter: "O" },
+      { type: "guessWord", guess: "pão de queijo" },
+      { type: "playCard", player: "ana", card: "double" },
+      { type: "passTurn" },
+    ];
+    for (const action of refused) expect(act(s, action, T + 1000)).toBe(s);
+  });
+
+  it("the prize card of the same letter waits for its own Continuar", () => {
     const s = callE(table([], { prizePosition: 5 }));
-    expect(s.turnTimer?.heldUntil).toBe(
-      T + Math.round((letter + nextTile + 2 * card) * 1000),
-    );
+    expect(s.pendingCards).toHaveLength(1);
+    expect(s.heldBack).toEqual([{ kind: "prizeDraw", player: "ana" }]);
+
+    const next = proceed(s, T + 5000);
+    expect(next.heldBack ?? []).toEqual([]);
+    expect(next.pendingCards).toEqual([
+      expect.objectContaining({ source: "prize" }),
+    ]);
+    const after = proceed(next, T + 9000);
+    expect(after.pendingCards).toEqual([]);
+    const [streak, prize] = handOf(after);
+    expect(streak).toBe(s.pendingCards[0]!.card);
+    expect(prize).not.toBe(streak);
   });
 
-  it("a letter that earns no streak card doesn't stop it", () => {
+  it("a letter that earns no streak card doesn't stop the timer", () => {
     const s = callE(table([], {}, 0));
+    expect(s.pendingCards).toEqual([]);
     expect(left(s, T + 1000)).toBe(LEFT - 1000);
   });
 
+  it("the last letter with a streak blocks the next round until Continuar", () => {
+    // Only the E's are hidden: the letter completes the word.
+    const revealed = [0, 1, 2, 4, 7, 8, 10, 11, 12];
+    const s = callE(table([], { revealed }));
+    expect(s.phase.kind).toBe("roundEnd");
+    expect(s.pendingCards).toHaveLength(1);
+    expect(act(s, { type: "nextRound" }, T + 1000)).toBe(s);
+
+    const after = proceed(s, T + 1000);
+    expect(handOf(after)).toHaveLength(1);
+    // Accepted: the round's next steps (the last-place card first) go on.
+    expect(act(after, { type: "nextRound" }, T + 2000)).not.toBe(after);
+  });
+
+  it("a right guess with a streak blocks the next round until Continuar", () => {
+    const s = act(table(), { type: "guessWord", guess: "pão de queijo" });
+    expect(s.phase.kind).toBe("roundEnd");
+    expect(s.pendingCards).toEqual([
+      expect.objectContaining({ player: "ana", source: "streak" }),
+    ]);
+    expect(act(s, { type: "nextRound" }, T + 1000)).toBe(s);
+
+    const after = proceed(s, T + 1000);
+    // Accepted: the round's next steps (the last-place card first) go on.
+    expect(act(after, { type: "nextRound" }, T + 2000)).not.toBe(after);
+  });
+
   it.each<["new" | number]>([["new"], [0]])(
-    "with a full hand, waits for the choice (%s), however long it takes, then for its scene",
+    "with a full hand, it is the discard choice (%s), with no extra Continuar",
     (discard) => {
       const waiting = callE(table(full));
       expect(waiting.pendingCards).toHaveLength(1);
@@ -106,7 +174,7 @@ describe("the turn timer while a streak card is won", () => {
         at,
       );
       expect(s.pendingCards).toEqual([]);
-      const { keep, refuse } = config.choiceWaitSeconds;
+      const { refuse } = config.choiceWaitSeconds;
       const wait = discard === "new" ? refuse : keep;
       for (const nextRound of [false, true])
         expect(wait + 1e-9).toBeGreaterThanOrEqual(
@@ -120,29 +188,22 @@ describe("the turn timer while a streak card is won", () => {
     },
   );
 
-  it("the next letter cuts the scene, so the timer runs again", () => {
-    const s = act(
-      callE(table()),
-      { type: "callLetter", letter: "O" },
-      T + 2000,
-    );
-    expect(left(s, T + 2000)).toBe(LEFT + 10000);
-    expect(left(s, T + 3000)).toBe(LEFT + 9000);
-  });
-
-  it("the host's pause during the scene keeps the time left", () => {
+  it("under the host's pause Continuar waits for the resume, and the time left is kept", () => {
     const pause = (s: GameState, paused: boolean, now: number) =>
       act(s, { type: "setPause", reason: "manual", paused }, now);
     const paused = pause(callE(table()), true, T + 2000);
-    expect(left(paused, T + 50000)).toBe(LEFT);
-    const s = pause(paused, false, T + 3000);
-    expect(left(s, T + 4000)).toBe(LEFT - 1000);
+    expect(proceed(paused, T + 3000)).toBe(paused);
+    const resumed = pause(paused, false, T + 4000);
+    expect(left(resumed, T + 50000)).toBe(LEFT);
+    const after = proceed(resumed, T + 50000);
+    expect(left(after, T + 50000 + keep * 1000 + 1000)).toBe(LEFT - 1000);
   });
 
-  it("an undo back into the scene brings the time back, running", () => {
+  it("an undo back to the shown card keeps the timer stopped", () => {
     const held = callE(table());
-    const next = act(held, { type: "callLetter", letter: "O" }, T + 2000);
+    const next = proceed(held, T + 2000);
     const s = restore({ state: held, at: T + 2000 }, next, T + 3000);
-    expect(left(s, T + 4000)).toBe(LEFT - 1000);
+    expect(s.pendingCards).toHaveLength(1);
+    expect(left(s, T + 90000)).toBe(LEFT);
   });
 });

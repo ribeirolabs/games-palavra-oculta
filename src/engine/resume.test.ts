@@ -91,17 +91,6 @@ describe("the full-hand pause", () => {
     expect(after.turn?.player).toBe("ana");
   });
 
-  it("a card that fits pauses nothing", () => {
-    const after = act(
-      turn({}, ["double", "x-ray"]),
-      { type: "callLetter", letter: "Q" },
-      10000,
-    );
-    expect(after.pendingCards).toEqual([]);
-    expect(handOf(after, "ana")).toHaveLength(3);
-    expect(after.pauseReasons).toEqual([]);
-  });
-
   it("nothing else happens while the card waits", () => {
     const held = act(turn(), { type: "callLetter", letter: "Q" }, 10000);
     expect(act(held, { type: "callLetter", letter: "D" }, 11000)).toBe(held);

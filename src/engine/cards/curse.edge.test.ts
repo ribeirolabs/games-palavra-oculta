@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { redirectAttack } from "../redirect";
@@ -69,8 +70,13 @@ beforeEach(() => {
 
 // "pão de queijo": p0 ã1 o2 _3 d4 e5 _6 q7 u8 e9 i10 j11 o12
 
+// The host presses Continuar on every streak card shown.
 const act = (state: GameState, input: ActionInput, seed = 1) =>
-  reduce(state, { ...input, now: 1000, seed } as Action);
+  continueHeldCards(
+    reduce(state, { ...input, now: 1000, seed } as Action),
+    1000,
+    seed,
+  );
 const call = (state: GameState, letter: Letter) =>
   act(state, { type: "callLetter", letter });
 const player = (state: GameState, id: string): Player =>

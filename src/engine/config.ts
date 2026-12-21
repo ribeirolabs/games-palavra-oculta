@@ -67,11 +67,9 @@ export const config = {
   // Scope (owner's answer, 2026-12-20): seconds those 5 wait while a scene
   // covers the word. They cover the lengths in the animations' timing files.
   pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
-  // Scope (rules.md, Turns): seconds the turn timer waits for a streak card's
-  // scenes: the letter's, each tile after its first, and each card's. They
-  // cover the lengths in the animations' timing files.
-  streakWaitSeconds: { letter: 3.7, nextTile: 0.3, card: 4.55 },
-  // Scope (rules.md, Turns): the same for the scene of a full-hand choice.
+  // Scope (rules.md, Turns): seconds the turn timer waits for the scene of a
+  // Continuar on a streak or prize card, or of a full-hand choice. They cover
+  // the animations' timing files.
   choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,

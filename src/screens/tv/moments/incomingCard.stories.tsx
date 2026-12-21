@@ -51,10 +51,11 @@ function game(state?: Partial<GameState>): GameState {
 }
 
 /** A card already waiting for Nina, as after a reload. */
-const waiting = (card: CardId) =>
+const waiting = (card: CardId, state?: Partial<GameState>) =>
   game({
     pendingCards: [{ id: 7, player: "nina", card, source: "streak" }],
     pauseReasons: ["incomingCard"],
+    ...state,
   });
 
 /** The host calls I from a button outside the TV. The same draw on every run. */
@@ -141,5 +142,23 @@ export const FaceDownIncoming: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole("region", region);
     await expect(document.body.innerHTML).not.toMatch(/shield|escudo/i);
+  },
+};
+
+/** A streak card with room in the hand: only shown, no choice and nothing to click. */
+export const HeldStreakCard: Story = {
+  args: {
+    state: waiting("remove-1-letter", {
+      players: game().players.map((p) =>
+        p.id === "nina" ? { ...p, hand: [up("block")] } : p,
+      ),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole("region", region);
+    await expect(card).toHaveTextContent("Nina ganhou uma carta");
+    await expect(card).toHaveTextContent(t("ui-incoming-card.streak"));
+    await expect(card).not.toHaveTextContent(t("ui-incoming-card.ask"));
+    await expect(within(card).queryByRole("button")).toBeNull();
   },
 };

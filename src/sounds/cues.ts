@@ -5,7 +5,7 @@ import {
   FLIP_AT,
   TRAY_FLIP_AT,
 } from "../animations/anim-earn-card.timing";
-import { CLOSE } from "../animations/anim-last-place.timing";
+import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -30,6 +30,7 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
+import { selfPlay } from "../animations/self-play";
 import {
   missedGuess,
   moves,
@@ -55,6 +56,8 @@ const names = [
   "letter-wrong",
   "word-wrong",
   "card-turn",
+  "card-play",
+  "card-arrive",
   "points-up",
   "streak-step",
   "streak-full",
@@ -109,7 +112,18 @@ const secondsBefore = (event: PublicGameEvent, view: PublicView) =>
     .filter((e) => e.id < event.id)
     .reduce((sum, e) => sum + sceneSeconds(e, view, false), 0);
 
+/** A card leaves the hand, at once. */
+const cardPlay: Cue = { name: "card-play", at: 0, speed: 1 };
 const cardTurn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
+
+/** An earned card appears this long into anim-earn-card, unless it leaves the streak tray. */
+const ARRIVES_AT = 0.45;
+/** The same for every card, so it never tells a face-down defense. */
+const cardArrive = (at: number): Cue => ({
+  name: "card-arrive",
+  at,
+  speed: 1,
+});
 
 function sceneSounds(
   event: PublicGameEvent,
@@ -233,19 +247,34 @@ function sceneSounds(
               },
             ]
           : []),
+        // A captured card's own scene already sounds.
+        ...(source === "prize" || source === "steal" || source === "lastPlace"
+          ? [cardArrive(before + ARRIVES_AT)]
+          : []),
         // A face-down defense never turns, and reduced motion shows any card as it ends.
         ...(card.faceDown || reduced ? [] : [cardTurn(before + flipAt)]),
       ];
     }
+    case "lastPlaceShown":
+      // Once for all the cards, as the first one pops in.
+      return [cardArrive(secondsBefore(event, view) + FIRST_AT)];
     case "shopBought": {
       const earned = view.events.find(
         (e) =>
           e.id > event.id && e.kind === "cardEarned" && e.source === "shop",
       );
-      if (reduced || earned?.kind !== "cardEarned" || earned.card.faceDown)
-        return [];
-      return [cardTurn(boughtSteps(event, view).flipAt)];
+      if (earned?.kind !== "cardEarned") return [];
+      const { m, flipAt } = boughtSteps(event, view);
+      return [
+        cardArrive(m),
+        ...(earned.card.faceDown || reduced ? [] : [cardTurn(flipAt)]),
+      ];
     }
+    case "cardPlayed":
+    case "doublePlayed":
+    case "allOrNothingPlayed":
+    case "lettersRemoved":
+      return [cardPlay];
     case "attackRedirected":
       return event.defense === "reverse" && !reduced
         ? [cardTurn(REVERSE_TURN_AT)]
@@ -306,6 +335,10 @@ export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
   missedGuess(before, view) === null
     ? []
     : [{ name: "word-wrong", at: 0, speed: 1 }];
+
+/** A Second Chance or an Extra Life played, at once. No event says it. */
+export const selfPlaySounds = (before: PublicView, view: PublicView): Cue[] =>
+  selfPlay(before, view) ? [cardPlay] : [];
 
 /** How long an event's scene covers the round that its action started. */
 function secondsToRound(

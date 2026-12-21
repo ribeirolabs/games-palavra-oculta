@@ -1,3 +1,4 @@
+import { config } from "./config";
 import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
 import { cancelWindow } from "./cancelWindow";
@@ -13,6 +14,7 @@ import { toHeldCard } from "./hand";
 import { canRedirectTo } from "./redirect";
 import { peekNextPlayer } from "./turn";
 import type {
+  CardSource,
   CardDetails,
   CardId,
   GameState,
@@ -277,4 +279,20 @@ export function hostView(state: GameState): HostView {
 export function singleView(state: GameState): HostView {
   const view = hostView(state);
   return state.pauseReasons.includes("peek") ? view : { ...view, word: "" };
+}
+
+/**
+ * getting-cards.md: a streak or prize card waits with room for it in the hand, shown
+ * until the host continues. Without room it is the full-hand choice.
+ */
+export function isHeldCard(
+  card: { player: PlayerId; source: CardSource },
+  players: readonly { id: PlayerId; hand: readonly unknown[] }[],
+): boolean {
+  const owner = players.find((p) => p.id === card.player);
+  return (
+    (card.source === "streak" || card.source === "prize") &&
+    owner !== undefined &&
+    owner.hand.length < config.handSize
+  );
 }

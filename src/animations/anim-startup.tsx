@@ -28,6 +28,10 @@ export function StartupIntro(props: StartupProps) {
       el.querySelector<HTMLElement>(`[data-part="${name}"]`);
     // "backwards": the floor's zIndex hold must not stick after 1.25 s.
     const { play, after, stop } = timeline("backwards");
+    // The idle motion waits until all but the action's pulse is over
+    const rest = () => delete el.dataset.playing;
+    el.dataset.playing = "";
+    after(3.5, rest);
 
     // The table, above the card until the card has risen past its edge
     const floor = part("floor");
@@ -145,12 +149,16 @@ export function StartupIntro(props: StartupProps) {
     // screen's own key handler: capture runs before it on the same window.
     const skip = (event: KeyboardEvent) => {
       if (!isStartKey(event)) return;
-      const live = el.getAnimations({ subtree: true });
+      // Not the idle loops, which have no end to jump to
+      const live = el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
       if (!live.length) return;
       event.stopImmediatePropagation();
       event.preventDefault();
       live.forEach((animation) => animation.finish());
       if (action) action.inert = false;
+      rest();
     };
     // The TV has no keyboard to answer
     if (props.mode === "notebook")
@@ -159,6 +167,7 @@ export function StartupIntro(props: StartupProps) {
     return () => {
       window.removeEventListener("keydown", skip, true);
       stop();
+      rest();
       if (action) action.inert = false;
     };
   }, [props.mode]);

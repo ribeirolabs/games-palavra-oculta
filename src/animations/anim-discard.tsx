@@ -4,6 +4,7 @@ import { IncomingCard } from "../components/IncomingCard/IncomingCard";
 import { waitingOf } from "../components/StageFooter/wells";
 import { HANDOVER } from "../hooks/useRevealing";
 import type { AnimationProps } from ".";
+import { isHeldCard } from "../engine/view";
 import {
   BOUNCE_DOWN,
   BOUNCE_UP,
@@ -45,6 +46,8 @@ function sceneOf({ event, view, before }: AnimationProps) {
   return {
     pending,
     player,
+    // Continuar on a streak card: no choice was on screen, only the card.
+    held: isHeldCard(pending, before?.players ?? []),
     discard: event.discard,
     nextRound,
     // The hand after the choice, when the footer shows it
@@ -80,7 +83,7 @@ export default function DiscardAnimation(props: AnimationProps) {
       return;
     }
     const { play, after, stop } = timeline();
-    const { discard, nextRound, footer, another } = scene;
+    const { discard, nextRound, footer, another, held } = scene;
     const refused = discard === "new";
     const { handAt, veilAt, settled, length } = discardSteps(
       discard,
@@ -191,7 +194,8 @@ export default function DiscardAnimation(props: AnimationProps) {
     );
     // The footer's cards take over at once. With another player's hand there,
     // or the shop, these fade.
-    for (let i = 0; i < (footer?.held ?? 0); i++)
+    // A held card leaves the others where they are.
+    for (let i = held ? Number(discard) : 0; i < (footer?.held ?? 0); i++)
       track(play, real(i), { opacity: 0 }, [[settled, 0, { opacity: 1 }]]);
     for (const card of [fresh, ...hand])
       if (card !== leaving)
@@ -206,12 +210,12 @@ export default function DiscardAnimation(props: AnimationProps) {
   }, [scene, onDone]);
 
   if (!scene) return null;
-  const { pending, player } = scene;
+  const { pending, player, held } = scene;
   return (
     <div ref={root} data-part="discard" className="absolute inset-0">
       <div className="absolute -inset-x-(--bleed) inset-y-0">
         <IncomingCard
-          step="choose"
+          step={held ? "reveal" : "choose"}
           playerName={player.name}
           card={pending.card}
           source={pending.source}

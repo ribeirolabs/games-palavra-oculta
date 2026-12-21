@@ -4,7 +4,12 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 import { startTimer } from "../../../engine/timer";
-import type { CardId, GameState, HeldCard } from "../../../engine/types";
+import type {
+  CardId,
+  CardSource,
+  GameState,
+  HeldCard,
+} from "../../../engine/types";
 import {
   makePlayer,
   makeRound,
@@ -54,22 +59,40 @@ function game(state?: Partial<GameState>): GameState {
 }
 
 /** A card already waiting for Nina, its event seen on mount, as after a reload. */
-const waiting = (card: CardId, state?: Partial<GameState>) =>
+const waiting = (
+  card: CardId,
+  state?: Partial<GameState>,
+  source: CardSource = "streak",
+) =>
   game({
-    pendingCards: [{ id: 7, player: "nina", card, source: "streak" }],
+    pendingCards: [{ id: 7, player: "nina", card, source }],
     events: [
       {
         id: 8,
         kind: "cardEarned",
         player: "nina",
         card,
-        source: "streak",
+        source,
         fullHand: true,
       },
     ],
     pauseReasons: ["incomingCard"],
     ...state,
   });
+
+/** Nina has room: her streak card is only shown, until Continuar. */
+const room = () => [
+  makePlayer("nina", {
+    name: "Nina",
+    score: 8,
+    streak: 2,
+    hand: [up("block")],
+  }),
+  makePlayer("leo", { name: "Leo", score: 2 }),
+  makePlayer("davi", { name: "Davi", score: 4 }),
+];
+const shown = (state?: Partial<GameState>) =>
+  waiting("remove-1-letter", { players: room(), ...state });
 
 /** Every action goes through the engine, with the same draw on every run. */
 function Live({ start }: { start: () => GameState }) {
@@ -123,6 +146,12 @@ const footerCards = (canvasElement: HTMLElement) =>
   )
     .getAllByRole("button")
     .map((card) => card.getAttribute("aria-label"));
+
+/** The held card's Continuar: the turn under it draws its own, inert. */
+const continueButton = (canvasElement: HTMLElement) =>
+  within(canvasElement)
+    .queryAllByRole("button", { name: /^Continuar/ })
+    .find((button) => !button.closest("[inert]"));
 
 const callI = (canvasElement: HTMLElement) =>
   userEvent.click(
@@ -292,15 +321,23 @@ export const Undo: Story = {
   },
 };
 
-/** The fullest line: a hand with room also offers "Guardar a carta nova". */
+/**
+ * The fullest line: a hand with room also offers "Guardar a carta nova". A
+ * prize card that waited behind a streak card: a streak card with room is
+ * only shown.
+ */
 const withRoom = () =>
-  waiting("remove-1-letter", {
-    players: [
-      makePlayer("nina", { name: "Nina", score: 8, hand: full.slice(0, 2) }),
-      makePlayer("leo", { name: "Leo", score: 2 }),
-    ],
-    lastAction: letterI,
-  });
+  waiting(
+    "remove-1-letter",
+    {
+      players: [
+        makePlayer("nina", { name: "Nina", score: 8, hand: full.slice(0, 2) }),
+        makePlayer("leo", { name: "Leo", score: 2 }),
+      ],
+      lastAction: letterI,
+    },
+    "lastPlace",
+  );
 
 /** Every command stays in the window, Desfazer last. */
 const commandsFit = async (canvasElement: HTMLElement) => {
@@ -450,5 +487,42 @@ export const FaceDownIncoming: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole("region", region);
     await expect(canvasElement.innerHTML).not.toMatch(/shield|escudo/i);
+  },
+};
+
+/** A streak card with room in the hand: only shown, with Continuar (Enter) and no choice. */
+export const HeldStreakCard: Story = {
+  args: { state: shown({ lastAction: letterI }), dispatch: fn() },
+  play: async ({ args, canvasElement }) => {
+    const card = within(canvasElement).getByRole("region", region);
+    await expect(card).toHaveTextContent("Nina ganhou uma carta");
+    await expect(card).toHaveTextContent(t("ui-incoming-card.streak"));
+    await expect(card).not.toHaveTextContent(t("ui-incoming-card.ask"));
+    await expect(within(card).queryByRole("button", refuse)).toBeNull();
+    await expect(
+      within(card).queryByRole("button", { name: /^Tirar/ }),
+    ).toBeNull();
+    const goOn = continueButton(canvasElement)!;
+    await expect(goOn).toHaveAttribute("aria-keyshortcuts", "Enter");
+    // Desfazer still follows it, and nothing to refuse or keep.
+    await expect(goOn.nextElementSibling).toBe(undoButton(canvasElement));
+    await expect(undoButton(canvasElement)).toBeEnabled();
+    await expect(
+      within(canvasElement).queryByRole("button", {
+        name: t("single-fallbacks.keepNew"),
+      }),
+    ).toBeNull();
+    // Esc refuses nothing; the click and Enter each keep it in the empty slot.
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await userEvent.click(goOn);
+    await userEvent.keyboard("{Enter}");
+    await expect(args.dispatch).toHaveBeenCalledTimes(2);
+    for (const call of (args.dispatch as ReturnType<typeof fn>).mock.calls)
+      await expect(call[0]).toEqual({
+        type: "resolveIncomingCard",
+        pending: 7,
+        discard: 1,
+      });
   },
 };

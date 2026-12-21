@@ -4,7 +4,7 @@ import { offerAfterMiss } from "../afterMiss";
 import { config } from "../config";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
-import { addTurnTime, holdTurnTimer } from "../timer";
+import { addTurnTime } from "../timer";
 import { passTheTurn } from "../turn";
 import type { ActionHandlers, GameState, Letter, PlayerId } from "../types";
 import { positionsOf } from "../word";
@@ -83,31 +83,17 @@ export default {
       ],
       nextId: s.nextId + 1,
     };
-    const rewarded = afterReveal(
+    const earned = afterReveal(
       // Before getting: a card that fills the hand pauses the timer.
       addTurnTime(revealed, config.correctLetterSeconds * 1000, now),
       { player: player.id, positions, source: "letter" },
       { now, seed },
-    );
-    const earned = holdTurnTimer(
-      rewarded,
-      streakSceneMs(rewarded, positions.length),
-      now,
     );
     return roundOver(earned)?.kind === "completed"
       ? closeRound(earned, { kind: "completed", by: player.id })
       : earned;
   },
 } satisfies ActionHandlers;
-
-/** How long a letter that earned a streak card plays, with its cards; else 0. */
-function streakSceneMs(state: GameState, tiles: number): number {
-  const cards = state.events.filter((e) => e.kind === "cardEarned");
-  if (!cards.some((e) => e.source === "streak")) return 0;
-  const { letter, nextTile, card } = config.streakWaitSeconds;
-  const seconds = letter + nextTile * (tiles - 1) + card * cards.length;
-  return Math.round(seconds * 1000);
-}
 
 /** Not called yet (X-Ray's letters count), not removed, not banned (by anyone). */
 function callable(state: GameState, letter: Letter): boolean {

@@ -31,7 +31,11 @@ function Listener({
 function Demo() {
   // The next letter gives a card.
   const [state, setState] = useState(() =>
-    doubleGame({ doubles: 0, streak: 2 }, "split", Date.now()),
+    doubleGame(
+      { doubles: 0, streak: 2, hand: ["double", "extra-life"] },
+      "split",
+      Date.now(),
+    ),
   );
   const [saved, setSaved] = useState<{ state: GameState; at: number }[]>([]);
   const [mounted, setMounted] = useState(true);
@@ -69,6 +73,24 @@ function Demo() {
       (letter): [string, () => void] => [letter, () => call(letter)],
     ),
     ["Wrong word", () => act({ type: "guessWord", guess: "avião" })],
+    ...(["double", "extra-life"] as const).map((card): [string, () => void] => [
+      card,
+      () => act({ type: "playCard", player: "nina", card }),
+    ]),
+    // The streak card waits for Continuar, then goes to the hand.
+    [
+      "Continue",
+      () => {
+        const card = state.pendingCards[0];
+        const owner = state.players.find((p) => p.id === card?.player);
+        if (card && owner)
+          act({
+            type: "resolveIncomingCard",
+            pending: card.id,
+            discard: owner.hand.length,
+          });
+      },
+    ],
     ["Menu", menu],
     ["Undo", undo],
     // As another read of the saved game
@@ -148,8 +170,11 @@ export const Rules: Story = {
     await click("R", [r]);
     await click("Undo", ["stop"]);
     await click("R", [r]);
-    // A second letter mid-scene replaces the first.
-    await click("P", ["stop", `${one}, streak-step 2.6 x1`]);
+    // The card waits for Continuar: another letter is refused until then.
+    await click("P", []);
+    // Continuar stops the fanfare, and plays nothing itself.
+    await click("Continue", ["stop"]);
+    await click("P", [`${one}, streak-step 2.6 x1`]);
     // The letter that ends the round plays, with no diamond.
     await click("E", ["stop", one], "letterRevealed, roundEnded");
     await click("Undo", ["stop"]);
@@ -191,6 +216,23 @@ export const WrongWord: Story = {
     // Undo stops the turn, and the same guess sounds again.
     await click("Undo", ["stop"]);
     await click("Wrong word", asked);
+  },
+};
+
+/** A played card sounds once, whether an event says it (Double) or not (Extra Life). */
+export const PlayedCard: Story = {
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    for (const [card, events, stopped] of [
+      ["double", "doublePlayed", ["stop"]],
+      ["extra-life", "", []],
+    ] as const) {
+      await click(card, ["card-play 0 x1"], events);
+      await click("Again", []);
+      await click("Undo", [...stopped], "");
+      await click(card, ["card-play 0 x1"], events);
+      await click("Undo", [...stopped]);
+    }
   },
 };
 

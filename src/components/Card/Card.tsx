@@ -26,7 +26,7 @@ export interface CardProps {
   /** "hand" and "panel" only: one of four places, so its name changes size to stay readable. */
   narrow?: boolean;
   disabled?: boolean;
-  /** How it moves while nothing happens: in the stage's hand, small in another player's panel, or shown on its own. */
+  /** How it moves while nothing happens: in the hand, small in another player's panel, or shown on its own or for sale. */
   idle?: "float" | "mini" | "shown";
   /** How far ahead of the page its loop is, in seconds: from its place alone, so a face-down card tells nothing. */
   idleAt?: number;
@@ -158,7 +158,8 @@ export function Card({
           ))}
         </div>
       )}
-      {idle === "float" && id && rare && (
+      {/* A shop option says what it is; any other back never tells. */}
+      {rare && ((idle === "float" && id) || (idle === "shown" && back)) && (
         <div ref={inStep} aria-hidden="true" className={s.glow()} />
       )}
     </div>

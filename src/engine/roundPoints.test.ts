@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState } from "../fixtures";
+import { continueHeldCards } from "../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
 import { roundBands, tilePoints } from "./roundPoints";
@@ -54,12 +55,14 @@ const right: ActionInput = { type: "judgeGuess", correct: true };
 const wrong: ActionInput = { type: "judgeGuess", correct: false };
 
 // A turn's length apart, so `passTurn` finds the timer at zero. A refused
-// action fails here instead of quietly changing the story.
+// action fails here instead of quietly changing the story. The host presses
+// Continuar on every streak card shown.
 const run = (state: GameState, ...actions: ActionInput[]) =>
   actions.reduce((s, action, i) => {
-    const next = reduce(s, { ...action, now: 1000 + i * 100_000, seed: 1 });
+    const now = 1000 + i * 100_000;
+    const next = reduce(s, { ...action, now, seed: 1 });
     expect(next, `${i}: ${action.type} was refused`).not.toBe(s);
-    return next;
+    return continueHeldCards(next, now);
   }, state);
 
 function ended(state: GameState) {

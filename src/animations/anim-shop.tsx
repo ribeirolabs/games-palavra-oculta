@@ -478,7 +478,10 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       className="absolute top-0 left-0"
       style={{ width: HAND_W, height: HAND_H, zoom: HAND_ZOOM }}
     >
-      <div className={shopStyles({ rare: option === "rare" }).tag()}>
+      {/* Dimmed only for a tag that doesn't turn: it flies flat */}
+      <div
+        className={shopStyles({ rare: option === "rare", dimmed: true }).tag()}
+      >
         {t("ui-shop.price", { n: price })}
       </div>
     </div>
