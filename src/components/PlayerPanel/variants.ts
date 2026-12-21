@@ -27,6 +27,9 @@ export const panel = tv({
     guessIcon: "",
     count: "font-ui font-bold",
     marks: "flex flex-none items-center",
+    /** Each mark owns the gap after it: `mark` to the next, `toName` for the last that stays. */
+    mark: "relative flex flex-none",
+    toName: "relative flex flex-none",
     // The design crops the curse art to 74 of its 80 units: it is drawn larger,
     // and the negative margin gives it the same room as the others.
     curse: "",
@@ -54,7 +57,6 @@ export const panel = tv({
       class: {
         root: "h-47 w-80 border-b-6 border-ink px-[15px] pt-2 shadow-panel",
         header: "h-12 gap-3",
-        title: "gap-2.5",
         name: "min-w-0 flex-1 font-title text-[38px]/12 font-medium",
         score: "text-[46px]/12",
         line: "mt-1.5 mb-[9px]",
@@ -75,7 +77,6 @@ export const panel = tv({
       class: {
         // Above both neighbours while it shakes.
         root: "idle-shake h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float data-hurry:z-1",
-        title: "gap-3.5",
         name: "min-w-0 flex-1 text-[50px]/[58px] font-bold",
         points: "gap-3",
         score: "text-[60px]/[58px]",
@@ -121,7 +122,6 @@ export const panel = tv({
       class: {
         root: "justify-between rounded-lg border-l-4 pr-2.5 pl-3",
         header: "gap-1.5",
-        title: "gap-1.5",
         // When the name and its note don't fit on one line, the note gives way:
         // it wraps onto a hidden second line. Then the name is cut.
         who: "flex h-6 min-w-0 flex-1 flex-wrap items-center gap-x-1.5 overflow-hidden",
@@ -220,7 +220,8 @@ export const panel = tv({
       current: false,
       many: false,
       class: {
-        marks: "gap-2.5",
+        mark: "me-2.5",
+        toName: "me-2.5",
         curse: "-m-[1.5px] size-[39px]",
         block: "size-9",
         toll: "size-9",
@@ -232,7 +233,8 @@ export const panel = tv({
       current: false,
       many: true,
       class: {
-        marks: "gap-1",
+        mark: "me-1",
+        toName: "me-2.5",
         curse: "-m-[1.25px] size-[32.5px]",
         block: "size-7.5",
         toll: "size-7.5",
@@ -244,7 +246,8 @@ export const panel = tv({
       current: true,
       many: false,
       class: {
-        marks: "gap-3.5",
+        mark: "me-3.5",
+        toName: "me-3.5",
         curse: "-m-[2px] size-[50px]",
         block: "size-[46px]",
         toll: "size-[46px]",
@@ -256,7 +259,8 @@ export const panel = tv({
       current: true,
       many: true,
       class: {
-        marks: "gap-1.5",
+        mark: "me-1.5",
+        toName: "me-3.5",
         curse: "-m-[1.5px] size-[41px]",
         block: "size-9.5",
         toll: "size-9.5",
@@ -266,12 +270,12 @@ export const panel = tv({
     {
       layout: "admin",
       many: false,
-      class: { marks: "gap-1.5" },
+      class: { mark: "me-1.5", toName: "me-1.5" },
     },
     {
       layout: "admin",
       many: true,
-      class: { marks: "gap-[3px]" },
+      class: { mark: "me-[3px]", toName: "me-1.5" },
     },
   ],
   defaultVariants: {
