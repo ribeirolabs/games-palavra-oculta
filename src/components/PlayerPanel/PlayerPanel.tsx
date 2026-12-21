@@ -1,5 +1,7 @@
 import { Children, type ReactNode } from "react";
 
+import { config } from "../../engine/config";
+import { timeLeft } from "../../engine/timer";
 import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
@@ -75,7 +77,7 @@ export function PlayerPanel({
   );
 
   return (
-    <div className={s.root()}>
+    <div {...(!admin && current && hurry(turnTimer, now))} className={s.root()}>
       <div className={s.header()}>
         <div className={s.title()}>
           <Marks cards={marks} s={s} />
@@ -148,6 +150,18 @@ export function PlayerRow({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** EXPERIMENT: idle.css shakes the panel on every second of the timer's warning, harder at the end. */
+function hurry(timer: PublicTimer | null | undefined, now?: number) {
+  if (!timer || timer.endsAt === null || now === undefined) return undefined;
+  const seconds = Math.ceil(timeLeft(timer, now) / 1000);
+  if (seconds < 1 || seconds > config.timerWarningSeconds) return undefined;
+  return {
+    // The two are the same shake: changing its name plays it again
+    "data-hurry": seconds % 2 ? "odd" : "even",
+    "data-last-seconds": seconds <= 3 || undefined,
+  };
 }
 
 function label(

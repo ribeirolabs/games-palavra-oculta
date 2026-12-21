@@ -1,0 +1,147 @@
+/*
+ * EXPERIMENT: what moves at rest. Only while <html> has data-idle (idle.ts).
+ * - .idle-panel: the current player's panel on the TV, a light crosses it.
+ *   With data-hurry (the timer's last seconds) it shakes once a second.
+ * - .idle-card: a card in the stage's hand floats; a rare one also glows.
+ * - .idle-single: a card shown on its own turns slowly in 3D.
+ * Only transforms and overlays move, so the layout never shifts.
+ */
+
+/* How far .idle-single turns, 0 to 1, for a scene that has to start or end flat. */
+@property --idle-turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-idle] .idle-panel::after,
+  [data-idle] .idle-card.idle-rare::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  [data-idle] .idle-panel::after {
+    background: linear-gradient(
+        105deg,
+        transparent 42%,
+        rgb(255 240 200 / 0.32) 50%,
+        transparent 58%
+      )
+      100% 0 / 250% 100% no-repeat;
+    animation: idle-sheen 6s ease-in-out infinite;
+  }
+
+  [data-idle] .idle-panel[data-hurry] {
+    transform-origin: 50% 0;
+    animation: hurry-even 0.45s linear;
+  }
+  [data-idle] .idle-panel[data-hurry="odd"] {
+    animation-name: hurry-odd;
+  }
+  [data-idle] .idle-panel[data-last-seconds] {
+    --hurry: 2;
+    animation-duration: 0.65s;
+  }
+
+  /* One card after the other. A waiting Double is lifted and stays still. */
+  [data-idle] :not([data-part]) > .idle-card {
+    animation: idle-float 3.6s ease-in-out var(--idle-delay, 0s) infinite;
+  }
+  [data-idle] :nth-child(2) > .idle-card {
+    --idle-delay: -0.9s;
+  }
+  [data-idle] :nth-child(3) > .idle-card {
+    --idle-delay: -1.8s;
+  }
+  [data-idle] :nth-child(4) > .idle-card {
+    --idle-delay: -2.7s;
+  }
+  [data-idle] .idle-card.idle-rare::after {
+    box-shadow: 0 0 26px 5px rgb(240 212 138 / 0.75);
+    animation: idle-glow 3.6s ease-in-out infinite;
+  }
+
+  [data-idle] .idle-single {
+    animation: idle-turn 6s linear infinite;
+  }
+}
+
+@keyframes idle-sheen {
+  35%,
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes hurry-even {
+  15% {
+    translate: calc(var(--hurry, 1) * -5px) 0;
+    rotate: calc(var(--hurry, 1) * 0.35deg);
+  }
+  35% {
+    translate: calc(var(--hurry, 1) * 5px) 0;
+    rotate: calc(var(--hurry, 1) * -0.35deg);
+  }
+  55% {
+    translate: calc(var(--hurry, 1) * -3px) 0;
+    rotate: calc(var(--hurry, 1) * 0.2deg);
+  }
+  75% {
+    translate: calc(var(--hurry, 1) * 2px) 0;
+    rotate: calc(var(--hurry, 1) * -0.1deg);
+  }
+}
+@keyframes hurry-odd {
+  15% {
+    translate: calc(var(--hurry, 1) * -5px) 0;
+    rotate: calc(var(--hurry, 1) * 0.35deg);
+  }
+  35% {
+    translate: calc(var(--hurry, 1) * 5px) 0;
+    rotate: calc(var(--hurry, 1) * -0.35deg);
+  }
+  55% {
+    translate: calc(var(--hurry, 1) * -3px) 0;
+    rotate: calc(var(--hurry, 1) * 0.2deg);
+  }
+  75% {
+    translate: calc(var(--hurry, 1) * 2px) 0;
+    rotate: calc(var(--hurry, 1) * -0.1deg);
+  }
+}
+@keyframes idle-float {
+  50% {
+    translate: 0 -10px;
+  }
+}
+@keyframes idle-glow {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+}
+/* From flat to one side, tipped back, to the other side, and flat again. */
+@keyframes idle-turn {
+  0%,
+  100% {
+    transform: perspective(1200px) rotateY(0deg) rotateX(0deg);
+    animation-timing-function: ease-in-out;
+  }
+  20% {
+    transform: perspective(1200px) rotateY(calc(var(--idle-turn) * -13deg))
+      rotateX(calc(var(--idle-turn) * 3deg));
+    animation-timing-function: ease-in-out;
+  }
+  45% {
+    transform: perspective(1200px) rotateY(calc(var(--idle-turn) * 2deg))
+      rotateX(calc(var(--idle-turn) * 8deg));
+    animation-timing-function: ease-in-out;
+  }
+  70% {
+    transform: perspective(1200px) rotateY(calc(var(--idle-turn) * 13deg))
+      rotateX(calc(var(--idle-turn) * -3deg));
+    animation-timing-function: ease-in-out;
+  }
+}

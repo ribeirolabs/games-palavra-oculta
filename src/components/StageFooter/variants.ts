@@ -23,7 +23,7 @@ export const footer = tv({
     alphabet: "absolute top-8 left-[calc(50%-860px)] w-[1000px]",
     slots: "absolute top-[18px] left-[calc(50%+269px)] flex gap-3",
     well: "bg-wood-910 shadow-slot",
-    card: "",
+    card: "idle-card",
     // From `tv-double-waiting`: 28 px out of the well, over the next one and the scrim.
     pile: "relative -top-7 z-1",
     second: "absolute -top-3.5 left-4",

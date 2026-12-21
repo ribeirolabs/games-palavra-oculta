@@ -8,6 +8,7 @@ import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
 import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
+import { isIdle } from "../idle/idle";
 import type { AnimationProps } from ".";
 import {
   CHOOSE_AT,
@@ -44,6 +45,10 @@ const starPoints =
 const S0 = 2.3;
 const CX = 960;
 const CY = 240 + 126 * S0;
+
+/** Turned `y` and `x` degrees in 3D, as in idle.css. */
+const lean = (y: number, x: number) =>
+  `perspective(1200px) rotateY(${y}deg) rotateX(${x}deg)`;
 
 type Frame = [at: number, frame: Keyframe, easing?: string];
 
@@ -281,6 +286,19 @@ export default function EarnCardAnimation({
     const veil = reveal?.querySelector('[data-part="veil"]');
     const caption = reveal?.querySelector('[data-part="caption"]');
 
+    // Shown on its own: once it faces us it leans to each side, and is flat again to leave
+    if (isIdle() && !scene.fullHand)
+      track(
+        tl.play,
+        flying,
+        ...steps([
+          [captionAt, { transform: lean(0, 0) }, io],
+          [captionAt + 0.35, { transform: lean(-13, 4) }, io],
+          [2.85, { transform: lean(13, -3) }, io],
+          [3.15, { transform: lean(0, 0) }],
+        ]),
+      );
+
     if (scene.fullHand) {
       const T = streak ? TRAY_CHOOSE_AT : CHOOSE_AT;
       track(tl.play, flying, ...steps([[0, big], ...start, [T, big]]));
@@ -319,6 +337,15 @@ export default function EarnCardAnimation({
           ]),
         );
       const section = choose.current;
+      // Its card takes over flat, then turns with the choice's own
+      track(
+        tl.play,
+        section,
+        ...steps([
+          [T, { "--idle-turn": 0 }, io],
+          [T + 0.6, { "--idle-turn": 1 }],
+        ]),
+      );
       const end = T + CHOOSE_HOLD;
       // Without its tray, a streak card ends sooner than the choice counts on.
       const under =

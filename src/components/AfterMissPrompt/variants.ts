@@ -7,7 +7,7 @@ export const prompt = tv({
     veil: "absolute inset-0 bg-iron-975/96",
     row: "absolute inset-x-0 top-100 flex h-126 items-center justify-center gap-17.5 px-17.5",
     // The card is 22px round, zoomed 1.7.
-    card: "shrink-0 rounded-[37.4px] ring-5 ring-gold-260",
+    card: "idle-single shrink-0 rounded-[37.4px] ring-5 ring-gold-260",
     title:
       "font-title text-[92px]/[110px] font-medium text-balance text-cream-65",
     ask: "mt-2.5 font-ui text-[42px]/[52px] text-cream-300",

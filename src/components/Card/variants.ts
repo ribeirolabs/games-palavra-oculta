@@ -65,7 +65,7 @@ export const card = tv({
     rare: {
       // The gold border is the root's gradient, seen through the frame's transparent border.
       true: {
-        root: "bg-linear-165/srgb from-rare-frame-from via-rare-frame-via via-45% to-rare-frame-to",
+        root: "idle-rare bg-linear-165/srgb from-rare-frame-from via-rare-frame-via via-45% to-rare-frame-to",
         frame: "border-transparent",
         label: "text-card-label-rare",
       },
