@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 
 import type { PublicView } from "../engine/types";
-import { partsRoot, reducedMotion } from "./motion";
+import { LANDED_AT } from "./card-details.timing";
+import { detailsBox, partsRoot, reducedMotion } from "./motion";
 import {
   COUNT_ENDS,
   countLook,
@@ -133,7 +134,13 @@ export function WordValue({ view }: { view: PublicView }) {
     last.current = view;
     const main = number.current;
     if (!main) return;
-    const steps = reducedMotion() ? [] : countsTo(before, view, main.shown());
+    const player = view.turn?.player;
+    const lands =
+      player !== undefined &&
+      (detailsBox(player, "double") ?? detailsBox(player, "all-or-nothing"));
+    const steps = reducedMotion()
+      ? []
+      : countsTo(before, view, main.shown(), lands ? LANDED_AT : 0);
     if (steps.length === 0) main.show(view.wordValue);
     else main.count(steps);
   }, [view]);

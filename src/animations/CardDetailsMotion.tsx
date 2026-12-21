@@ -5,20 +5,24 @@ import { CardDetails } from "../components/CardDetails/CardDetails";
 import { cardName } from "../components/CardDetails/cardName";
 import { cardDetails } from "../components/CardDetails/variants";
 import { waitingOf } from "../components/StageFooter/wells";
-import type { PublicCardDetails, PublicView } from "../engine/types";
+import type { CardId, PublicCardDetails, PublicView } from "../engine/types";
 import { t } from "../i18n";
-import { CLOSE, FACE, OPEN } from "./card-details.timing";
+import { FLY_UP } from "./anim-card-play.timing";
+import { REMOVE_TOP } from "./anim-remove-letters.timing";
+import { BOARD_TOP } from "./attack-board";
+import { CLOSE, FACE, OPEN, PLAY } from "./card-details.timing";
 import {
   ease,
   handWell,
   home,
   partsRoot,
+  playFromDetails,
   reducedMotion,
   timeline,
   toLayer,
   type Box,
 } from "./motion";
-import { ground } from "./undone-play";
+import { ground, handOf } from "./undone-play";
 
 const styles = cardDetails({ layout: "stage" });
 
@@ -26,7 +30,7 @@ const styles = cardDetails({ layout: "stage" });
 const BAND_AWAY = 430;
 
 interface Scene {
-  kind: "open" | "close";
+  kind: "open" | "close" | "play";
   details: PublicCardDetails;
   /** The view it starts with. */
   view: PublicView;
@@ -93,6 +97,54 @@ interface Place {
   card: HTMLElement;
 }
 
+const aCard = ":is(button, [role=group])";
+
+/** The card in one of the stage's parts. */
+function placeIn(whole: Element | null | undefined): Place | undefined {
+  const card = whole?.matches(aCard)
+    ? whole
+    : whole?.querySelector(`:scope > ${aCard}`);
+  return whole instanceof HTMLElement && card instanceof HTMLElement
+    ? { whole, card }
+    : undefined;
+}
+
+/** Where a played card waits in the hand: a second Double, behind the first. */
+function waitingPlace(main: HTMLElement, { card }: PublicCardDetails) {
+  const part = (name: string) => main.querySelector(`[data-part="${name}"]`);
+  if (card.faceDown) return undefined;
+  if (card.card === "all-or-nothing") return placeIn(part("waiting-bet"));
+  return card.card === "double"
+    ? placeIn(part("second-double") ?? part("waiting-double"))
+    : undefined;
+}
+
+const removesLetters: ReadonlySet<CardId> = new Set([
+  "remove-1-letter",
+  "remove-3-letters",
+]);
+
+/** Where a played card goes, in `layer`: with its own scene, or to its place in the hand. Nowhere for the others. */
+function goalOf(
+  main: HTMLElement,
+  layer: HTMLElement,
+  details: PublicCardDetails,
+): { card: Box; tilt: number; by: Eased } | undefined {
+  const waits = waitingPlace(main, details);
+  if (waits) return { card: home(waits.card, layer), tilt: 0, by: PLAY.land };
+  const by = [FLY_UP, "out"] as const;
+  const pick = main.querySelector<HTMLElement>('[data-part="pick-card"]');
+  if (pick) return { card: home(pick, layer), tilt: 0, by };
+  const top = main.querySelector('[data-part="picker-card"]')
+    ? BOARD_TOP
+    : !details.card.faceDown && removesLetters.has(details.card.card)
+      ? REMOVE_TOP
+      : null;
+  if (!top) return undefined;
+  const [x, y, s, tilt = 0] = top;
+  return { card: { x, y, w: 186 * s, h: 252 * s }, tilt, by };
+}
+
 /** Where the open card is on the stage, if it shows there and is still the same card. */
 function placeOf(
   main: HTMLElement,
@@ -112,9 +164,7 @@ function placeOf(
         (held) => JSON.stringify(held.at) === JSON.stringify(at),
       );
       // Its name and text stay.
-      return part("held-card", i)?.querySelector(
-        ":scope > :is(button, [role=group])",
-      );
+      return placeIn(part("held-card", i))?.card;
     }
     if (at.kind === "attack") return part("picker-card") ?? part("attack-card");
     const choice = view.pendingCards[0];
@@ -143,16 +193,9 @@ function placeOf(
     return handWell(main, at.index, waitingOf(player))?.firstElementChild;
   };
 
-  const whole = find();
-  const face = whole?.matches("button, [role=group]")
-    ? whole
-    : whole?.querySelector(":scope > :is(button, [role=group])");
+  const place = placeIn(find());
   const label = card.faceDown ? t("i18n-cards.faceDown.label") : cardName(card);
-  return whole instanceof HTMLElement &&
-    face instanceof HTMLElement &&
-    face.getAttribute("aria-label") === label
-    ? { whole, card: face }
-    : undefined;
+  return place?.card.getAttribute("aria-label") === label ? place : undefined;
 }
 
 /** Hides a card on the stage until the result is called. */
@@ -164,6 +207,20 @@ function emptied(place: Place | undefined) {
     style.opacity = "";
   };
 }
+
+/** Whether this change played the card from its details, with Jogar. */
+const isPlayed = (
+  { at, owner, card }: PublicCardDetails,
+  before: PublicView,
+  after: PublicView,
+) =>
+  (at.kind ?? "hand") === "hand" &&
+  !card.faceDown &&
+  before.phase.kind === "turn" &&
+  after.lastActionType === "playCard" &&
+  after.lastCard === card.card &&
+  // `lastCard` can be left from an earlier play.
+  handOf(after, owner).length < handOf(before, owner).length;
 
 /** The scene that starts between a view and the one before, if any. */
 function sceneOf(before: PublicView, after: PublicView): Scene | null {
@@ -186,11 +243,17 @@ interface State {
 
 function next(state: State, view: PublicView): State {
   const { last, scene, plays } = state;
+  // The closing and the play can come as two views, or as one.
+  const was =
+    last.cardDetails ?? (scene?.kind === "close" ? scene.details : null);
   const still =
     reducedMotion() ||
     view.pauseReasons.some((reason) => reason === "menu" || reason === "peek");
   if (still) return { ...state, last: view, scene: null };
-  const started = sceneOf(last, view);
+  const started: Scene | null =
+    was && isPlayed(was, last, view)
+      ? { kind: "play", details: was, view }
+      : sceneOf(last, view);
   if (started)
     return { last: view, scene: started, swapped: false, plays: plays + 1 };
   if (scene?.kind === "open" && view.cardDetails)
@@ -202,7 +265,8 @@ function next(state: State, view: PublicView): State {
         JSON.stringify(view.cardDetails) !== JSON.stringify(scene.details),
     };
   const stands =
-    scene?.kind === "close" &&
+    scene &&
+    scene.kind !== "open" &&
     !view.cardDetails &&
     ground(scene.view) === ground(view);
   return { ...state, last: view, scene: stands ? scene : null };
@@ -212,8 +276,16 @@ function next(state: State, view: PublicView): State {
  * The card details open and close: the card flies from its place on the stage to
  * the big card's place and back, and its place stays empty meanwhile. The
  * closing draws a copy, so the real details are gone at once and the game goes on.
+ * A card played from its details flies over its own scene's card, to the same place.
  */
-export function CardDetailsMotion({ view }: { view: PublicView }) {
+export function CardDetailsMotion({
+  view,
+  finishing,
+}: {
+  view: PublicView;
+  /** The attack board takes its own card to its place at once. */
+  finishing?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>({
     last: view,
@@ -242,38 +314,51 @@ export function CardDetailsMotion({ view }: { view: PublicView }) {
 
     // Measured before the first move
     const box = toLayer(flying, layer);
-    const place = placeOf(main, scene.view, scene.details);
+    const { kind, details } = scene;
+    const place =
+      kind === "play" ? undefined : placeOf(main, scene.view, details);
+    const goal =
+      kind === "play"
+        ? goalOf(main, layer, details)
+        : place && {
+            card: home(place.card, layer),
+            tilt: parseFloat(getComputedStyle(place.whole).rotate) || 0,
+            by: CLOSE.card,
+          };
     const rest: Pose = { veil: 1, band: 0, card: box, tilt: 0, face: 0 };
     const away: Pose = {
       veil: 0,
       band: BAND_AWAY,
-      ...(place
-        ? {
-            card: home(place.card, layer),
-            tilt: parseFloat(getComputedStyle(place.whole).rotate) || 0,
-            face: 1,
-          }
-        : {
-            card: { ...box, y: layer.offsetHeight + 50 },
-            tilt: 0,
-            face: 0,
-          }),
+      card: goal?.card ?? { ...box, y: layer.offsetHeight + 50 },
+      tilt: goal?.tilt ?? 0,
+      face: goal ? 1 : 0,
     };
     const move: Move =
-      scene.kind === "open"
-        ? { ...OPEN, card: place ? OPEN.card : OPEN.rise, from: away, to: rest }
+      kind === "open"
+        ? { ...OPEN, card: goal ? OPEN.card : OPEN.rise, from: away, to: rest }
         : {
-            ...CLOSE,
-            card: place ? CLOSE.card : CLOSE.drop,
+            ...(kind === "play" ? PLAY : CLOSE),
+            card: goal?.by ?? CLOSE.drop,
             from: cutAt.current ?? rest,
             to: away,
           };
+    const leave =
+      kind === "play" && !details.card.faceDown
+        ? playFromDetails({
+            player: details.owner,
+            card: details.card.card,
+            box: move.from.card,
+          })
+        : undefined;
 
     // A copy of the small card, so a face-down one stays masked.
     const holder = flying.querySelector('[data-part="small-face"]')!;
-    if (place) {
-      const face = place.card.cloneNode(true) as HTMLElement;
-      const { offsetWidth: w, offsetHeight: h } = place.card;
+    // A played one has left its place: React draws it.
+    const face = (place?.card.cloneNode(true) ??
+      holder.firstElementChild) as HTMLElement | null;
+    const small = place?.card ?? face;
+    if (face && small) {
+      const { offsetWidth: w, offsetHeight: h } = small;
       Object.assign(face.style, {
         position: "absolute",
         inset: "0 auto auto 0",
@@ -282,7 +367,7 @@ export function CardDetailsMotion({ view }: { view: PublicView }) {
         transformOrigin: "0 0",
         scale: `${box.w / w} ${box.h / h}`,
       });
-      holder.replaceChildren(face);
+      if (place) holder.append(face);
     }
 
     const { from, to, veil, band, card, faceAt } = move;
@@ -323,7 +408,8 @@ export function CardDetailsMotion({ view }: { view: PublicView }) {
       });
       around.stop();
       cardMoves.stop();
-      holder.replaceChildren();
+      if (place) face?.remove();
+      leave?.();
     };
   }, [scene]);
 
@@ -334,11 +420,14 @@ export function CardDetailsMotion({ view }: { view: PublicView }) {
 
   // The card's place is empty until it is back. After every commit, and after
   // the effect above has copied the card.
-  const gone =
-    view.cardDetails ?? (scene?.kind === "close" ? scene.details : null);
+  const gone = view.cardDetails ?? scene?.details;
+  const played = scene?.kind === "play";
   useLayoutEffect(() => {
     const main = partsRoot(root.current);
-    if (main && gone) return emptied(placeOf(main, view, gone));
+    if (main && gone)
+      return emptied(
+        played ? waitingPlace(main, gone) : placeOf(main, view, gone),
+      );
   });
 
   const { owner, card } = scene?.details ?? {};
@@ -360,7 +449,7 @@ export function CardDetailsMotion({ view }: { view: PublicView }) {
               />
             </div>
           )}
-          {!swapped && (
+          {!swapped && !finishing && (
             <div
               data-part="flying-details"
               className={`${styles.cardSlot()} z-1`}
@@ -370,7 +459,9 @@ export function CardDetailsMotion({ view }: { view: PublicView }) {
                 size="detail"
                 className={styles.card()}
               />
-              <div data-part="small-face" className="absolute inset-0" />
+              <div data-part="small-face" className="absolute inset-0">
+                {scene.kind === "play" && <Card card={card} />}
+              </div>
             </div>
           )}
         </div>

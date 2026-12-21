@@ -14,7 +14,8 @@ On the TV and the single screen, an opened card flies from its place to the big 
 - **Opening:** backdrop 0.3 `io`, to its own opacity. Band 0.4 `out`, from 430 px below. Card 0.45 `io`. The small face covers the big one and fades from 0.08 to 0.2.
 - **Closing:** backdrop 0.2 `io`. Band 0.22 `inn`. Card 0.32 `io`, with the small face back from 0.16 to 0.28.
 - **No place on screen:** the card rises with the band (0.4 `out`) or drops with it (0.25 `inn`).
-- **Jogar, every card:** backdrop 0.3 `io`, band 0.22 `inn`. The card takes its scene's flight, `FLY_UP`, with the small face in from 0.12 to 0.24. Double and All or Nothing go to their lifted place in 0.32. Extra Life drops with the band.
+- **Jogar, every card:** backdrop 0.3 `io`, band 0.22 `inn`. The card takes its scene's flight, `FLY_UP`, with the small face in from 0.12 to 0.24. Extra Life drops with the band.
+- **Jogar, Double and All or Nothing:** the card lands in its lifted place in 0.32 `io`, already lifted, so neither it nor its icon plays the 28 px rise. Everything else in `anim-played-card` starts one shared 0.32 s later, with the same lengths and curves: the badge pops at 0.32, the icon leaves then and lands at 0.84, and so do its bump, the "Palavra vale" count and the tiles' "+2". The line and the tiles show the old values until then. A second Double lands behind the first in place of its own slide. The other cards close the gap from 0. From the hand nothing changes, and reduced motion shows everything at once.
 - **The X** fades with the backdrop. **Admin:** 0.2 `out`, rising 12 px, and no closing.
 
 ## Files owned
@@ -22,7 +23,7 @@ On the TV and the single screen, an opened card flies from its place to the big 
 The roadmap has no row for this task, so I propose:
 
 - New in `src/animations/`: `CardDetailsMotion.tsx`, its stories, and `card-details.timing.ts`
-- `src/animations/`: `index.tsx`, `motion.ts`, `undone-play.ts`, `attack-board.ts`, `anim-card-play.tsx`, `anim-remove-letters.tsx`
+- `src/animations/`: `index.tsx`, `motion.ts`, `undone-play.ts`, `attack-board.ts`, `anim-card-play.tsx`, `anim-remove-letters.tsx`, `anim-remove-letters.timing.ts`, `anim-played-card.tsx`, `WordValue.tsx`, `word-value.timing.ts` and its test, and the `CardDetailsMidScene` story of `anim-attack-open`
 - `src/components/`: `Stage/`, `CardDetails/CardDetails.tsx`, `AttackCountdown/AttackCountdown.tsx`, `AfterMissPrompt/AfterMissPrompt.tsx`, `AdminMoment/AdminMoment.tsx`
 - `src/screens/single/moments/cardDetails.tsx`, `cutIn.tsx`, and the stories of `cardDetails` and `cardPlay`
 - `src/screens/admin/moments/cardDetails.tsx`
@@ -34,7 +35,8 @@ The roadmap has no row for this task, so I propose:
 ## Not included
 
 - No engine change: the public view already has `cardDetails.at`, and its card is masked.
-- No change to `anim-played-card` or `anim-cancel-play`.
+- No change to `anim-cancel-play`.
+- The tiles' "+2" isn't in this branch. Whichever task merges second adds the shared delay to it (`LANDED_AT` in `card-details.timing.ts`).
 
 ## How it works
 
@@ -58,16 +60,17 @@ Attack boards and round results cover the stage, so a hand card under them has n
 **What interrupts it:**
 
 - **Another card during the opening:** its card and text show at rest. The band and backdrop carry on, in an effect that doesn't depend on `at`.
-- **Closing or Jogar during the opening:** card, band and backdrop start from where they are, computed from the seconds elapsed, as `flightBox` does.
+- **Closing or Jogar during the opening:** card, band and backdrop start from where they are, read from the animations' own progress.
 - **The menu or the peek** during the opening: the details show at rest.
 - **Closing and played** end on any change in `ground()`, exported from `undone-play.ts`.
 - A closing that arrives with another event doesn't start. Undo adds no replay.
 
 **Jogar is two saves.** `closeCardDetails` and `playCard` usually reach the screens as two states, but stories batch them, so "played" can follow open or closing. It needs `lastActionType` to be `playCard`, `lastCard` to be that card and the owner's hand to be shorter, since `lastCard` can be left from an earlier play.
 
-**Where a played card starts.** `motion.ts` holds the big card's current box with its player and hand index. The played state's layout effect sets it, and its cleanup clears it. Picks and attack boards (`anim-card-play`) and `anim-remove-letters` start from it when both match, and skip `sizeName`; otherwise they use `leftFrom`, which doesn't change. Their card then moves under ours, and shows when ours ends.
+**Where a played card starts.** `motion.ts` holds the big card's current box with its player and card. The played state's layout effect sets it, and its cleanup clears it. Picks and attack boards (`anim-card-play`) and `anim-remove-letters` start from it when both match, and skip `sizeName`; otherwise they use `leftFrom`, which doesn't change. Their card then moves under ours, and shows when ours ends.
 
 - Our card needs the flight's end: the pick card's rest, or the top position of the board or the removed letters, which become exported constants.
+- `anim-played-card` and the count in `WordValue` add the shared delay when the box matches.
 - With that box, the pick's veil and the removed letters' veil start at full opacity.
 - When `finishing` is true, our card goes away and the board's own card finishes.
 
@@ -102,7 +105,7 @@ Today the single screen's details draw a second, plain stage, so an attack board
 
 - Add the played state and the start box.
 - `PlaysDouble` and `PlaysAllOrNothing` wait for the card to land.
-- **Check:** the new stories, `cardPlay`, one story per pick in AttackOpen, CancelPlay, BanLetter and RemoveLetters.
+- **Check:** the new stories, `cardPlay`, `anim-double`, `anim-all-or-nothing`, one story per pick in AttackOpen, CancelPlay, BanLetter and RemoveLetters.
 - **Commit:** `feat: play a card from its open details`
 
 ## Stories
@@ -115,7 +118,7 @@ Today the single screen's details draw a second, plain stage, so an attack board
 - **Closing during the opening:** nothing jumps.
 - **Closing lets go:** a letter clicked at once is called, and the scene ends.
 - **Menu during the opening:** nothing is drawn over it.
-- **Jogar:** X-Ray, Block, Remove 3 Letters, Double, second Double, All or Nothing, Extra Life. The card starts at the big card's box.
+- **Jogar:** X-Ray, Block, Remove 3 Letters, Double, second Double, All or Nothing, Extra Life. The card starts at the big card's box. Double, second Double and All or Nothing assert the 0.32 s delay.
 - **Stale box:** Extra Life from its details, then X-Ray from the footer, which starts at its well.
 - **Jogar in two states,** on the TV.
 - **Early target** after Jogar: no jump.
@@ -124,9 +127,9 @@ Today the single screen's details draw a second, plain stage, so an attack board
 
 `Stage` gets a `Clear` story.
 
-## Risks and questions
+## Risks
 
-- **Question for design, not blocking:** a played Double's or All or Nothing's icon leaves its lifted place at 0 s, but the card lands there at 0.32 s. Design says both "all later times stay the same" and "its icon leaves from there". This plan keeps the times. Waiting for the landing would also delay the count in `word-value.timing.ts`.
+- **Answered by design:** a played Double's or All or Nothing's icon waits for the card to land, and all after it with it, as one shared delay.
 - **Known limit:** an early Cancelar or an early banned letter, within `FLY_UP` of Jogar, makes the card jump to the path from its well, and the backdrop can lighten in one frame.
 - **Effect order:** the start box must be set before the played scene measures, so the component comes first in the layer. Its card uses `z-1` to stay on top.
 - **A resize mid-flight** can misplace the card until the scene ends, as in the other scenes.

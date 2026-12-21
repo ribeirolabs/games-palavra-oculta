@@ -6,6 +6,7 @@ import type { ActionInput, GameState, Letter } from "../engine/types";
 import { publicView } from "../engine/view";
 import { doubleGame, type DoubleSetup } from "../fixtures/anim-double";
 import { LANDS_AT } from "./anim-played-card.timing";
+import { LANDED_AT } from "./card-details.timing";
 import {
   COUNT,
   COUNT_ENDS,
@@ -51,6 +52,13 @@ describe("when the word's value counts", () => {
   it("card played: as its icon lands", () => {
     expect(counts(start, bet)).toEqual([[LANDS_AT, 42]]);
     expect(counts(bet, next(bet, play("double")))).toEqual([[LANDS_AT, 84]]);
+  });
+
+  it("card played from its open details: as much later as the card lands", () => {
+    const shown = { value: 14, to: 14, waits: false };
+    expect(
+      countsTo(publicView(start), publicView(bet), shown, LANDED_AT),
+    ).toEqual([{ at: LANDED_AT + LANDS_AT, value: 42 }]);
   });
 
   it("play undone: as the icon leaves, unless it hadn't landed", () => {

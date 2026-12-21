@@ -23,5 +23,19 @@ export const CLOSE = {
   faceAt: 0.16,
 } as const satisfies Record<string, Move | number>;
 
+/**
+ * Jogar, from the same frame as the played card's own scene. A card that stays
+ * in the hand lands in its lifted place, and one with no scene drops as in CLOSE.
+ */
+export const PLAY = {
+  veil: [0.3, "io"],
+  band: CLOSE.band,
+  land: CLOSE.card,
+  drop: CLOSE.drop,
+  faceAt: 0.12,
+} as const satisfies Record<string, Move | number>;
+/** Its icon leaves then, and all after it in anim-played-card is this much later. */
+export const LANDED_AT = PLAY.land[0];
+
 /** The small card's face comes or goes. */
 export const FACE = 0.12;

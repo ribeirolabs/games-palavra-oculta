@@ -244,7 +244,7 @@ export function Animations({
   return (
     <AnimationLayer>
       {/* First of all: it says where a card played from its details starts. */}
-      <CardDetailsMotion view={view} />
+      <CardDetailsMotion view={view} finishing={finishing} />
       {/* Before the scenes: they measure the line with the number it puts back. */}
       <WordValue view={view} />
       <AnimationQueue view={view} files={files} finishing={finishing} />
