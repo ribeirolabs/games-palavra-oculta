@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 3     | 29   |
+| [Later](roadmap/later.md)   | 4     | 30   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,8 +75,11 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **XRayPick "Stage Long Name" fails by timing.** Line 206 measures the card's left edge while the idle 3D turn (`idle-shown`) moves it (about 97.8, wants over 99). Measure something that does not turn, or stop the turn first. (idle animations, 2026-12-21)
 - **Three admin card details stories fail.** `screens/admin/moments`: bannedLetter "Details Open", position "Row Card Opens Details", incomingCard "Under Card Details". They failed at 0b92bc2, on the retry too; in at least the first and last the details title exists but is not visible. Cause not looked for. (idle animations, 2026-12-21)
 - **The five "Layer …" stories crash.** In `src/animations/index.stories.tsx` the mock view has no `phase`, and `activePlayer` reads it. (anim-second-chance, 2026-12-21)
+- **Story `Rules` in `src/hooks/useSounds.stories.tsx` fails.** Its expected list for the letter that ends the round lacks the round end's sounds. The game is fine. (sound-card-arrive, 2026-12-21)
+- **Move `ARRIVES_AT` (0.45 s)** from `src/sounds/cues.ts` to `AN/anim-earn-card.timing.ts` once fix-streak-card-dismiss is merged. (sound-card-arrive, 2026-12-21)
 - **Check Reverse's two sounds together.** When `defense-return` is wired, it will play 0.08 s before Reverse's `card-turn`; for that sound's session. (play-flip-sounds, 2026-12-21)
 - **A lifted Block leaves late.** If the last shop buy starts the round and a letter is called while the shop scene still plays, the Block stays several seconds before its exit (`AN/mark-exit.timing.ts`). Cosmetic. (anim-mark-exit, 2026-12-21)
 - **"Letra vale ×2" while cursed.** The host panel still shows it, though the letter earns nothing. Told to the owner, not decided (ui-tile-points, 2026-12-21).
