@@ -299,7 +299,8 @@ function ListWood({ current }: { current: PlayerId | undefined }) {
   const wood = useRef<HTMLDivElement>(null);
   // Where it is, and whose row that was.
   const last = useRef<{ id: PlayerId; box: Keyframe } | null>(null);
-  useLayoutEffect(() => {
+  /** Puts the wood on the current row's box, which other rows can move. */
+  const place = () => {
     const el = wood.current;
     const row = el?.parentElement?.querySelector<HTMLElement>(
       `:scope > [data-row="${current}"]`,
@@ -308,27 +309,32 @@ function ListWood({ current }: { current: PlayerId | undefined }) {
       last.current = null;
       return;
     }
-    const place = () => {
-      const box = {
-        top: `${row.offsetTop}px`,
-        left: `${row.offsetLeft}px`,
-        width: `${row.offsetWidth}px`,
-        height: `${row.offsetHeight}px`,
-      };
-      Object.assign(el.style, box);
-      last.current = { id: current, box };
+    const box = {
+      top: `${row.offsetTop}px`,
+      left: `${row.offsetLeft}px`,
+      width: `${row.offsetWidth}px`,
+      height: `${row.offsetHeight}px`,
     };
+    Object.assign(el.style, box);
+    last.current = { id: current, box };
+  };
+  // It glides only when the turn passes.
+  useLayoutEffect(() => {
+    const el = wood.current;
     const was = last.current;
     place();
+    if (!el || !last.current) return;
     const glide =
       was && was.id !== current && !reducedMotion()
-        ? el.animate([was.box, last.current!.box], {
+        ? el.animate([was.box, last.current.box], {
             duration: SLIDE.admin * 1000,
             easing: ease.io,
           })
         : null;
+    // A row above that grows or shrinks moves the current one.
     const observer = new ResizeObserver(place);
-    observer.observe(row);
+    for (const row of el.parentElement!.querySelectorAll(":scope > [data-row]"))
+      observer.observe(row);
     return () => {
       observer.disconnect();
       if (glide && glide.playState !== "finished" && last.current) {
@@ -338,7 +344,10 @@ function ListWood({ current }: { current: PlayerId | undefined }) {
       }
       glide?.cancel();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `place` reads `current`; it glides once per change of it
   }, [current]);
+  // Again on every render: a player above who leaves or comes back moves the row.
+  useLayoutEffect(place);
   return current === undefined ? null : (
     <div ref={wood} aria-hidden="true" className={page.wood()} />
   );

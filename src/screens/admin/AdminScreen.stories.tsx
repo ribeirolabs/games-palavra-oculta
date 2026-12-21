@@ -1144,8 +1144,14 @@ const passing = (turn: string | null) => {
       );
 };
 
-/** Nina to play, or nobody until "Host" gives her the turn. */
-function Passing({ turn = "nina" }: { turn?: string | null }) {
+/** Nina to play, or nobody until "Host" gives her the turn; or `host` does what Host does. */
+function Passing({
+  turn = "nina",
+  host = () => passing("nina"),
+}: {
+  turn?: string | null;
+  host?: (state: GameState) => GameState;
+}) {
   const [state, setState] = useState(() => passing(turn));
   return (
     <>
@@ -1158,7 +1164,7 @@ function Passing({ turn = "nina" }: { turn?: string | null }) {
       <button
         type="button"
         className="fixed right-0 bottom-0 z-50 bg-iron-975 px-2 text-brass-300"
-        onClick={() => setState(passing("nina"))}
+        onClick={() => setState(host)}
       >
         Host
       </button>
@@ -1231,5 +1237,32 @@ export const WoodReducedMotion: Story = {
     await pass(root);
     await expect(wood.getAnimations()).toEqual([]);
     await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
+  },
+};
+
+/** Bia, above Nina, leaves: Nina's row moves up, and the wood with it, with no glide. */
+export const WoodFollowsRow: Story = {
+  render: () => (
+    <Passing
+      host={(s) =>
+        reduce(s, {
+          type: "playerLeaves",
+          player: "bia",
+          now: Date.now(),
+          seed: 1,
+        })
+      }
+    />
+  ),
+  play: async ({ canvasElement: root }) => {
+    const before = rowOf(root, "nina").offsetTop;
+    await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+    await waitFor(() =>
+      expect(root.querySelector('[data-row="bia"]')).toBeNull(),
+    );
+    const wood = woodOf(root)!;
+    await expect(rowOf(root, "nina").offsetTop).toBeLessThan(before);
+    await expect(wood.offsetTop).toBe(rowOf(root, "nina").offsetTop);
+    await expect(wood.getAnimations()).toEqual([]);
   },
 };
