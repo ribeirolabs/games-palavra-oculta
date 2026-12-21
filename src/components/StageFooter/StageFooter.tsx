@@ -82,13 +82,13 @@ export function StageFooter({
         />
       </div>
       {old && (
-        // Only the cards: the places stay where they are.
+        // Only the cards, over the new hand's places, which stay where they are.
         <div
           ref={oldSlots}
           aria-hidden="true"
           inert
           data-part="old-hand"
-          className={`${s.slots()} [&>*]:invisible [&>*>*]:visible`}
+          className={`${s.slots()} z-1 [&>*]:invisible [&>*>*]:visible`}
         >
           <HandSlots hand={old.hand} waiting={old.waiting} />
         </div>

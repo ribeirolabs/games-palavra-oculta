@@ -830,6 +830,11 @@ function SlidingRow({
           player={player}
           role={player.id === current ? "current" : undefined}
           plated
+          swap={
+            start !== null && (player.id === from || player.id === to)
+              ? { slide, was: player.id === from ? "current" : undefined }
+              : undefined
+          }
         />
       ))}
     </PlayerRow>
@@ -860,6 +865,21 @@ const translateOf = (el: HTMLElement) =>
 export const PlateMidSlide: Story = {
   render: (args) => <SlidingRow args={args} from="nina" to="davi" />,
   play: async ({ canvasElement: root }) => {
+    // Early on, Nina's old big look still shows over the plate and the stones.
+    stopAt(root, 40);
+    const copy = panels(root)[2]!.querySelector<HTMLElement>(
+      ":scope > [data-copy]",
+    )!;
+    const name = within(copy).getByText("Nina");
+    const box = name.getBoundingClientRect();
+    // An inert copy takes no clicks, so the point skips it: only for the check.
+    copy.inert = false;
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    );
+    copy.inert = true;
+    await expect(hit?.closest("[data-copy]")).toBe(copy);
     stopAt(root, (SLIDE.go * 1000) / 2);
     await expect(translateOf(plateOf(root))[0]).toBeCloseTo(-160, 0);
     const [, , ninaPanel, daviPanel] = panels(root);

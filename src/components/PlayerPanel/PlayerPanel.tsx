@@ -145,9 +145,11 @@ export function PlayerPanel(props: PlayerPanelProps) {
     <div
       ref={root}
       className={s.root()}
-      // The copy takes the box its panel has now.
+      // The copy takes the box its panel has now, above the plate (z-1) like the content.
       style={
-        copy ? { position: "absolute", inset: 0, width: "auto" } : undefined
+        copy
+          ? { position: "absolute", inset: 0, width: "auto", zIndex: 2 }
+          : undefined
       }
       data-copy={copy || undefined}
       aria-hidden={copy || undefined}

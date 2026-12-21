@@ -442,6 +442,24 @@ export const HandSwap: Story = {
     ]);
     // Davi's third place is empty, and doesn't move.
     await expect(handOf(root).children).toHaveLength(3);
+    // At the start Nina's cards show over Davi's places, the empty one too.
+    for (const a of root.getAnimations({ subtree: true }))
+      if (!(a instanceof CSSAnimation)) {
+        a.pause();
+        a.currentTime = 0;
+      }
+    const third = oldHand(root)!.children[2]!.firstElementChild!;
+    // The footer is 1920 px wide: bring the place into the window.
+    third.scrollIntoView({ inline: "center", block: "center" });
+    const box = third.getBoundingClientRect();
+    // An inert layer takes no clicks, so the point skips it: only for the check.
+    oldHand(root)!.inert = false;
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    );
+    oldHand(root)!.inert = true;
+    await expect(oldHand(root)!.contains(hit)).toBe(true);
   },
 };
 
