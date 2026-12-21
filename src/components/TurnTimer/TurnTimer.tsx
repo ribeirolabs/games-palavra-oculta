@@ -69,7 +69,7 @@ export function TurnTimer({ timer, now, slide }: TurnTimerProps) {
     onSlideTime(made, glide.start);
     return () => made.forEach((a) => a.cancel());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the bar's width moves with each tick: only the one at the slide's making counts
-  }, [glide, red, old]);
+  }, [glide, red, old, timer.id]);
 
   return (
     <div className="relative w-full">
