@@ -19,6 +19,7 @@ import {
   sampleSettings,
 } from "../../fixtures";
 import { betGame, expectReason } from "../../fixtures/all-or-nothing-closed";
+import { pointsAre } from "../../fixtures/anim-double";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
@@ -931,7 +932,7 @@ export const BrokenWord480x600: Story = pageAt(
 );
 
 /** host-panel-responsive-double: Nina played Dobro, and it counts until her turn ends. */
-const waiting = (hand: HeldCard[], count = 1) =>
+const waiting = (hand: HeldCard[], count = 1, state?: Partial<GameState>) =>
   game({
     players: players.map((p) =>
       p.id === "nina" ? { ...p, hand, roundPoints: 4 } : p,
@@ -942,6 +943,7 @@ const waiting = (hand: HeldCard[], count = 1) =>
       slot: 0,
     })),
     lastAction: { type: "playCard", player: "nina", card: "double" },
+    ...state,
   });
 
 /** Desfazer names the Dobro. It left the player's row: its place in the turn opens its details. */
@@ -953,6 +955,7 @@ export const DoubleWaiting1440x900: Story = {
       canvas.getByRole("button", { name: "Desfazer · Dobro" }),
     ).toBeEnabled();
     await expectPage(canvasElement);
+    await pointsAre("+2")({ canvasElement });
     const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
     await expect(
       within(row).queryByRole("button", { name: "Dobro" }),
@@ -970,10 +973,63 @@ export const DoubleWaiting1440x900: Story = {
   },
 };
 
-export const DoubleWaiting960x600: Story = pageAt(
-  "960x600",
-  waiting([up("remove-3-letters"), down()], 2),
-);
+export const DoubleWaiting960x600: Story = {
+  ...pageAt("960x600", waiting([up("remove-3-letters"), down()], 2)),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    await pointsAre("+4")({ canvasElement });
+  },
+};
+/** The longest phrase: the points hang over the row below, and cover no control. */
+export const DoubleWaitingLongPhrase960x600: Story = {
+  ...pageAt(
+    "960x600",
+    waiting([up("x-ray")], 1, {
+      round: makeRound({
+        word: "quem não tem cão caça com gato",
+        category: "expressions",
+        prizePosition: 13,
+      }),
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    await pointsAre("+2")({ canvasElement });
+  },
+};
+/** The host's pause keeps the points. */
+export const DoubleWaitingPaused: Story = {
+  args: { state: waiting([down()], 1, { pauseReasons: ["manual"] }) },
+  play: pointsAre("+2"),
+};
+const curse = effect(9, "curse", "nina");
+export const DoubleWaitingCursed: Story = {
+  args: {
+    state: waiting([down()], 1, {
+      effects: [...waiting([]).effects, curse],
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoubleWaitingInCutIn: Story = {
+  args: {
+    state: waiting([down()], 1, {
+      phase: { kind: "cutInGuess", player: "davi" },
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoubleWaitingInPositionPick: Story = {
+  args: {
+    state: waiting([down()], 1, {
+      phase: {
+        kind: "choosingPosition",
+        play: { player: "nina", card: "x-ray" },
+      },
+    }),
+  },
+  play: pointsAre(""),
+};
 export const DoubleWaiting2560x1080: Story = widePageAt("2560x1080");
 DoubleWaiting2560x1080.args = { state: waiting([up("double"), down()]) };
 

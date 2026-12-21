@@ -18,6 +18,7 @@ import {
   scoreSwells,
   settled,
   shown,
+  showsPoints,
   stageScore,
   stageWord,
   stageWorth,
@@ -66,7 +67,7 @@ export const PlayedBesideDouble: Story = {
     setup: { called: "at", hand: ["all-or-nothing", "x-ray"] },
     actions: [playBet],
   },
-  play: counts(28, 84),
+  play: showsPoints(["+2"], counts(28, 84)),
 };
 export const PlayedBesideDoubleSingle = single(PlayedBesideDouble);
 
@@ -183,7 +184,7 @@ export const UndoSingle = single(Undo);
 /** The Double and its icon stay as they are. */
 export const UndoBesideDouble: Story = {
   args: PlayedBesideDouble.args!,
-  play: async (context) => {
+  play: showsPoints(["+2"], async (context) => {
     const { canvasElement: root } = context;
     const double = record(
       () =>
@@ -192,7 +193,7 @@ export const UndoBesideDouble: Story = {
     );
     await undoneCounts("bet", 84, 28)(context);
     await expect(double.stop()).toHaveLength(1);
-  },
+  }),
 };
 export const UndoBesideDoubleSingle = single(UndoBesideDouble);
 
@@ -301,13 +302,13 @@ export const PaidSingle = single(Paid);
 /** The bet pays first, then the Double. */
 export const PaidBesideDouble: Story = {
   args: { setup: { betSlot: 1, called: "at" }, actions: [right] },
-  play: pays(84, 2),
+  play: showsPoints(["+2", ""], pays(84, 2), true),
 };
 export const PaidBesideDoubleSingle = single(PaidBesideDouble);
 
 export const PaidBesideTwoDoubles: Story = {
   args: { setup: { doubles: 2, betSlot: 1, called: "at" }, actions: [right] },
-  play: pays(168, 2),
+  play: showsPoints(["+4", ""], pays(168, 2), true),
 };
 export const PaidBesideTwoDoublesSingle = single(PaidBesideTwoDoubles);
 
@@ -342,7 +343,7 @@ export const RightClosedSingle = single(RightClosed);
 /** The Double beside it still pays. */
 export const RightClosedBesideDouble: Story = {
   args: { setup: { betSlot: 1 }, actions: [right] },
-  play: pays(16, 1),
+  play: showsPoints(["+2", ""], pays(16, 1), true),
 };
 export const RightClosedBesideDoubleSingle = single(RightClosedBesideDouble);
 
@@ -358,11 +359,11 @@ export const MissClosedWithOffer: Story = {
     setup: { betSlot: 1, hand: ["second-chance"] },
     actions: [wrong],
   },
-  play: async (context) => {
+  play: showsPoints(["+2"], async (context) => {
     await ends(16, 16)(context);
     await expect(shown(realPile(context.canvasElement))).toBe(true);
     await expect(shown(offers(context.canvasElement))).toBe(true);
-  },
+  }),
 };
 export const MissClosedWithOfferSingle = single(MissClosedWithOffer);
 
@@ -436,13 +437,13 @@ export const WipedWithOffer: Story = {
 /** The next hand and Rui's Cut In wait for the wipe and then the Double's drop. */
 export const WipedBesideDouble: Story = {
   args: { ...PaidBesideDouble.args!, actions: [wrong] },
-  play: wipes(84, 14, { held: 28 }),
+  play: showsPoints(["+2", ""], wipes(84, 14, { held: 28 }), true),
 };
 export const WipedBesideDoubleSingle = single(WipedBesideDouble);
 
 export const WipedBesideTwoDoubles: Story = {
   args: { ...PaidBesideTwoDoubles.args!, actions: [wrong] },
-  play: wipes(168, 14, { held: 56 }),
+  play: showsPoints(["+4", ""], wipes(168, 14, { held: 56 }), true),
 };
 
 /** The Double stays, and Segunda chance is offered after the wipe. */
@@ -451,11 +452,11 @@ export const WipedBesideDoubleWithOffer: Story = {
     setup: { betSlot: 1, called: "at", hand: ["second-chance"] },
     actions: [wrong],
   },
-  play: async (context) => {
+  play: showsPoints(["+2"], async (context) => {
     await wipes(84, 28)(context);
     await expect(shown(realPile(context.canvasElement))).toBe(true);
     await expect(shown(offers(context.canvasElement))).toBe(true);
-  },
+  }),
 };
 export const WipedBesideDoubleWithOfferSingle = single(
   WipedBesideDoubleWithOffer,
@@ -505,7 +506,7 @@ export const UnusedBesideDouble: Story = {
     setup: { betSlot: 1, called: "at", timeUp: true },
     actions: [pass],
   },
-  play: ends(84, 14),
+  play: showsPoints(["+2", ""], ends(84, 14), true),
 };
 export const UnusedBesideDoubleSingle = single(UnusedBesideDouble);
 

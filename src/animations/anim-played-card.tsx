@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { waitingOf } from "../components/StageFooter/wells";
 import type { ValueIcon } from "../components/ValueIcons/icons";
 import { WordBoard } from "../components/WordBoard/WordBoard";
+import { letterWorth } from "../engine/letterWorth";
+import type { PublicView } from "../engine/types";
 import type { AnimationProps } from ".";
 import { HAND_SLIDE } from "./anim-card-play.timing";
 import {
@@ -29,11 +31,13 @@ import {
   WIPE,
   WIPED,
 } from "./anim-played-card.timing";
+import { LANDED_AT } from "./card-details.timing";
 import { Before } from "./Before";
 import { FlyingIcon } from "./FlyingIcon";
 import {
   artOf,
   centre,
+  detailsBox,
   dropCard,
   dropIcon,
   ease,
@@ -42,6 +46,10 @@ import {
   moveHand,
   panelScore,
   partsRoot,
+  pointsChange,
+  pointsIn,
+  pointsOn,
+  pointsOut,
   reducedMotion,
   sayNo,
   SETTLED,
@@ -61,11 +69,39 @@ import {
 
 const { out, io, inn, back } = ease;
 
+/** The word as it was before the action, over the stage's own. */
+export function OldWord({
+  view,
+  box,
+  points,
+}: {
+  view: PublicView;
+  box: Box;
+  points: number | undefined;
+}) {
+  return (
+    <div
+      data-part="board"
+      className="absolute"
+      style={{ left: box.x, top: box.y }}
+    >
+      <WordBoard
+        look="stage"
+        tiles={view.tiles}
+        prizePosition={view.prizePosition}
+        maxWidth={box.w}
+        points={points}
+      />
+    </div>
+  );
+}
+
 /**
  * A played Dobro or Tudo ou nada lifts out of its well, and its icon flies from
  * its art to its place beside "Palavra vale". `WordValue` counts the number up
  * from there. Another Dobro slides in behind the first, and its icon flies into
- * the first one's.
+ * the first one's. From its open details, the card lands there first, already
+ * lifted, and all but the hand's gap waits for it.
  */
 function Played({ event, before: liveBefore, onDone }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -86,12 +122,25 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
       waiting: waitingOf(player),
     };
     const second = isDouble && player.waitingDouble !== null;
-    return { before: liveBefore, icon, hand, second };
+    /** On the closed tiles, until another Double lands. */
+    const points = second ? letterWorth(liveBefore) : undefined;
+    return {
+      before: liveBefore,
+      player: player.id,
+      card,
+      icon,
+      hand,
+      second,
+      points,
+    } as const;
   });
   const [boxes, setBoxes] = useState<{
     info: Box;
+    board?: Box;
     from: Box;
     to: Box;
+    /** Seconds until the card is in its place, when it comes from its details. */
+    landing: number;
   } | null>(null);
 
   // Measure the real screen first, then draw the copies over it.
@@ -100,19 +149,27 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const main = partsRoot(layer);
     if (reducedMotion() || !scene || !layer || !main) return onDone();
     const { icon, hand, second } = scene;
-    const { info } = stageParts(main, layer);
+    const landing = detailsBox(scene.player, scene.card) ? LANDED_AT : 0;
+    const { info, boardBox: board } = stageParts(main, layer);
     const mark = main.querySelector(`[data-part="icon-${icon.place}"]`);
     const card = pileOf(main, icon)?.firstElementChild;
     // The first one stays in the well it was held in, lifted.
-    const from = second
-      ? leftFrom(main, layer, hand.index, hand.held, hand.waiting)
-      : card && toLayer(card, layer);
+    const from =
+      second && !landing
+        ? leftFrom(main, layer, hand.index, hand.held, hand.waiting)
+        : card && toLayer(card, layer);
     if (!info || !mark || !from) return onDone();
     // Beside the number at its own size, which an earlier count may still hold large.
     const worth = mark.closest<HTMLElement>('[data-part="worth"]')!.style;
     const grow = worth.getPropertyValue("--grow");
     worth.setProperty("--grow", "1");
-    setBoxes({ info, from: artOf(from), to: toLayer(mark, layer) });
+    setBoxes({
+      info,
+      board,
+      from: artOf(from),
+      to: toLayer(mark, layer),
+      landing,
+    });
     worth.setProperty("--grow", grow);
   }, [scene, onDone]);
 
@@ -120,36 +177,36 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const layer = root.current;
     const main = partsRoot(layer);
     if (!layer || !main || !scene || !boxes) return;
-    const { play, after, stop } = timeline();
+    const { play: playAt, after, stop } = timeline();
+    const { landing } = boxes;
+    const play: Play = (el, frames, at, ...rest) =>
+      playAt(el, frames, landing + at, ...rest);
     const { icon, hand, second } = scene;
     const pile = pileOf(main, icon);
 
-    if (second) {
-      // The others close the gap, and grow from a hand of four or five.
-      moveHand(play, main, layer, hand, 0, HAND_SLIDE);
+    // The others close the gap, and grow from a hand of four or five.
+    if (second) moveHand(playAt, main, layer, hand, 0, HAND_SLIDE);
+    // From its details, CardDetailsMotion brings it, already lifted.
+    if (!landing)
       play(
-        pile?.firstElementChild,
-        [{ translate: "-16px 14px" }, { translate: "0 0" }],
+        second ? pile?.firstElementChild : pile,
+        [
+          { translate: second ? "-16px 14px" : `0 ${LIFTED}px` },
+          { translate: "0 0" },
+        ],
         0,
-        SECOND,
+        second ? SECOND : LIFT,
         out,
       );
-    } else
-      play(
-        pile,
-        [{ translate: `0 ${LIFTED}px` }, { translate: "0 0" }],
-        0,
-        LIFT,
-        out,
-      );
-    // The second's "×4" is already there, in place of "×2": it pops at once.
+    // The second's "×4" is already there, in place of "×2": it pops at once, or
+    // stays out until the card lands.
     play(
       pile?.querySelector('[data-part="double-badge"]'),
       [
-        { scale: second ? 0.6 : 0.4, opacity: second ? 1 : 0 },
+        { scale: second ? 0.6 : 0.4, opacity: second && !landing ? 1 : 0 },
         { scale: 1, opacity: 1 },
       ],
-      second ? 0 : BADGE_AT,
+      second || landing ? 0 : BADGE_AT,
       BADGE_POP,
       back,
     );
@@ -158,7 +215,7 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const down = across?.firstElementChild;
     const art = down?.firstElementChild;
     // It rides up with the card, so its art is never drawn twice.
-    if (!second)
+    if (!second && !landing)
       play(
         across,
         [{ transform: `translateY(${LIFTED}px)` }, { transform: "none" }],
@@ -201,17 +258,28 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     // The copies give way to the real ones in the same frame. Opacity, not
     // visibility: the real ones can still be clicked.
     const mark = main.querySelector(`[data-part="icon-${icon.place}"]`);
-    const real = second ? stageParts(main, layer).infoLine : mark;
-    play(real, [{ opacity: 0 }, { opacity: 1 }], LANDS_AT, 0);
-    for (const copy of [across, layer.querySelector('[data-part="before"]')])
+    const { infoLine, board } = stageParts(main, layer);
+    const oldWord = layer.querySelector('[data-part="board"]');
+    for (const real of [second ? infoLine : mark, oldWord && board])
+      play(real, [{ opacity: 0 }, { opacity: 1 }], LANDS_AT, 0);
+    for (const copy of [layer.querySelector('[data-part="before"]'), oldWord])
       play(copy, [{ opacity: 1 }, { opacity: 0 }], LANDS_AT, 0);
+    // The icon isn't there before its card.
+    track(play, across, { opacity: landing ? 0 : 1 }, [
+      [0, 0, { opacity: 1 }],
+      [LANDS_AT, 0, { opacity: 0 }],
+    ]);
+    if (oldWord) pointsChange(play, pointsOn(board), LANDS_AT);
+    // Never stopped: the last ones land a little after this scene ends.
+    else if (icon.place === "waiting")
+      pointsIn(timeline("backwards").play, pointsOn(board), landing + LANDS_AT);
     // On both, so the real one takes over in the middle of it.
     for (const el of [across, mark])
       track(play, el, { scale: 1 }, [
         [BUMP_AT, BUMP_UP, { scale: 1.22 }, out],
         [BUMP_AT + BUMP_UP, BUMP_DOWN, { scale: 1 }, io],
       ]);
-    after(PLAYED, onDone);
+    after(landing + PLAYED, onDone);
     return stop;
   }, [scene, boxes, onDone]);
 
@@ -219,6 +287,13 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     <div ref={root} className="absolute inset-0">
       {scene && boxes && (
         <>
+          {scene.points !== undefined && boxes.board && (
+            <OldWord
+              view={scene.before}
+              box={boxes.board}
+              points={scene.points}
+            />
+          )}
           {scene.second && (
             // The old line, with "×2" in the icon until the second one lands.
             <Before
@@ -238,7 +313,13 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
  * pays, or drops with the card when it is lost. The bet's event plays a Double
  * that ends with it too. One that ends with a letter plays inside anim-letter.
  */
-function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
+function Ended({
+  event: liveEvent,
+  view,
+  before,
+  onDone,
+  typed,
+}: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   // Frozen at mount: what the scene draws doesn't follow later views.
   const [scene] = useState(() => {
@@ -250,7 +331,8 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
     if (!before || index < 0 || length === 0) return null;
     const double = view.events.find((e) => e.kind === "doubleEnded");
     const bet = event.kind === "allOrNothingEnded" ? event.outcome : null;
-    return { before, view, index, length, double, bet };
+    const points = typed ? undefined : letterWorth(before);
+    return { before, view, index, length, double, bet, points };
   });
   const [parts, setParts] = useState<StageParts | null>(null);
 
@@ -309,6 +391,8 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
         "waiting-double",
         bet === "paid" ? PAYS_NEXT : bet === "wiped" ? WIPED : 0,
       );
+    if (double)
+      pointsOut(play, pointsOn(copy("board")), bet === "wiped" ? WIPED : 0);
     // Only when it really stays, or after a wipe, for a while.
     if (bet === "wiped" || (bet === "lost" && !double))
       closeGap(play, layer, bet === "wiped" ? WIPE.leaves : 0);
@@ -332,18 +416,11 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
       {scene && parts && (
         <>
           {parts.boardBox && (
-            <div
-              data-part="board"
-              className="absolute"
-              style={{ left: parts.boardBox.x, top: parts.boardBox.y }}
-            >
-              <WordBoard
-                look="stage"
-                tiles={scene.before.tiles}
-                prizePosition={scene.before.prizePosition}
-                maxWidth={parts.boardBox.w}
-              />
-            </div>
+            <OldWord
+              view={scene.before}
+              box={parts.boardBox}
+              points={scene.points}
+            />
           )}
           <Before view={scene.before} parts={parts} />
         </>

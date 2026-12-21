@@ -36,6 +36,8 @@ import {
   offers,
   offersAtOnce,
   oldPile,
+  part,
+  pointBadges,
   realBet,
   realHand,
   realPile,
@@ -43,12 +45,14 @@ import {
   results,
   settled,
   shown,
+  showsPoints,
   stageScore,
   stageWorth,
   staysPut,
   undo,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
+import { still } from "../fixtures/idle";
 import { t } from "../i18n";
 import { AnimationLayer } from ".";
 import LetterAnimation from "./anim-letter";
@@ -481,11 +485,47 @@ const keeps =
     await expect(shown(realPile(canvasElement))).toBe(true);
   };
 
-/** The letter scores double, and the card stays for the next one. */
+/** The middle of an element's text, and its width. */
+const textBox = (el: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const { x, y, width, height } = range.getBoundingClientRect();
+  return { x: x + width / 2, y: y + height / 2, width };
+};
+/** Before `play`, whose letter opens the `tile`-th closed tile first: its number starts on that tile's badge, as large. */
+const risesFrom =
+  (tile: number, play: DoubleStory["play"]): DoubleStory["play"] =>
+  async (context) => {
+    const { canvasElement: root } = context;
+    await document.fonts.ready;
+    const badge = textBox(pointBadges(root)[tile]!);
+    const chip = () => part(root, "chip-0");
+    const starts: ReturnType<typeof textBox>[] = [];
+    const shows = record(() => {
+      const el = chip();
+      if (!shown(el) || starts.length > 0) return !!el;
+      starts.push(atStart(el!, (el) => textBox(el.firstElementChild!)));
+      return true;
+    });
+    await play!(context);
+    shows.stop();
+    for (const side of ["x", "y", "width"] as const)
+      await expect(Math.abs(starts[0]![side] - badge[side])).toBeLessThan(1.5);
+  };
+
+/** The letter scores double, and the card stays for the next one. Each number rises from its tile's badge, and the other tiles keep theirs. */
 export const DoubleHit: DoubleStory = {
   args: { actions: [call("R")] },
   render: (args) => <DoubleGame {...args} />,
-  play: keeps(21),
+  // The turning tiles would move the badges it starts on.
+  beforeEach: still,
+  play: showsPoints(
+    ["+2"],
+    risesFrom(1, async (context) => {
+      await keeps(21)!(context);
+      await expect(pointBadges(context.canvasElement)).toHaveLength(2);
+    }),
+  ),
 };
 export const DoubleHitSingle = onSingle(DoubleHit);
 
@@ -532,7 +572,17 @@ export const DoubleHitCrowdSingle = onSingle(DoubleHitCrowd);
 export const DoubleHitFour: DoubleStory = {
   ...DoubleHit,
   args: { setup: { doubles: 2 }, actions: [call("R")] },
-  play: keeps(25),
+  play: showsPoints(["+4"], risesFrom(1, keeps(25))),
+};
+
+/** From a badge on a small tile, in the second row. */
+export const DoubleHitLongPhrase: DoubleStory = {
+  ...DoubleHit,
+  args: {
+    setup: { word: "quem não tem cão caça com gato", called: "aeo" },
+    actions: [call("G")],
+  },
+  play: showsPoints(["+2"], risesFrom(11, keeps(19))),
 };
 
 /** The star's card lands in the hand beside the Double. */
@@ -543,7 +593,7 @@ export const DoubleHitStar: DoubleStory = {
     const { canvasElement } = context;
     const caption = () => canvasElement.querySelector('[data-part="caption"]');
     const early = record(() => !!oldPile(canvasElement) && !!caption());
-    await keeps(19)!(context);
+    await showsPoints(["+2"], risesFrom(2, keeps(19)))(context);
     await eventually(() => expect(caption()).toBeTruthy());
     await eventually(() => expect(caption()).toBeNull());
     await expect(early.stop()).toEqual([false]);
@@ -632,7 +682,7 @@ export const DoubleHitCompletes: DoubleStory = {
     const early = record(
       () => !!oldPile(canvasElement) && shown(results(canvasElement)),
     );
-    await scoresTo(21)!(context);
+    await showsPoints(["+2", ""], scoresTo(21))(context);
     await eventually(() => expect(shown(results(canvasElement))).toBe(true));
     await expect(early.stop()).toEqual([false]);
   },
@@ -656,7 +706,7 @@ const misses: DoubleStory["play"] = async ({ canvasElement }) => {
 export const DoubleMiss: DoubleStory = {
   ...DoubleHit,
   args: { actions: [call("Z")] },
-  play: misses,
+  play: showsPoints(["+2", ""], misses, true),
 };
 /** With Rui's Cut In offer. */
 export const DoubleMissSingle = onSingle(DoubleMiss);
@@ -677,7 +727,9 @@ const staysWithOffer = async (root: HTMLElement) => {
 export const DoubleMissWithOffer: DoubleStory = {
   ...DoubleHit,
   args: { setup: { hand: ["second-chance"] }, actions: [call("Z")] },
-  play: ({ canvasElement }) => staysWithOffer(canvasElement),
+  play: showsPoints(["+2"], ({ canvasElement }) =>
+    staysWithOffer(canvasElement),
+  ),
 };
 
 /** "Usar" comes with it, in the host's line. */
@@ -686,36 +738,45 @@ export const DoubleMissWithOfferSingle: DoubleStory = {
   play: ({ canvasElement }) => offersAtOnce(canvasElement),
 };
 
-/** Nothing to score, and the card stays. */
+/** Nothing to score, and the card stays. The Curse is lifted: the points come to the tiles still closed as the scene ends. */
 export const DoubleCursed: DoubleStory = {
   ...DoubleHit,
   args: { setup: { cursed: true }, actions: [call("R")] },
-  play: keeps(17),
+  play: async (context) => {
+    const { canvasElement: root } = context;
+    const during = record(() => !!oldPile(root) && pointBadges(root).length);
+    await showsPoints(["", "+2"], keeps(17))(context);
+    const seen = during.stop().filter((count) => count !== false);
+    await expect(seen.slice(0, 3)).toEqual([0, 1, 2]);
+    await expect(pointBadges(root)).toHaveLength(2);
+  },
 };
 
 export const DoubleXRayScores: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true }, actions: [at(2)] },
-  play: keeps(21),
+  play: showsPoints(["", "+2"], keeps(21)),
 };
 
 export const DoubleXRayScoresCursed: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true, cursed: true }, actions: [at(2)] },
-  play: keeps(21),
+  play: showsPoints([""], keeps(21)),
 };
 
 export const DoubleXRayScoresNothing: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true }, actions: [at(4)] },
-  play: keeps(17),
+  play: showsPoints(["", "+2"], keeps(17)),
 };
 
 /** The round end covers it where it was. */
 export const DoubleXRayEndsRound: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true, called: "aotmser" }, actions: [at(4)] },
-  play: ({ canvasElement }) => staysPut(canvasElement),
+  play: showsPoints(["", "+2", ""], ({ canvasElement }) =>
+    staysPut(canvasElement),
+  ),
 };
 
 /** How far over its place the bet that shows is, at the stage's size, and its colors. */

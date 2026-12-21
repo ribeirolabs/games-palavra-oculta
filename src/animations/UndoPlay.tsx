@@ -12,8 +12,10 @@ import {
   valueIconsOf,
   type ValueIcon,
 } from "../components/ValueIcons/icons";
+import { letterWorth } from "../engine/letterWorth";
 import type { PublicView } from "../engine/types";
 import { HAND_SLIDE } from "./anim-card-play.timing";
+import { OldWord } from "./anim-played-card";
 import {
   APPEAR,
   BADGE_OUT,
@@ -34,7 +36,12 @@ import {
   LIFTED,
   moveHand,
   partsRoot,
+  pointsArrived,
+  pointsChange,
+  pointsOn,
+  pointsOut,
   reducedMotion,
+  stageParts,
   timeline,
   toLayer,
   type Box,
@@ -44,6 +51,7 @@ import { covered, undonePlay, useUndone, type UndonePlay } from "./undone-play";
 const { io, inn } = ease;
 
 interface Scene extends UndonePlay {
+  before: PublicView;
   after: PublicView;
   icon: ValueIcon;
   /** Its place in the row it left. */
@@ -51,6 +59,8 @@ interface Scene extends UndonePlay {
   /** The hand it is back in. */
   held: number;
   waiting: Waiting;
+  /** What leaves the closed tiles with the last Double. */
+  points: number | undefined;
 }
 
 function sceneOf(before: PublicView, after: PublicView): Scene | null {
@@ -63,11 +73,16 @@ function sceneOf(before: PublicView, after: PublicView): Scene | null {
   const player = after.players.find((p) => p.id === after.turn?.player);
   return {
     ...undone,
+    before,
     after,
     icon,
     iconAt: valueIconsOf(before).findIndex((i) => i.place === icon.place),
     held: player?.hand.length ?? 0,
     waiting: waitingOf(player),
+    points:
+      undone.card === "double" && !undone.second && pointsArrived()
+        ? letterWorth(before)
+        : undefined,
   };
 }
 
@@ -87,7 +102,11 @@ const NUMBER_GAP = 14;
 
 function UndoScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  const [boxes, setBoxes] = useState<{ from: Box; card: Box } | null>(null);
+  const [boxes, setBoxes] = useState<{
+    from: Box;
+    card: Box;
+    board?: Box;
+  } | null>(null);
   const { card, second, held, waiting } = scene;
 
   // Measure the real screen first, then draw the copies over it.
@@ -109,6 +128,7 @@ function UndoScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
         h: ICON,
       },
       card: toLayer(back, layer),
+      board: stageParts(main, layer).boardBox,
     });
   }, [scene, onDone]);
 
@@ -151,6 +171,14 @@ function UndoScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
       );
       play(back, [{ opacity: 0 }, { opacity: 1 }], SETTLE_AT, APPEAR);
     }
+
+    const { board } = stageParts(main, layer);
+    const oldWord = part("board");
+    if (oldWord) {
+      // Under its copy until the scene ends
+      play(board, [{ opacity: 0 }, { opacity: 0 }], 0, 0);
+      pointsOut(play, pointsOn(oldWord), 0);
+    } else if (second) pointsChange(play, pointsOn(board), 0);
 
     const across = part("flying-icon");
     const down = across?.firstElementChild;
@@ -199,6 +227,13 @@ function UndoScene({ scene, onDone }: { scene: Scene; onDone: () => void }) {
     >
       {boxes && (
         <>
+          {scene.points !== undefined && boxes.board && (
+            <OldWord
+              view={scene.before}
+              box={boxes.board}
+              points={scene.points}
+            />
+          )}
           {!second && (
             <div
               data-part="undone-badge"

@@ -5,7 +5,7 @@ import {
   type Places,
   type Waiting,
 } from "../components/StageFooter/wells";
-import type { Letter } from "../engine/types";
+import type { CardId, Letter, PlayerId } from "../engine/types";
 import { t } from "../i18n";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
 import {
@@ -15,6 +15,12 @@ import {
   TOSS_LANDS,
   TOSS_UP,
 } from "./anim-played-card.timing";
+import {
+  POINTS_CHANGE,
+  POINTS_IN,
+  POINTS_OUT,
+  pointsGap,
+} from "./anim-tile-points.timing";
 
 // Shared timing and placement for the `anim-*` files. Times are in seconds
 // and positions in canvas px, as in docs/design/animations/index.html.
@@ -53,15 +59,14 @@ export function timeline(fill: FillMode = "both") {
       duration: number,
       easing = "linear",
     ) {
-      if (target)
-        running.push(
-          target.animate(keyframes, {
-            delay: at * 1000,
-            duration: duration * 1000,
-            easing,
-            fill,
-          }),
-        );
+      const animation = target?.animate(keyframes, {
+        delay: at * 1000,
+        duration: duration * 1000,
+        easing,
+        fill,
+      });
+      if (animation) running.push(animation);
+      return animation;
     },
     /** Shows `from`, then counts up to `to`. */
     count(text: Node, from: number, to: number, at: number, duration: number) {
@@ -286,6 +291,55 @@ export const sayNo = (
     0.35,
   );
 
+/** The points on the closed tiles under `word`, left to right. */
+export const pointsOn = (word: Element | null | undefined) => [
+  ...(word?.querySelectorAll('[data-part="tile-points"]') ?? []),
+];
+
+/** When the last wave of them starts, on the animations' clock. */
+let waveAt = -Infinity;
+
+/** Whether an undo finds them on the word: not before their wave starts. */
+export const pointsArrived = () => animationTime() >= waveAt;
+
+/** They arrive one by one, and wait hidden until then. */
+export function pointsIn(play: Play, badges: Element[], at: number) {
+  waveAt = animationTime() + at * 1000;
+  const gap = pointsGap(badges.length);
+  badges.forEach((badge, i) =>
+    play(
+      badge,
+      [
+        { scale: 0.6, opacity: 0 },
+        { scale: 1, opacity: 1 },
+      ],
+      at + gap * i,
+      POINTS_IN,
+      ease.back,
+    ),
+  );
+}
+
+/** They have another number. No larger: the tile's edge would cut them. */
+export function pointsChange(play: Play, badges: Element[], at: number) {
+  for (const badge of badges)
+    play(badge, [{ scale: 1.1 }, { scale: 1 }], at, POINTS_CHANGE, ease.io);
+}
+
+export function pointsOut(play: Play, badges: Element[], at: number) {
+  for (const badge of badges)
+    play(
+      badge,
+      [
+        { scale: 1, opacity: 1 },
+        { scale: 0.6, opacity: 0 },
+      ],
+      at,
+      POINTS_OUT,
+      ease.inn,
+    );
+}
+
 /** A Double doubles something: its badge swells and comes back. */
 export const popBadge = (
   play: Play,
@@ -441,6 +495,21 @@ export function leftFrom(
     : undefined;
 }
 
+/** The big card of the details that a card is being played from, if any. */
+let bigCard: { player: PlayerId; card: CardId; box: Box } | null = null;
+
+/** Records where the big card is, for its scene to start there. Call the result when the details are gone. */
+export function playFromDetails(from: NonNullable<typeof bigCard>) {
+  bigCard = from;
+  return () => {
+    bigCard = null;
+  };
+}
+
+/** Where a card that was just played starts, when it was from its open details. */
+export const detailsBox = (player: PlayerId, card: CardId): Box | undefined =>
+  bigCard?.player === player && bigCard.card === card ? bigCard.box : undefined;
+
 /** The card that is flying up to the top now, or whose attack board is closing, if any. */
 let flight: { start: number; index: number } | null = null;
 
@@ -502,9 +571,14 @@ export function shadowIn(play: Play, card: Element, at: number) {
   );
 }
 
-/** A pick's backdrop under `root` fades in from `at`: the veil, the text and the card's gold ring. */
-export function backdropIn(play: Play, root: HTMLElement, at: number) {
-  for (const part of ["pick-veil", "pick-text"])
+/** A pick's backdrop under `root` fades in from `at`: the veil, unless one is there already, the text and the card's gold ring. */
+export function backdropIn(
+  play: Play,
+  root: HTMLElement,
+  at: number,
+  dark = false,
+) {
+  for (const part of dark ? ["pick-text"] : ["pick-veil", "pick-text"])
     play(
       root.querySelector(`[data-part="${part}"]`),
       [{ opacity: 0 }, { opacity: 1 }],

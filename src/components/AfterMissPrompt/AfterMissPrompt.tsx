@@ -76,7 +76,12 @@ export function AfterMissPrompt({
         <div aria-hidden="true" className={s.veil()} />
         <div className={s.row()}>
           {cards.map((card) => (
-            <div key={card} ref={inStep} className={s.card()}>
+            <div
+              key={card}
+              ref={inStep}
+              data-part="after-miss-card"
+              className={s.card()}
+            >
               <Card
                 card={face(card)}
                 onClick={onOpenCard && (() => onOpenCard(card))}

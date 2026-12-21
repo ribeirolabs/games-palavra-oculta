@@ -5,14 +5,14 @@ import {
   HostControls,
   type HostAction,
 } from "../../../components/HostControls/HostControls";
+import { Stage } from "../../../components/Stage/Stage";
 import type { PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import { useCardPlay } from "../../cardPlay";
 import type { Moment, MomentProps } from "../../moment";
-import { SingleStage } from "../SingleScreen";
 
-/** The card over the real stage: the X, "Fechar" or Esc closes it, "Jogar" plays it. */
+/** The card over the moment's own stage: the X, "Fechar" or Esc closes it, "Jogar" plays it. */
 function Details({
   view,
   dispatch,
@@ -45,8 +45,8 @@ function Details({
 
   return (
     <div className="fixed inset-0 z-20" inert={covered}>
-      <SingleStage
-        view={view}
+      <Stage
+        clear
         overlay={
           <CardDetails
             card={details.card}

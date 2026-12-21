@@ -27,6 +27,7 @@ import {
   settled,
   shown,
   undo,
+  wordText,
 } from "../fixtures/anim-double";
 import { UndoGame } from "../fixtures/UndoGame";
 import { down, up } from "../fixtures/wire-reaction";
@@ -133,7 +134,7 @@ const opens =
       [...handCards(root)].map(([n, el]) => [n, centre(el)]),
     );
     const stage = centre(wordIn(root)!);
-    const tiles = wordIn(root)!.textContent;
+    const tiles = wordText(wordIn(root)!);
     const cards = record(() => cardsShown(root, card));
     const words = record(() => (opening(root) ? wordsShown(root) : 1));
     const stone = record(
@@ -378,9 +379,28 @@ export const MenuMidScene: Story = {
   ...then(pause("menu")),
   play: interrupted(0.2),
 };
+/** The card is in its details, so its place is empty until they close. */
 export const CardDetailsMidScene: Story = {
-  ...then({ type: "openCardDetails", details: { kind: "attack" } }),
-  play: interrupted(0.9),
+  args: {
+    ...Block.args!,
+    then: [
+      playCard("block"),
+      { type: "openCardDetails", details: { kind: "attack" } },
+      { type: "closeCardDetails" },
+    ],
+    single: true,
+  },
+  play: async ({ canvasElement: root }) => {
+    await act(root);
+    await opened(root, 0.9);
+    await act(root);
+    await eventually(() => expect(opening(root)).toBe(false));
+    await expect(shown(picker(root))).toBe(false);
+    await settled(root);
+    await act(root);
+    await complete(root);
+    await expect(cardsShown(root, "block")).toBe(1);
+  },
 };
 export const PeekMidScene: Story = {
   ...then({ type: "setPause", reason: "peek", paused: true }),

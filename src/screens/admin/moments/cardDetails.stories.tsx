@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 import { startTimer } from "../../../engine/timer";
@@ -108,7 +108,10 @@ type Story = StoryObj<typeof meta>;
 export const HandCard: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Fura-fila na TV")).toBeVisible();
+    // It fades in.
+    await waitFor(() =>
+      expect(canvas.getByText("Fura-fila na TV")).toBeVisible(),
+    );
     await expect(ownerLine(canvasElement)).toHaveTextContent(
       "Carta de Davi. O tempo da vez está parado",
     );
@@ -219,14 +222,18 @@ function Live({ dispatch }: { dispatch: Dispatch }) {
   );
 }
 
-/** Opened from the turn controls, Nina's X-Ray plays from its details too. */
+/** Opened from the turn controls, Nina's X-Ray fades in, and plays from its details too. */
 export const PlayFromDetails: Story = {
   render: (args) => <Live dispatch={args.dispatch} />,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const cards = canvas.getAllByRole("button", { name: "Raio-X" });
     await userEvent.click(cards.at(-1)!);
-    await expect(canvas.getByText("Raio-X na TV")).toBeVisible();
+    const title = canvas.getByText("Raio-X na TV");
+    await expect(
+      title.closest('[class*="starting:"]')!.getAnimations(),
+    ).toHaveLength(2);
+    await waitFor(() => expect(title).toBeVisible());
     const play = canvas.getByRole("button", { name: /^Jogar$/ });
     await expect(play).toBeEnabled();
     await userEvent.click(play);

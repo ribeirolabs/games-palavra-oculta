@@ -12,8 +12,8 @@ export const covered = (view: PublicView) =>
   view.cardDetails !== null ||
   view.pauseReasons.some((reason) => reason === "menu" || reason === "peek");
 
-/** What an undo's scene stands on: it stops when any of this changes. */
-const ground = (view: PublicView) =>
+/** What a scene without an event stands on: it stops when any of this changes. */
+export const ground = (view: PublicView) =>
   JSON.stringify([
     view.events,
     view.phase,
