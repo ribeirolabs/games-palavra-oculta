@@ -102,19 +102,18 @@ function end(state: GameState, scored: boolean, silent = false): GameState {
 }
 
 /**
- * The turn or the round is over, so the Doubles are lost. Silent after a
- * letter or an X-Ray, whose own scene shows the card leaving, and in a Cut In,
- * whose guess isn't the owner's.
+ * Whether a waiting card ends without an event: after a letter or an X-Ray,
+ * whose own scene shows the card leaving, and in a Cut In, whose guess isn't
+ * the owner's.
  */
-const lose = (state: GameState) =>
-  end(
-    state,
-    false,
-    state.phase.kind === "cutInGuess" ||
-      state.events.some(
-        (e) => e.kind === "letterRevealed" || e.kind === "letterMissed",
-      ),
+export const endsSilently = (state: GameState) =>
+  state.phase.kind === "cutInGuess" ||
+  state.events.some(
+    (e) => e.kind === "letterRevealed" || e.kind === "letterMissed",
   );
+
+/** The turn or the round is over, so the Doubles are lost. */
+const lose = (state: GameState) => end(state, false, endsSilently(state));
 
 /**
  * Doubles every point its player makes from when it is played until that turn
