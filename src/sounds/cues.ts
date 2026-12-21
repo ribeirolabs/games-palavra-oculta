@@ -57,7 +57,6 @@ export interface Cue {
 
 /** Each step of a sound that repeats is higher than the one before, up to the last. */
 const steps = [1, 1.12, 1.26, 1.5, 1.68];
-const stepSpeed = (i: number) => steps[i] ?? steps.at(-1)!;
 
 const isStreakCard = (event: PublicGameEvent) =>
   event.kind === "cardEarned" && event.source === "streak";
@@ -103,7 +102,7 @@ function sceneSounds(
                   {
                     name: "points-up" as const,
                     at: at + (star ? STAR_POINTS_AFTER : POINTS_AFTER),
-                    speed: whole ? stepSpeed(i) : 1,
+                    speed: whole ? (steps[i] ?? steps.at(-1)!) : 1,
                   },
                 ]
               : []),
@@ -131,7 +130,7 @@ function sceneSounds(
       });
       if (!turning) return [];
       const first = secondsBefore(event, view) + TURN_AT;
-      // Only a guess pays for the letters it turns: each one's points pop in.
+      // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
       const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
       return event.revealed.flatMap((_, i): Cue[] => {
         const at = first + turnGap * i;
@@ -142,7 +141,7 @@ function sceneSounds(
                 {
                   name: "points-up" as const,
                   at: at + POINTS_POP_AT,
-                  speed: stepSpeed(i),
+                  speed: 1,
                 },
               ]
             : []),

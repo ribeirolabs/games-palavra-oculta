@@ -316,11 +316,10 @@ const turnsOf = (view: PublicView, from: number) => {
   const event = view.events.find((e) => e.kind === "roundEnded")!;
   return event.revealed.flatMap((_, i) => {
     const at = from + 0.3 + roundEndOf(view).turnGap * i;
-    const speed = [1, 1.12, 1.26, 1.5][i] ?? 1.68;
     return [
       ["card-turn", seconds(at), 1],
       ...(event.end.kind === "guessed"
-        ? [["points-up", seconds(at + 0.38), speed]]
+        ? [["points-up", seconds(at + 0.38), 1]]
         : []),
     ];
   });
@@ -341,13 +340,11 @@ test("a right guess turns each letter left, one by one", () => {
   ]);
 });
 
-test("each letter a right guess turns shows its points one step higher", () => {
+test("each letter a right guess turns shows its points on the same note", () => {
   const points = allOf(guess(game({}))).filter(
     ([name]) => name === "points-up",
   );
-  expect(points.map(([, , speed]) => speed)).toEqual([
-    1, 1.12, 1.26, 1.5, 1.68, 1.68, 1.68,
-  ]);
+  expect(points.map(([, , speed]) => speed)).toEqual(Array(7).fill(1));
   expect(points[0]).toEqual(["points-up", 0.68, 1]);
 });
 

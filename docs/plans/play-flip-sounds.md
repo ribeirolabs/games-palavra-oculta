@@ -28,7 +28,7 @@ Not flips: cards turning slowly while idle, the menu and `HostControls` (the sea
 3. **Two flips stay silent.** The small All or Nothing icon turns 0.35 s after a tile, which already sounds, or on a miss, where `letter-wrong` says it. The title card turns before the first click, when browsers block sound.
 4. **A streak's face-down defense goes silent.** It plays `card-turn` today although it doesn't turn, against sounds.md. This fixes it.
 5. **With reduced motion,** the round end plays `card-turn` once, at once, as a right letter does. Cards and Reverse add none: the card is already face up, and Reverse shows no turn.
-6. **A right guess's letters play `points-up` too.** The owner added this after listening, on 2026-12-21. Each plays as its letter's points pop in, `POINTS_POP_AT` after the tile starts to turn, one step higher each time as in a right letter. Nothing when nobody got the word or the guess scores nothing.
+6. **A right guess's letters play `points-up` too.** The owner added this after listening, on 2026-12-21. Each plays as its letter's points pop in, `POINTS_POP_AT` after the tile starts to turn, always the same note: the owner tried it rising and preferred it flat. Nothing when nobody got the word or the guess scores nothing.
 
 ## Files owned
 

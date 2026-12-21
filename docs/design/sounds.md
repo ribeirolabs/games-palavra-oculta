@@ -112,7 +112,7 @@ A right letter is three actions on screen, one after another, so it is three sou
 | 2.64 s | The second tile's points are added  | `points-up`    |
 | 2.9 s  | The new diamond lands in the streak | `streak-step`  |
 
-`card-turn` starts with the turn, not with the landing. Each `points-up` after the first in the same letter plays one step higher, with the speeds in [Streak steps](#streak-steps), so a letter that is in the word more often builds up. From the fifth copy on, it stays at the last speed. The letters a right guess turns over climb the same way.
+`card-turn` starts with the turn, not with the landing. Each `points-up` after the first in the same letter plays one step higher, with the speeds in [Streak steps](#streak-steps), so a letter that is in the word more often builds up. From the fifth copy on, it stays at the last speed. The letters a right guess turns over all play the same note, at normal speed: the owner chose it by ear.
 
 The owner chose the three together, and their files are ready in `src/sounds/`. If the points don't divide evenly between the tiles, they all arrive with the last one, and `points-up` plays once.
 
