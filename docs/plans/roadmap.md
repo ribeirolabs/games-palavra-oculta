@@ -75,6 +75,7 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **The five "Layer …" stories crash.** In `src/animations/index.stories.tsx` the mock view has no `phase`, and `activePlayer` reads it. (anim-second-chance, 2026-12-21)
 - **Check Reverse's two sounds together.** When `defense-return` is wired, it will play 0.08 s before Reverse's `card-turn`; for that sound's session. (play-flip-sounds, 2026-12-21)
 - **A lifted Block leaves late.** If the last shop buy starts the round and a letter is called while the shop scene still plays, the Block stays several seconds before its exit (`AN/mark-exit.timing.ts`). Cosmetic. (anim-mark-exit, 2026-12-21)
 - **"Letra vale ×2" while cursed.** The host panel still shows it, though the letter earns nothing. Told to the owner, not decided (ui-tile-points, 2026-12-21).
