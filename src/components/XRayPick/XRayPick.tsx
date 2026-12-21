@@ -8,6 +8,7 @@ import { AdminMoment } from "../AdminMoment/AdminMoment";
 import { LeadCard } from "../AdminMoment/LeadCard";
 import { PickActions } from "../AdminMoment/PickActions";
 import { pick } from "../AdminMoment/variants";
+import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
 import { stage } from "../Stage/variants";
 import { stagePick } from "./variants";
@@ -20,6 +21,8 @@ export interface StagePickProps {
   /** `view.turnTimer`. No timer line when null; "· parado" when `endsAt` is null. */
   turnTimer: PublicTimer | null;
   now: number;
+  /** The cancel window after the seconds. No `onCancel` on the TV. */
+  cancel?: { window: PublicTimer | null; onCancel?: () => void };
   /** The WordBoard shown above the veil, at the stage's word slot. */
   word: ReactNode;
 }
@@ -31,6 +34,7 @@ export function StagePick({
   playerName,
   turnTimer,
   now,
+  cancel,
   word,
 }: StagePickProps) {
   const stopped = turnTimer?.endsAt === null;
@@ -66,6 +70,15 @@ export function StagePick({
                 {t("ui-target-picker.seconds")}
                 {stopped && ` · ${t("ui-x-ray-pick.stopped")}`}
               </span>
+              {cancel?.window && (
+                <div className={s.cancel()}>
+                  <CancelPill
+                    window={cancel.window}
+                    now={now}
+                    onCancel={cancel.onCancel}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -86,6 +99,8 @@ export interface AdminPickProps {
   paused: boolean;
   /** When missing, Cancelar is disabled. */
   onCancel?: () => void;
+  /** The cancel window, as a bar on Cancelar. */
+  window?: PublicTimer | null;
   onResume: () => void;
   /** The body, beside the card. */
   children: ReactNode;
@@ -101,6 +116,7 @@ export function AdminPick({
   now,
   paused,
   onCancel,
+  window,
   onResume,
   children,
 }: AdminPickProps) {
@@ -116,6 +132,8 @@ export function AdminPick({
         <PickActions
           onResume={paused ? onResume : undefined}
           onCancel={paused ? undefined : onCancel}
+          window={window}
+          now={now}
         />
       }
     >
