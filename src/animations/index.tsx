@@ -12,6 +12,8 @@ import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
 import { partsRoot } from "./motion";
+import { UndoPlay } from "./UndoPlay";
+import { WordValue } from "./WordValue";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
 export interface AnimationProps {
@@ -40,8 +42,10 @@ const fileFor: Record<GameEvent["kind"], string> = {
   cardPlayed: "anim-card-play",
   letterBanned: "anim-ban-letter",
   lettersRemoved: "anim-remove-letters",
-  doublePlayed: "anim-double",
-  doubleEnded: "anim-double",
+  doublePlayed: "anim-played-card",
+  doubleEnded: "anim-played-card",
+  allOrNothingPlayed: "anim-played-card",
+  allOrNothingEnded: "anim-played-card",
   shopBought: "anim-shop",
   shopSkipped: "anim-shop",
   lastPlaceShown: "anim-last-place",
@@ -237,8 +241,11 @@ export function Animations({
 }) {
   return (
     <AnimationLayer>
+      {/* First: the scenes measure the line with the number it puts back. */}
+      <WordValue view={view} />
       <AnimationQueue view={view} files={files} finishing={finishing} />
       <CancelPlay view={view} />
+      <UndoPlay view={view} />
     </AnimationLayer>
   );
 }

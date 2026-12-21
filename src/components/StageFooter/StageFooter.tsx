@@ -3,6 +3,7 @@ import { t } from "../../i18n";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import { BET_TIMES } from "../ValueIcons/icons";
 import { footer } from "./variants";
 import {
   betCard,
@@ -129,6 +130,15 @@ export function HandSlots({
             className={s.pile({ settled: waiting.bet?.closed })}
           >
             {face}
+            {/* Only invisible once closed, for the scene that takes it away. */}
+            <DoubleBadge
+              card="all-or-nothing"
+              times={BET_TIMES}
+              size="stage"
+              className={s.badge({
+                className: waiting.bet?.closed && "invisible",
+              })}
+            />
           </div>
         ) : (
           face

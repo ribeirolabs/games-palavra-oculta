@@ -123,6 +123,10 @@ export function SingleStage({
   const now = useNow();
   const current = view.turn?.player;
   const player = view.players.find((p) => p.id === current);
+  const onPlaceClick =
+    onCardClick && current !== undefined
+      ? (place: HandPlace) => onCardClick(current, place)
+      : undefined;
 
   return (
     <div className="absolute inset-0" inert={inert}>
@@ -139,18 +143,20 @@ export function SingleStage({
             />
           )
         }
-        info={<StageInfo view={view} />}
+        info={
+          // As the footer's cards: none while a guess is typed.
+          <StageInfo
+            view={view}
+            onCardClick={dimFooter ? undefined : onPlaceClick}
+          />
+        }
         footer={
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
             waiting={waitingOf(player)}
             onLetter={onLetter}
-            onCardClick={
-              onCardClick && current !== undefined
-                ? (place) => onCardClick(current, place)
-                : undefined
-            }
+            onCardClick={onPlaceClick}
             dimmed={dimFooter}
           />
         }
