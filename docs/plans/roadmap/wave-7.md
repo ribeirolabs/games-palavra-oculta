@@ -19,38 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### engine-bet-events
-
-- **Goal:** The engine says when a bet is played and how it ended (`allOrNothingPlayed`, `allOrNothingEnded`), and the next clock waits for the wiped scene. Its own task because it changes `E/types.ts`: no other open task changes that file until it merges.
-- **Covers:** cards.md (All or Nothing), owner decisions 100, 177 and the wiped-scene wait of 2026-12-20
-- **Files owned:** As in its plan, `docs/plans/engine-bet-events.md`: `E/types.ts`, `K/all-or-nothing.ts`, `K/double.ts`, `K/all-or-nothing.events.test.ts` (new), `A/guessWord.ts` and `E/afterMiss.ts` (the clock's start only), `AN/index.tsx` (two `fileFor` entries), `AN/anim-double.timing.ts` (`DROP` only)
-- **Depends on:** ui-bet-waiting (merged). Approved and being built
-- **Done when:** As its plan says.
-
-### ui-value-icons
-
-- **Goal:** A played Tudo ou nada or Dobro shows its icon beside "Palavra vale" and the host's "Vale", and the bet gets the "×3" badge. Still states only.
-- **Covers:** screens.md (Word value), cards.md (All or Nothing, Double), design of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/ui-value-icons.md` (branch anim-all-or-nothing)
-- **Depends on:** nothing open. Built on the anim-all-or-nothing branch
-- **Done when:** As its plan says.
-
-### anim-word-value
-
-- **Goal:** A played bet or Double lifts and its icon flies to "Palavra vale", which counts up; undoing sends the icon back; the value counts down whenever it falls, except at a round end or a new round's word.
-- **Covers:** screens.md (Word value, Undo), cards.md (All or Nothing, Double), design of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/anim-word-value.md` (branch anim-all-or-nothing)
-- **Depends on:** ui-value-icons. Built on the same branch, one after the other
-- **Done when:** As its plan says.
-
-### anim-all-or-nothing
-
-- **Goal:** How a played Tudo ou nada or Dobro ends, with its icon: tossed to the score when it pays, knocking the round's points off when a miss wipes them, or dropping with the card when unused. On the TV and the single screen. Deletes `AN/anim-double.tsx`.
-- **Covers:** cards.md (All or Nothing, Double, Second Chance), screens.md (Word value), design of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/anim-all-or-nothing.md` (branch anim-all-or-nothing)
-- **Depends on:** engine-bet-events (built, not merged), ui-value-icons, anim-word-value. New plan approved by the owner on 2026-12-21
-- **Done when:** As its plan says.
-
 ## Done
 
 ### card-toll-combos
@@ -262,3 +230,35 @@ These share files, so they run one after another:
 - **Also changed:** `E/actions/cardDetails.ts` (a played bet's details show no rounds left), and extended `src/fixtures/anim-double.ts` instead of adding `src/fixtures/ui-bet-waiting.ts`.
 - **Depends on:** engine-bet-view, and all-or-nothing-closed (same file: `C/AdminTurn/`). Its visuals wait on three open design questions in `inbox/design/all-or-nothing-closed.md`. Shares `AN/anim-cancel-play.tsx` with card-cancel-window, on different lines: whichever merges second rebases
 - **Done when:** The bet shows lifted and drops on closing on all three screens, with stories.
+
+### engine-bet-events
+
+- **Goal:** The engine says when a bet is played and how it ended (`allOrNothingPlayed`, `allOrNothingEnded`), and the next clock waits for the wiped scene. Its own task because it changes `E/types.ts`: no other open task changes that file until it merges.
+- **Covers:** cards.md (All or Nothing), owner decisions 100, 177 and the wiped-scene wait of 2026-12-20
+- **Files owned:** As in its plan, `docs/plans/engine-bet-events.md`: `E/types.ts`, `K/all-or-nothing.ts`, `K/double.ts`, `K/all-or-nothing.events.test.ts` (new), `A/guessWord.ts` and `E/afterMiss.ts` (the clock's start only), `AN/index.tsx` (two `fileFor` entries), `AN/anim-double.timing.ts` (`DROP` only)
+- **Depends on:** ui-bet-waiting (merged). Approved and being built
+- **Done when:** As its plan says.
+
+### ui-value-icons
+
+- **Goal:** A played Tudo ou nada or Dobro shows its icon beside "Palavra vale" and the host's "Vale", and the bet gets the "×3" badge. Still states only.
+- **Covers:** screens.md (Word value), cards.md (All or Nothing, Double), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/ui-value-icons.md` (branch anim-all-or-nothing)
+- **Depends on:** nothing open. Built on the anim-all-or-nothing branch
+- **Done when:** As its plan says.
+
+### anim-word-value
+
+- **Goal:** A played bet or Double lifts and its icon flies to "Palavra vale", which counts up; undoing sends the icon back; the value counts down whenever it falls, except at a round end or a new round's word.
+- **Covers:** screens.md (Word value, Undo), cards.md (All or Nothing, Double), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/anim-word-value.md` (branch anim-all-or-nothing)
+- **Depends on:** ui-value-icons. Built on the same branch, one after the other
+- **Done when:** As its plan says.
+
+### anim-all-or-nothing
+
+- **Goal:** How a played Tudo ou nada or Dobro ends, with its icon: tossed to the score when it pays, knocking the round's points off when a miss wipes them, or dropping with the card when unused. On the TV and the single screen. Deletes `AN/anim-double.tsx`.
+- **Covers:** cards.md (All or Nothing, Double, Second Chance), screens.md (Word value), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/anim-all-or-nothing.md` (branch anim-all-or-nothing)
+- **Depends on:** engine-bet-events, ui-value-icons, anim-word-value. New plan approved by the owner on 2026-12-21
+- **Done when:** As its plan says.
