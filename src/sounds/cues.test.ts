@@ -344,6 +344,15 @@ const turnsOf = (view: PublicView, from: number) => {
     ];
   });
 };
+/** After its tiles, a guess's headline, its pedestal growing, then the last-place card. */
+const wonOf = (view: PublicView, from: number) => {
+  const { titleAt, risen, freeCardAt } = roundEndOf(view);
+  return [
+    ["round-end", seconds(from + titleAt), 1],
+    ["score-grow", seconds(from + risen + 0.45), 1],
+    ["card-free", seconds(from + freeCardAt), 1],
+  ];
+};
 const flipsOf = (view: PublicView, reduced = false) =>
   allOf(view, reduced).filter(([name]) => name === "card-turn");
 
@@ -376,7 +385,8 @@ test("a guess that scores nothing has no points sound", () => {
       : e,
   );
   const names = allOf({ ...view, events }).map(([name]) => name);
-  expect(names).toEqual(Array(7).fill("card-turn"));
+  expect(names).not.toContain("points-up");
+  expect(names).not.toContain("score-grow");
 });
 
 /** The last player still in guesses wrong. */
@@ -431,6 +441,117 @@ test("a word completed by its last letter turns only that letter", () => {
   expect(flipsOf(view)).toEqual([["card-turn", 1, 1]]);
 });
 
+const only = (view: PublicView, names: string[], reduced = false) =>
+  allOf(view, reduced).filter(([name]) => names.includes(String(name)));
+/** Its headline, the pedestals passing, and the last-place card. */
+const endOf = (view: PublicView, reduced = false) =>
+  only(
+    view,
+    ["round-end", "score-grow", "turn-slide", "turn-change", "card-free"],
+    reduced,
+  );
+/** Ana's two Rs complete the word and take her from 10 to 12. Bruno has `bruno`. */
+const completed = (bruno: number, ana: Partial<Player> = {}) => {
+  const state = game({ score: 10, ...ana }, { called: "AEPOT" });
+  const players = state.players.map((p) =>
+    p.id === "bruno" ? { ...p, score: bruno } : p,
+  );
+  return call({ ...state, players }, "R");
+};
+
+test("a completed word's headline sounds after its letter", () => {
+  const view = completed(5);
+  const before = letterSteps(2, false).length;
+  expect(kinds(view)).toEqual(["letterRevealed", "roundEnded"]);
+  // Nobody guessed: no pedestal grows, and nobody is overtaken.
+  expect(endOf(view)).toEqual([
+    ["round-end", seconds(before + 0.8), 1],
+    ["card-free", seconds(before + roundEndOf(view).freeCardAt), 1],
+  ]);
+});
+
+test("overtaking at the round end slides, then lands, before the last-place card", () => {
+  const view = completed(11, { streak: 2 });
+  expect(kinds(view)).toEqual(["letterRevealed", "cardEarned", "roundEnded"]);
+  const { titleAt, risen, freeCardAt } = roundEndOf(view);
+  const before = letterSteps(2, false).length + HAND_LENGTH;
+  expect(endOf(view).map(([name]) => name)).toEqual([
+    "round-end",
+    "turn-slide",
+    "turn-change",
+    "card-free",
+  ]);
+  const [end, slide, pop, card] = endOf(view).map(([, at]) => Number(at));
+  expect(slide! - end!).toBeCloseTo(risen + 0.8 - titleAt);
+  expect(pop! - slide!).toBeCloseTo(0.55);
+  expect(card! - end!).toBeCloseTo(freeCardAt - titleAt);
+  expect(end).toBeGreaterThanOrEqual(before);
+  expect(card).toBeGreaterThan(pop!);
+});
+
+test("a tie that keeps the order, or a guess, moves no pedestal", () => {
+  const slides = (view: PublicView) =>
+    only(view, ["turn-slide", "turn-change"]);
+  // Ana comes first, so she is drawn ahead of Bruno before and after.
+  expect(slides(completed(10))).toEqual([]);
+  expect(slides(guess(game({ score: 0 })))).toEqual([]);
+});
+
+test("a guess that Tolls took whole grows no pedestal", () => {
+  const view = guess(game({}));
+  const events = view.events.map((e) =>
+    e.kind === "roundEnded" && e.end.kind === "guessed"
+      ? {
+          ...e,
+          end: {
+            ...e.end,
+            tolls: [{ player: "bruno", points: e.end.points! }],
+          },
+        }
+      : e,
+  );
+  const names = endOf({ ...view, events }).map(([name]) => name);
+  expect(names).toContain("round-end");
+  expect(names).not.toContain("score-grow");
+});
+
+test("the last-place card sounds once for tied players, and not without one", () => {
+  const view = guess(game({}));
+  const withLast = (...lastPlace: string[]) =>
+    only({ ...view, afterRound: { lastPlace, podium: false } }, ["card-free"]);
+  expect(withLast("ana", "bruno")).toHaveLength(1);
+  expect(withLast()).toEqual([]);
+});
+
+test("a round nobody won has no headline sound, but its last-place card does", () => {
+  const view = nobody();
+  const card = {
+    ...view,
+    afterRound: { lastPlace: ["bruno"], podium: false },
+  };
+  expect(endOf(card)).toEqual([
+    ["card-free", seconds(roundEndOf(card).freeCardAt), 1],
+  ]);
+});
+
+test("the round that ends the game has its headline sound too", () => {
+  const view = guess(game({}, { roundNumber: 5 }));
+  expect(view.afterRound).toEqual({ lastPlace: [], podium: true });
+  expect(endOf(view).map(([name]) => name)).toEqual([
+    "round-end",
+    "score-grow",
+  ]);
+});
+
+test("with reduced motion no pedestal grows or moves, so neither sounds", () => {
+  const now = [
+    ["round-end", 0, 1],
+    ["card-free", 0, 1],
+  ];
+  expect(endOf(guess(game({})), true)).toEqual(now);
+  expect(endOf(completed(11), true)).toEqual(now);
+});
+
 test("a prize card turns over after its letter, with a full hand too", () => {
   for (const hand of [held(), held("double", "x-ray", "curse")]) {
     const view = call(game({ hand }, { prizePosition: 4 }), "P");
@@ -456,6 +577,7 @@ test("a right guess that fills the streak plays the fanfare after the results", 
   expect(kinds(view)).toEqual(["roundEnded", "cardEarned"]);
   expect(allOf(view)).toEqual([
     ...turnsOf(view, 0),
+    ...wonOf(view, 0),
     ["streak-full", seconds(resultsOf(view) + 0.4), 1],
     ["card-turn", seconds(resultsOf(view) + 1.3), 1],
   ]);
@@ -478,6 +600,7 @@ test("a Double that scores on the guess comes before the results too", () => {
   const before = doubleSeconds + resultsOf(view);
   expect(allOf(view)).toEqual([
     ...turnsOf(view, doubleSeconds),
+    ...wonOf(view, doubleSeconds),
     ["streak-full", seconds(before + 0.4), 1],
     ["card-turn", seconds(before + 1.3), 1],
   ]);
@@ -570,6 +693,8 @@ test("reduced motion plays a full streak at once, at its diamond's speed", () =>
   expect(allOf(guess(game({ streak: 2 })), true)).toEqual([
     ["card-turn", 0, 1],
     ["points-up", 0, 1],
+    ["round-end", 0, 1],
+    ["card-free", 0, 1],
     ["streak-full", 0, 1],
   ]);
 });

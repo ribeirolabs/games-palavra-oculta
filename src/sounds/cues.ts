@@ -17,8 +17,12 @@ import {
   letterSteps,
 } from "../animations/anim-letter.timing";
 import {
+  GROW_AT,
+  PASS_SLIDE,
+  PASS_SLIDE_AT,
   POINTS_POP_AT,
   roundEndSteps,
+  rowBefore,
   TURN_AT,
 } from "../animations/anim-round-end.timing";
 import {
@@ -32,7 +36,7 @@ import {
   nextSlide,
   travelOf,
 } from "../animations/turn-slide.timing";
-import { tilePoints } from "../engine/roundPoints";
+import { roundBands, tilePoints } from "../engine/roundPoints";
 import type {
   GameState,
   PlayerId,
@@ -57,6 +61,9 @@ const names = [
   "turn-slide",
   "turn-change",
   "round-start",
+  "round-end",
+  "score-grow",
+  "card-free",
   "click",
   "timer-tick",
   "timer-up",
@@ -147,18 +154,19 @@ function sceneSounds(
     case "letterMissed":
       return [{ name: "letter-wrong", at: WORD_SHAKES_AT, speed: 1 }];
     case "roundEnded": {
-      const { turning, turnGap } = roundEndSteps({
-        end: event.end,
+      const { end } = event;
+      const scene = roundEndSteps({
+        end,
         revealed: event.revealed.length,
         players: view.players.length,
         freeCard: false,
       });
-      if (!turning) return [];
-      const first = secondsBefore(event, view) + TURN_AT;
+      const before = secondsBefore(event, view);
       // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
-      const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
-      return event.revealed.flatMap((_, i): Cue[] => {
-        const at = first + turnGap * i;
+      const pays = (tilePoints(end, event.revealed.length) ?? 0) > 0;
+      const turned = scene.turning ? event.revealed : [];
+      const tiles = turned.flatMap((_, i): Cue[] => {
+        const at = before + TURN_AT + scene.turnGap * i;
         return [
           cardTurn(at),
           ...(pays
@@ -172,6 +180,35 @@ function sceneSounds(
             : []),
         ];
       });
+      const sound = (name: SoundName, at: number): Cue => ({
+        name,
+        at: before + at,
+        speed: 1,
+      });
+      // Nothing grows or changes place with reduced motion.
+      const grows =
+        !reduced && view.players.some((p) => roundBands(p, end).word);
+      // After a guess the pedestals rise already in order.
+      const row = [...view.players].sort((a, b) => b.score - a.score);
+      const passes =
+        !reduced &&
+        end.kind === "completed" &&
+        rowBefore(row).some((p, i) => p !== row[i]);
+      const passAt = scene.passAt + PASS_SLIDE_AT;
+      return [
+        ...tiles,
+        ...(end.kind === "nobody" ? [] : [sound("round-end", scene.titleAt)]),
+        ...(grows ? [sound("score-grow", scene.risen + GROW_AT)] : []),
+        ...(passes
+          ? [
+              sound("turn-slide", passAt),
+              sound("turn-change", passAt + PASS_SLIDE),
+            ]
+          : []),
+        ...(view.afterRound?.lastPlace.length
+          ? [sound("card-free", scene.freeCardAt)]
+          : []),
+      ];
     }
     case "cardEarned": {
       const { source, card } = event;
