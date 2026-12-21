@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
 import { reducedMotion, ease } from "../../animations/motion";
-import { guessesLeft, selfPlay, VD } from "../../animations/self-play";
+import { counterOf, selfPlay, VD } from "../../animations/self-play";
 import { SLIDE } from "../../animations/turn-slide.timing";
 import { useUndone } from "../../animations/undone-play";
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
@@ -152,18 +152,11 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   useLayoutEffect(() => {
     if (played?.card !== "extra-life" || reducedMotion()) return;
     const { after, player } = played;
-    const max = after.players.find((p) => p.id === player)?.maxWrongGuesses;
-    const label = t("ui-player-panel.guesses", {
-      left: guessesLeft(after, player),
-      max: max ?? 0,
-    });
-    const number = [
-      ...(pageRef.current?.querySelectorAll(
-        `[data-row="${CSS.escape(player)}"] [role="img"]`,
-      ) ?? []),
-    ]
-      .find((el) => el.getAttribute("aria-label") === label)
-      ?.querySelector("span");
+    const number = counterOf(
+      pageRef.current?.querySelector(`[data-row="${CSS.escape(player)}"]`),
+      after,
+      player,
+    )?.querySelector("span");
     const [size, up, back] = VD.pop;
     const swell = number?.animate(
       [

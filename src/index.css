@@ -28,6 +28,19 @@
 }
 
 @layer base {
+  /* A scene holds a number at its old value without touching React's text: `data-held`. */
+  [data-held] {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+  }
+  [data-held]::after {
+    content: attr(data-held);
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    -webkit-text-fill-color: currentColor;
+  }
+
   body {
     font-family: var(--font-ui);
     color: var(--color-cream-300);

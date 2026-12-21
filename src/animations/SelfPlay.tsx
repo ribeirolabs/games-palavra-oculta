@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { AfterMissPrompt } from "../components/AfterMissPrompt/AfterMissPrompt";
 import { Card } from "../components/Card/Card";
+import { HAND_APART } from "../components/idle";
+import { footer } from "../components/StageFooter/variants";
+import { placesOf, wellOf } from "../components/StageFooter/wells";
 import type { PublicView } from "../engine/types";
 import { HAND_SLIDE } from "./anim-card-play.timing";
 import {
@@ -17,7 +20,6 @@ import {
 } from "./motion";
 import {
   counterOf,
-  dip,
   flyTo,
   guessesLeft,
   panelOf,
@@ -27,7 +29,7 @@ import {
   VD,
   type SelfPlay,
 } from "./self-play";
-import { SLIDE } from "./turn-slide.timing";
+import { dip, SLIDE } from "./turn-slide.timing";
 import { covered, handOf, useUndone } from "./undone-play";
 
 const { io, out } = ease;
@@ -125,27 +127,31 @@ function SelfScene({ scene, onDone }: { scene: SelfPlay; onDone: () => void }) {
       if (fromDetails || !goal || !from)
         play(flying, [{ opacity: 0 }, { opacity: 0 }], 0, VD.fly);
       else if (flying)
-        flyTo(play, flying, home(flying, layer), from, goal, VD.fly, VD.gone);
+        flyTo(
+          play,
+          flying,
+          home(flying, layer),
+          from,
+          goal,
+          VD.fly,
+          VD.gone,
+          "--idle-hand",
+        );
 
       const [size, up, back] = VD.pop;
-      const number = counterOf(main, after, player)?.querySelector("span");
-      const text = number?.firstChild;
-      const left = (view: PublicView) => String(guessesLeft(view, player));
-      if (text instanceof Text) {
-        let written = left(before);
-        text.nodeValue = written;
+      const number = counterOf(panel, after, player)?.querySelector("span");
+      if (number) {
+        // Drawn over React's number by `[data-held]` in index.css, which stays as it is.
+        number.dataset.held = String(guessesLeft(before, player));
+        restore = () => delete number.dataset.held;
         // It changes and swells in the same frame, on the same timer.
         later(VD.fly, () => {
-          written = left(after);
-          text.nodeValue = written;
+          restore();
           track(play, number, { scale: 1 }, [
             [0, up, { scale: size }, out],
             [up, back, { scale: 1 }, io],
           ]);
         });
-        restore = () => {
-          if (text.nodeValue === written) text.nodeValue = left(after);
-        };
       }
       later(VD.fly + up + back, onDone);
     }
@@ -158,6 +164,7 @@ function SelfScene({ scene, onDone }: { scene: SelfPlay; onDone: () => void }) {
   const single = before.settings.screenMode === "single";
   const phase = before.phase;
   const held = handOf(before, player)[index];
+  const { waiting } = scene;
   return (
     <div
       ref={root}
@@ -189,7 +196,17 @@ function SelfScene({ scene, onDone }: { scene: SelfPlay; onDone: () => void }) {
         )}
       {card === "extra-life" && held && (
         <div data-part="self-card" className="absolute top-0 left-0">
-          <Card card={held} />
+          {/* As the hand drew it, floating in step with it */}
+          <Card
+            card={held}
+            size="hand"
+            narrow={placesOf(scene.held + 1, waiting) > 3}
+            className={footer({
+              places: placesOf(scene.held + 1, waiting),
+            }).card()}
+            idle="float"
+            idleAt={wellOf(index, waiting) * HAND_APART}
+          />
         </div>
       )}
     </div>

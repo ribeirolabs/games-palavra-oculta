@@ -77,6 +77,9 @@ const guessesLeft = (root: HTMLElement) =>
         ),
     )!
     .querySelector("span")!;
+/** The number a counter shows: one a scene holds, or its own. */
+const shownNumber = (number: HTMLElement) =>
+  number.dataset.held ?? number.textContent;
 /** Where the name's text is, not its whole row. */
 const nameText = (root: HTMLElement) => {
   const range = document.createRange();
@@ -112,6 +115,7 @@ const ended = async (root: HTMLElement) => {
   await settled(root);
   await expect(getComputedStyle(ninaPanel(root)).translate).toBe("none");
   await expect(guessesLeft(root).getAnimations()).toHaveLength(0);
+  await expect(root.querySelector("[data-held]")).toBeNull();
 };
 
 // ---------- Segunda chance
@@ -232,16 +236,16 @@ const addsGuess =
           well.contains(heldCard(root, "extra-life")!),
         )!;
     const box = centre(start);
-    await expect(guessesLeft(root).textContent).toBe(String(from));
+    await expect(shownNumber(guessesLeft(root))).toBe(String(from));
     const cards = record(() => cardsShown(root, "extra-life"));
     let changed = 0;
     const clicked = performance.now();
     const numbers = record(() => {
       const number = guessesLeft(root);
-      if (!changed && number.textContent !== String(from))
+      if (!changed && shownNumber(number) !== String(from))
         changed = performance.now();
       const swells = parseFloat(getComputedStyle(number).scale) > 1;
-      return `${number.textContent}${swells ? " big" : ""}`;
+      return `${shownNumber(number)}${swells ? " big" : ""}`;
     });
     if (details) jogar(root);
     else act(root);
@@ -260,7 +264,7 @@ const addsGuess =
     );
     seek(root, 0);
     await ended(root);
-    await expect(guessesLeft(root).textContent).toBe(String(to));
+    await expect(shownNumber(guessesLeft(root))).toBe(String(to));
     await expect(cards.stop()).toEqual([1, 0]);
     const seen = numbers.stop();
     await expect([...new Set(seen.map((n) => parseInt(n)))]).toEqual([
@@ -282,6 +286,21 @@ export const ExtraLife: Story = {
   play: addsGuess(2, 3),
 };
 export const ExtraLifeSingle = single(ExtraLife);
+
+/** Desfazer mid-flight: the card is back at once, and the number is its own. */
+export const ExtraLifeUndoneMidFlight: Story = {
+  args: ExtraLife.args,
+  play: async ({ canvasElement: root }) => {
+    act(root);
+    await expect(shownNumber(guessesLeft(root))).toBe("2");
+    await new Promise((done) => setTimeout(done, (VD.fly * 1000) / 2));
+    press(root, "Back");
+    await ended(root);
+    await expect(shownNumber(guessesLeft(root))).toBe("2");
+    await expect(guessesLeft(root).textContent).toBe("2");
+    await expect(shown(heldCard(root, "extra-life"))).toBe(true);
+  },
+};
 
 export const ExtraLifeFromDetails: Story = {
   args: {
