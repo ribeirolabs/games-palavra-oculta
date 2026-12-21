@@ -331,6 +331,28 @@ export const FourPlaces: Story = {
       await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
   },
 };
+/** Played after a bet that waits in the third place: the fourth is there with no, one or two cards held. */
+export const DoubleInFourthPlace: Story = {
+  render: (args) => (
+    <>
+      {[[], [up("x-ray")], [up("x-ray"), down("shield")]].map((hand) => (
+        <AdminTurn
+          key={hand.length}
+          {...args}
+          {...view(hand, ["G"], { doubles: 1, slot: 3 })}
+        />
+      ))}
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const doubles = canvas.getAllByRole("button", { name: "Dobro" });
+    await expect(doubles).toHaveLength(3);
+    for (const double of doubles) await expect(double).toBeVisible();
+    await expect(
+      canvas.getAllByRole("button", { name: t("ui-double-waiting.waiting") }),
+    ).toHaveLength(3);
+  },
+};
 export const FourPlacesTwoDoubles: Story = {
   args: {
     ...view([up("x-ray"), down("shield"), up("second-chance")], ["G"], {

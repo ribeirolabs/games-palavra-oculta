@@ -162,7 +162,7 @@ export interface ActiveEffect {
   on: PlayerId;
   sinceRound: number;
   spent: boolean;
-  /** Double's hand index when it was played. Missing in older saves: counts as 0. */
+  /** The hand well a waiting Double or All or Nothing sits in. Missing in older saves: counts as 0. */
   slot?: number;
 }
 
@@ -371,8 +371,8 @@ export type CardDetails =
   | { kind: "pending"; id: number }
   /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
   | { kind: "attack" }
-  /** A Double the player already played, active until their turn ends. */
-  | { kind: "waiting"; owner: PlayerId };
+  /** A Double or All or Nothing the player already played, active until their turn ends. No `card` is a Double, as in older saves. */
+  | { kind: "waiting"; owner: PlayerId; card?: "all-or-nothing" };
 
 /** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
 export type HeldBack =
@@ -613,6 +613,8 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   pressured: boolean;
   /** `slot` is the first active Double's; `times` is 2 for one, 4 for two, 8 for three. */
   waitingDouble: { slot: number; times: number } | null;
+  /** A played All or Nothing's well; `closed` once half or less of the word is hidden, so the guess counts as normal. */
+  waitingAllOrNothing: { slot: number; closed: boolean } | null;
 };
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
@@ -702,6 +704,12 @@ export type HostView = PublicView & {
   cutIn: PlayerId[];
   /** Players who can play Pressure now, out of turn: never the turn player. */
   pressure: PlayerId[];
+  /**
+   * Why the turn player's All or Nothing can't be played, one at a time:
+   * half or less of the word hidden, a bet already on, no round points.
+   * `null` when nothing blocks it, or with no round or turn.
+   */
+  allOrNothingClosed: "half" | "active" | "noPoints" | null;
 };
 
 // --- Translations ---

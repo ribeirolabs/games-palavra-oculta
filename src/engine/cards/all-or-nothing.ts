@@ -3,10 +3,12 @@ import type {
   ActiveEffect,
   CardDefinition,
   GameState,
+  HostView,
   PlayerId,
+  PublicPlayer,
 } from "../types";
 import { hiddenAboveLimit } from "../word";
-import { dropDoublePart } from "./double";
+import { dropDoublePart, waitingWell, waitingWells } from "./double";
 
 const active = (state: GameState, player: PlayerId): ActiveEffect | undefined =>
   state.effects.find((e) => e.card === "all-or-nothing" && e.on === player);
@@ -15,6 +17,27 @@ const active = (state: GameState, player: PlayerId): ActiveEffect | undefined =>
 const stillAbove = (state: GameState): boolean =>
   state.round !== null &&
   hiddenAboveLimit(state.round.word, state.round.revealed, config.hiddenLimit);
+
+/** What the views say about the player's played bet. */
+export function waitingAllOrNothing(
+  state: GameState,
+  player: PlayerId,
+): PublicPlayer["waitingAllOrNothing"] {
+  const { bet } = waitingWells(state, player);
+  return bet !== null ? { slot: bet, closed: !stillAbove(state) } : null;
+}
+
+/** Why the turn player can't play one now, the first reason that applies. */
+export function allOrNothingClosed(
+  state: GameState,
+): HostView["allOrNothingClosed"] {
+  const player = state.turn?.player;
+  if (!state.round || player === undefined) return null;
+  if (!stillAbove(state)) return "half";
+  if (active(state, player)) return "active";
+  const points = state.players.find((p) => p.id === player)?.roundPoints ?? 0;
+  return points < 1 ? "noPoints" : null;
+}
 
 const drop = (state: GameState, effect: ActiveEffect): GameState => ({
   ...state,
@@ -46,21 +69,26 @@ const allOrNothing: CardDefinition = {
     (state.players.find((p) => p.id === player)?.roundPoints ?? 0) >= 1 &&
     !active(state, player),
 
-  play: (state, { player }) => ({
-    ...state,
-    effects: [
-      ...state.effects,
-      {
-        id: state.nextId,
-        card: "all-or-nothing",
-        from: player,
-        on: player,
-        sinceRound: state.roundNumber,
-        spent: false,
-      },
-    ],
-    nextId: state.nextId + 1,
-  }),
+  play: (state, { player, index }) => {
+    const slot = waitingWell(state, player, index ?? 0);
+    return {
+      ...state,
+      effects: [
+        ...state.effects,
+        {
+          id: state.nextId,
+          card: "all-or-nothing",
+          from: player,
+          on: player,
+          sinceRound: state.roundNumber,
+          spent: false,
+          // Well 0 is left out: a missing slot counts as 0.
+          ...(slot > 0 && { slot }),
+        },
+      ],
+      nextId: state.nextId + 1,
+    };
+  },
 
   // Runs before the guess reveals the word: the same hidden letters that set
   // the points decide the limit.

@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### engine-bet-view
-
-- **Goal:** The engine side of showing Tudo ou nada: selectors for the bet (played, waiting, closed) and the bet's slot, so the screens can show why Jogar is greyed and the lifted bet. First of three tasks split from the all-or-nothing-closed plan (owner-approved).
-- **Covers:** cards.md (All or Nothing), owner decisions 47, 59, 109, 156 and 198
-- **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` (new)
-- **Depends on:** nothing. It merges before engine-card-play-time (same files: `E/types.ts`, `E/view.ts`), which rebases on it
-- **Done when:** The selectors and the slot are in, with tests.
-
 ### all-or-nothing-closed
 
 - **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden: the reason under the greyed Jogar on the host panel and the single screen, plus the scope text.
@@ -228,3 +220,11 @@ These share files, so they run one after another:
 - **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/marks.ts` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
 - **Depends on:** cards-mid-turn (merged; same timing code).
 - **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, the offers match the design, Cut In's offer has no keys or key chips, and no text still says "o próximo jogador". rules-tester joins.
+
+### engine-bet-view
+
+- **Goal:** The engine side of showing Tudo ou nada: selectors for the bet (played, waiting, closed) and the bet's slot, so the screens can show why Jogar is greyed and the lifted bet. First of three tasks split from the all-or-nothing-closed plan (owner-approved).
+- **Covers:** cards.md (All or Nothing), owner decisions 47, 59, 109, 156 and 198
+- **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` (new); also changed `E/winners.ts` and `placesOf` in `C/StageFooter/wells.ts`, with one story each on StageFooter and AdminTurn
+- **Depends on:** nothing. It merges before engine-card-play-time (same files: `E/types.ts`, `E/view.ts`), which rebases on it
+- **Done when:** The selectors and the slot are in, with tests.

@@ -24,7 +24,8 @@ export const wellOf = (index: number, waiting: WaitingDouble) =>
 
 /**
  * How many places the hand shows: three, or a fourth when three held cards sit
- * beside an active Double, which no longer counts toward the hand's limit.
+ * beside an active Double, which no longer counts toward the hand's limit, or
+ * when the Double waits in the fourth: played after a bet from the third.
  */
 export const placesOf = (held: number, waiting: WaitingDouble): 3 | 4 =>
-  waiting && held > 2 ? 4 : 3;
+  waiting && (held > 2 || waiting.slot > 2) ? 4 : 3;
