@@ -5,17 +5,20 @@ import type { ActionInput } from "../engine/types";
 import {
   act,
   eventually,
+  handCards,
   moves,
   part,
   playedCounts,
   realBet,
   realHand,
+  realPile,
   record,
   settled,
   shown,
   stageWord,
   stageWorth,
   undo,
+  undoneCounts,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
 
@@ -158,17 +161,48 @@ export const PlayedInterrupted: Story = {
 };
 export const PlayedInterruptedSingle = single(PlayedInterrupted);
 
-/** Undone mid-scene, the card is back in the hand and the old number with it. */
+/** The icon goes back into the card, which settles and can be clicked again. */
 export const Undo: Story = {
   args: Played.args!,
+  play: async (context) => {
+    await undoneCounts("bet", 42, 14)(context);
+    await expect(realBet(context.canvasElement)).toBeNull();
+    await expect(
+      shown(handCards(context.canvasElement).get("Tudo ou nada")),
+    ).toBe(true);
+  },
+};
+export const UndoSingle = single(Undo);
+
+/** The Double and its icon stay as they are. */
+export const UndoBesideDouble: Story = {
+  args: PlayedBesideDouble.args!,
+  play: async (context) => {
+    const { canvasElement: root } = context;
+    const double = record(
+      () =>
+        shown(part(root, "icon-waiting")) &&
+        realPile(root)!.getBoundingClientRect().top,
+    );
+    await undoneCounts("bet", 84, 28)(context);
+    await expect(double.stop()).toHaveLength(1);
+  },
+};
+export const UndoBesideDoubleSingle = single(UndoBesideDouble);
+
+/** Before the icon lands: it goes back from beside the number, which never changed. */
+export const UndoMidScene: Story = {
+  args: Played.args!,
   play: async ({ canvasElement: root }) => {
+    const values = record(() => stageWorth(root));
     await act(root);
     await eventually(() => expect(flying(root)).not.toBeNull());
     await undo(root);
+    await eventually(() => expect(part(root, "undo-play")).not.toBeNull());
     await eventually(() => expect(flying(root)).toBeNull());
     await expect(realBet(root)).toBeNull();
-    await expect(stageWorth(root)).toBe("14");
-    await expect(moves(root)).toHaveLength(0);
+    await settled(root);
+    await expect(values.stop()).toEqual(["14"]);
   },
 };
 

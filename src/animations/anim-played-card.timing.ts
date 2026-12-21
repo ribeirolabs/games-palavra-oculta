@@ -20,3 +20,15 @@ export const BUMP_AT = FLIGHT;
 export const BUMP_UP = 0.12;
 export const BUMP_DOWN = 0.26;
 export const PLAYED = BUMP_AT + BUMP_UP + BUMP_DOWN;
+
+// Desfaz: the same moves, back.
+
+/** The badge goes at once, and the card settles into its well as the icon lands on it. */
+export const BADGE_OUT = 0.18;
+export const SETTLE_AT = 0.2;
+export const SETTLE = 0.3;
+/** The icon goes back across and down, one LAG after the other, over UNDONE. */
+export const FLIGHT_BACK = 0.42;
+export const UNDONE = FLIGHT_BACK + LAG;
+/** Out of the card's shape for a second Double, which wasn't in the hand. */
+export const APPEAR = 0.15;

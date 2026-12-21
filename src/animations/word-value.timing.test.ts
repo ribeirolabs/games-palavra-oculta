@@ -19,8 +19,12 @@ const play = (card: "double" | "all-or-nothing"): ActionInput => ({
 });
 const next = (state: GameState, action: ActionInput) =>
   reduce(state, { ...action, now: 0, seed: 1 });
-const at = (before: GameState, state: GameState) =>
-  countAt(publicView(before), publicView(state));
+/** With the old value on screen, or `shown`. */
+const at = (
+  before: GameState,
+  state: GameState,
+  shown = publicView(before).wordValue,
+) => countAt(publicView(before), publicView(state), shown);
 
 describe("when the word's value counts", () => {
   it("counts up once a played bet's or Double's icon lands", () => {
@@ -34,9 +38,18 @@ describe("when the word's value counts", () => {
     expect(at(undone, next(undone, play("double")))).toBe(LANDS_AT);
   });
 
-  it("changes at once on an undo and on a letter", () => {
+  it("counts down as an undone play's icon leaves", () => {
     const bet = next(start, play("all-or-nothing"));
-    expect(at(bet, { ...start, events: [] })).toBeNull();
+    expect(at(bet, { ...start, events: [] })).toBe(0.05);
+  });
+
+  it("doesn't count a play undone before its icon landed", () => {
+    const bet = next(start, play("all-or-nothing"));
+    expect(at(bet, { ...start, events: [] }, 14)).toBeNull();
+  });
+
+  it("changes at once on a letter", () => {
+    const bet = next(start, play("all-or-nothing"));
     expect(at(bet, next(bet, { type: "callLetter", letter: "E" }))).toBeNull();
   });
 });
@@ -50,6 +63,11 @@ describe("the count", () => {
     expect(look(0)).toEqual(from);
     expect(look(COUNT).value).toBe(24);
     expect(look(COUNT_ENDS)).toEqual({ ...to, grow: 1 });
+  });
+
+  it("grows less when it falls", () => {
+    expect(look(0.2).grow).toBeCloseTo(1.4);
+    expect(countLook(0.2, { ...to, grow: 1 }, from).grow).toBeCloseTo(1.2);
   });
 
   it("never goes back, and has its whole width before it gains a digit", () => {

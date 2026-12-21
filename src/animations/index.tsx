@@ -12,6 +12,7 @@ import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
 import { partsRoot } from "./motion";
+import { UndoPlay } from "./UndoPlay";
 import { WordValue } from "./WordValue";
 
 /** Each `anim-*.tsx` default-exports one component with these props. */
@@ -243,6 +244,7 @@ export function Animations({
       <WordValue view={view} />
       <AnimationQueue view={view} files={files} finishing={finishing} />
       <CancelPlay view={view} />
+      <UndoPlay view={view} />
     </AnimationLayer>
   );
 }

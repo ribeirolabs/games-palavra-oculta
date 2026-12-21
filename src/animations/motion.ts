@@ -133,6 +133,8 @@ export interface Box {
   h: number;
 }
 
+export const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
+
 /** `el`'s box in `layer`'s canvas px, with the layer's zoom divided out. */
 export function toLayer(el: Element, layer: Element): Box {
   const rect = el.getBoundingClientRect();
@@ -250,6 +252,15 @@ export const panelScore = (copy: Element | null, index: number) =>
   ) ?? undefined;
 
 type Play = ReturnType<typeof timeline>["play"];
+
+/** A played card waits this far out of its well. */
+export const LIFTED = 28;
+
+/** The art of a card at this box. */
+export const artOf = ({ x, y, w }: Box): Box => {
+  const k = w / 186;
+  return { x: x + 55 * k, y: y + 51 * k, w: 76 * k, h: 76 * k };
+};
 
 /** A Double doubles something: its badge swells and comes back. */
 export const popBadge = (
@@ -534,7 +545,6 @@ export function moveHand(
   const now = placesOf(held, waiting);
   const was = placesBefore(hand);
   const resized = now !== was;
-  const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
 
   [...group.children].forEach((well, i) => {
     const place = placeAt(i, waiting);

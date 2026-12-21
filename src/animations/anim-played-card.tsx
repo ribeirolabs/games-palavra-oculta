@@ -23,8 +23,11 @@ import {
 import { Before } from "./Before";
 import { FlyingIcon } from "./FlyingIcon";
 import {
+  artOf,
+  centre,
   ease,
   leftFrom,
+  LIFTED,
   moveHand,
   partsRoot,
   reducedMotion,
@@ -37,16 +40,6 @@ import {
 } from "./motion";
 
 const { out, io, back } = ease;
-
-/** A played card waits this far out of its well. */
-const LIFTED = 28;
-
-/** The art of a card at this box. */
-const artOf = ({ x, y, w }: Box): Box => {
-  const k = w / 186;
-  return { x: x + 55 * k, y: y + 51 * k, w: 76 * k, h: 76 * k };
-};
-const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
 
 /**
  * A played Dobro or Tudo ou nada lifts out of its well, and its icon flies from

@@ -74,6 +74,7 @@ function wordNumber(main: HTMLElement) {
   };
 
   return {
+    shown: () => drawn.value,
     /** Shows `value` at once, unless a count is on its way to it. */
     show(value: number) {
       if (frame && target === value) return draw(all());
@@ -85,7 +86,7 @@ function wordNumber(main: HTMLElement) {
       // A scene's copy of the line shows its own old number.
       draw(all().filter((worth) => !worth.closest('[data-part="before"]')));
     },
-    /** Counts up to `value` in `delay` seconds. */
+    /** Counts to `value` in `delay` seconds. */
     count(value: number, delay: number) {
       target = value;
       const to = { value, width: widthOf(value) };
@@ -116,9 +117,11 @@ export function WordValue({ view }: { view: PublicView }) {
   useLayoutEffect(() => {
     const before = last.current;
     last.current = view;
-    const at = reducedMotion() ? null : countAt(before, view);
-    if (at === null) number.current?.show(view.wordValue);
-    else number.current?.count(view.wordValue, at);
+    const main = number.current;
+    if (!main) return;
+    const at = reducedMotion() ? null : countAt(before, view, main.shown());
+    if (at === null) main.show(view.wordValue);
+    else main.count(view.wordValue, at);
   }, [view]);
 
   return <span ref={marker} hidden />;

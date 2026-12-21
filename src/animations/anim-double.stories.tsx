@@ -26,6 +26,7 @@ import {
   stageWord,
   stageWorth,
   undo,
+  undoneCounts,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
 import { t } from "../i18n";
@@ -167,6 +168,28 @@ export const SecondPlayedFromFive: Story = {
     await settled(canvasElement);
   },
 };
+
+/** Undone: as the bet, and the line closes to the shorter number. */
+export const UndoPlay: Story = {
+  args: Played.args!,
+  play: undoneCounts("waiting", 16, 8),
+};
+export const UndoPlaySingle = single(UndoPlay);
+
+/** One icon leaves, and the badge and the other icon read "×2" at once. The other cards make room. */
+export const UndoSecond: Story = {
+  args: SecondPlayedFromFour.args!,
+  play: async (context) => {
+    const { canvasElement } = context;
+    await undoneCounts("waiting", 32, 16)(context);
+    await expect(badge(canvasElement)).toHaveTextContent("×2");
+    await expect(
+      shown(canvasElement.querySelector('[data-part="icon-waiting"]')),
+    ).toBe(true);
+    await expect(realHand(canvasElement)!.children).toHaveLength(4);
+  },
+};
+export const UndoSecondSingle = single(UndoSecond);
 
 /** After a bet in the third place, into the fourth: it lifts there, and nothing else moves. */
 export const PlayedIntoFourthPlace: Story = {

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
 import { LetterPick } from "../components/LetterPick/LetterPick";
@@ -7,7 +7,7 @@ import { StealPicker } from "../components/StealPicker/StealPicker";
 import { TargetPicker } from "../components/TargetPicker/TargetPicker";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { StagePick } from "../components/XRayPick/XRayPick";
-import type { HostView, PlayerId, PublicView } from "../engine/types";
+import type { HostView, PublicView } from "../engine/types";
 import { t } from "../i18n";
 import { pickCancel } from "../screens/pickCancel";
 import { stealChoice } from "../screens/steal";
@@ -51,6 +51,7 @@ import {
   toLayer,
   type Box,
 } from "./motion";
+import { covered, handOf, useUndone } from "./undone-play";
 
 const { io, inn } = ease;
 
@@ -69,14 +70,6 @@ const pickOf = ({ phase }: PublicView) =>
   phase.kind === "choosingSteal"
     ? phase
     : null;
-
-const handOf = (view: PublicView, id: PlayerId | undefined) =>
-  view.players.find((p) => p.id === id)?.hand ?? [];
-
-/** What opens over the stage sits under the scene's layer. */
-const covered = (view: PublicView) =>
-  view.cardDetails !== null ||
-  view.pauseReasons.some((reason) => reason === "menu" || reason === "peek");
 
 /**
  * The scene, if this change was a Cancelar. An undo has no event, so it is
@@ -106,45 +99,14 @@ function sceneOf(before: PublicView, after: PublicView): Scene | null {
     : null;
 }
 
-/** What the scene stands on: it stops when any of this changes. */
-const ground = (view: PublicView) =>
-  JSON.stringify([
-    view.events,
-    view.phase,
-    view.turn?.player,
-    handOf(view, view.turn?.player),
-    view.tiles,
-    covered(view),
-  ]);
-
 /**
  * Cancelar: the card flies from its pick back to its place in the hand, while
- * the pick fades or its attack board opens onto the stage. Not an event's scene: it compares
- * each view with the one before, while rendering, so a scene that has to stop
- * is gone before another one measures the stage.
+ * the pick fades or its attack board opens onto the stage. Not an event's scene:
+ * see `useUndone`.
  */
 export function CancelPlay({ view }: { view: PublicView }) {
-  const [{ last, scene, plays }, setState] = useState<{
-    last: PublicView;
-    scene: Scene | null;
-    /** Scenes so far: each one mounts anew. */
-    plays: number;
-  }>({ last: view, scene: null, plays: 0 });
-  if (last !== view) {
-    const started = sceneOf(last, view);
-    setState({
-      last: view,
-      scene:
-        started ??
-        (scene && ground(scene.after) === ground(view) ? scene : null),
-      plays: started ? plays + 1 : plays,
-    });
-  }
-  const onDone = useCallback(
-    () => setState((state) => ({ ...state, scene: null })),
-    [],
-  );
-  return scene && <CancelScene key={plays} {...scene} onDone={onDone} />;
+  const { scene, key, onDone } = useUndone(view, sceneOf);
+  return scene && <CancelScene key={key} {...scene} onDone={onDone} />;
 }
 
 function CancelScene({

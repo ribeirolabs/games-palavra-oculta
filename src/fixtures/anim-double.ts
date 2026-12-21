@@ -356,6 +356,31 @@ export const playedCounts =
     await expect(twice.stop()).toEqual([false]);
   };
 
+/** Plays the card, then undoes it at rest: its icon flies back and the number counts down from `from` to `to`. */
+export const undoneCounts =
+  (card: "bet" | "waiting", from: number, to: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const flying = () => part(root, "flying-icon");
+    await act(root);
+    await eventually(() => expect(stageWorth(root)).toBe(String(from)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    const icon = part(root, `icon-${card}`)!.getBoundingClientRect();
+    const values = record(() => stageWorth(root));
+    await undo(root);
+    await eventually(() => expect(flying()).not.toBeNull());
+    // From where the icon was, so nothing jumps.
+    await expect(near(atStart(flying()!), icon)).toBe(true);
+    await eventually(() => expect(flying()).toBeNull());
+    await eventually(() => expect(stageWorth(root)).toBe(String(to)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => b - a));
+  };
+
 /** How many times the real badge grows, until `stop()`. */
 export function badgePops(root: HTMLElement) {
   const big = record(() => {
