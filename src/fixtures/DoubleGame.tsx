@@ -1,13 +1,15 @@
 import { useState } from "react";
 
 import { reduce } from "../engine/reduce";
-import type { ActionInput, GameState } from "../engine/types";
+import type { ActionInput, GameState, ScreenMode } from "../engine/types";
 import { SingleScreen } from "../screens/single/SingleScreen";
 import { TvScreen } from "../screens/tv/TvScreen";
 import { doubleGame, type DoubleSetup } from "./anim-double";
 
 export interface DoubleGameProps {
   setup?: DoubleSetup;
+  /** The game to start from, instead of `doubleGame(setup)`. */
+  start?: (mode: ScreenMode, now: number) => GameState;
   /** Played one by one by the "Host" button. */
   actions: ActionInput[];
   single?: boolean;
@@ -16,11 +18,12 @@ export interface DoubleGameProps {
 /** The real screen on a game with a played Double, acted on from outside it. */
 export function DoubleGame({
   setup = {},
+  start = (mode, now) => doubleGame(setup, mode, now),
   actions,
   single = false,
 }: DoubleGameProps) {
   const [history, setHistory] = useState<GameState[]>(() => [
-    doubleGame(setup, single ? "single" : "split", Date.now()),
+    start(single ? "single" : "split", Date.now()),
   ]);
   const state = history.at(-1)!;
   const dispatch = (action: ActionInput) =>

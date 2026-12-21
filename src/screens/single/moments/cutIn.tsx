@@ -1,10 +1,12 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { slideOf } from "../../../animations/turn-slide.timing";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
 import { heldByHost } from "../../../engine/reduce";
 import type { HostView, PlayerId } from "../../../engine/types";
 import { useFit } from "../../../hooks/useFit";
 import { t } from "../../../i18n";
+import { playClick } from "../../../sounds/click";
 import type { Dispatch } from "../../../storage/useGame";
 import type { Moment, MomentProps } from "../../moment";
 import { canUndo, undoKeys } from "../../undo";
@@ -13,7 +15,13 @@ import { useGuessLine } from "../guessLine";
 import { SingleStage } from "../SingleScreen";
 
 /** Over the stage, laid out like SingleScreen's Animations layer and fitted like Stage. Only the tabs take clicks. */
-function TabLayer({ children }: { children: ReactNode }) {
+function TabLayer({
+  inert,
+  children,
+}: {
+  inert?: boolean;
+  children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   useFit(box, canvas, 1920, 1080, "both");
@@ -22,6 +30,7 @@ function TabLayer({ children }: { children: ReactNode }) {
       ref={box}
       // anim-letter hides it until the letter's result shows.
       data-part="cut-in"
+      inert={inert}
       className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-10 flex items-center justify-center overflow-hidden"
     >
       <div ref={canvas} className="relative h-[1080px] w-[1920px] shrink-0">
@@ -39,14 +48,24 @@ export function CutInOffer({
   view: HostView;
   dispatch: Dispatch;
 }) {
-  const { cutIn, pressure } = view;
-  if (isCovered(view) || cutIn.length + pressure.length === 0) return null;
+  // The engine offers nothing while a card is open: the tabs from just before
+  // stay under it.
+  const [before, setBefore] = useState(view);
+  const open = view.cardDetails !== null;
+  if (!open && before !== view) setBefore(view);
+  const { cutIn, pressure } = open ? before : view;
+  if (
+    isCovered({ ...view, cardDetails: null }) ||
+    cutIn.length + pressure.length === 0
+  )
+    return null;
   const paused = view.pauseReasons.some((r) => heldByHost.includes(r));
   return (
-    <TabLayer>
+    <TabLayer inert={open}>
       <CutInTabs
         players={view.players}
         current={view.turn?.player ?? null}
+        slide={slideOf(view)}
         cutIn={cutIn}
         pressure={pressure}
         look={paused ? "paused" : "offer"}
@@ -102,6 +121,7 @@ function Guess({
     )
       return;
     e.preventDefault();
+    playClick();
     dispatch({ type: "undo" });
   };
 
@@ -121,6 +141,7 @@ function Guess({
           look="guessing"
           players={view.players}
           current={view.turn?.player ?? null}
+          slide={slideOf(view)}
           cutIn={[player]}
         />
       </TabLayer>

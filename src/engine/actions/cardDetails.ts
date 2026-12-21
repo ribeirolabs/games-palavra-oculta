@@ -49,7 +49,11 @@ export function detailsCard(
     return waiting
       ? {
           owner: details.owner,
-          card: toHeldCard(bet ? "all-or-nothing" : "double"),
+          // Played, so it no longer expires as a held rare card does.
+          card: {
+            ...toHeldCard(bet ? "all-or-nothing" : "double"),
+            roundsLeft: null,
+          },
         }
       : null;
   }

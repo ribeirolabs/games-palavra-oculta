@@ -1,9 +1,15 @@
 import { tv } from "tailwind-variants";
 
+/** "+2" on a stage tile. */
+const points =
+  "absolute flex h-[66px] w-[110px] items-center justify-center rounded-2xl bg-gold-890 font-ui text-[52px] font-bold text-gold-260 inset-ring-3 inset-ring-brass-470";
+
 /** A big tile of the fanned word on the TV, from `tv-round`. */
 export const tile = tv({
   slots: {
-    root: "relative h-[336px] w-[278px] flex-none rounded-[30px] border-9 bg-linear-to-b shadow-tile outline-3 outline-ink",
+    root: "relative h-[336px] w-[278px] flex-none",
+    // All the tile draws, and all that moves at rest: scenes move and measure the root.
+    face: "absolute inset-0 rounded-[30px] border-9 bg-linear-to-b shadow-tile outline-3 outline-ink",
     number: "absolute top-3 left-5 font-position text-[46px] leading-[52px]",
     letter:
       "absolute top-[94px] left-0.5 flex h-[132px] w-[126px] items-center justify-center font-letter text-[132px] leading-none font-extrabold",
@@ -16,6 +22,9 @@ export const tile = tv({
     ovalBack: "",
     caret: "h-[104px] w-1.5 bg-gold-260",
     tab: "absolute -top-0.5 -left-0.5 h-[74px] w-[76px] rounded-br-[30px] text-center font-position",
+    // Where the round's end leaves it, `raised().badge`, from inside the border.
+    // anim-letter's BADGE is its middle and text size: change both together.
+    points: `top-[235px] left-[7px] ${points}`,
     // The button around a pickable tile. It stays put while the tile lifts, so
     // the pointer never falls off the lower edge; positioned, so the tile it
     // overlaps doesn't take the pointer there.
@@ -24,46 +33,47 @@ export const tile = tv({
   variants: {
     state: {
       revealed: {
-        root: "border-brass-420 from-tile-50 from-60% to-tile-200",
+        face: "border-brass-420 from-tile-50 from-60% to-tile-200",
         number: "text-brass-550",
         letter: "text-iron-750",
         strip: "from-tile-60 via-tile-180 via-45% to-tile-455",
         stripLetter: "text-tile-55",
       },
       prize: {
-        root: "border-brass-420 from-prize-55 from-55% to-prize-235",
+        face: "border-brass-420 from-prize-55 from-55% to-prize-235",
         number: "text-prize-515",
         letter: "text-prize-700",
         strip: "from-prize-85 via-prize-225 via-45% to-prize-480",
         stripLetter: "text-prize-50",
       },
       hidden: {
-        root: "overflow-hidden border-brass-420 from-iron-595 to-iron-845",
+        face: "idle-tile overflow-hidden border-brass-420 from-iron-595 to-iron-845",
         oval: "fill-iron-740",
         ovalBack: "fill-iron-845",
       },
       // The two purples below are the hidden prize tile's, from the animations
       // reference and `single-screen-x-ray-position-wrapped`, not in colors.css.
       hiddenPrize: {
-        root: "overflow-hidden border-brass-420 from-prize-480 to-prize-775",
+        face: "idle-tile overflow-hidden border-brass-420 from-prize-480 to-prize-775",
         oval: "fill-[#a88bc4] stroke-[#a88bc4]",
         ovalBack: "fill-[#33263f]",
       },
       // A hidden tile the host typed a guess letter on, from `single-screen`.
       typed: {
-        root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
+        face: "idle-tile overflow-hidden border-gold-260 from-iron-595 to-iron-845",
         letter: "text-gold-260",
       },
       // The next hidden tile to type, with the caret.
       caret: {
-        root: "overflow-hidden border-gold-260 from-iron-595 to-iron-845",
+        face: "idle-tile overflow-hidden border-gold-260 from-iron-595 to-iron-845",
       },
     },
     // A hidden tile the host can click to pick its position, from
     // `single-screen-x-ray-position`.
     pickable: {
       true: {
-        root: "group-hover/pick:z-10 group-hover/pick:-translate-y-[30px] group-hover/pick:border-gold-260 group-focus-visible/pick:z-10 group-focus-visible/pick:-translate-y-[30px] group-focus-visible/pick:border-gold-260",
+        root: "group-hover/pick:z-10 group-hover/pick:-translate-y-[30px] group-focus-visible/pick:z-10 group-focus-visible/pick:-translate-y-[30px]",
+        face: "group-hover/pick:border-gold-260 group-focus-visible/pick:border-gold-260",
       },
       false: {},
     },
@@ -121,6 +131,9 @@ export const hostTile = tv({
     tab: "absolute -top-0.5 -left-0.5 h-5.5 min-w-5.5 rounded-[8px_0_8px_0] bg-linear-to-b from-gold-260 to-gold-465 px-0.5 text-center font-position text-sm/5.5 font-normal text-wood-900",
     // On a small tile it hangs on the corner with a dark outline, clear of a two-digit number.
     star: "absolute top-1 right-1 w-[15px] @max-[44px]:-top-2 @max-[44px]:-right-2 @max-[44px]:w-[17px] @max-[44px]:overflow-visible @max-[44px]:stroke-ink @max-[44px]:[paint-order:stroke] @max-[44px]:*:[stroke-width:8]",
+    /** 7 px out of the bottom edge, from inside the border. */
+    points:
+      "absolute -bottom-[9px] left-1/2 h-5 -translate-x-1/2 rounded-md bg-gold-890 px-1.5 font-ui text-[15px]/5 font-bold text-gold-260 inset-ring-[1.5px] inset-ring-brass-470",
     /** Around a pickable tile, as on the stage look. */
     button: "group/pick flex-none cursor-pointer outline-none",
   },
@@ -185,7 +198,6 @@ export const raised = tv({
     lift: "relative -translate-y-7",
     glow: "rounded-[30px] shadow-glow-gold",
     // "+2" inside the tile, on one row or two (decision 155)
-    badge:
-      "absolute top-[244px] left-4 flex h-[66px] w-[110px] items-center justify-center rounded-2xl bg-gold-890 font-ui text-[52px] font-bold text-gold-260 inset-ring-3 inset-ring-brass-470",
+    badge: `top-[244px] left-4 ${points}`,
   },
 });

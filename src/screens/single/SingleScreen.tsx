@@ -1,16 +1,33 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
+import { drawnCurrent, slideOf } from "../../animations/turn-slide.timing";
+import { useTurnSlide } from "../../components/idle";
+import {
+  LeavingContext,
+  leavingOf,
+  useMarkExits,
+} from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
-import type { HandPlace } from "../../components/StageFooter/wells";
+import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
-import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
-import { singleView } from "../../engine/view";
+import { closedTilePoints } from "../../engine/letterWorth";
+import type {
+  GameState,
+  HostView,
+  Letter,
+  PlayerId,
+  PublicGameEvent,
+} from "../../engine/types";
+import { activePlayer, singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
+import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
+import { useSounds } from "../../hooks/useSounds";
 import { useNow, useTicker } from "../../hooks/useTicker";
+import { useTicks } from "../../hooks/useTicks";
 import type { Dispatch } from "../../storage/useGame";
 import { handDetails, type Moment, type Panel } from "../moment";
 import { RoundResults } from "../RoundResults";
@@ -32,18 +49,27 @@ const moments = Object.entries(
 export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   const live = useMemo(() => singleView(state), [state]);
   useTicker(live, dispatch);
+  useTicks(live);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
+  const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
+  const drawn = useMarkExits(useTurnSlide(useHeldRoundEnd(view), idle), true);
+  useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
     dispatch({ type: "openCardDetails", details: handDetails(owner, place) });
 
   return (
-    <main className="relative h-dvh w-full" data-phase={view.phase.kind}>
+    <main
+      className="relative h-dvh w-full"
+      data-phase={view.phase.kind}
+      data-paused={view.pauseReasons.length > 0 || undefined}
+      data-sliding={drawn.sliding || undefined}
+    >
       {moments.map(([path, M]) => (
         <M
           key={path}
-          view={view}
+          view={drawn}
           dispatch={dispatch}
           panel={panel}
           setPanel={setPanel}
@@ -52,7 +78,14 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       ))}
       {/* Above the fallbacks (z-10 to z-30), clear of the 90 px control line. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-40">
-        <Animations view={view} finishing={finishing} />
+        <LeavingContext value={leavingOf(drawn)}>
+          <Animations
+            view={view}
+            finishing={finishing}
+            typed={view.lastActionType === "guessWord"}
+            onIdle={setIdle}
+          />
+        </LeavingContext>
       </div>
       {before?.phase.kind === "turn" && <HeldControls view={before} />}
     </main>
@@ -117,8 +150,15 @@ export function SingleStage({
   inert,
 }: SingleStageProps) {
   const now = useNow();
-  const current = view.turn?.player;
+  const slide = slideOf(view);
+  // While the plate waits to set off, the old player's hand.
+  const current = drawnCurrent(activePlayer(view), slide) ?? undefined;
   const player = view.players.find((p) => p.id === current);
+  const old = view.players.find((p) => p.id === slide?.from);
+  const onPlaceClick =
+    onCardClick && current !== undefined
+      ? (place: HandPlace) => onCardClick(current, place)
+      : undefined;
 
   return (
     <div className="absolute inset-0" inert={inert}>
@@ -132,22 +172,27 @@ export function SingleStage({
               look="stage"
               tiles={view.tiles}
               prizePosition={view.prizePosition}
+              points={closedTilePoints(view)}
             />
           )
         }
-        info={<StageInfo view={view} />}
+        info={
+          // As the footer's cards: none while a guess is typed.
+          <StageInfo
+            view={view}
+            onCardClick={dimFooter ? undefined : onPlaceClick}
+          />
+        }
         footer={
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
-            waiting={player?.waitingDouble}
+            waiting={waitingOf(player)}
             onLetter={onLetter}
-            onCardClick={
-              onCardClick && current !== undefined
-                ? (place) => onCardClick(current, place)
-                : undefined
-            }
+            onCardClick={onPlaceClick}
             dimmed={dimFooter}
+            slide={slide}
+            was={old && { hand: old.hand, waiting: waitingOf(old) }}
           />
         }
         overlay={

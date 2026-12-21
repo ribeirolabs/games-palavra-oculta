@@ -12,6 +12,22 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
+### anim-second-chance
+
+- **Goal:** Playing Second Chance or Extra Life animates, with a smooth transition like the other card actions, instead of just closing the dialog, on every screen that shows the game.
+- **Covers:** owner requests of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox)
+- **Done when:** As its plan says.
+
+### sound-round-end
+
+- **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
+- **Covers:** `docs/design/sounds.md` (the `round-end` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-end.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-word-right
+- **Depends on:** play-sounds, play-flip-sounds (merged)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
@@ -101,3 +117,140 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** engine-card-play-time (merges first); wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
 - **Done when:** As its plan says.
+
+### play-sounds
+
+- **Goal:** Play the game's sounds: one shared player that loads the files, follows the animations' timings (reduced motion included) and sets each sound's play speed (the level is already in each file). Starts with the right letter (`letter-right`, `card-turn`, `points-up`) and the wrong one (`letter-wrong`), so a later sound only needs its file and an entry in a list. With the TV and the admin both open, only the admin window plays. No mute button.
+- **Covers:** scope technical.md (Sound) and `docs/design/sounds.md` ("A right letter, step by step", "Notes for wiring")
+- **Files owned:** As in its plan, `docs/plans/play-sounds.md`
+- **Depends on:** sound-map (merged)
+- **Done when:** Calling a right letter plays its three sounds at the times in sounds.md, once per copy of the letter for the last two and with `points-up` rising a step each time; undo replays nothing; no sound gives away the word or a face-down defense; and all checks pass. Not blocking: background music and how long the clock ticks are still open.
+
+### play-streak-sounds
+
+- **Goal:** Play the streak's sounds: `streak-step` as each diamond lands, `streak-full` as a full streak's diamonds light up, and `card-turn` as the streak card turns over. A new diamond stays empty until it lands. The merge also brought in `click.mp3`, not wired yet, and the sound test page.
+- **Covers:** `docs/design/sounds.md` ("Streak steps"), owner requests of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/play-streak-sounds.md`
+- **Depends on:** play-sounds (merged)
+- **Done when:** As its plan says.
+
+### anim-idle
+
+- **Goal:** Idle motion on the TV stage: a light crosses the current player's panel every 6 s; while their timer is in its warning the panel shakes once a second, twice as hard in the last 3, and stays still while paused; the stage hand's cards float one after the other, only rare ones also glow, and a waiting Double stays still; a card shown on its own turns slowly in 3D (card details, earned, bought and last-place card, attack and defense, target choice, X-Ray pick, after-miss offer); the word's closed tiles turn slowly in 3D, one after the other, while open letters stay still; the small cards in the other players' TV panels turn slowly in 3D, out of step with each other. 3D turns follow a smooth circle. Motion grows from rest after a card lands and goes flat as it leaves. In the timer warning the light and the other players' small cards settle, so only the panel shakes in the top row. While paused the light, hand, tiles and small cards settle and stay still; a card shown on its own keeps turning. Nothing moves with reduced motion.
+- **Covers:** owner decision 206, design's answer in `inbox/dev/anim-idle.md` and `docs/design/animations/index.html` ("Em repouso", values in `IDLE` and `SHAKE`), the prototypes at commits 6a67d09, 325e287 and 7b537b7 on `refs/heads/idle-animations` (not for merge as is)
+- **Files owned:** Set by its plan
+- **Depends on:** anim-all-or-nothing (merged; its scenes measure the hand cards anim-idle moves). Design approved (857335a)
+- **Done when:** The motions are built to the design's values, with stories.
+
+### play-click-sound
+
+- **Goal:** Every control that works makes a soft wooden click the moment the host uses it, by mouse, touch or keyboard. A greyed-out control stays silent.
+- **Covers:** scope technical.md (Sound), `docs/design/sounds.md` (the `click` row)
+- **Files owned:** As in its plan, `docs/plans/play-click-sound.md`
+- **Depends on:** play-sounds, sound-map (merged)
+- **Done when:** As its plan says.
+
+### fix-last-active-player
+
+- **Goal:** When a player completes the word, keep showing them as the active player in the player panels while the word is revealed, instead of showing no active player.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
+- **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
+
+### fix-right-letter-story
+
+- **Goal:** The story `Screens/Single` `RightLetterKeepsTheSecret` passes every time. It was already fixed once in wave 6 (timing: fixed waits, then reading the panel).
+- **Covers:** owner report of 2026-12-21
+- **Files owned:** Set by the session; likely `src/screens/single/SingleScreen.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The story passes repeatedly, and the cause is reported.
+- **Cause:** a stale story, no leak in the game. Since ef1cb67 the copied panel row fades on its own, but the story checked the whole copy's opacity. `WrongLetterKeepsTheSecret` was fixed too.
+
+### anim-card-details
+
+- **Goal:** An opened card flies from its place to the big card's place and back on closing, on the TV and the single screen. Jogar plays the big card itself. The host panel's details fade in.
+- **Covers:** owner request of 2026-12-21, scope screens.md (Card details), `docs/design/animations/index.html` ("Detalhes da carta")
+- **Files owned:** As in its plan, `docs/plans/anim-card-details.md`
+- **Depends on:** anim-all-or-nothing, anim-idle (merged)
+- **Done when:** As its plan says.
+
+### ui-tile-points
+
+- **Goal:** While a Double is in play, the word's closed tiles show what a called letter earns ("+2", "+4"...), with the same look as the round end's tile points. Nothing without a Double; Tudo ou nada never shows them, since it only affects the word guess. TV, single screen and host panel.
+- **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
+- **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
+- **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (all merged). `anim-double` is now in `AN/anim-played-card`
+- **Done when:** As its plan says.
+
+### anim-mark-exit
+
+- **Goal:** The marks beside a player's name (Curse, Block, Toll, Pressure and any other) animate out when they leave, on every screen with player panels.
+- **Covers:** owner playtest of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox)
+- **Done when:** As its plan says.
+
+### anim-turn-change
+
+- **Goal:** When the turn passes to another player, an animation draws the eye from the old player to the new one, so the change is obvious, on every screen with player panels.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** anim-mark-exit (merged). Design in `inbox/design/anim-turn-change.md`; plan approved by the owner
+- **Done when:** As its plan says.
+
+### play-flip-sounds
+
+- **Goal:** Play the flip sound, `card-turn`, everywhere a tile or card really turns over, the round end's remaining letters first. Slow idle turning and face-down defenses stay silent.
+- **Covers:** `docs/design/sounds.md` (the `card-turn` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/play-flip-sounds.md`
+- **Depends on:** play-sounds, play-streak-sounds (merged)
+- **Done when:** As its plan says.
+
+### sound-turn-change
+
+- **Goal:** Make the turn change sound, `turn-change`, with the owner and play it each time the turn passes to another player.
+- **Covers:** `docs/design/sounds.md` (the `turn-change` row), owner request of 2026-12-21, the follow-up from anim-turn-change
+- **Files owned:** As in its plan, `docs/plans/sound-turn-change.md`
+- **Depends on:** play-sounds, anim-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-timer
+
+- **Goal:** Tick once a second as a countdown runs out. How long it ticks is a setting, 10 seconds by default, chosen in the lobby and changeable during a game in the game menu (owner decision 210). A buzzer, `timer-up`, plays when a countdown reaches zero, also with the ticks off.
+- **Covers:** `docs/design/sounds.md` (the `timer-tick` and `timer-up` rows), owner requests of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings
+- **Depends on:** play-sounds (merged).
+- **Done when:** As its plan says.
+
+### sound-round-start
+
+- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
+- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-word-wrong
+
+- **Goal:** Make the wrong word sound, `word-wrong`, with the owner and play it on every wrong word guess, clear of the turn change sounds. After a wrong word the plate waits and leaves at 0.6 s, as the owner asked, and `turn-slide` and `turn-change` follow it.
+- **Covers:** `docs/design/sounds.md` (the `word-wrong` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-wrong.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-word-right
+
+- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess. That guess's letters no longer play `card-turn`, as the owner chose; `points-up` stays.
+- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
+- **Depends on:** play-sounds, play-flip-sounds (merged)
+- **Done when:** As its plan says.
+
+### fix-points-badge-timing
+
+- **Goal:** A right letter's points (the score and the +N in the player panels) appear only when the points animation lands.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing
+- **Done when:** As the goal says.

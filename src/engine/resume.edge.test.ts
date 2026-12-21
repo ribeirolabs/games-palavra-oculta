@@ -144,7 +144,9 @@ describe("two players with waiting cards at once", () => {
 
     const done = choose(carlaChose, "new", 40000);
     expect(done.pauseReasons).toEqual([]);
-    expect(done.turnTimer?.endsAt).toBe(90000);
+    expect(done.turnTimer?.endsAt).toBe(
+      90000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(done.turn?.player).toBe("ana");
   });
 
@@ -276,7 +278,9 @@ describe("a choice settled by a player leaving", () => {
     expect(left.pauseReasons).toEqual(["incomingCard"]);
 
     const after = choose(left, "new", 30000);
-    expect(after.turnTimer?.endsAt).toBe(90000);
+    expect(after.turnTimer?.endsAt).toBe(
+      90000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(after.pauseReasons).toEqual([]);
   });
 
@@ -380,7 +384,9 @@ describe("the host's pause on top of the full-hand pause", () => {
       remainingMs: 50000,
     });
     const after = choose(unpaused, "new", 40000);
-    expect(after.turnTimer?.endsAt).toBe(90000);
+    expect(after.turnTimer?.endsAt).toBe(
+      90000 + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("a held round start that runs under the menu starts held, with its full time once the menu closes", () => {
@@ -422,7 +428,9 @@ describe("card details on top of the full-hand pause", () => {
       remainingMs: 50000,
     });
     const after = choose(closed, "new", 30000);
-    expect(after.turnTimer?.endsAt).toBe(80000);
+    expect(after.turnTimer?.endsAt).toBe(
+      80000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(after.pauseReasons).toEqual([]);
   });
 });
@@ -471,7 +479,9 @@ describe("the turn timer's last millisecond", () => {
     expect(act(held, { type: "passTurn" }, 1_000_000)).toBe(held);
 
     const after = choose(held, "new", 100000);
-    expect(after.turnTimer?.endsAt).toBe(110001);
+    expect(after.turnTimer?.endsAt).toBe(
+      110001 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(act(after, { type: "passTurn" }, 110000)).toBe(after);
     const passed = act(
       after,
@@ -532,7 +542,9 @@ describe("replays", () => {
     };
     const first = run();
     expect(first).toEqual(run());
-    expect(first.turnTimer?.endsAt).toBe(9_000_000_000_000 + 50000);
+    expect(first.turnTimer?.endsAt).toBe(
+      9_000_000_000_000 + 50000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(first.pauseReasons).toEqual([]);
     expectValidHands(first);
   });

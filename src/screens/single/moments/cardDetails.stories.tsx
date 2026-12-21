@@ -184,10 +184,23 @@ export const AtRoundEnd: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    const [close] = within(canvasElement).getAllByRole("button", {
-      name: /^Fechar/,
+    const choice = within(canvasElement).getByLabelText(
+      t("ui-incoming-card.region"),
+    );
+    await expectResultsBehind(choice);
+    const dialog = within(canvasElement).getByRole("dialog", {
+      name: t("ui-card-details.dialog"),
     });
-    await expectResultsBehind(close!);
+    await expect(dialog).toBeVisible();
+    // Over the results, with no stone between them.
+    const { x, y, width, height } = canvasElement
+      .querySelector('[data-part="round-end"]')!
+      .getBoundingClientRect();
+    await expect(
+      dialog.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+    ).toBe(true);
+    const area = dialog.closest('[data-part="stage"]')!.parentElement!;
+    await expect(getComputedStyle(area).backgroundImage).toBe("none");
   },
 };
 

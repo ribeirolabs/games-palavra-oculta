@@ -15,25 +15,33 @@ export const turnBody = tv({
     // Beside the title when the legend drops.
     letterWorth:
       "mr-auto flex items-center gap-1.5 text-[15px]/5 text-brass-305",
-    worth: "flex items-center gap-1.5 text-[17px]/5 font-bold text-gold-260",
+    worth: "flex items-center gap-2 text-[17px]/5 font-bold text-gold-260",
     guess: "grid grid-cols-2 gap-3 @max-[320px]:grid-cols-1",
     hand: "grid @max-[320px]:grid-cols-2",
     // Clear of the expiry pips, which hang under a rare card.
     card: "flex min-w-0 flex-col gap-[11px]",
-    // A played Double, 8 px up.
-    waiting: "relative -top-2",
+    // A played card, 8 px up.
+    waiting:
+      "relative -top-2 transition-[filter] duration-400 motion-reduce:transition-none",
     badge: "absolute -top-2.5 -right-2",
     noCards: "text-base/5 text-brass-305",
     hint: "mt-[7px] text-sm/[18px] text-brass-305",
   },
   variants: {
+    // all-or-nothing-closed: a bet that counts for nothing goes grey in its place.
+    closed: { true: { waiting: "brightness-70 saturate-30" } },
     // Room for the lifted card and its badge.
     raised: { true: { hand: "mt-3.5" } },
     places: {
       3: { hand: "grid-cols-3 gap-2.5" },
-      // From `host-panel-double-full-hand`: smaller buttons under the cards too.
+      // From `host-panel-double-full-hand`: smaller buttons under the cards
+      // too, where "Vale normal" can take two lines.
       4: {
-        hand: "grid-cols-4 gap-2 [&>*>:nth-child(2)]:px-0.5 [&>*>:nth-child(2)]:text-[14px]",
+        hand: "grid-cols-4 gap-2 [&>*>:nth-child(2)]:px-0.5 [&>*>:nth-child(2)]:text-[14px] [&>*>:nth-child(2)]:leading-none [&>*>:nth-child(2)]:whitespace-normal",
+      },
+      // The same, a size smaller, and on two rows where a name wouldn't fit.
+      5: {
+        hand: "grid-cols-5 gap-x-1.5 gap-y-5 @max-[360px]:grid-cols-3 [&>*>:nth-child(2)]:px-0 [&>*>:nth-child(2)]:text-[13px] [&>*>:nth-child(2)]:leading-none [&>*>:nth-child(2)]:whitespace-normal",
       },
     },
     swatch: {

@@ -1,12 +1,14 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
+import { inStep } from "../components/idle";
 import { LetterPick } from "../components/LetterPick/LetterPick";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StealPicker } from "../components/StealPicker/StealPicker";
 import { TargetPicker } from "../components/TargetPicker/TargetPicker";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { StagePick } from "../components/XRayPick/XRayPick";
-import type { HostView, PlayerId, PublicView } from "../engine/types";
+import type { HostView, PublicView } from "../engine/types";
 import { t } from "../i18n";
 import { pickCancel } from "../screens/pickCancel";
 import { stealChoice } from "../screens/steal";
@@ -50,6 +52,7 @@ import {
   toLayer,
   type Box,
 } from "./motion";
+import { covered, handOf, useUndone } from "./undone-play";
 
 const { io, inn } = ease;
 
@@ -68,14 +71,6 @@ const pickOf = ({ phase }: PublicView) =>
   phase.kind === "choosingSteal"
     ? phase
     : null;
-
-const handOf = (view: PublicView, id: PlayerId | undefined) =>
-  view.players.find((p) => p.id === id)?.hand ?? [];
-
-/** What opens over the stage sits under the scene's layer. */
-const covered = (view: PublicView) =>
-  view.cardDetails !== null ||
-  view.pauseReasons.some((reason) => reason === "menu" || reason === "peek");
 
 /**
  * The scene, if this change was a Cancelar. An undo has no event, so it is
@@ -105,45 +100,14 @@ function sceneOf(before: PublicView, after: PublicView): Scene | null {
     : null;
 }
 
-/** What the scene stands on: it stops when any of this changes. */
-const ground = (view: PublicView) =>
-  JSON.stringify([
-    view.events,
-    view.phase,
-    view.turn?.player,
-    handOf(view, view.turn?.player),
-    view.tiles,
-    covered(view),
-  ]);
-
 /**
  * Cancelar: the card flies from its pick back to its place in the hand, while
- * the pick fades or its attack board opens onto the stage. Not an event's scene: it compares
- * each view with the one before, while rendering, so a scene that has to stop
- * is gone before another one measures the stage.
+ * the pick fades or its attack board opens onto the stage. Not an event's scene:
+ * see `useUndone`.
  */
 export function CancelPlay({ view }: { view: PublicView }) {
-  const [{ last, scene, plays }, setState] = useState<{
-    last: PublicView;
-    scene: Scene | null;
-    /** Scenes so far: each one mounts anew. */
-    plays: number;
-  }>({ last: view, scene: null, plays: 0 });
-  if (last !== view) {
-    const started = sceneOf(last, view);
-    setState({
-      last: view,
-      scene:
-        started ??
-        (scene && ground(scene.after) === ground(view) ? scene : null),
-      plays: started ? plays + 1 : plays,
-    });
-  }
-  const onDone = useCallback(
-    () => setState((state) => ({ ...state, scene: null })),
-    [],
-  );
-  return scene && <CancelScene key={plays} {...scene} onDone={onDone} />;
+  const { scene, key, onDone } = useUndone(view, sceneOf);
+  return scene && <CancelScene key={key} {...scene} onDone={onDone} />;
 }
 
 function CancelScene({
@@ -174,7 +138,7 @@ function CancelScene({
       index,
       change: "in",
       held: player?.hand.length ?? 0,
-      waiting: player?.waitingDouble ?? null,
+      waiting: waitingOf(player),
     } as const;
     const landing = main && handWell(main, index, hand.waiting);
     const held = landing?.firstElementChild;
@@ -203,7 +167,9 @@ function CancelScene({
         word: toLayer(stageWord, layer),
       });
       for (const move of board.board.getAnimations({ subtree: true }))
-        move.currentTime = flight.elapsed * 1000;
+        // The idle loops keep their own time.
+        if (!(move instanceof CSSAnimation))
+          move.currentTime = flight.elapsed * 1000;
     }
     const values = board && partsNow(board);
     const rest = home(picked, layer);
@@ -236,7 +202,7 @@ function CancelScene({
       io,
     );
     play(
-      flying.firstElementChild,
+      flying.querySelector('[data-part="card-ring"]'),
       backdrop,
       0,
       onBoard ? FADE : BACKDROP,
@@ -247,9 +213,9 @@ function CancelScene({
     hide(held);
 
     // The others wait where they were, or where their move there had got to,
-    // then make room. A fourth place is open as the card lands.
+    // then make room. A new place is open as the card lands.
     const opens = placesChange(hand);
-    if (opens) sizeName(play, flying, "toFour", 0, CARD, io);
+    sizeName(play, flying, hand, 0, CARD, io);
     moveHand(
       play,
       main,
@@ -270,7 +236,12 @@ function CancelScene({
   }, [player, index, onBoard, flight, onDone]);
 
   return (
-    <div ref={root} data-part="cancel-play" className="absolute inset-0">
+    <div
+      ref={root}
+      data-part="cancel-play"
+      data-playing
+      className="absolute inset-0"
+    >
       <div
         ref={copy}
         inert
@@ -281,15 +252,25 @@ function CancelScene({
         <PickCopy view={before} />
       </div>
       <div ref={card} data-part="flying-card" className="absolute top-0 left-0">
+        {/* It turns as its pick's does, whole or only its face, inside what flies and is measured. */}
         <div
-          className={`absolute inset-0 ${onBoard ? "rounded-[44px] shadow-glow-attack" : "rounded-[24px] ring-4 ring-gold-260"}`}
-        />
-        {player && (
-          <Card
-            card={player.hand[index]!}
-            className={onBoard ? "[zoom:2]" : "[zoom:1.05]"}
+          ref={onBoard ? undefined : inStep}
+          className={
+            onBoard ? "relative" : "idle-shown relative [--idle-depth:840px]"
+          }
+        >
+          <div
+            data-part="card-ring"
+            className={`absolute inset-0 ${onBoard ? "rounded-[44px] shadow-glow-attack" : "rounded-[24px] ring-4 ring-gold-260"}`}
           />
-        )}
+          {player && (
+            <Card
+              card={player.hand[index]!}
+              idle={onBoard ? "shown" : undefined}
+              className={onBoard ? "[zoom:2]" : "[zoom:1.05]"}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

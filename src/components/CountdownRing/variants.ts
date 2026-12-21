@@ -1,6 +1,6 @@
 import { tv } from "tailwind-variants";
 
-import { timeLeft } from "../../engine/timer";
+import { isPaused, timeLeft } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 
 export type RingSize = "lg" | "md" | "sm" | "xs";
@@ -93,6 +93,6 @@ export function ringTone(
   now: number,
   warnSeconds = 4,
 ): RingTone {
-  if (timer.endsAt === null) return "grey";
+  if (isPaused(timer, now)) return "grey";
   return Math.ceil(msLeft(timer, now) / 1000) <= warnSeconds ? "red" : "gold";
 }

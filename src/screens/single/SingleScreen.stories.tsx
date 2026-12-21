@@ -9,11 +9,17 @@ import {
   within,
 } from "storybook/test";
 
+import {
+  RIGHT_SHOWS_AT,
+  WRONG_SHOWS_AT,
+} from "../../animations/anim-letter.timing";
+import { SLIDE } from "../../animations/turn-slide.timing";
 import { defaultSettings } from "../../engine/actions/lobby";
 import { reduce } from "../../engine/reduce";
 import { setPauseReason, startTimer } from "../../engine/timer";
 import type {
   ActionInput,
+  ActiveEffect,
   GameState,
   HeldCard,
   Player,
@@ -25,6 +31,13 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import {
+  eventually,
+  pointsAre,
+  record,
+  shown,
+  tilePoints,
+} from "../../fixtures/anim-double";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { expectPausedLine } from "../../fixtures/ui-single-paused";
 import { t } from "../../i18n";
@@ -230,6 +243,101 @@ export const Guessing: Story = {
   },
 };
 
+const bet: ActiveEffect = {
+  id: 8,
+  card: "all-or-nothing",
+  from: "nina",
+  on: "nina",
+  sinceRound: 1,
+  spent: false,
+  slot: 1,
+};
+/** Nina's turn with played Doubles, on closed tiles that show what a letter earns. */
+const doubled = (count: number, state?: Partial<GameState>) =>
+  game({
+    playerOverrides: { nina: { hand: [xRay] } },
+    state: {
+      ...state,
+      effects: [
+        ...Array.from({ length: count }, (_, i) => ({
+          ...bet,
+          id: i + 1,
+          card: "double" as const,
+          slot: 0,
+        })),
+        ...(state?.effects ?? []),
+      ],
+    },
+  });
+
+export const DoublePoints: Story = {
+  args: { state: doubled(1) },
+  play: pointsAre("+2"),
+};
+export const DoublePointsFour: Story = {
+  args: { state: doubled(2) },
+  play: pointsAre("+4"),
+};
+export const DoublePointsPaused: Story = {
+  args: { state: setPauseReason(doubled(1), "manual", true, Date.now()) },
+  play: pointsAre("+2"),
+};
+export const DoublePointsBesideBet: Story = {
+  args: { state: doubled(1, { effects: [bet] }) },
+  play: pointsAre("+2"),
+};
+/** A bet alone raises no letter. */
+export const BetNoPoints: Story = {
+  args: { state: doubled(0, { effects: [bet] }) },
+  play: pointsAre(""),
+};
+export const DoubleCursedNoPoints: Story = {
+  args: {
+    state: doubled(1, {
+      effects: [{ ...bet, id: 9, card: "curse", from: "bia" }],
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoubleCutInNoPoints: Story = {
+  args: {
+    state: doubled(1, { phase: { kind: "cutInGuess", player: "davi" } }),
+  },
+  play: pointsAre(""),
+};
+export const DoublePositionPickNoPoints: Story = {
+  args: {
+    state: doubled(1, {
+      phase: {
+        kind: "choosingPosition",
+        play: { player: "nina", card: "x-ray" },
+      },
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoublePointsLetterPick: Story = {
+  args: {
+    state: doubled(1, {
+      phase: {
+        kind: "choosingLetter",
+        play: { player: "nina", card: "banned-letter" },
+      },
+    }),
+  },
+  play: pointsAre("+2"),
+};
+/** None while a guess is typed, and all back at once when it is cancelled. */
+export const DoubleGuessCancelled: Story = {
+  args: { state: doubled(1) },
+  play: async ({ canvasElement }) => {
+    await typeGuess(canvasElement, "Q");
+    await expect(tilePoints(canvasElement)).toBe("");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(tilePoints(canvasElement)).toBe("+2"));
+  },
+};
+
 export const GuessReady: Story = {
   play: async ({ args, canvasElement }) => {
     await typeGuess(canvasElement, "QUIJ");
@@ -292,7 +400,13 @@ export const GuessByClick: Story = {
     await addToGuess(canvasElement, "I");
     // Banned by Leo, but the word may hold it.
     await addToGuess(canvasElement, "J");
-    await addToGuess(canvasElement, "Z");
+    await expect(input).toHaveValue("QUIJ");
+    // Not buttons any more: a press makes no click, and never calls the letter.
+    const letters = within(
+      canvas.getByRole("group", { name: t("ui-alphabet.group") }),
+    );
+    await expect(letters.queryAllByRole("button")).toHaveLength(0);
+    await userEvent.click(letters.getByText("Z"));
     await expect(input).toHaveValue("QUIJ");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await userEvent.keyboard("{Enter}");
@@ -417,33 +531,45 @@ export const GuessPausedUndo: Story = {
   },
 };
 
-/** Calls `letter` for real and returns what the panels show, the copy or the real row. */
-async function call(canvasElement: HTMLElement, letter: string) {
-  await userEvent.keyboard(letter.toLowerCase());
-  const row = () =>
-    [...canvasElement.querySelectorAll('[data-part="players"]')].filter(
-      (el) =>
-        !el.closest('[data-part="before"]') ||
-        getComputedStyle(el.closest('[data-part="before"]')!).opacity === "1",
-    );
-  return () => {
-    const shown = row().filter(
-      (el) => getComputedStyle(el).visibility === "visible",
-    );
-    const bar = shown[0]?.querySelector('[role="progressbar"]');
-    return {
-      rows: shown.length,
-      seconds: Number(bar?.getAttribute("aria-valuenow")),
-      // The current player's panel is the one with the bar.
-      current: ["Bia", "Leo", "Nina", "Davi", "Rui"].find((name) =>
-        [...(shown[0]?.children ?? [])].some(
-          (panel) =>
-            panel.querySelector('[role="progressbar"]') &&
-            panel.textContent?.includes(name),
-        ),
+/**
+ * Calls `letter` for real and reads the panels on every frame, the copy or the
+ * real row, until they show `result`. Returns what they showed, in order, and
+ * the seconds it took: a slow machine can only make that longer.
+ */
+async function call(
+  canvasElement: HTMLElement,
+  letter: string,
+  result: string,
+) {
+  const panels = () => {
+    const rows = [
+      ...canvasElement.querySelectorAll('[data-part="players"]'),
+    ].filter(shown);
+    // The current player's panel is the one with the bar.
+    const bar = rows[0]?.querySelector('[role="progressbar"]');
+    // While the turn passes, the bar rides on the plate, between panels.
+    if (bar?.closest('[data-part="plate"]')) return "sliding";
+    const current = NAMES.find((name) =>
+      [...(rows[0]?.children ?? [])].some(
+        (panel) => panel.contains(bar!) && panel.textContent?.includes(name),
       ),
-    };
+    );
+    const more = Number(bar?.getAttribute("aria-valuenow")) > 30;
+    return `${rows.length} row, ${current}, ${more ? "over 30 s" : "up to 30 s"}`;
   };
+  const { stop } = record(panels);
+  const before = panels();
+  const start = performance.now();
+  await userEvent.keyboard(letter.toLowerCase());
+  // The first change, the plate's start included: nothing may move before it.
+  await eventually(() => expect(panels()).not.toBe(before));
+  const seconds = (performance.now() - start) / 1000;
+  await eventually(() => expect(panels()).toBe(result));
+  // Until the copy leaves, so a second row would show too.
+  await eventually(() =>
+    expect(canvasElement.querySelector('[data-part="before"]')).toBeNull(),
+  );
+  return { seen: stop().filter((frame) => frame !== "sliding"), seconds };
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -452,15 +578,10 @@ export const RightLetterKeepsTheSecret: Story = {
   // Built at render: in `args` the clock would run from the file's load.
   render: () => <Playing state={game({ seconds: 30 })} />,
   play: async ({ canvasElement }) => {
-    const panels = await call(canvasElement, "Q");
-    await wait(250);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
-    await expect(panels().seconds).toBeLessThanOrEqual(30);
-    // Not a fixed wait: the scene runs on frames, which a background window slows.
-    await waitFor(() => expect(panels().seconds).toBeGreaterThan(30), {
-      timeout: 4000,
-    });
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
+    const result = "1 row, Nina, over 30 s";
+    const { seen, seconds } = await call(canvasElement, "Q", result);
+    await expect(seen).toEqual(["1 row, Nina, up to 30 s", result]);
+    await expect(seconds).toBeGreaterThanOrEqual(RIGHT_SHOWS_AT);
   },
 };
 
@@ -468,14 +589,10 @@ export const RightLetterKeepsTheSecret: Story = {
 export const WrongLetterKeepsTheSecret: Story = {
   render: () => <Playing state={game({ seconds: 30 })} />,
   play: async ({ canvasElement }) => {
-    const panels = await call(canvasElement, "Z");
-    await wait(500);
-    await expect(panels()).toMatchObject({ rows: 1, current: "Nina" });
-    await expect(panels().seconds).toBeLessThanOrEqual(30);
-    await waitFor(
-      () => expect(panels()).toMatchObject({ rows: 1, current: "Davi" }),
-      { timeout: 4000 },
-    );
+    const result = "1 row, Davi, over 30 s";
+    const { seen, seconds } = await call(canvasElement, "Z", result);
+    await expect(seen).toEqual(["1 row, Nina, up to 30 s", result]);
+    await expect(seconds).toBeGreaterThanOrEqual(WRONG_SHOWS_AT);
   },
 };
 
@@ -524,6 +641,37 @@ export const RightLetterKeepsTheLine: Story = {
     await expect(line(canvasElement)).toContain(timeUp);
     await wait(900);
     await expect(line(canvasElement)).not.toContain(timeUp);
+  },
+};
+
+/** A wrong word guess: Nina's line stays until the plate leaves her, then Davi's takes over for good. Undone and guessed again, it stays again. */
+export const WrongGuessKeepsTheLine: Story = {
+  args: { state: game({ seconds: -1 }) },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement }) => {
+    const timeUp = t("ui-host-controls.timeUp", { name: "Nina" });
+    const held = () =>
+      canvasElement.querySelector('[data-part="held-controls"]');
+    const guessWrong = async () => {
+      await typeGuess(canvasElement, "ZZZZ");
+      await userEvent.keyboard("{Enter}");
+      const start = performance.now();
+      await expect(held()).not.toBeNull();
+      await expect(line(canvasElement)).toContain(timeUp);
+      await eventually(() => expect(held()).toBeNull());
+      const seconds = (performance.now() - start) / 1000;
+      await expect(seconds).toBeGreaterThan(SLIDE.guess - 0.1);
+      await expect(line(canvasElement)).not.toContain(timeUp);
+    };
+    await guessWrong();
+    // Past another whole wait: the hold ends only once.
+    const { stop } = record(() => held() !== null);
+    await wait(SLIDE.guess * 1000 + 300);
+    await expect(stop()).toEqual([false]);
+
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(line(canvasElement)).toContain(timeUp);
+    await guessWrong();
   },
 };
 

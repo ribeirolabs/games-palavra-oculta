@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import type { ReactNode } from "react";
-import { expect, fn, within } from "storybook/test";
+import { useState, type ReactNode } from "react";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import { publicView } from "../../engine/view";
 import type {
@@ -11,9 +11,16 @@ import type {
   PublicPlayer,
   PublicTimer,
 } from "../../engine/types";
+import type { LeavingMark } from "../../animations/mark-exit.timing";
+import {
+  drawnCurrent,
+  SLIDE,
+  type TurnSlide,
+} from "../../animations/turn-slide.timing";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import { timelineNow } from "../marks";
 import { StreakTray } from "../StreakTray/StreakTray";
-import { PlayerPanel, PlayerRow } from "./PlayerPanel";
+import { PlayerPanel, PlayerPlate, PlayerRow } from "./PlayerPanel";
 
 const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
   card,
@@ -370,6 +377,121 @@ export const Out: Story = {
   ),
 };
 
+type MarkCard = LeavingMark["card"];
+
+/**
+ * `stays` and `leaves` on Bia, in three panels as MarksRow draws them:
+ * `leaves` starts its exit half a second after the story opens.
+ */
+function LeavingRow({
+  args,
+  stays,
+  leaves,
+  out = false,
+}: {
+  args: Story["args"];
+  stays: Marks;
+  leaves: MarkCard[];
+  out?: boolean;
+}) {
+  const [start] = useState(
+    () => Number(document.timeline.currentTime ?? 0) + 500,
+  );
+  const player = (overrides: Partial<Player>) => ({
+    ...one({ out, ...overrides }, stays),
+    leaving: leaves.map((card) => ({ card, start })),
+  });
+  return (
+    <div className="flex items-start gap-10">
+      <PlayerPanel
+        {...args}
+        layout="tv"
+        maxWrongLetters={3}
+        player={player({ hand: [up("double")] })}
+      />
+      {!out && (
+        <PlayerPanel
+          {...args}
+          layout="tv"
+          maxWrongLetters={3}
+          player={player({ name: "Nina", score: 17, roundPoints: 4 })}
+          role="current"
+          streak={<StreakTray streak={0} length={3} />}
+        />
+      )}
+      <AdminColumn>
+        <PlayerPanel
+          {...args}
+          layout="admin"
+          maxWrongLetters={3}
+          player={player({ hand: [up("double")] })}
+        />
+      </AdminColumn>
+    </div>
+  );
+}
+
+/**
+ * Each leaving mark is gone, and the `stays` marks are still labelled in every
+ * panel. `tollSizes`: the Toll's size after, in each panel.
+ */
+const leavesAll =
+  (stays: string[], panels: number, tollSizes?: number[]): Story["play"] =>
+  async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll("[data-leaving]").length).toBe(
+      panels,
+    );
+    await waitFor(
+      () => expect(canvasElement.querySelector("[data-leaving]")).toBeNull(),
+      { timeout: 3000 },
+    );
+    for (const label of stays)
+      await expect(
+        canvasElement.querySelectorAll(`[role="img"][aria-label="${label}"]`),
+      ).toHaveLength(panels);
+    if (!tollSizes) return;
+    await waitFor(() =>
+      expect(
+        [
+          ...canvasElement.querySelectorAll(
+            `[role="img"][aria-label="Pedágio"] svg`,
+          ),
+        ].map((svg) => getComputedStyle(svg).width),
+      ).toEqual(tollSizes.map((size) => `${size}px`)),
+    );
+  };
+
+/** The Curse swells, shrinks away and its space closes: the name slides back. */
+export const MarkLeaving: Story = {
+  render: (args) => <LeavingRow args={args} stays={{}} leaves={["curse"]} />,
+  play: leavesAll([], 3),
+};
+
+/** The Block leaves three marks: the other two grow to the normal size as its space closes. */
+export const MarkLeavingFromThree: Story = {
+  render: (args) => (
+    <LeavingRow
+      args={args}
+      stays={{ cursed: true, tolled: true }}
+      leaves={["block"]}
+    />
+  ),
+  play: leavesAll(["Maldição", "Pedágio"], 3, [36, 46, 17]),
+};
+
+/** A player out of the round: the same exit, in the mark's grey. */
+export const MarkLeavingOut: Story = {
+  render: (args) => (
+    <LeavingRow
+      args={args}
+      stays={{ tolled: true }}
+      leaves={["pressure"]}
+      out
+    />
+  ),
+  play: leavesAll(["Pedágio"], 2),
+};
+
 const long = one({
   name: "Maria Eduarda Albuquerque",
   score: 128,
@@ -665,5 +787,140 @@ export const AdminDoubleWaiting: Story = {
     for (const card of cards) await userEvent.click(card);
     const { calls } = (args.onCardClick as ReturnType<typeof fn>).mock;
     await expect(calls.map(([place]) => place)).toEqual([0, 1, 2]);
+  },
+};
+
+// ---------- The plate slides
+
+/** tv-round's row with the plate going to `to`, set off as it mounts unless `held`. */
+function SlidingRow({
+  args,
+  from,
+  to,
+  held = false,
+}: {
+  args: Story["args"];
+  from: string | null;
+  to: string;
+  held?: boolean;
+}) {
+  const [start] = useState(() => (held ? null : timelineNow()));
+  const slide: TurnSlide = {
+    from,
+    to,
+    start,
+    bar: from === null ? null : 0.4,
+    seconds: null,
+    chained: false,
+  };
+  const current = drawnCurrent(to, slide);
+  const players = [bia!, leo!, nina!, davi!, rui!];
+  return (
+    <PlayerRow
+      ids={players.map((p) => p.id)}
+      slide={slide}
+      plate={<PlayerPlate turnTimer={timer(60_000)} now={0} slide={slide} />}
+    >
+      {players.map((player) => (
+        <PlayerPanel
+          key={player.id}
+          {...args}
+          layout="tv"
+          maxWrongLetters={3}
+          player={player}
+          role={player.id === current ? "current" : undefined}
+          plated
+          swap={
+            start !== null && (player.id === from || player.id === to)
+              ? { slide, was: player.id === from ? "current" : undefined }
+              : undefined
+          }
+        />
+      ))}
+    </PlayerRow>
+  );
+}
+
+/** Stops every motion of the slide at `ms` from its start. */
+const stopAt = (root: HTMLElement, ms: number) => {
+  for (const a of root.getAnimations({ subtree: true }))
+    if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) {
+      a.pause();
+      a.currentTime = ms;
+    }
+};
+const plateOf = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-part="plate"]')!;
+const panels = (root: HTMLElement) =>
+  [...root.querySelector('[data-part="players"]')!.children].slice(
+    0,
+    5,
+  ) as HTMLElement[];
+const translateOf = (el: HTMLElement) =>
+  getComputedStyle(el)
+    .translate.split(" ")
+    .map((v) => parseFloat(v) || 0);
+
+/** Halfway from Nina to Davi: the plate under every name, each panel on its stone. */
+export const PlateMidSlide: Story = {
+  render: (args) => <SlidingRow args={args} from="nina" to="davi" />,
+  play: async ({ canvasElement: root }) => {
+    // Early on, Nina's old big look still shows over the plate and the stones.
+    stopAt(root, 40);
+    const copy = panels(root)[2]!.querySelector<HTMLElement>(
+      ":scope > [data-copy]",
+    )!;
+    const name = within(copy).getByText("Nina");
+    const box = name.getBoundingClientRect();
+    // An inert copy takes no clicks, so the point skips it: only for the check.
+    copy.inert = false;
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    );
+    copy.inert = true;
+    await expect(hit?.closest("[data-copy]")).toBe(copy);
+    stopAt(root, (SLIDE.go * 1000) / 2);
+    await expect(translateOf(plateOf(root))[0]).toBeCloseTo(-160, 0);
+    const [, , ninaPanel, daviPanel] = panels(root);
+    await expect(parseFloat(getComputedStyle(daviPanel!).width)).toBeCloseTo(
+      380,
+      0,
+    );
+    await expect(parseFloat(getComputedStyle(ninaPanel!).width)).toBeCloseTo(
+      380,
+      0,
+    );
+    await expect(root.querySelectorAll("[data-stone]")).toHaveLength(5);
+    // The wood, the light and the bar are the plate's only.
+    await expect(root.querySelectorAll(".idle-light")).toHaveLength(1);
+    await expect(plateOf(root).querySelector(".idle-light")).not.toBeNull();
+    await expect(within(plateOf(root)).getByRole("progressbar")).toBeVisible();
+  },
+};
+
+/** Held for a scene: Nina still on the plate, which waits at her place. */
+export const HeldSlide: Story = {
+  render: (args) => <SlidingRow args={args} from="nina" to="davi" held />,
+  play: async ({ canvasElement: root }) => {
+    const [, , ninaPanel] = panels(root);
+    await expect(getComputedStyle(ninaPanel!).width).toBe("440px");
+    await expect(translateOf(plateOf(root))[0]).toBe(-320);
+    await expect(
+      plateOf(root)
+        .getAnimations()
+        .every((a) => a.playState === "paused"),
+    ).toBe(true);
+  },
+};
+
+/** A new round: the plate falls onto Bia from 250 px up, as every panel starts small. */
+export const Fall: Story = {
+  render: (args) => <SlidingRow args={args} from={null} to="bia" />,
+  play: async ({ canvasElement: root }) => {
+    stopAt(root, 0);
+    await expect(translateOf(plateOf(root))).toEqual([0, -SLIDE.fallFrom]);
+    for (const panel of panels(root))
+      await expect(getComputedStyle(panel).width).toBe("320px");
   },
 };

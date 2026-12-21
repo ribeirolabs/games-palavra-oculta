@@ -82,6 +82,7 @@ describe("all-or-nothing", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana", points: 36 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
   });
 

@@ -1,34 +1,65 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { key } from "../components/Alphabet/variants";
+import { waitingOf } from "../components/StageFooter/wells";
+import { valueIconsOf } from "../components/ValueIcons/icons";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
+import { letterWorth } from "../engine/letterWorth";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { COUNT_UP, DROP, LETTER_LANDS_AT } from "./anim-double.timing";
 import {
+  BET_DROP,
+  BET_TURN,
   FIRST_TILE_AT,
+  letterCountsAt,
   letterSteps,
+  POINTS_AFTER,
+  pointsLandAt,
   RIGHT_SHOWS_AT,
+  STAR_POINTS_AFTER,
+  STAR_TURN_AFTER,
   TILE_GAP,
+  WORD_SHAKES_AT,
   WRONG_SHOWS_AT,
 } from "./anim-letter.timing";
+import {
+  BADGE_OUT,
+  COUNT_UP,
+  DROP,
+  LETTER_LANDS_AT,
+  PAID_DROP_AT,
+  TOSS_LANDS,
+} from "./anim-played-card.timing";
+import {
+  POINTS_FADE,
+  POINTS_RISE,
+  POINTS_WAVE,
+} from "./anim-tile-points.timing";
 import { Before, Over } from "./Before";
 import {
-  dropDouble,
+  dropBet,
+  dropCard,
+  dropIcon,
   ease,
   GLIDE,
-  flyDouble,
+  LIFTED,
   moveHand,
   panelScore,
   partsRoot,
   placesChange,
+  pointsIn,
+  pointsOn,
+  pointsOut,
   popBadge,
   reducedMotion,
+  sayNo,
+  SETTLED,
   stageParts,
   timeline,
   toLayer,
+  tossIcon,
   type Box,
   type StageParts,
 } from "./motion";
@@ -39,21 +70,26 @@ const { out, io, inn, back } = ease;
 const starPoints =
   "50.0,44.0 59.4,67.1 84.2,68.9 65.2,84.9 71.2,109.1 50.0,96.0 28.8,109.1 34.8,84.9 15.8,68.9 40.6,67.1";
 
+/** The middle of a closed tile's points badge and its text's size, in a full tile, and the text's size once it flies: from WordBoard and the chips below. */
+const BADGE = { x: 71, y: 277, text: 52 };
+const CHIP_TEXT = 84;
+
 const isGap = (c: string | null) => c === " " || c === "-";
 
 /** The real screen parts the scene moves or covers, found by their names. */
 interface Parts extends StageParts {
-  /** The active Double in the real hand. */
+  /** The active Double and the bet in the real hand. */
   pile?: Element;
+  bet?: Element;
   key?: Box;
   clickable: boolean;
   score?: HTMLElement;
   scoreBox?: Box;
   gain?: HTMLElement;
-  worth?: HTMLElement;
-  diamond?: Element;
-  /** The real tray, emptied by the card this letter earned. */
-  spentTray?: { box: Box; w: number };
+  /** The bet's icon beside "Palavra vale". */
+  betIcon?: Element;
+  /** The real tray, and which of its diamonds, from 1, this letter fills. */
+  tray?: { box: Box; w: number; diamond: number };
   count?: HTMLElement;
 }
 
@@ -114,6 +150,8 @@ function measure(
       e.player === event.player,
   );
   const tray =
+    hit &&
+    view.lastActionType !== "choosePosition" &&
     (streak > 0 || spent) &&
     named(
       main,
@@ -124,6 +162,7 @@ function measure(
   return {
     ...stageParts(main, root),
     pile: main.querySelector('[data-part="waiting-double"]') ?? undefined,
+    bet: main.querySelector('[data-part="waiting-bet"]') ?? undefined,
     key: keyEl && toLayer(keyEl, root),
     clickable: !!named(main, "group", t("ui-alphabet.group"))?.querySelector(
       "button",
@@ -131,15 +170,13 @@ function measure(
     gain: gain ?? undefined,
     score: score ?? undefined,
     scoreBox: score ? toLayer(score, root) : undefined,
-    worth: [...main.querySelectorAll("span")].find((el) =>
-      el.textContent?.startsWith(t("ui-round-info.worth")),
-    ),
-    spentTray:
-      tray && spent
-        ? { box: toLayer(tray, root), w: tray.offsetWidth }
-        : undefined,
-    diamond: tray
-      ? tray.firstElementChild?.children[Math.min(streak, length) - 1]
+    betIcon: main.querySelector('[data-part="icon-bet"]') ?? undefined,
+    tray: tray
+      ? {
+          box: toLayer(tray, root),
+          w: tray.offsetWidth,
+          diamond: spent ? length : Math.min(streak, length),
+        }
       : undefined,
     count:
       (panel && counterLabel
@@ -169,26 +206,48 @@ export default function LetterAnimation({
   const hit = event.kind === "letterRevealed";
   const points = hit ? event.points : 0;
   const xRay = view.lastActionType === "choosePosition";
-  // An active Double: whether it leaves with this letter.
+  // The round is over: the played cards already left the real hand, so the old
+  // hand and row stay until the results cover them.
+  const over = !view.turn;
+  // The played cards that waited, and whether they leave with this letter: the
+  // turn or the round ended. The round end covers them after an X-Ray that
+  // scores nothing.
   const index =
     event.kind === "letterRevealed" || event.kind === "letterMissed"
       ? view.players.findIndex((p) => p.id === event.player)
       : -1;
-  const waited = !!before?.players[index]?.waitingDouble;
-  // The turn or the round ended. The round end covers it after an X-Ray that
-  // scores nothing.
-  const used =
-    waited && !view.players[index]?.waitingDouble && (points > 0 || !xRay);
-  // Only the round's last letter scores and ends it.
-  const scores = used && points > 0;
-  // The round is over: the real hand is empty and the row has no current
-  // player, so the old ones stay until the results cover them.
-  const stays = waited && !view.turn;
+  const { double: waited, bet: openBet } = waitingOf(before?.players[index]);
+  const ends = points > 0 || !xRay;
+  const used = ends && !!waited && !view.players[index]?.waitingDouble;
+  const betUsed =
+    ends && !!openBet && !view.players[index]?.waitingAllOrNothing;
+  const stays = over && !!(waited || openBet);
+  // Only the round's last letter ends it and still counts on the old row.
+  const scores = stays && points > 0;
+  // This letter, or X-Ray's, opened half of the word: the bet stops counting.
+  const betDrops =
+    openBet?.closed === false &&
+    !!view.players[index]?.waitingAllOrNothing?.closed;
+  // The old line stays only while the new one would tell: WordValue holds its
+  // number, but not an icon that leaves nor a round that is over.
+  const oldLine =
+    over ||
+    (!!before && valueIconsOf(view).length < valueIconsOf(before).length);
   const positions = hit ? event.positions : [];
+  /** On the old word's closed tiles. */
+  const worth = before ? letterWorth(before) : undefined;
+  /** What they show again: this letter lifted the Curse. */
+  const lifted =
+    hit && before && worth === undefined ? letterWorth(view) : undefined;
+  // A wrong letter that ends the turn: the stage's word has none left to go.
+  const leaves = !hit && used && worth !== undefined;
   const [tiles, setTiles] = useState(() =>
     view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
   );
   const [parts, setParts] = useState<Parts | null>(null);
+  const [landed, setLanded] = useState(false);
+  /** The old row's countdown shows the time the letter gave. */
+  const [timed, setTimed] = useState(false);
 
   // Measure the real screen first, then draw the copies over it.
   useLayoutEffect(() => {
@@ -204,19 +263,39 @@ export default function LetterAnimation({
     const { play, after, count, stop } = timeline("forwards");
     // For what goes back to the screen's own look while the scene still plays.
     const flash = timeline("none");
+    // And for what keeps its old look until then.
+    const open = timeline("backwards");
     const hold = (target: Element | null | undefined, at: number) =>
       play(target, [{ opacity: 0 }, { opacity: 0 }], at, 0);
 
     // Nothing else tells the result before the letter does
     const shows = hit ? RIGHT_SHOWS_AT : WRONG_SHOWS_AT;
-    // When the Double leaves, the old hand waits for it, and so does the old
-    // row, unless there's nothing to count.
-    const gone = scores ? LETTER_LANDS_AT : used ? shows + DROP : shows;
-    const rowShows = hit && !scores ? shows : gone;
+    // When a played card leaves, the old hand waits for it, and so does the
+    // old row, unless there's nothing to count.
+    const gone = scores
+      ? LETTER_LANDS_AT
+      : used || betUsed
+        ? shows + DROP
+        : shows;
+    // The row waits for the points too, to add them as they arrive.
+    const lands =
+      event.kind === "letterRevealed" && points > 0
+        ? pointsLandAt(
+            event.positions.length,
+            event.prize && event.positions.at(-1) === view.prizePosition,
+          )
+        : shows;
+    const rowShows = hit && !scores ? lands : gone;
+    if (rowShows > shows && view.turn?.player === before?.turn?.player)
+      after(shows, () => setTimed(true));
     if (before) {
-      const hide = (target: Element | null | undefined, until: number) =>
+      const hide = (
+        target: Element | null | undefined,
+        until: number,
+        forGood = stays,
+      ) =>
         // Not opacity: a click on a hidden card would open it and end the scene.
-        (stays && target !== parts.infoLine ? play : flash.play)(
+        (forGood ? play : flash.play)(
           target,
           [{ visibility: "hidden" }, { visibility: "hidden" }],
           0,
@@ -224,32 +303,77 @@ export default function LetterAnimation({
         );
       for (const target of parts.early) hide(target, gone);
       hide(parts.row, rowShows);
-      hide(parts.infoLine, hit ? shows : gone);
+      if (oldLine) hide(parts.infoLine, gone, over);
       hide(part("tray"), rowShows);
-      if (hit) hold(part("before-info"), shows);
       if (!stays) {
         hold(part("before-players"), rowShows);
-        hold(part("before"), gone);
+        // Once the round is over, only the old line stays. The row has its own time.
+        for (const old of part("before")?.children ?? [])
+          if (
+            !old.matches('[data-part="before-players"]') &&
+            (!over || !old.matches('[data-part="before-info"]'))
+          )
+            hold(old, gone);
       }
     }
-    // A card this letter earned needs a fourth place, open before it arrives.
+    // Cards this letter earned can need new places, open before they arrive.
     const old = before?.players[index]?.hand.length ?? 0;
     const held = view.players[index]?.hand.length ?? 0;
     const main = partsRoot(el);
+    const waiting = waitingOf(view.players[index]);
     const hand = {
       index: held - 1,
       change: "in",
       held,
-      waiting: view.players[index]?.waitingDouble ?? null,
+      cards: held - old,
+      // A bet that drops meanwhile starts from its lift.
+      waiting: betDrops ? { ...waiting, bet: openBet } : waiting,
     } as const;
     if (before && main && held > old && placesChange(hand))
       moveHand(flash.play, main, el, hand, gone, GLIDE);
-    const pile = used ? part("waiting-double") : null;
-    // The score that bumps: the copy's own when the old row stays.
-    const copied = stays
-      ? panelScore(part("before-players"), index)
-      : undefined;
-    const score = copied ?? parts.score;
+    if (betDrops) {
+      const at = letterCountsAt(hit ? event.positions.length : 1);
+      dropBet(open.play, parts.bet, at, BET_DROP);
+      open.play(
+        parts.bet?.querySelector('[data-part="double-badge"]'),
+        [
+          { visibility: "visible", opacity: 1, scale: 1 },
+          { visibility: "visible", opacity: 0, scale: 0.4 },
+        ],
+        at,
+        BADGE_OUT,
+        inn,
+      );
+      const turned = (deg: number) => `perspective(400px) rotateY(${deg}deg)`;
+      const gold = "var(--color-gold-260)";
+      open.play(
+        parts.betIcon,
+        [
+          { color: gold, transform: turned(0) },
+          { color: gold, transform: turned(90), offset: 0.5 },
+          { transform: turned(-90), offset: 0.5 },
+          { transform: turned(0) },
+        ],
+        at,
+        BET_TURN,
+        io,
+      );
+    }
+    // The score the points fly to, and that bumps: the old row's while it shows.
+    const copied = panelScore(part("before-players"), index);
+
+    /** A played card is lost: it drops out of the old hand, with its icon. */
+    const drops = (place: "waiting" | "bet", at: number) => {
+      dropIcon(play, part(`icon-${place}`), at);
+      if (place === "waiting") dropCard(play, part("waiting-double"), at);
+      else
+        dropCard(
+          play,
+          part("waiting-bet"),
+          at,
+          openBet?.closed ? SETTLED : LIFTED,
+        );
+    };
 
     // The letter drops onto its key
     play(
@@ -290,10 +414,15 @@ export default function LetterAnimation({
       const share = event.points / n;
       const whole = Number.isInteger(share);
       const copy = part("board");
+      const opened: Element[] = [];
       const copyTiles = copy ? [...copy.querySelectorAll('[role="img"]')] : [];
       const sc = copied ? toLayer(copied, el) : parts.scoreBox;
-      if (scores && copied?.firstChild && sc) {
-        flyDouble(play, pile, sc, el, LETTER_LANDS_AT);
+      if (scores && copied?.firstChild) {
+        if (used) {
+          const at = LETTER_LANDS_AT - TOSS_LANDS;
+          tossIcon(play, part("icon-waiting"), copied, el, at);
+          dropCard(play, part("waiting-double"), at + PAID_DROP_AT);
+        }
         count(
           copied.firstChild,
           before!.players[index]!.score,
@@ -301,7 +430,9 @@ export default function LetterAnimation({
           LETTER_LANDS_AT,
           COUNT_UP,
         );
-      } else if (used) dropDouble(play, pile, shows);
+      } else if (used) drops("waiting", shows);
+      // In gold when it was open: the round is over, so it doesn't turn grey.
+      if (betUsed) drops("bet", letterCountsAt(n));
 
       let popped = points === 0 || !waited;
       event.positions.forEach((position, j) => {
@@ -315,24 +446,22 @@ export default function LetterAnimation({
         // The star's own beats in the reference
         const b = floats
           ? {
-              turn: 0.04,
+              turn: STAR_TURN_AFTER,
               drop: 0.32,
-              worth: 0.3,
               show: 0.5,
               fly: 0.9,
               flyFor: 0.45,
               gone: 1.35,
-              bump: 1.37,
+              bump: STAR_POINTS_AFTER,
             }
           : {
               turn: 0,
               drop: 0.3,
-              worth: j > 0 ? 0.3 : 0.25,
               show: 0.45,
               fly: 0.85,
               flyFor: 0.5,
               gone: 1.3,
-              bump: 1.34,
+              bump: POINTS_AFTER,
             };
 
         // The tile lifts, turns over and drops back
@@ -370,16 +499,19 @@ export default function LetterAnimation({
           io,
         );
 
-        play(
-          parts.worth,
-          [
-            { scale: 1.18, transformOrigin: "0 50%" },
-            { scale: 1, transformOrigin: "0 50%" },
-          ],
-          t + b.worth,
-          0.25,
-          out,
-        );
+        const badges = pointsOn(face);
+        opened.push(...badges);
+        // The number takes over from its badge. With no points, the badge
+        // turns away with the tile.
+        const rises = badges.length > 0 && worth !== undefined && points > 0;
+        if (rises)
+          for (const badge of badges)
+            play(
+              badge,
+              [{ opacity: 1 }, { opacity: 0 }],
+              t + b.turn,
+              POINTS_FADE,
+            );
 
         // The star comes loose and floats above its tile
         if (floats) {
@@ -426,22 +558,38 @@ export default function LetterAnimation({
         if (!popped) popBadge(flash.play, parts.pile, t + b.show);
         popped = true;
         const chip = part(`chip-${j}`);
+        // The star's chip sits one tile to the left, below the star
+        const [cx, cy] = floats ? [-78, -53] : [70, -113];
         if (chip) {
-          // The star's chip sits one tile to the left, below the star
-          const [cx, cy] = floats ? [-78, -53] : [70, -113];
           chip.style.left = `${box.x + cx * z}px`;
           chip.style.top = `${box.y + cy * z}px`;
         }
-        play(
-          chip,
-          [
-            { scale: 0.6, opacity: 0 },
-            { scale: 1, opacity: 1 },
-          ],
-          t + b.show,
-          0.2,
-          back,
-        );
+        if (rises)
+          play(
+            chip,
+            [
+              {
+                translate: `${(BADGE.x - cx) * z}px ${(BADGE.y - cy) * z}px`,
+                scale: (BADGE.text / CHIP_TEXT) * z,
+                opacity: 1,
+              },
+              { translate: "0 0", scale: 1, opacity: 1 },
+            ],
+            t + b.turn,
+            POINTS_RISE,
+            io,
+          );
+        else
+          play(
+            chip,
+            [
+              { scale: 0.6, opacity: 0 },
+              { scale: 1, opacity: 1 },
+            ],
+            t + b.show,
+            0.2,
+            back,
+          );
         if (event.points === 0 || !sc || !chip) {
           play(chip, [{ opacity: 1 }, { opacity: 0 }], t + b.fly, 0.3);
           return;
@@ -461,7 +609,8 @@ export default function LetterAnimation({
           io,
         );
         play(chip, [{ opacity: 1 }, { opacity: 0 }], t + b.gone, 0.06);
-        play(score, [{ scale: 1.35 }, { scale: 1 }], t + b.bump, 0.25, out);
+        for (const score of [copied, parts.score])
+          play(score, [{ scale: 1.35 }, { scale: 1 }], t + b.bump, 0.25, out);
         play(
           parts.gain,
           [{ scale: 1.25 }, { scale: 1 }],
@@ -473,22 +622,38 @@ export default function LetterAnimation({
 
       // The streak gains a diamond
       const { diamondAt: g, length } = letterSteps(n, event.prize);
-      const full = part("tray")?.querySelectorAll('[data-part="diamond"]');
-      const diamond = full ? full[full.length - 1] : parts.diamond;
-      if (!xRay) play(diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
+      if (parts.tray) {
+        const diamonds = part("tray")?.querySelectorAll(
+          '[data-part="diamond"]',
+        );
+        after(g, () => setLanded(true));
+        play(
+          diamonds?.[parts.tray.diamond - 1],
+          [{ scale: 2 }, { scale: 1 }],
+          g,
+          0.3,
+          out,
+        );
+      }
       end = length;
+      if (lifted !== undefined) {
+        for (const badge of opened) hold(badge, 0);
+        pointsIn(
+          open.play,
+          pointsOn(copy).filter((badge) => !opened.includes(badge)),
+          end - POINTS_WAVE,
+        );
+      }
     } else {
-      if (used) dropDouble(play, pile, shows);
+      if (used) drops("waiting", shows);
+      if (betUsed) drops("bet", shows);
       // The word says no
-      play(
-        parts.board,
-        [0, 16, -13, 9, -5, 0].map((x) => ({
-          translate: `${x}px 0`,
-          easing: io,
-        })),
-        0.75,
-        0.35,
-      );
+      const copy = part("board");
+      if (copy) {
+        hold(parts.board, 0);
+        pointsOut(play, pointsOn(copy), shows);
+      }
+      sayNo(play, copy ?? parts.board, WORD_SHAKES_AT);
       // One chance less
       play(parts.count, [{ scale: 1.7 }, { scale: 1 }], 1.3, 0.35, out);
       flash.play(
@@ -505,6 +670,7 @@ export default function LetterAnimation({
     return () => {
       stop();
       flash.stop();
+      open.stop();
     };
   }, [
     parts,
@@ -517,9 +683,16 @@ export default function LetterAnimation({
     index,
     points,
     waited,
+    betDrops,
+    openBet,
     used,
+    betUsed,
     scores,
     stays,
+    over,
+    oldLine,
+    worth,
+    lifted,
   ]);
 
   const chips =
@@ -544,7 +717,7 @@ export default function LetterAnimation({
 
   return (
     <div ref={root} className="absolute inset-0">
-      {hit && parts?.board && parts.boardBox && (
+      {(hit || leaves) && parts?.board && parts.boardBox && (
         <div
           data-part="board"
           className="absolute"
@@ -555,11 +728,19 @@ export default function LetterAnimation({
             tiles={tiles}
             prizePosition={view.prizePosition}
             maxWidth={parts.boardBox.w}
+            points={worth ?? lifted}
           />
         </div>
       )}
       {/* Over the word, which a Double that scores crosses */}
-      {before && parts && <Before view={before} parts={parts} />}
+      {before && parts && (
+        <Before
+          view={before}
+          after={view}
+          turnTimer={timed ? view.turnTimer : undefined}
+          parts={oldLine ? parts : { ...parts, info: undefined }}
+        />
+      )}
       {parts?.key && (
         <>
           <Over box={parts.key} w={66}>
@@ -598,12 +779,12 @@ export default function LetterAnimation({
           )}
         </>
       )}
-      {/* Full over the real one, which is empty, until the card's scene takes over */}
-      {parts?.spentTray && (
-        <Over {...parts.spentTray}>
+      {/* Over the real one, which already counts this letter or, full, was spent on its card */}
+      {parts?.tray && (
+        <Over box={parts.tray.box} w={parts.tray.w}>
           <div data-part="tray" className="flex">
             <StreakTray
-              streak={view.settings.streakLength}
+              streak={parts.tray.diamond - (landed ? 0 : 1)}
               length={view.settings.streakLength}
             />
           </div>

@@ -476,7 +476,9 @@ describe("the wait under the scene, interrupted", () => {
       },
       back,
     );
-    expect(s.turnTimer?.endsAt).toBe(back + 5000);
+    expect(s.turnTimer?.endsAt).toBe(
+      back + 5000 + config.choiceWaitSeconds.keep * 1000,
+    );
     expect(player(s, "ana").hand).toHaveLength(3);
   });
 });
@@ -939,9 +941,10 @@ function check(
     expect(turnTimer!.durationMs).toBe(5000);
     expect(left(s, now)).toBeLessThanOrEqual(5000);
     if (turnTimer!.endsAt !== null)
-      expect(turnTimer!.endsAt - now).toBeLessThanOrEqual(
-        5000 + longWait * 1000,
-      );
+      // A streak card's scene holds the 5 seconds back too.
+      expect(
+        turnTimer!.endsAt - Math.max(now, turnTimer!.heldUntil ?? now),
+      ).toBeLessThanOrEqual(5000 + longWait * 1000);
   }
   if (before.phase.kind === "roundEnd") return;
   // A new turn has 5 seconds only when a Pressure waited for it.

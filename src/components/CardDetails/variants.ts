@@ -50,7 +50,7 @@ export const cardDetails = tv({
         hourglass: "size-9.5",
         pips: "gap-2",
         pip: "h-4 w-10 rounded-[5px]",
-        card: "idle-single [zoom:1.5]",
+        card: "[zoom:1.5]",
         text: "absolute inset-y-0 right-[calc(50%-860px)] left-[calc(50%-276px)] flex flex-col justify-center pt-3.5 pb-5",
         sections: "gap-7",
         section: "flex-1 pl-[22px]",

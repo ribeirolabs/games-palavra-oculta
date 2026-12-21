@@ -1,5 +1,6 @@
 import { useRef } from "react";
 
+import { isPaused } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { useDrain } from "../../hooks/useDrain";
 import { t } from "../../i18n";
@@ -28,7 +29,7 @@ export function CountdownRing({
   const arc = useRef<SVGCircleElement>(null);
   const ms = msLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
-  const paused = timer.endsAt === null;
+  const paused = isPaused(timer, now);
   const slots = ring({ tone: ringTone(timer, now, warnSeconds), size, quiet });
 
   const g = geometry[size];

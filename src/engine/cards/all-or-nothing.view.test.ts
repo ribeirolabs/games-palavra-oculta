@@ -388,9 +388,11 @@ describe("the bet's details", () => {
   it("open the waiting bet", () => {
     const next = open(turn(CH, [], {}, { effects: [bet()] }), at);
     expect(next.cardDetails).toEqual(at);
-    expect(publicView(next).cardDetails?.card).toMatchObject({
+    // Played already: no rounds left to show, as a held one has.
+    expect(publicView(next).cardDetails?.card).toEqual({
       faceDown: false,
       card: "all-or-nothing",
+      roundsLeft: null,
     });
   });
 

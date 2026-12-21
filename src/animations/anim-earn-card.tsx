@@ -2,20 +2,24 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
 import { IncomingCard } from "../components/IncomingCard/IncomingCard";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
+import { activePlayer } from "../engine/view";
 import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
-import { isIdle } from "../idle/idle";
 import type { AnimationProps } from ".";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
+  DIAMONDS_LIGHT_AT,
+  FLIP_AT,
   HAND_LENGTH,
   REDUCED_LENGTH,
   TRAY_CHOOSE_AT,
+  TRAY_FLIP_AT,
   TRAY_HAND_LENGTH,
 } from "./anim-earn-card.timing";
 import {
@@ -45,10 +49,6 @@ const starPoints =
 const S0 = 2.3;
 const CX = 960;
 const CY = 240 + 126 * S0;
-
-/** Turned `y` and `x` degrees in 3D, as in idle.css. */
-const lean = (y: number, x: number) =>
-  `perspective(1200px) rotateY(${y}deg) rotateX(${x}deg)`;
 
 type Frame = [at: number, frame: Keyframe, easing?: string];
 
@@ -106,7 +106,12 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       count: Math.min(player.streak ?? 0, length),
       length,
     }),
-    inTurn: view.turn?.player === event.player && view.phase.kind === "turn",
+    // Their hand is in the footer, after the round's last letter too, until
+    // the results cover it.
+    inTurn:
+      activePlayer(view) === event.player &&
+      (view.phase.kind === "turn" ||
+        view.events.some((e) => e.kind === "roundEnded" && e.id > event.id)),
     // The card's place in the hand.
     index: player.hand.length - 1 - later,
     tiles: view.tiles,
@@ -157,7 +162,7 @@ export default function EarnCardAnimation({
     let start: Frame[];
     // The flying card's opacity, as one track
     let shown: Frame[];
-    let flipAt = 1.3;
+    let flipAt = FLIP_AT;
     let streak = false;
     const realTray =
       scene.source === "streak"
@@ -166,7 +171,7 @@ export default function EarnCardAnimation({
     if (realTray && tray.current) {
       // Times of `ganha()` minus 0.45 s: its first beat played in anim-letter.
       streak = true;
-      flipAt = 1.5;
+      flipAt = TRAY_FLIP_AT;
       const at = toLayer(realTray, el);
       const copy = tray.current.firstElementChild as HTMLElement;
       tray.current.style.left = `${at.x}px`;
@@ -181,17 +186,18 @@ export default function EarnCardAnimation({
           [1.55, { opacity: 0 }],
         ]),
       );
-      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) =>
+      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) => {
+        const at = DIAMONDS_LIGHT_AT + 0.1 * i;
         track(
           tl.play,
           diamond,
           ...steps([
-            [0.4 + 0.1 * i, { scale: 1 }, out],
-            [0.52 + 0.1 * i, { scale: 1.35 }, io],
-            [0.68 + 0.1 * i, { scale: 1 }],
+            [at, { scale: 1 }, out],
+            [at + 0.12, { scale: 1.35 }, io],
+            [at + 0.28, { scale: 1 }],
           ]),
-        ),
-      );
+        );
+      });
       // Without its card slot, the card leaves from the tray's center
       const slot = copy.querySelector('[data-part="card-slot"]');
       const s = toLayer(slot ?? copy, el);
@@ -278,6 +284,19 @@ export default function EarnCardAnimation({
         ]),
       );
 
+    // Facing us, it turns slowly until it leaves. A full hand's waits for the choice.
+    if (!scene.fullHand)
+      track(
+        tl.play,
+        flying,
+        ...steps([
+          [flipAt + 0.55, { "--idle-card": 0 }, io],
+          [flipAt + 1.35, { "--idle-card": 1 }],
+          [3.15, { "--idle-card": 1 }, io],
+          [3.7, { "--idle-card": 0 }],
+        ]),
+      );
+
     // The reveal frame: veil, then caption; its own card is the flying one
     const veilAt = streak ? 0.8 : 0;
     const captionAt = streak ? 2.05 : 1.85;
@@ -285,19 +304,6 @@ export default function EarnCardAnimation({
     if (own) own.style.visibility = "hidden";
     const veil = reveal?.querySelector('[data-part="veil"]');
     const caption = reveal?.querySelector('[data-part="caption"]');
-
-    // Shown on its own: once it faces us it leans to each side, and is flat again to leave
-    if (isIdle() && !scene.fullHand)
-      track(
-        tl.play,
-        flying,
-        ...steps([
-          [captionAt, { transform: lean(0, 0) }, io],
-          [captionAt + 0.35, { transform: lean(-13, 4) }, io],
-          [2.85, { transform: lean(13, -3) }, io],
-          [3.15, { transform: lean(0, 0) }],
-        ]),
-      );
 
     if (scene.fullHand) {
       const T = streak ? TRAY_CHOOSE_AT : CHOOSE_AT;
@@ -337,15 +343,6 @@ export default function EarnCardAnimation({
           ]),
         );
       const section = choose.current;
-      // Its card takes over flat, then turns with the choice's own
-      track(
-        tl.play,
-        section,
-        ...steps([
-          [T, { "--idle-turn": 0 }, io],
-          [T + 0.6, { "--idle-turn": 1 }],
-        ]),
-      );
       const end = T + CHOOSE_HOLD;
       // Without its tray, a streak card ends sooner than the choice counts on.
       const under =
@@ -441,7 +438,7 @@ export default function EarnCardAnimation({
     const path: Frame[] = [[0, big], ...start, [3.15, big, io]];
     let fade: Frame[] = [[3.7, { opacity: 1 }]];
     const { index, player } = scene;
-    const waiting = player.waitingDouble;
+    const waiting = waitingOf(player);
     const held =
       scene.inTurn && parts instanceof HTMLElement
         ? handWell(parts, index, waiting)?.firstElementChild
@@ -470,12 +467,10 @@ export default function EarnCardAnimation({
         held: player.hand.length,
         waiting,
       } as const;
-      if (placesChange(hand)) {
-        sizeName(tl.play, flying, "toFour", 3.15, 0.55, io);
-        // A letter opened the fourth place already, in anim-letter.
-        if (scene.source === "steal")
-          moveHand(tl.play, parts, el, hand, 0, GLIDE);
-      }
+      sizeName(tl.play, flying, hand, 3.15, 0.55, io);
+      // A letter opened the new place already, in anim-letter.
+      if (placesChange(hand) && scene.source === "steal")
+        moveHand(tl.play, parts, el, hand, 0, GLIDE);
     } else {
       const name = [...parts.querySelectorAll("*")].find(
         (e) =>
@@ -558,7 +553,11 @@ export default function EarnCardAnimation({
         className="absolute top-0 left-0 h-[252px] w-[186px] opacity-0"
       >
         <div className="size-full transform-3d">
-          <Card card={earned} className="absolute inset-0 backface-hidden" />
+          <Card
+            card={earned}
+            idle="shown"
+            className="absolute inset-0 backface-hidden"
+          />
           {!earned.faceDown && (
             <Card
               card={{ faceDown: true, back: rarityOf(earned.card) }}

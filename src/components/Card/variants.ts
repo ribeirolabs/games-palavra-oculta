@@ -6,6 +6,8 @@ import { tv, type VariantProps } from "tailwind-variants";
 export const card = tv({
   slots: {
     root: "relative block shrink-0 text-left font-ui",
+    // All the card draws, and all that moves at rest: scenes move and measure the root.
+    face: "absolute inset-0 rounded-[inherit]",
     frame:
       "absolute inset-0 overflow-hidden bg-linear-to-b/srgb bg-clip-padding",
     content: "absolute",
@@ -22,6 +24,7 @@ export const card = tv({
     hatch: "absolute",
     pips: "absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-1/2",
     pip: "rounded-[5px]",
+    glow: "idle-glow pointer-events-none absolute inset-0 rounded-[inherit]",
   },
   variants: {
     look: {
@@ -63,9 +66,9 @@ export const card = tv({
       },
     },
     rare: {
-      // The gold border is the root's gradient, seen through the frame's transparent border.
+      // The gold border is the face's gradient, seen through the frame's transparent border.
       true: {
-        root: "idle-rare bg-linear-165/srgb from-rare-frame-from via-rare-frame-via via-45% to-rare-frame-to",
+        face: "bg-linear-165/srgb from-rare-frame-from via-rare-frame-via via-45% to-rare-frame-to",
         frame: "border-transparent",
         label: "text-card-label-rare",
       },
@@ -132,6 +135,11 @@ export const card = tv({
     disabled: {
       true: { root: "opacity-32" },
     },
+    idle: {
+      float: { face: "idle-float" },
+      mini: { face: "idle-mini" },
+      shown: { face: "idle-shown" },
+    },
     filled: {
       true: {
         pip: "bg-linear-to-b/srgb from-gold-260 to-gold-510 ring-rare-ring-edge",
@@ -143,6 +151,10 @@ export const card = tv({
     },
   },
   compoundVariants: [
+    // Seen from 4.3 times its width.
+    { size: "hand", idle: "shown", class: { face: "[--idle-depth:800px]" } },
+    { size: "detail", idle: "shown", class: { face: "[--idle-depth:1548px]" } },
+
     // Names: smaller in a narrow panel card, bigger on a hand card drawn smaller.
     { size: "hand", narrow: false, class: { label: "text-[32px]/[33px]" } },
     { size: "hand", narrow: true, class: { label: "text-[37px]/[37px]" } },

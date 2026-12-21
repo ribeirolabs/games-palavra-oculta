@@ -145,9 +145,16 @@ async function plays(
     { type: "playCard", player: "nina", card },
   ]);
   await expect(details(canvasElement)).toBeNull();
-  await expect(
-    footer(canvasElement).queryByRole("button", { name: nameOf(card) }),
-  ).toBeNull();
+  // It left the hand: only a bet stays, lifted, until the turn ends.
+  const left = footer(canvasElement).queryAllByRole("button", {
+    name: nameOf(card),
+  });
+  await expect(left).toHaveLength(card === "all-or-nothing" ? 1 : 0);
+  // Once the big card is back in its place.
+  for (const el of left)
+    await waitFor(() =>
+      expect(el.closest('[data-part="waiting-bet"]')).toBeVisible(),
+    );
 }
 
 /** Nina's face-down Capture opens, with no Jogar and nothing naming it. */
@@ -172,9 +179,12 @@ export const CartasClick: Story = {
         details: { kind: "hand", owner: "nina", index: 1 },
       },
     ]);
-    await expect(
-      within(details(canvasElement)!).getAllByText("Dobro")[0],
-    ).toBeVisible();
+    // Once it has flown there.
+    await waitFor(() =>
+      expect(
+        within(details(canvasElement)!).getAllByText("Dobro")[0],
+      ).toBeVisible(),
+    );
     await expect(jogar(canvasElement)).toBeEnabled();
     await expect(jogar(canvasElement)).toHaveTextContent(/^Jogar$/);
   },
@@ -189,11 +199,13 @@ export const PlaysDouble: Story = {
       { type: "closeCardDetails" },
       { type: "playCard", player: "nina", card: "double" },
     ]);
-    // It stays in the hand, waiting.
-    await expect(
-      footer(canvasElement).getByRole("button", { name: nameOf("double") }),
-    ).toBeVisible();
-    // The badge pops once the card has lifted.
+    // It goes back to the hand, waiting.
+    await waitFor(() =>
+      expect(
+        footer(canvasElement).getByRole("button", { name: nameOf("double") }),
+      ).toBeVisible(),
+    );
+    // The badge pops once the card has landed.
     await waitFor(() =>
       expect(footer(canvasElement).getByText("×2")).toBeVisible(),
     );
@@ -387,15 +399,19 @@ export const OtherPlayersCard: Story = {
   },
 };
 
-/** Davi's Cut In waits while Nina reads a card: no tab. */
-export const CutInHidden: Story = {
+/** Davi's Cut In waits while Nina reads a card: its tab stays under it, and can't be clicked. */
+export const CutInInert: Story = {
   args: { setup: { davi: [up("cut-in")] }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     await expect(button(canvasElement, "Davi fura a fila")).toBeVisible();
     await openFromFooter(canvasElement, nameOf("double"));
-    await expect(button(canvasElement, "Davi fura a fila")).toBeNull();
+    await expect(
+      button(canvasElement, "Davi fura a fila")!.closest("[inert]"),
+    ).not.toBeNull();
     await userEvent.keyboard("{Escape}");
-    await expect(button(canvasElement, "Davi fura a fila")).toBeVisible();
+    await expect(
+      button(canvasElement, "Davi fura a fila")!.closest("[inert]"),
+    ).toBeNull();
     await userEvent.click(button(canvasElement, "Davi fura a fila")!);
     await expect(sent(args.dispatch).at(-1)).toEqual({
       type: "playCard",

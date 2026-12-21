@@ -218,6 +218,8 @@ export interface Settings {
   shop: boolean;
   streakLength: number;
   shopPrices: Record<ShopOption, number>;
+  /** Missing in older saves: read it with `tickSeconds` from config. */
+  tickSeconds?: number;
 }
 
 export type RoundEnd =
@@ -292,6 +294,8 @@ export interface Timer {
   durationMs: number;
   /** `null` while paused. */
   endsAt: number | null;
+  /** Running, but the count only starts then: a streak card's or a full-hand choice's scene plays first. */
+  heldUntil?: number;
   remainingMs: number;
   /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */
   onExpire?: ActionInput;
@@ -355,6 +359,8 @@ export type Phase =
        * shown.
        */
       revealed?: number[];
+      /** Whose turn it was, still shown as the current player while the word is revealed. Missing on "nobody" and in older saves. */
+      lastPlayer?: PlayerId;
     }
   | {
       kind: "shop";
@@ -455,6 +461,18 @@ export type GameEvent = { id: number } & (
    * X-Ray, a Cut In guess or a leaving player ends it.
    */
   | { kind: "doubleEnded"; player: PlayerId; scored: boolean }
+  | { kind: "allOrNothingPlayed"; player: PlayerId }
+  /**
+   * The bet ended: `paid` tripled a right word guess, `wiped` took the round's
+   * points on a miss, `lost` did neither, because half or less was hidden at
+   * the guess or the turn ended without one. None when a letter, an X-Ray, a
+   * Cut In guess or a leaving player ends it.
+   */
+  | {
+      kind: "allOrNothingEnded";
+      player: PlayerId;
+      outcome: "paid" | "wiped" | "lost";
+    }
   | {
       kind: "shopBought";
       player: PlayerId;
@@ -476,6 +494,16 @@ export type GameEvent = { id: number } & (
   | { kind: "lastPlaceShown" }
   /** The host continued: they go away. */
   | { kind: "lastPlaceClosed" }
+  /**
+   * The full-hand choice was made, as in the action. It names no card, since
+   * one may be a face-down defense: the view before the action has them.
+   */
+  | {
+      kind: "incomingCardResolved";
+      /** The waiting card's id. */
+      pending: number;
+      discard: number | "new";
+    }
 );
 
 // --- Game state ---
@@ -572,6 +600,7 @@ export type ActionInput =
   | { type: "playerLeaves"; player: PlayerId }
   | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
+  | { type: "setTickSeconds"; seconds: number }
   | { type: "undo" };
 
 /** Time and randomness come in with every action; the engine never makes them. */

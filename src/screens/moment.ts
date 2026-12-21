@@ -26,8 +26,10 @@ export type Moment<V extends PublicView = HostView> = (
   props: MomentProps<V>,
 ) => ReactNode;
 
-/** What a click on a player's hand opens: a held card, or their waiting Double. */
+/** What a click on a player's hand opens: a held card, or a played one that waits. */
 export const handDetails = (owner: PlayerId, place: HandPlace): CardDetails =>
   place === "waiting"
     ? { kind: "waiting", owner }
-    : { kind: "hand", owner, index: place };
+    : place === "bet"
+      ? { kind: "waiting", owner, card: "all-or-nothing" }
+      : { kind: "hand", owner, index: place };

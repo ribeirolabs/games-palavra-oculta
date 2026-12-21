@@ -39,7 +39,46 @@ function isStopped(kind: TimerKind, reasons: readonly PauseReason[]): boolean {
 export function timeLeft(timer: Timer, now: number): number {
   return timer.endsAt === null
     ? timer.remainingMs
-    : Math.min(timer.durationMs, Math.max(0, timer.endsAt - now));
+    : Math.min(
+        timer.durationMs,
+        Math.max(0, timer.endsAt - Math.max(now, timer.heldUntil ?? now)),
+      );
+}
+
+/** Stopped by a pause reason, or held while a streak card's or a full-hand choice's scene plays. */
+export function isPaused(
+  timer: Pick<Timer, "endsAt" | "heldUntil">,
+  now: number,
+): boolean {
+  return timer.endsAt === null || now < (timer.heldUntil ?? now);
+}
+
+/** Holds a running turn timer for `ms`; then it counts on by itself. */
+export function holdTurnTimer(
+  state: GameState,
+  ms: number,
+  now: number,
+): GameState {
+  const timer = state.turnTimer;
+  if (!timer || timer.endsAt === null || ms === 0) return state;
+  return {
+    ...state,
+    turnTimer: { ...timer, endsAt: timer.endsAt + ms, heldUntil: now + ms },
+  };
+}
+
+/** Ends a hold early: the next action cuts the scene it waits for. */
+export function releaseTurnTimer(state: GameState, now: number): GameState {
+  const timer = state.turnTimer;
+  if (!timer || timer.endsAt === null || !isPaused(timer, now)) return state;
+  return {
+    ...state,
+    turnTimer: {
+      ...timer,
+      endsAt: now + timeLeft(timer, now),
+      heldUntil: undefined,
+    },
+  };
 }
 
 /** Gives time back to the turn timer, running or paused, up to its full length. */
@@ -139,7 +178,11 @@ export function setPauseReason(
         remainingMs: timeLeft(timer, now),
       };
     } else if (!stopped && timer.endsAt === null) {
-      next[slot] = { ...timer, endsAt: now + timer.remainingMs };
+      next[slot] = {
+        ...timer,
+        endsAt: now + timer.remainingMs,
+        heldUntil: undefined,
+      };
     }
   }
   return next;

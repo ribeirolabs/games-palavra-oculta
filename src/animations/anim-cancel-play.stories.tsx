@@ -69,9 +69,11 @@ const settled = async (root: HTMLElement, card: CardId) => {
   await eventually(() => expect(scene(root)).toBeNull());
   await expect(shown(heldCard(root, card))).toBe(true);
   await expect(wordsShown(root)).toBe(1);
-  await expect(realHand(root)!.getAnimations({ subtree: true })).toHaveLength(
-    0,
-  );
+  await expect(
+    realHand(root)!
+      .getAnimations({ subtree: true })
+      .filter((move) => !(move instanceof CSSAnimation)),
+  ).toHaveLength(0);
 };
 
 /** The hand's other cards, and the Double with its badge. */
@@ -336,6 +338,30 @@ export const XRayOfFour: Story = {
   },
   play: flies("x-ray"),
 };
+/** With a bet too, already closed: the fifth place opens again. */
+export const FirstOfFive: Story = {
+  args: {
+    setup: {
+      doubles: 1,
+      betSlot: 2,
+      hand: ["block", "x-ray", "second-chance"],
+    },
+    opened: [playCard("block")],
+  },
+  play: flies("block"),
+};
+export const XRayOfFive: Story = {
+  args: {
+    setup: {
+      doubles: 1,
+      betSlot: 1,
+      called: "at",
+      hand: ["second-chance", "x-ray", "block"],
+    },
+    opened: [playCard("x-ray")],
+  },
+  play: flies("x-ray"),
+};
 
 // ---------- Nothing plays
 
@@ -492,7 +518,7 @@ const early = (card: CardId, seconds: number): Story["play"] => {
     const next = {
       card: centre(flying),
       copy: opacity(scene(root)!.firstElementChild),
-      ring: opacity(flying.firstElementChild),
+      ring: opacity(flying.querySelector('[data-part="card-ring"]')),
       block: block(),
     };
     seek(root, HAND_AT);

@@ -227,6 +227,8 @@ async function expectLanding(canvas: HTMLElement) {
     copy!
       .closest('[aria-hidden="true"]')!
       .getAnimations({ subtree: true })
+      // An idle loop never ends.
+      .filter((animation) => !(animation instanceof CSSAnimation))
       .forEach((animation) => animation.finish());
     return (["block", "deflect"] as const).map((id) =>
       [under, copy].map((region) =>

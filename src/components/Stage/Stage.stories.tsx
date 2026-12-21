@@ -118,6 +118,31 @@ export const Overlay: Story = {
   },
 };
 
+/** Only its overlay and controls, over whatever is behind. */
+export const Clear: Story = {
+  args: {
+    ...Overlay.args,
+    clear: true,
+    players: null,
+    word: null,
+    info: null,
+    footer: null,
+    controls,
+  },
+  render: (args) => (
+    <Box width={1440} height={900}>
+      <div className="relative size-full">
+        <div className="absolute inset-0">
+          <Stage {...slots} controls={controls} />
+        </div>
+        <div className="absolute inset-0">
+          <Stage {...args} />
+        </div>
+      </div>
+    </Box>
+  ),
+};
+
 /** A screen passing `null` or `false` gets no overlay layer and no controls line. */
 export const EmptySlots: Story = {
   args: { overlay: null, controls: false },

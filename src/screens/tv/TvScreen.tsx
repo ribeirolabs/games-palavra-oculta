@@ -1,13 +1,27 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
+import { drawnCurrent, slideOf } from "../../animations/turn-slide.timing";
+import { useTurnSlide } from "../../components/idle";
+import {
+  LeavingContext,
+  leavingOf,
+  useMarkExits,
+} from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
+import { waitingOf } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
-import type { GameState, PublicView } from "../../engine/types";
-import { publicView } from "../../engine/view";
+import { closedTilePoints } from "../../engine/letterWorth";
+import type {
+  GameState,
+  PublicGameEvent,
+  PublicView,
+} from "../../engine/types";
+import { activePlayer, publicView } from "../../engine/view";
+import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
 import { useTvHeartbeat } from "../../tv/presence";
@@ -43,14 +57,23 @@ export function TvScreen({ state }: TvScreenProps) {
 }
 
 function TvStage({ state }: { state: GameState }) {
-  const { view, finishing } = useOpeningFinish(
+  const { view: live, finishing } = useOpeningFinish(
     useMemo(() => publicView(state), [state]),
   );
+  const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
+  const view = useMarkExits(useTurnSlide(useHeldRoundEnd(live), idle), true);
   const now = useNow();
-  const player = view.players.find((p) => p.id === view.turn?.player);
+  const slide = slideOf(view);
+  const current = drawnCurrent(activePlayer(view), slide);
+  const player = view.players.find((p) => p.id === current);
+  const old = view.players.find((p) => p.id === slide?.from);
 
   return (
-    <main className="relative h-dvh w-full">
+    <main
+      className="relative h-dvh w-full"
+      data-paused={view.pauseReasons.length > 0 || undefined}
+      data-sliding={view.sliding || undefined}
+    >
       <Stage
         players={<StagePlayers view={view} now={now} />}
         word={
@@ -58,6 +81,7 @@ function TvStage({ state }: { state: GameState }) {
             look="stage"
             tiles={view.tiles}
             prizePosition={view.prizePosition}
+            points={closedTilePoints(view)}
           />
         }
         info={<StageInfo view={view} />}
@@ -65,7 +89,9 @@ function TvStage({ state }: { state: GameState }) {
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
-            waiting={player?.waitingDouble}
+            waiting={waitingOf(player)}
+            slide={slide}
+            was={old && { hand: old.hand, waiting: waitingOf(old) }}
           />
         }
         overlay={
@@ -81,7 +107,9 @@ function TvStage({ state }: { state: GameState }) {
           ))
         }
       />
-      <Animations view={view} finishing={finishing} />
+      <LeavingContext value={leavingOf(view)}>
+        <Animations view={live} finishing={finishing} onIdle={setIdle} />
+      </LeavingContext>
     </main>
   );
 }

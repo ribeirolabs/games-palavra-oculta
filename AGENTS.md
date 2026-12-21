@@ -21,9 +21,17 @@ A hangman party game with power cards, played around a TV and run by a host on a
 | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Check the code              |
 | `pnpm build`                                       | Production build            |
 
-Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`, and `pnpm test:stories` if it changed anything in `src` outside the engine. Report what you ran and what failed.
+Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`, and `pnpm test:stories <paths>` with only the stories the change affects, if it changed anything in `src` outside the engine. Report what you ran and what failed.
 
-`pnpm test:stories` runs every story and its play function in headless Chrome, about two minutes for all of them. While working, pass the story files or folders you changed (`pnpm test:stories src/screens/words`) and run the whole set once at the end. A failure prints the story's link. Use it to run stories. Never write your own story runner, and never use the browser pane to run play functions: it is slow, and slower still when hidden. The browser is for looking at a few stories. Report every story Vitest marks flaky (it passed only on its retry).
+`pnpm test:stories` runs stories and their play functions in headless Chrome. Always pass the story files or folders the change affects (`pnpm test:stories src/screens/words`). Never run the whole set, at the end of a task or after a merge, unless the owner asks. A failure prints the story's link. Use it to run stories. Never write your own story runner, and never use the browser pane to run play functions: it is slow, and slower still when hidden. The browser is for looking at a few stories. Report every story Vitest marks flaky (it passed only on its retry).
+
+## Ask before opening anything
+
+The owner runs many sessions at once, and a tab or sound that appears on its own leaves them lost. So never open anything for them to see or test without asking first: no browser or browser pane tab, no `open` command, no design file, no game or Storybook page, no sound.
+
+When there is something to test, ask with a button (the wrap-up's question, or `AskUserQuestion`), and say in the question which task it is and what they will test, for example "Test fix-x: the +1 after a letter?". Open it only when they confirm.
+
+Your own checks must not show or play anything either: run stories headless with `pnpm test:stories`.
 
 ## Rules
 
@@ -42,6 +50,7 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 
 The repo is a bare clone (`../.bare`) with one worktree per branch, side by side with `main/`.
 
+- **Every feature or fix the owner asks for gets its own worktree,** however small, in any session: also a new chat that no coordinator started and that has no roadmap entry. New sessions open in `main/`, so create the worktree before the first edit and make every change there, never in `main/`. This is the owner's standing request for a new branch, so it wins over any general rule to stay on the current one. If you find you already edited `main/`, move only your own changes to a worktree. Only merges and docs commits (such as the roadmap, scope and design) happen in `main/`.
 - One task per worktree. Create it next to `main/`, named after its branch: `git worktree add ../<branch> -b <branch>` from inside `main/`.
 - Run `pnpm install` in each new worktree.
 - Remove it after the merge: `git worktree remove ../<branch>`.
@@ -68,7 +77,7 @@ Work starts from `docs/plans/roadmap.md`, which holds the shared rules and links
 
 `balance-simulator` is for questions about card chances, prices and game length, once the engine can play a full game.
 
-A small fix with an obvious solution can skip the plan, but not the code review. It gets `code-reviewer` only.
+A small fix with an obvious solution can skip the plan, but not the worktree or the code review. It gets `code-reviewer` only.
 
 ### Sidebar sections
 

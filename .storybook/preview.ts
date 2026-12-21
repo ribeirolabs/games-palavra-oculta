@@ -1,6 +1,5 @@
 import type { Preview } from "@storybook/react-vite";
 import "../src/index.css";
-import { setIdle } from "../src/idle/idle";
 
 /** Window sizes for the fit stories: the boards grow between 4:3 and 2.4:1. */
 const sizes = [
@@ -16,27 +15,6 @@ const sizes = [
 ] as const;
 
 const preview: Preview = {
-  // EXPERIMENT: "Idle" in the toolbar turns the idle loops on in any story.
-  globalTypes: {
-    idle: {
-      toolbar: {
-        title: "Idle",
-        icon: "play",
-        dynamicTitle: true,
-        items: [
-          { value: "off", title: "Idle off" },
-          { value: "on", title: "Idle on" },
-        ],
-      },
-    },
-  },
-  initialGlobals: { idle: "off" },
-  decorators: [
-    (story, { globals }) => {
-      setIdle(globals.idle === "on");
-      return story();
-    },
-  ],
   parameters: {
     layout: "centered",
     viewport: {

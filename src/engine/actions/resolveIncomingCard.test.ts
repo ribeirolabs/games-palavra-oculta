@@ -253,12 +253,18 @@ describe("resolveIncomingCard edge cases", () => {
     expect(resolve(state, 1, 4)).toBe(state);
   });
 
-  it("adds no event, so a swapped-out face-down defense isn't named", () => {
+  it("tells what was chosen without naming a card, which may be a face-down defense", () => {
     const state = game(
       [player("p1", ["reverse", "double", "x-ray"])],
-      [waiting(1, "curse")],
+      [waiting(1, "shield")],
     );
-    expect(resolve(state, 1, 0).events).toEqual([]);
+    for (const discard of [0, "new"] as const) {
+      const next = resolve(state, 1, discard);
+      expect(next.events).toEqual([
+        { id: 10, kind: "incomingCardResolved", pending: 1, discard },
+      ]);
+      expect(next.nextId).toBe(11);
+    }
   });
 
   it("leaves the state it was given untouched", () => {

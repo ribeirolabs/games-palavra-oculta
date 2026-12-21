@@ -1,0 +1,17 @@
+{
+  "scene": "rd_acerto",
+  "sounds": [
+    {
+      "file": "word-right",
+      "label": "1. Right word",
+      "level": 0.7,
+      "at": [1.05]
+    },
+    {
+      "file": "points-up",
+      "label": "2. Points",
+      "level": 0.5,
+      "at": [1.73, 2.13, 2.53, 2.93]
+    }
+  ]
+}

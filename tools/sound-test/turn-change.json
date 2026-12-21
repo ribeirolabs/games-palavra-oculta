@@ -1,0 +1,23 @@
+{
+  "scene": "vz_passa",
+  "sounds": [
+    {
+      "file": "letter-wrong",
+      "label": "1. Wrong letter",
+      "level": 0.5,
+      "at": [0.35]
+    },
+    {
+      "file": "turn-slide",
+      "label": "2. Slide",
+      "level": 0.04,
+      "at": [0.8]
+    },
+    {
+      "file": "turn-change",
+      "label": "3. Landing",
+      "level": 0.4,
+      "at": [1.35]
+    }
+  ]
+}

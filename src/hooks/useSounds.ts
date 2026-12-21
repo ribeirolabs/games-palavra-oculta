@@ -1,0 +1,52 @@
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+
+import { reducedMotion } from "../animations/motion";
+import type { PublicView } from "../engine/types";
+import { soundsFor, turnSounds, wrongWordSounds } from "../sounds/cues";
+import { playSounds, prepareOnGesture } from "../sounds/player";
+
+/**
+ * Plays the last action's sounds, a wrong word guess and the turn passing, in time with their scenes, by `AnimationQueue`'s
+ * rule: events seen on mount are silent, and an empty list (after an undo)
+ * resets the ids seen. Only the host's window calls it, never the TV.
+ */
+export function useSounds(
+  view: PublicView,
+  /** Returns what stops the sounds still to come. Only stories pass one. */
+  play: typeof playSounds = playSounds,
+) {
+  useEffect(prepareOnGesture, []);
+
+  const highest = Math.max(0, ...view.events.map((event) => event.id));
+  const seen = useRef(highest);
+  const playNew = useEffectEvent(() => {
+    // All the new ones: a letter can come before the card or round end it brings.
+    const cues = view.events
+      .filter((event) => event.id > seen.current)
+      .flatMap((event) => soundsFor(event, view, reducedMotion()));
+    seen.current = highest;
+    return cues.length > 0 ? play(cues) : undefined;
+  });
+
+  // A layout effect, as the scenes use, so both start together.
+  useLayoutEffect(() => playNew(), [highest]);
+
+  // The turn passing has no event. Its own effect, so the menu, which empties
+  // the events, doesn't stop it: the plate goes on too.
+  const last = useRef(view);
+  const playTurn = useEffectEvent(() => {
+    const cues = turnSounds(last.current, view, reducedMotion());
+    return cues.length > 0 ? play(cues) : undefined;
+  });
+  useLayoutEffect(() => playTurn(), [view.turn?.player]);
+  const playWrongWord = useEffectEvent(() => {
+    const cues = wrongWordSounds(last.current, view);
+    // At once, so there is nothing to stop.
+    if (cues.length > 0) play(cues);
+  });
+  // After the one above, which needs the view before.
+  useLayoutEffect(() => {
+    playWrongWord();
+    last.current = view;
+  }, [view]);
+}

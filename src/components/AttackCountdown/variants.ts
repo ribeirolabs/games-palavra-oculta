@@ -18,7 +18,7 @@ export const countdown = tv({
       "absolute top-[176px] flex h-[504px] w-[656px] -translate-x-1/2 items-start justify-center",
     column: "flex flex-none flex-col items-center",
     tilt: "relative flex-none",
-    zoom: "idle-single",
+    zoom: "",
     caption: "text-center font-ui font-bold text-balance",
     used: "absolute top-[154px] left-[398px] rotate-9",
     usedZoom: "[zoom:1.3]",

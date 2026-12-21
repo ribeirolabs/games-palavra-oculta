@@ -1,12 +1,13 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { DROP } from "../animations/anim-double.timing";
+import { DROP } from "../animations/anim-played-card.timing";
 import { panelScore } from "../animations/motion";
 import { positionsOf } from "../engine/word";
 import { startTimer } from "../engine/timer";
 import type {
   ActiveEffect,
   CardId,
+  DefenseCardId,
   GameState,
   Letter,
   PlayerId,
@@ -14,14 +15,19 @@ import type {
 } from "../engine/types";
 import { t } from "../i18n";
 import { makePlayer, makeRound, makeState, sampleSettings } from ".";
+import { finishAmounts } from "./idle";
 import { down, up } from "./wire-reaction";
 
-// Games with an active Double, and what their scenes show, for the stories of
-// anim-double and anim-letter.
+// Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
+// anim-played-card, anim-double and anim-letter.
 
 export interface DoubleSetup {
   /** Doubles already active. */
   doubles?: number;
+  /** The well the Doubles wait in. */
+  doubleSlot?: number;
+  /** Nina's played Tudo ou nada waits in this well. */
+  betSlot?: number;
   /** Letters in a row, of the three that give a card. */
   streak?: number;
   /** Nina's held cards. */
@@ -34,18 +40,26 @@ export interface DoubleSetup {
   cursed?: boolean;
   /** Only Nina still plays, with one wrong guess left. */
   alone?: boolean;
+  /** Nina has one wrong guess left. */
+  lastGuess?: boolean;
+  /** Nina's points of this round, in her 17. */
+  roundPoints?: number;
   /** Nina picks X-Ray's position. */
   picking?: boolean;
   /** Nina's clock is at zero. */
   timeUp?: boolean;
   /** Eight players, and Nina with a long name. */
   crowd?: boolean;
+  /** Davi's defense, instead of his other cards. */
+  defense?: DefenseCardId;
 }
 
 /** Nina to play with 17 points, 4 of them from this round. */
 export function doubleGame(
   {
     doubles = 1,
+    doubleSlot = 0,
+    betSlot,
     streak = 1,
     hand = ["x-ray"],
     word = "aeroporto",
@@ -53,9 +67,12 @@ export function doubleGame(
     prizePosition,
     cursed = false,
     alone = false,
+    lastGuess = alone,
+    roundPoints = 4,
     picking = false,
     timeUp = false,
     crowd = false,
+    defense,
   }: DoubleSetup,
   screenMode: ScreenMode,
   now: number,
@@ -85,16 +102,16 @@ export function doubleGame(
         makePlayer("nina", {
           name: crowd ? "Maria Eduarda Albuquerque" : "Nina",
           score: 17,
-          roundPoints: 4,
+          roundPoints,
           streak,
-          wrongGuesses: alone ? 1 : 0,
+          wrongGuesses: lastGuess ? 1 : 0,
           hand: hand.map(up),
         }),
         // Next: a hand that differs from Nina's, with a Cut In to offer
         makePlayer("davi", {
           name: "Davi",
           score: 6,
-          hand: [up("toll"), up("block")],
+          hand: defense ? [down(defense)] : [up("toll"), up("block")],
           ...others,
         }),
         makePlayer("rui", {
@@ -125,8 +142,11 @@ export function doubleGame(
         : { kind: "turn" },
       effects: [
         ...Array.from({ length: doubles }, (_, i) =>
-          effect(i + 1, "double", "nina", 0),
+          effect(i + 1, "double", "nina", doubleSlot),
         ),
+        ...(betSlot === undefined
+          ? []
+          : [effect(8, "all-or-nothing", "nina", betSlot)]),
         ...(cursed ? [effect(9, "curse", "leo")] : []),
       ],
       nextId: 100,
@@ -148,6 +168,9 @@ const hands = (root: HTMLElement) => [
 export const realHand = (root: HTMLElement) => hands(root)[0];
 export const realPile = (root: HTMLElement) =>
   realHand(root)?.querySelector('[data-part="waiting-double"]');
+/** The played Tudo ou nada. */
+export const realBet = (root: HTMLElement) =>
+  realHand(root)?.querySelector<HTMLElement>('[data-part="waiting-bet"]');
 /** The Double in the old hand's copy. */
 export const oldPile = (root: HTMLElement) =>
   root.querySelector('[data-part="before"] [data-part="waiting-double"]');
@@ -178,7 +201,10 @@ export function atStart(
   const running: Animation[] = [];
   const hand = `[aria-label="${t("ui-stage-footer.hand")}"]`;
   for (let e: Element | null = el; e && !e.matches(hand); e = e.parentElement) {
-    running.push(...e.getAnimations());
+    // Not the idle loops, which keep the page's time.
+    running.push(
+      ...e.getAnimations().filter((move) => !(move instanceof CSSAnimation)),
+    );
     // Only a card in the hand has a place.
     if (!el.closest(hand)) break;
   }
@@ -196,13 +222,13 @@ export const near = (a: DOMRect, b: DOMRect) =>
   (["x", "y", "width", "height"] as const).every(
     (side) => Math.abs(a[side] - b[side]) < 1,
   );
-/** The scenes' running moves. The turn's clock has a CSS transition of its own, and the cancel window's ring drains on its own. */
+/** The scenes' running moves. The turn's clock has a CSS transition of its own, the idle loops never end, and the cancel window's ring drains on its own. */
 export const moves = (root: HTMLElement) =>
   root
     .getAnimations({ subtree: true })
     .filter(
       (move) =>
-        !(move instanceof CSSTransition) &&
+        !(move instanceof CSSTransition || move instanceof CSSAnimation) &&
         !(move.effect as KeyframeEffect).target?.closest(
           '[data-part="cancel-pill"]',
         ),
@@ -223,17 +249,112 @@ export const stageScore = (root: HTMLElement) =>
     .map((el) => el!.textContent)
     .join("+");
 
+/** What "Palavra vale" says, on the stage's line or a scene's copy. */
+export const stageWorth = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-part="info"]')]
+    .filter(shown)
+    .map((line) => line.querySelector('[data-part="worth-number"]'))
+    .map((el) => el!.textContent)
+    .join("+");
+
 /** Whether Nina's score is drawn larger than it is, in the real row or a copy. */
 export const scoreSwells = (root: HTMLElement) =>
   [...root.querySelectorAll('[data-part="players"]')]
     .map((row) => panelScore(row.parentElement, 2))
     .some((el) => !!el && parseFloat(getComputedStyle(el).scale) > 1);
 
+/** The badges with a closed tile's points that show, on the stage or a scene's copy. */
+export const pointBadges = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('[data-part="tile-points"]')].filter(
+    shown,
+  );
+/** The points on the closed tiles that show, once each: "+2", or "" for none. */
+export const tilePoints = (root: HTMLElement) =>
+  [...new Set(pointBadges(root).map((badge) => badge.textContent))].join();
+/** How many closed tiles show them, and whether they are fading. */
+const pointsLook = (root: HTMLElement) => {
+  const badges = pointBadges(root);
+  const fades = badges.some((el) => Number(getComputedStyle(el).opacity) < 1);
+  return `${badges.length}${fades ? " fading" : ""}`;
+};
+/**
+ * Runs `play` and checks each text the closed tiles' points had, in order.
+ * They never come or go tile by tile: `fades` tells if they faded together.
+ */
+export const showsPoints =
+  <C extends { canvasElement: HTMLElement }>(
+    points: string[],
+    play: ((context: C) => void | Promise<void>) | undefined,
+    fades?: boolean,
+  ) =>
+  async (context: C) => {
+    const root = context.canvasElement;
+    const texts = record(() => tilePoints(root));
+    const looks = record(() => pointsLook(root));
+    await play!(context);
+    await eventually(() => expect(texts.seen.at(-1)).toBe(points.at(-1)));
+    await expect(texts.stop()).toEqual(points);
+    const seen = looks.stop();
+    const tiles = seen[0]!;
+    if (fades !== undefined)
+      await expect(seen).toEqual(
+        fades ? [tiles, `${tiles} fading`, "0"] : [tiles, "0"],
+      );
+  };
+
+/** They arrive one by one, left to right, once the played icon has landed. */
+export const pointsArrive =
+  (points: string, tiles: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const texts = record(() => tilePoints(root));
+    const counts = record(() => pointBadges(root).length);
+    const early = record(
+      () => shown(part(root, "flying-icon")) && tilePoints(root) !== "",
+    );
+    let first = 0;
+    let last = 0;
+    const times = record(() => {
+      const count = pointBadges(root).length;
+      if (count > 0) first ||= performance.now();
+      if (count === tiles) last ||= performance.now();
+      // In the document's order, so the ones that show are the first ones.
+      return [...root.querySelectorAll('[data-part="tile-points"]')]
+        .map((badge) => (shown(badge) ? "x" : "-"))
+        .join("");
+    });
+    await act(root);
+    await eventually(() => expect(counts.seen.at(-1)).toBe(tiles));
+    await settled(root);
+    await expect(texts.stop()).toEqual(["", points]);
+    const seen = counts.stop();
+    await expect(seen.length).toBeGreaterThan(Math.min(tiles, 4) - 1);
+    await expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    for (const look of times.stop()) await expect(look).toMatch(/^x*-*$/);
+    await expect(early.stop()).toEqual([false]);
+    // The last one starts 0.16 s after the first at most, give or take slow frames.
+    await expect(last - first).toBeLessThan(300);
+  };
+
+/** For `play`: the closed tiles show these points, or none. */
+export const pointsAre =
+  (points: "" | `+${number}`) =>
+  async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    await expect(tilePoints(canvasElement)).toBe(points);
+  };
+
+/** A board's letters, without the points on its closed tiles. */
+export function wordText(board: Element) {
+  const word = board.cloneNode(true) as Element;
+  for (const badge of word.querySelectorAll('[data-part="tile-points"]'))
+    badge.remove();
+  return word.textContent;
+}
+
 /** The letters on the boards that show. */
 export const stageWord = (root: HTMLElement) =>
   [...root.querySelectorAll(`[aria-label="${t("ui-word.board")}"]`)]
     .filter(shown)
-    .map((el) => el.textContent)
+    .map(wordText)
     .join("+");
 
 /** Reads the screen on every frame until `stop()`, which returns each new value in order. */
@@ -283,8 +404,11 @@ export async function offersAtOnce(root: HTMLElement) {
 }
 
 /** Plays the story's next action. */
-export const act = (root: HTMLElement) =>
-  userEvent.click(within(root).getByRole("button", { name: "Host" }));
+export const act = async (root: HTMLElement) => {
+  // A card the story before left may still be settling, and these are measured.
+  if (!root.querySelector(".idle-shown")) await finishAmounts();
+  await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+};
 export const undo = (root: HTMLElement) =>
   userEvent.click(within(root).getByRole("button", { name: "Back" }));
 
@@ -297,6 +421,69 @@ export async function doubleLeaves(root: HTMLElement) {
   await eventually(() => expect(shown(oldPile(root))).toBe(true));
   await eventually(() => expect(shown(oldPile(root))).toBe(false));
 }
+
+/** "Palavra vale" is as wide as its number again, at its own size. */
+const worthRests = (root: HTMLElement) =>
+  getComputedStyle(part(root, "worth-number")!).scale === "1" &&
+  part(root, "worth-number")!.style.width === "";
+
+/** The played card lifts, its icon lands beside the number, and the number counts up from `from` to `to`. */
+export const playedCounts =
+  (card: "bet" | "waiting", from: number, to: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const icon = () => part(root, `icon-${card}`);
+    const flying = () => part(root, "flying-icon");
+    await expect(stageWorth(root)).toBe(String(from));
+    const values = record(() => stageWorth(root));
+    const touches = record(() => {
+      const mark = [flying(), icon()].find(shown);
+      if (!mark || mark === flying()) return false;
+      return (
+        mark.getBoundingClientRect().left <=
+        part(root, "worth-number")!.getBoundingClientRect().right
+      );
+    });
+    const twice = record(() => shown(flying()) && shown(icon()));
+    await act(root);
+    await eventually(() => expect(shown(flying())).toBe(true));
+    await eventually(() => expect(shown(icon())).toBe(true));
+    await eventually(() => expect(stageWorth(root)).toBe(String(to)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    await expect(flying()).toBeNull();
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.at(-1)).toBe(to);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    await expect(touches.stop()).toEqual([false]);
+    await expect(twice.stop()).toEqual([false]);
+  };
+
+/** Plays the card, then undoes it at rest: its icon flies back and the number counts down from `from` to `to`. */
+export const undoneCounts =
+  (card: "bet" | "waiting", from: number, to: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const flying = () => part(root, "flying-icon");
+    await act(root);
+    await eventually(() => expect(stageWorth(root)).toBe(String(from)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    const icon = part(root, `icon-${card}`)!.getBoundingClientRect();
+    const values = record(() => stageWorth(root));
+    await undo(root);
+    await eventually(() => expect(flying()).not.toBeNull());
+    // From where the icon was, so nothing jumps.
+    await expect(near(atStart(flying()!), icon)).toBe(true);
+    await eventually(() => expect(flying()).toBeNull());
+    await eventually(() => expect(stageWorth(root)).toBe(String(to)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => b - a));
+  };
 
 /** How many times the real badge grows, until `stop()`. */
 export function badgePops(root: HTMLElement) {

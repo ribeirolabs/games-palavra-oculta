@@ -97,7 +97,7 @@ export const stage = tv({
     verb: "shrink-0 text-[50px] text-wrong-255",
     who: "absolute top-7 right-[70px] font-ui text-[76px] leading-[124px] font-bold text-gold-260 text-shadow-title",
     tilt: "absolute top-[176px] left-[348px] -rotate-4 rounded-[44px] shadow-glow-attack",
-    zoom: "idle-single [zoom:2]",
+    zoom: "[zoom:2]",
     // Wider than the design's 568 px, as in the countdown: the `short` texts are longer.
     caption:
       "absolute top-[680px] left-[206px] flex h-[104px] w-[656px] items-center justify-center text-center font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",

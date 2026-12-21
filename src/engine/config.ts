@@ -1,4 +1,4 @@
-import type { CardId, Rarity } from "./types";
+import type { CardId, Rarity, Settings } from "./types";
 
 // Tunable numbers of the game, in one place.
 // Labels: "Proposed" = tune in playtesting, "Scope" = stated by the scope,
@@ -58,6 +58,8 @@ export const config = {
   hiddenLimit: 0.5,
   // Scope (technical.md): seconds left when the turn timer warns
   timerWarningSeconds: 15,
+  // Scope (technical.md, Sound): last seconds of a countdown that tick; 0 is off
+  tickSeconds: { default: 10, choices: [0, 5, 10, 15] as readonly number[] },
   // Scope (rules.md): turn seconds a correct letter gives back
   correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
@@ -65,6 +67,12 @@ export const config = {
   // Scope (owner's answer, 2026-12-20): seconds those 5 wait while a scene
   // covers the word. They cover the lengths in the animations' timing files.
   pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
+  // Scope (rules.md, Turns): seconds the turn timer waits for a streak card's
+  // scenes: the letter's, each tile after its first, and each card's. They
+  // cover the lengths in the animations' timing files.
+  streakWaitSeconds: { letter: 3.7, nextTile: 0.3, card: 4.55 },
+  // Scope (rules.md, Turns): the same for the scene of a full-hand choice.
+  choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
   // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled
@@ -80,3 +88,7 @@ export const config = {
   // Scope: screens.md (lobby)
   maxPlayers: 8,
 } as const;
+
+/** How many last seconds tick. The one place that reads the setting: older saves have none. */
+export const tickSeconds = (settings: Settings): number =>
+  settings.tickSeconds ?? config.tickSeconds.default;

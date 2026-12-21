@@ -19,6 +19,9 @@ import {
   sampleSettings,
 } from "../../fixtures";
 import { betGame, expectReason } from "../../fixtures/all-or-nothing-closed";
+import { pointsAre } from "../../fixtures/anim-double";
+import { SLIDE } from "../../animations/turn-slide.timing";
+import { fakeReducedMotion } from "../../fixtures/anim-attack-open";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
@@ -931,7 +934,7 @@ export const BrokenWord480x600: Story = pageAt(
 );
 
 /** host-panel-responsive-double: Nina played Dobro, and it counts until her turn ends. */
-const waiting = (hand: HeldCard[], count = 1) =>
+const waiting = (hand: HeldCard[], count = 1, state?: Partial<GameState>) =>
   game({
     players: players.map((p) =>
       p.id === "nina" ? { ...p, hand, roundPoints: 4 } : p,
@@ -942,6 +945,7 @@ const waiting = (hand: HeldCard[], count = 1) =>
       slot: 0,
     })),
     lastAction: { type: "playCard", player: "nina", card: "double" },
+    ...state,
   });
 
 /** Desfazer names the Dobro. It left the player's row: its place in the turn opens its details. */
@@ -953,6 +957,7 @@ export const DoubleWaiting1440x900: Story = {
       canvas.getByRole("button", { name: "Desfazer · Dobro" }),
     ).toBeEnabled();
     await expectPage(canvasElement);
+    await pointsAre("+2")({ canvasElement });
     const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
     await expect(
       within(row).queryByRole("button", { name: "Dobro" }),
@@ -970,10 +975,63 @@ export const DoubleWaiting1440x900: Story = {
   },
 };
 
-export const DoubleWaiting960x600: Story = pageAt(
-  "960x600",
-  waiting([up("remove-3-letters"), down()], 2),
-);
+export const DoubleWaiting960x600: Story = {
+  ...pageAt("960x600", waiting([up("remove-3-letters"), down()], 2)),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    await pointsAre("+4")({ canvasElement });
+  },
+};
+/** The longest phrase: the points hang over the row below, and cover no control. */
+export const DoubleWaitingLongPhrase960x600: Story = {
+  ...pageAt(
+    "960x600",
+    waiting([up("x-ray")], 1, {
+      round: makeRound({
+        word: "quem não tem cão caça com gato",
+        category: "expressions",
+        prizePosition: 13,
+      }),
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    await expectPage(canvasElement);
+    await pointsAre("+2")({ canvasElement });
+  },
+};
+/** The host's pause keeps the points. */
+export const DoubleWaitingPaused: Story = {
+  args: { state: waiting([down()], 1, { pauseReasons: ["manual"] }) },
+  play: pointsAre("+2"),
+};
+const curse = effect(9, "curse", "nina");
+export const DoubleWaitingCursed: Story = {
+  args: {
+    state: waiting([down()], 1, {
+      effects: [...waiting([]).effects, curse],
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoubleWaitingInCutIn: Story = {
+  args: {
+    state: waiting([down()], 1, {
+      phase: { kind: "cutInGuess", player: "davi" },
+    }),
+  },
+  play: pointsAre(""),
+};
+export const DoubleWaitingInPositionPick: Story = {
+  args: {
+    state: waiting([down()], 1, {
+      phase: {
+        kind: "choosingPosition",
+        play: { player: "nina", card: "x-ray" },
+      },
+    }),
+  },
+  play: pointsAre(""),
+};
 export const DoubleWaiting2560x1080: Story = widePageAt("2560x1080");
 DoubleWaiting2560x1080.args = { state: waiting([up("double"), down()]) };
 
@@ -1016,5 +1074,227 @@ export const AllOrNothingCloses: Story = {
     await expectReason(canvasElement, "half");
     await expect(bet()).toBeDisabled();
     await expectPage(canvasElement);
+  },
+};
+
+/** all-or-nothing-closed: Nina's bet is on, then the letter O opens half of the word. */
+export const BetCloses: Story = {
+  render: function Closes({ dispatch }) {
+    const [state, setState] = useState(() =>
+      betGame("split", { bet: true, hand: [up("x-ray"), down()] }),
+    );
+    return (
+      <AdminScreen
+        state={state}
+        dispatch={(action) => {
+          dispatch(action);
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+        }}
+      />
+    );
+  },
+  args: { dispatch: fn() },
+  globals: at("1440x900"),
+  play: async ({ canvas, canvasElement }) => {
+    const name = t("i18n-cards.all-or-nothing.name");
+    // It left the player's row: only its place in the turn shows it.
+    const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
+    await expect(within(row).queryByRole("button", { name })).toBeNull();
+    await expect(canvas.getAllByRole("button", { name })).toHaveLength(1);
+    await expect(canvas.getByText("Valendo")).toBeVisible();
+    await expect(
+      canvas.getByText("Tudo ou nada vale até o fim da vez"),
+    ).toBeVisible();
+    await expect(canvas.getByText("Vale 42")).toBeVisible();
+
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: t("ui-alphabet.callAdmin", { letter: "O" }),
+      }),
+    );
+    await expect(await canvas.findByText("Vale normal")).toBeVisible();
+    await expect(canvas.queryByText("Valendo")).toBeNull();
+    await expect(canvas.getByText("Metade da palavra já aberta")).toBeVisible();
+    await expect(canvas.getByText("Vale 8")).toBeVisible();
+    await expectPage(canvasElement);
+  },
+};
+
+// ---------- The wood slides
+
+/** Bia, Leo and Nina at the letter limit, so the host passes each turn at once. */
+const passing = (turn: string | null) => {
+  const at = game({
+    players: players
+      .slice(0, 3)
+      .map((p) => ({ ...p, wrongLetters: 3, out: false })),
+    turn: turn === null ? null : { player: turn },
+    phase:
+      turn === null
+        ? { kind: "roundEnd", end: { kind: "nobody" } }
+        : { kind: "turn" },
+  } as Partial<GameState>);
+  return turn === null
+    ? at
+    : startTimer(
+        at,
+        "turnTimer",
+        { kind: "turn", owner: turn, durationMs: 60_000 },
+        Date.now(),
+      );
+};
+
+/** Nina to play, or nobody until "Host" gives her the turn; or `host` does what Host does. */
+function Passing({
+  turn = "nina",
+  host = () => passing("nina"),
+}: {
+  turn?: string | null;
+  host?: (state: GameState) => GameState;
+}) {
+  const [state, setState] = useState(() => passing(turn));
+  return (
+    <>
+      <AdminScreen
+        state={state}
+        dispatch={(action) =>
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+        }
+      />
+      <button
+        type="button"
+        className="fixed right-0 bottom-0 z-50 bg-iron-975 px-2 text-brass-300"
+        onClick={() => setState(host)}
+      >
+        Host
+      </button>
+    </>
+  );
+}
+
+const woodOf = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-row] ~ [aria-hidden="true"]');
+const rowOf = (root: HTMLElement, id: string) =>
+  root.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
+const pass = (root: HTMLElement) =>
+  userEvent.click(within(root).getByRole("button", { name: /^Passar a vez/ }));
+
+/** The turn passes from Nina to Bia: the wood goes to Bia's row in 0.3 s, and Bia's row says so at once. */
+export const WoodSlides: Story = {
+  render: () => <Passing />,
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    await expect(wood.offsetTop).toBe(rowOf(root, "nina").offsetTop);
+    await pass(root);
+    await expect(
+      within(rowOf(root, "bia")).getByText("Joga agora"),
+    ).toBeVisible();
+    const [glide] = wood.getAnimations();
+    await expect(glide?.effect?.getTiming().duration).toBe(SLIDE.admin * 1000);
+    glide!.finish();
+    await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
+    await expect(wood.offsetHeight).toBe(rowOf(root, "bia").offsetHeight);
+  },
+};
+
+/** After a wrong word guess the wood waits 0.6 s, then slides. After a pass it doesn't wait. */
+export const WoodWaits: Story = {
+  render: () => (
+    <Passing
+      host={(s) =>
+        reduce(s, {
+          type: "guessWord",
+          guess: "xis",
+          now: Date.now(),
+          seed: 1,
+        })
+      }
+    />
+  ),
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    const { top } = getComputedStyle(wood);
+    await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+    const [glide] = wood.getAnimations();
+    await expect(glide?.effect?.getTiming().delay).toBe(SLIDE.guess * 1000);
+    glide!.pause();
+    glide!.currentTime = 0;
+    await expect(getComputedStyle(wood).top).toBe(top);
+    glide!.finish();
+    await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
+
+    await pass(root);
+    const [next] = wood.getAnimations();
+    await expect(next?.effect?.getTiming().delay).toBe(0);
+  },
+};
+
+/** Nobody had the turn: the wood appears on Nina's row, with no motion. */
+export const WoodAppears: Story = {
+  render: () => <Passing turn={null} />,
+  play: async ({ canvasElement: root }) => {
+    await expect(woodOf(root)).toBeNull();
+    await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+    const wood = woodOf(root)!;
+    await expect(wood.getAnimations()).toEqual([]);
+    await expect(wood.offsetTop).toBe(rowOf(root, "nina").offsetTop);
+  },
+};
+
+/** The turn passes again mid-slide: the wood goes on from where it is. */
+export const WoodChained: Story = {
+  render: () => <Passing />,
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    await pass(root);
+    wood.getAnimations()[0]!.pause();
+    wood.getAnimations()[0]!.currentTime = (SLIDE.admin * 1000) / 2;
+    const mid = getComputedStyle(wood).top;
+    await pass(root);
+    const [glide] = wood.getAnimations();
+    await expect((glide!.effect as KeyframeEffect).getKeyframes()[0]!.top).toBe(
+      mid,
+    );
+    glide!.finish();
+    await expect(wood.offsetTop).toBe(rowOf(root, "leo").offsetTop);
+  },
+};
+
+/** Under reduced motion the wood is on the new row at once. */
+export const WoodReducedMotion: Story = {
+  render: () => <Passing />,
+  beforeEach: fakeReducedMotion,
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    await pass(root);
+    await expect(wood.getAnimations()).toEqual([]);
+    await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
+  },
+};
+
+/** Bia, above Nina, leaves: Nina's row moves up, and the wood with it, with no glide. */
+export const WoodFollowsRow: Story = {
+  render: () => (
+    <Passing
+      host={(s) =>
+        reduce(s, {
+          type: "playerLeaves",
+          player: "bia",
+          now: Date.now(),
+          seed: 1,
+        })
+      }
+    />
+  ),
+  play: async ({ canvasElement: root }) => {
+    const before = rowOf(root, "nina").offsetTop;
+    await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+    await waitFor(() =>
+      expect(root.querySelector('[data-row="bia"]')).toBeNull(),
+    );
+    const wood = woodOf(root)!;
+    await expect(rowOf(root, "nina").offsetTop).toBeLessThan(before);
+    await expect(wood.offsetTop).toBe(rowOf(root, "nina").offsetTop);
+    await expect(wood.getAnimations()).toEqual([]);
   },
 };

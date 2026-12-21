@@ -24,7 +24,7 @@ export const held = tv({
       one: {
         content: "gap-7.5",
         entry: "flex flex-col items-center gap-4.5",
-        card: "idle-single [zoom:1.5]",
+        card: "[zoom:1.5]",
         detail: "text-[30px]/[38px]",
       },
       /** Two or three. */
@@ -33,7 +33,7 @@ export const held = tv({
         list: "flex justify-center gap-18",
         // As wide as the card and its room, so a long name is cut inside it.
         entry: "flex w-114 flex-col items-center gap-4.5",
-        card: "idle-single [zoom:1.2]",
+        card: "[zoom:1.2]",
         name: "text-[54px]/[64px] text-gold-260",
         // Empty under a face-up card, so the cards stay in line.
         detail: "min-h-19 text-[30px]/[38px]",

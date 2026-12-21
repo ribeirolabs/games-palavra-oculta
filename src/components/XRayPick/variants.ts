@@ -12,7 +12,8 @@ export const stagePick = tv({
     // The padding is the stage's side margin.
     top: "absolute inset-x-0 top-4 flex h-[280px] items-center justify-center gap-12 px-[100px]",
     // anim-card-play flies it over what the caller draws after the pick.
-    card: "idle-single pointer-events-none z-1 flex-none rounded-[24px] ring-4 ring-gold-260",
+    // It turns whole, with its ring.
+    card: "idle-shown pointer-events-none z-1 flex-none rounded-[24px] ring-4 ring-gold-260 [--idle-depth:840px]",
     text: "flex min-w-0 flex-col gap-1.5",
     headline: "flex items-baseline gap-5",
     name: "min-w-0 truncate font-title text-[84px] leading-[101px] font-medium text-cream-65",

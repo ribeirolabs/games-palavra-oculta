@@ -264,6 +264,7 @@ describe("callLetter: a correct letter", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed", by: "ana" },
+      lastPlayer: "ana",
     });
     expect(next.events.map((e) => e.kind)).toEqual([
       "letterRevealed",
