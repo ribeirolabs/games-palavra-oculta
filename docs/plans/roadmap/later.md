@@ -36,6 +36,22 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-second-chance (merged)
 - **Done when:** As its plan says.
 
+### sound-attack-warning
+
+- **Goal:** Make the attack warning sound, `attack-warning`, with the owner and play it each time a defense countdown opens.
+- **Covers:** `docs/design/sounds.md` (the `attack-warning` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-attack-warning.md`
+- **Depends on:** sound-card-play, anim-attack-open (merged)
+- **Done when:** As its plan says.
+
+### sound-attack-hit
+
+- **Goal:** Make the attack hit sound, `attack-hit`, with the owner and play it as an attack lands. Settle with the owner what a banned letter plays.
+- **Covers:** `docs/design/sounds.md` (the `attack-hit` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-attack-hit.md`
+- **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
