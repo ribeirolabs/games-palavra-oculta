@@ -55,8 +55,6 @@ export const CLOSE_GAP = 0.25;
 
 /** A Double's badge swells when it doubles a letter. */
 export const SCORE_POP = 0.2;
-/** A Double's card that flies to the score on a letter. */
-export const FLY = 0.5;
 /** On a letter that ends the round, a Double lands on the score with the first tile's chip. */
 export const LETTER_LANDS_AT = FIRST_TILE_AT + 1.35;
 /** Then the score counts up: short, to end well before the letter's scene. */

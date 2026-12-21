@@ -23,14 +23,17 @@ import {
   COUNT_UP,
   DROP,
   LETTER_LANDS_AT,
+  PAID_DROP_AT,
+  TOSS_LANDS,
 } from "./anim-played-card.timing";
 import { Before, Over } from "./Before";
 import {
   dropBet,
   dropCard,
+  dropIcon,
   ease,
   GLIDE,
-  flyDouble,
+  LIFTED,
   moveHand,
   panelScore,
   partsRoot,
@@ -38,9 +41,11 @@ import {
   popBadge,
   reducedMotion,
   sayNo,
+  SETTLED,
   stageParts,
   timeline,
   toLayer,
+  tossIcon,
   type Box,
   type StageParts,
 } from "./motion";
@@ -182,29 +187,30 @@ export default function LetterAnimation({
   const hit = event.kind === "letterRevealed";
   const points = hit ? event.points : 0;
   const xRay = view.lastActionType === "choosePosition";
-  // An active Double: whether it leaves with this letter.
+  // The round is over: the real hand is empty and the row has no current
+  // player, so the old ones stay until the results cover them.
+  const over = !view.turn;
+  // The played cards that waited, and whether they leave with this letter: the
+  // turn or the round ended. The round end covers them after an X-Ray that
+  // scores nothing.
   const index =
     event.kind === "letterRevealed" || event.kind === "letterMissed"
       ? view.players.findIndex((p) => p.id === event.player)
       : -1;
-  const waited = !!before?.players[index]?.waitingDouble;
-  // The turn or the round ended. The round end covers it after an X-Ray that
-  // scores nothing.
-  const used =
-    waited && !view.players[index]?.waitingDouble && (points > 0 || !xRay);
-  // Only the round's last letter scores and ends it.
-  const scores = used && points > 0;
+  const { double: waited, bet: openBet } = waitingOf(before?.players[index]);
+  const ends = points > 0 || !xRay;
+  const used = ends && !!waited && !view.players[index]?.waitingDouble;
+  const betUsed =
+    ends && !!openBet && !view.players[index]?.waitingAllOrNothing;
+  const stays = over && !!(waited || openBet);
+  // Only the round's last letter ends it and still counts on the old row.
+  const scores = stays && points > 0;
   // This letter, or X-Ray's, opened half of the word: the bet stops counting.
-  const openBet = before?.players[index]?.waitingAllOrNothing;
   const betDrops =
     openBet?.closed === false &&
     !!view.players[index]?.waitingAllOrNothing?.closed;
-  // The round is over: the real hand is empty and the row has no current
-  // player, so the old ones stay until the results cover them.
-  const stays = waited && !view.turn;
   // The old line stays only while the new one would tell: WordValue holds its
   // number, but not an icon that leaves nor a round that is over.
-  const over = !view.turn;
   const oldLine =
     over ||
     (!!before && valueIconsOf(view).length < valueIconsOf(before).length);
@@ -235,9 +241,13 @@ export default function LetterAnimation({
 
     // Nothing else tells the result before the letter does
     const shows = hit ? RIGHT_SHOWS_AT : WRONG_SHOWS_AT;
-    // When the Double leaves, the old hand waits for it, and so does the old
-    // row, unless there's nothing to count.
-    const gone = scores ? LETTER_LANDS_AT : used ? shows + DROP : shows;
+    // When a played card leaves, the old hand waits for it, and so does the
+    // old row, unless there's nothing to count.
+    const gone = scores
+      ? LETTER_LANDS_AT
+      : used || betUsed
+        ? shows + DROP
+        : shows;
     const rowShows = hit && !scores ? shows : gone;
     if (before) {
       const hide = (
@@ -307,12 +317,24 @@ export default function LetterAnimation({
         io,
       );
     }
-    const pile = used ? part("waiting-double") : null;
     // The score that bumps: the copy's own when the old row stays.
     const copied = stays
       ? panelScore(part("before-players"), index)
       : undefined;
     const score = copied ?? parts.score;
+
+    /** A played card is lost: it drops out of the old hand, with its icon. */
+    const drops = (place: "waiting" | "bet", at: number) => {
+      dropIcon(play, part(`icon-${place}`), at);
+      if (place === "waiting") dropCard(play, part("waiting-double"), at);
+      else
+        dropCard(
+          play,
+          part("waiting-bet"),
+          at,
+          openBet?.closed ? SETTLED : LIFTED,
+        );
+    };
 
     // The letter drops onto its key
     play(
@@ -355,8 +377,12 @@ export default function LetterAnimation({
       const copy = part("board");
       const copyTiles = copy ? [...copy.querySelectorAll('[role="img"]')] : [];
       const sc = copied ? toLayer(copied, el) : parts.scoreBox;
-      if (scores && copied?.firstChild && sc) {
-        flyDouble(play, pile, sc, el, LETTER_LANDS_AT);
+      if (scores && copied?.firstChild) {
+        if (used) {
+          const at = LETTER_LANDS_AT - TOSS_LANDS;
+          tossIcon(play, part("icon-waiting"), copied, el, at);
+          dropCard(play, part("waiting-double"), at + PAID_DROP_AT);
+        }
         count(
           copied.firstChild,
           before!.players[index]!.score,
@@ -364,7 +390,9 @@ export default function LetterAnimation({
           LETTER_LANDS_AT,
           COUNT_UP,
         );
-      } else if (used) dropCard(play, pile, shows);
+      } else if (used) drops("waiting", shows);
+      // In gold when it was open: the round is over, so it doesn't turn grey.
+      if (betUsed) drops("bet", letterCountsAt(n));
 
       let popped = points === 0 || !waited;
       event.positions.forEach((position, j) => {
@@ -528,7 +556,8 @@ export default function LetterAnimation({
       if (!xRay) play(diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
       end = length;
     } else {
-      if (used) dropCard(play, pile, shows);
+      if (used) drops("waiting", shows);
+      if (betUsed) drops("bet", shows);
       // The word says no
       sayNo(play, parts.board, 0.75);
       // One chance less
@@ -563,6 +592,7 @@ export default function LetterAnimation({
     betDrops,
     openBet,
     used,
+    betUsed,
     scores,
     stays,
     over,

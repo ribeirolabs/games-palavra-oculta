@@ -311,6 +311,27 @@ export const PaidBesideTwoDoubles: Story = {
 };
 export const PaidBesideTwoDoublesSingle = single(PaidBesideTwoDoubles);
 
+/** The guess completes a streak, and the hand is full: the choice waits for both icons. */
+export const PaidFullHandChoice: Story = {
+  args: {
+    setup: {
+      betSlot: 1,
+      called: "at",
+      hand: ["x-ray", "shield", "block"],
+      streak: 2,
+    },
+    actions: [right],
+  },
+  play: async ({ canvasElement: root }) => {
+    const choice = () => root.textContent!.includes("Qual carta sai?");
+    const early = record(() => !!old(root) && choice());
+    await act(root);
+    await eventually(() => expect(shown(oldBet(root))).toBe(true));
+    await eventually(() => expect(choice()).toBe(true));
+    await expect(early.stop()).toEqual([false]);
+  },
+};
+
 /** Half of the word is open: the grey icon drops with its card. */
 export const RightClosed: Story = {
   args: { setup: { doubles: 0, betSlot: 0 }, actions: [right] },
@@ -350,7 +371,7 @@ const wipes =
   (
     from: number,
     worth: number | null,
-    held?: number,
+    { held, score = 13 }: { held?: number; score?: number } = {},
   ): NonNullable<Story["play"]> =>
   async (context) => {
     const { canvasElement: root } = context;
@@ -363,7 +384,9 @@ const wipes =
     const values = record(() => (old(root) ? stageWorth(root) : null));
     await ends(from, worth)(context);
     const seen = scores.stop().filter((score) => score !== null);
-    await expect(seen).toEqual(["17", "16", "15", "14", "13"]);
+    await expect(seen).toEqual(
+      Array.from({ length: 18 - score }, (_, i) => String(17 - i)),
+    );
     await expect(fell.stop()[1]).toBeGreaterThan(900);
     if (held !== undefined) await expect(values.stop()).toContain(String(held));
   };
@@ -375,16 +398,51 @@ export const Wiped: Story = {
 };
 export const WipedSingle = single(Wiped);
 
+/** The points of doubled letters go too: 8 of her 17. */
+export const WipedDoubledLetters: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at", roundPoints: 8 },
+    actions: [wrong],
+  },
+  play: wipes(42, 14, { score: 9 }),
+};
+
+/** Her last wrong guess: she shows as out only after the wipe. */
+export const WipedOut: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at", lastGuess: true },
+    actions: [wrong],
+  },
+  play: wipes(42, 14),
+};
+
+/** Segunda chance is offered after the wipe. */
+export const WipedWithOffer: Story = {
+  args: {
+    setup: {
+      doubles: 0,
+      betSlot: 0,
+      called: "at",
+      hand: ["second-chance"],
+    },
+    actions: [wrong],
+  },
+  play: async (context) => {
+    await wipes(42, 14)(context);
+    await expect(shown(offers(context.canvasElement))).toBe(true);
+  },
+};
+
 /** The next hand and Rui's Cut In wait for the wipe and then the Double's drop. */
 export const WipedBesideDouble: Story = {
   args: { ...PaidBesideDouble.args!, actions: [wrong] },
-  play: wipes(84, 14, 28),
+  play: wipes(84, 14, { held: 28 }),
 };
 export const WipedBesideDoubleSingle = single(WipedBesideDouble);
 
 export const WipedBesideTwoDoubles: Story = {
   args: { ...PaidBesideTwoDoubles.args!, actions: [wrong] },
-  play: wipes(168, 14, 56),
+  play: wipes(168, 14, { held: 56 }),
 };
 
 /** The Double stays, and Segunda chance is offered after the wipe. */
@@ -483,6 +541,19 @@ export const PaidReducedMotion: Story = {
     const copies = record(() => !!old(root));
     await act(root);
     await eventually(() => expect(shown(results(root))).toBe(true));
+    await expect(copies.stop()).toEqual([false]);
+  },
+};
+
+/** A wipe shows its result at once. */
+export const WipedReducedMotion: Story = {
+  args: Wiped.args!,
+  beforeEach: ReducedMotion.beforeEach!,
+  play: async ({ canvasElement: root }) => {
+    const copies = record(() => !!old(root));
+    await act(root);
+    await eventually(() => expect(stageWorth(root)).toBe("14"));
+    await expect(stageScore(root)).toBe("13");
     await expect(copies.stop()).toEqual([false]);
   },
 };

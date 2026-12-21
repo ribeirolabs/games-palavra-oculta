@@ -10,7 +10,6 @@ import { t } from "../i18n";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
 import {
   DROP,
-  FLY,
   SCORE_POP,
   TOSS,
   TOSS_LANDS,
@@ -262,6 +261,8 @@ export type Play = ReturnType<typeof timeline>["play"];
 
 /** A played card waits this far out of its well. */
 export const LIFTED = 28;
+/** And a bet that no longer counts, this far. */
+export const SETTLED = 8;
 
 /** The art of a card at this box. */
 export const artOf = ({ x, y, w }: Box): Box => {
@@ -297,34 +298,6 @@ export const popBadge = (
     at,
     SCORE_POP,
   );
-
-/** A Double that scores: its badge swells, then the pile flies to `to`, landing at `landAt`, and fades there. */
-export function flyDouble(
-  play: Play,
-  pile: HTMLElement | null,
-  to: Box,
-  layer: HTMLElement,
-  landAt: number,
-) {
-  if (!pile) return;
-  const from = toLayer(pile, layer);
-  const k = from.w / pile.offsetWidth;
-  const dx = (to.x + to.w / 2 - from.x - from.w / 2) / k;
-  const dy = (to.y + to.h / 2 - from.y - from.h / 2) / k;
-  popBadge(play, pile, landAt - FLY - SCORE_POP);
-  play(
-    pile,
-    [
-      { translate: "0 0", scale: 1 },
-      // As small as a card that anim-earn-card flies to a panel
-      { translate: `${dx}px ${dy}px`, scale: 0.3 },
-    ],
-    landAt - FLY,
-    FLY,
-    ease.io,
-  );
-  play(pile, [{ opacity: 1 }, { opacity: 0 }], landAt - 0.05, 0.06);
-}
 
 /** A played card is used up: it drops from its `lift` to 40 px under its place, fading. */
 export const dropCard = (

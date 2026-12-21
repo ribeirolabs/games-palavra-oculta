@@ -765,6 +765,120 @@ const betDrops =
     await expect(betMarks(canvasElement)).toBe("gold ×3");
   };
 
+const oldBet = (root: HTMLElement) =>
+  root.querySelector('[data-part="before"] [data-part="waiting-bet"]');
+
+/** A wrong letter: the bet drops, then the next hand and the offer come, and the number counts down to 14 or 8. */
+const betMisses =
+  (from: string, to: string): DoubleStory["play"] =>
+  async (context) => {
+    const { canvasElement: root } = context;
+    const early = record(
+      () =>
+        shown(oldBet(root)) && (shown(realHand(root)) || shown(offers(root))),
+    );
+    await expect(stageWorth(root)).toBe(from);
+    await act(root);
+    await eventually(() => expect(shown(oldBet(root))).toBe(true));
+    await eventually(() => expect(shown(oldBet(root))).toBe(false));
+    await eventually(() => expect(shown(realHand(root))).toBe(true));
+    await expect(early.stop()).toEqual([false]);
+    const icons = root.querySelectorAll('[data-part^="icon-"][aria-label]');
+    await expect([...icons].some((icon) => shown(icon))).toBe(false);
+    await eventually(() => expect(stageWorth(root)).toBe(to));
+  };
+
+/** A wrong letter ends the turn: the bet and its icon drop once the word has said no. */
+export const BetMiss: DoubleStory = {
+  render: (args) => <DoubleGame {...args} />,
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at" },
+    actions: [call("Z")],
+  },
+  play: betMisses("42", "14"),
+};
+export const BetMissSingle = onSingle(BetMiss);
+
+export const BetMissClosed: DoubleStory = {
+  ...BetMiss,
+  args: { setup: { doubles: 0, betSlot: 0 }, actions: [call("Z")] },
+  play: betMisses("8", "8"),
+};
+
+export const BetMissBesideDouble: DoubleStory = {
+  ...BetMiss,
+  args: { setup: { betSlot: 1, called: "at" }, actions: [call("Z")] },
+  play: betMisses("84", "14"),
+};
+export const BetMissBesideDoubleSingle = onSingle(BetMissBesideDouble);
+
+/** Segunda chance can still keep the turn, so the bet stays. */
+export const BetMissWithOffer: DoubleStory = {
+  ...BetMiss,
+  args: {
+    setup: { betSlot: 1, called: "at", hand: ["second-chance"] },
+    actions: [call("Z")],
+  },
+  play: async ({ canvasElement }) => {
+    await staysWithOffer(canvasElement);
+    await expect(shown(realBet(canvasElement))).toBe(true);
+    await expect(stageWorth(canvasElement)).toBe("84");
+  },
+};
+
+/** The last letter: the bet drops, still in gold, and the number stays until the round end. The score goes from 17 to `score`. */
+const completes =
+  (worth: string, score: string): DoubleStory["play"] =>
+  async ({ canvasElement: root }) => {
+    const during = <T,>(read: () => T) =>
+      record(() => (oldBet(root) ? read() : null));
+    const values = during(() => stageWorth(root));
+    const icons = during(() => {
+      const icon = root.querySelector(
+        '[data-part="before"] [data-part="icon-bet"]',
+      )!;
+      return getComputedStyle(icon).color;
+    });
+    const early = during(() => shown(results(root)));
+    const scores = during(() => stageScore(root));
+    await act(root);
+    await eventually(() => expect(shown(oldBet(root))).toBe(true));
+    await eventually(() => expect(shown(oldBet(root))).toBe(false));
+    await eventually(() => expect(shown(results(root))).toBe(true));
+    await expect(new Set(values.stop())).toEqual(new Set([null, worth]));
+    await expect(new Set(icons.stop())).toEqual(
+      new Set([null, "rgb(240, 212, 138)"]),
+    );
+    await expect(early.stop()).not.toContain(true);
+    const seen = scores.stop().filter((value) => value !== null);
+    await expect(seen[0]).toBe("17");
+    await expect(seen.at(-1)).toBe(score);
+  };
+
+/** An open bet when a letter completes the word: "ovo" with only its O's left. */
+export const BetCompletes: DoubleStory = {
+  ...BetMiss,
+  args: {
+    setup: { doubles: 0, betSlot: 0, word: "ovo", called: "v" },
+    actions: [call("O")],
+  },
+  play: completes("12", "19"),
+};
+export const BetCompletesSingle = onSingle(BetCompletes);
+
+/** The Double's icon still goes to the score. */
+export const BetCompletesBesideDouble: DoubleStory = {
+  ...BetMiss,
+  args: {
+    setup: { betSlot: 1, word: "ovo", called: "v" },
+    actions: [call("O")],
+  },
+  play: completes("24", "21"),
+};
+export const BetCompletesBesideDoubleSingle = onSingle(
+  BetCompletesBesideDouble,
+);
+
 /** One count, from the old value to the new, and no frame shows the new one before it starts. */
 const countsDown =
   (from: number, to: number): DoubleStory["play"] =>

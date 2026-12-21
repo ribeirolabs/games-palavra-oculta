@@ -44,6 +44,7 @@ import {
   partsRoot,
   reducedMotion,
   sayNo,
+  SETTLED,
   shake,
   SHAKE,
   stageParts,
@@ -59,9 +60,6 @@ import {
 } from "./motion";
 
 const { out, io, inn, back } = ease;
-
-/** A closed bet waits this far out of its well. */
-const SETTLED = 8;
 
 /**
  * A played Dobro or Tudo ou nada lifts out of its well, and its icon flies from

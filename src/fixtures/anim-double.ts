@@ -38,6 +38,10 @@ export interface DoubleSetup {
   cursed?: boolean;
   /** Only Nina still plays, with one wrong guess left. */
   alone?: boolean;
+  /** Nina has one wrong guess left. */
+  lastGuess?: boolean;
+  /** Nina's points of this round, in her 17. */
+  roundPoints?: number;
   /** Nina picks X-Ray's position. */
   picking?: boolean;
   /** Nina's clock is at zero. */
@@ -59,6 +63,8 @@ export function doubleGame(
     prizePosition,
     cursed = false,
     alone = false,
+    lastGuess = alone,
+    roundPoints = 4,
     picking = false,
     timeUp = false,
     crowd = false,
@@ -91,9 +97,9 @@ export function doubleGame(
         makePlayer("nina", {
           name: crowd ? "Maria Eduarda Albuquerque" : "Nina",
           score: 17,
-          roundPoints: 4,
+          roundPoints,
           streak,
-          wrongGuesses: alone ? 1 : 0,
+          wrongGuesses: lastGuess ? 1 : 0,
           hand: hand.map(up),
         }),
         // Next: a hand that differs from Nina's, with a Cut In to offer

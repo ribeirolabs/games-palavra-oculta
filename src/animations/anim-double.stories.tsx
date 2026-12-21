@@ -281,7 +281,7 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
   await expect(counted).toEqual([...counted].sort((a, b) => a - b));
 };
 
-/** The card flies to the score, which keeps its number: the round end counts it once. */
+/** The icon goes to the score while the card drops. The score keeps its number: the round end counts it once. */
 export const WordHit: Story = {
   args: { setup: { hand: ["x-ray", "shield"] }, actions: [right] },
   play: wordHit,
