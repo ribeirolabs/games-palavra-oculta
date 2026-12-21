@@ -7,6 +7,7 @@ import { WordGuessInput } from "../../components/WordGuessInput/WordGuessInput";
 import type { Letter } from "../../engine/types";
 import { useShortcuts, type Shortcuts } from "../../hooks/useShortcuts";
 import { t } from "../../i18n";
+import { playClick } from "../../sounds/click";
 import type { MomentProps } from "../moment";
 import { isCovered } from "./covered";
 import { PausedLine } from "./PausedLine";
@@ -44,14 +45,18 @@ export function useGuessLine({
   const hidden = view.tiles.filter((tile) => tile === null).length;
   const left = hidden - typed.length;
 
+  /** False when the key must be silent. */
   const submit = () => {
-    if (left === 0) onCheck(fillGuess(view.tiles, typed));
+    if (left !== 0) return false;
+    onCheck(fillGuess(view.tiles, typed));
   };
   // Back to the input, so Enter checks the guess instead of pressing the clicked button.
   const focusInput = () => guessBox.current?.querySelector("input")?.focus();
+  /** False when the word is full. */
   const addLetter = (letter: Letter) => {
     if (left > 0) setGuess(typed + letter);
     focusInput();
+    return left > 0;
   };
   const erase = () => {
     setGuess(typed.slice(0, -1));
@@ -64,7 +69,10 @@ export function useGuessLine({
   } else if (open && !covered) {
     // For when a click elsewhere took the focus from the guess input.
     for (const letter of alphabet) shortcuts[letter] = () => addLetter(letter);
-    shortcuts.Backspace = erase;
+    shortcuts.Backspace = () => {
+      erase();
+      return false;
+    };
     shortcuts.Enter = submit;
     if (onCancel) shortcuts.Escape = onCancel;
   }
@@ -86,9 +94,18 @@ export function useGuessLine({
             tiles={view.tiles}
             prizePosition={view.prizePosition}
             value={typed}
-            onChange={setGuess}
-            onSubmit={submit}
-            onCancel={onCancel ?? (() => {})}
+            onChange={(next) => {
+              if (next.length > typed.length) playClick();
+              setGuess(next);
+            }}
+            onSubmit={() => {
+              if (submit() !== false) playClick();
+            }}
+            onCancel={() => {
+              if (!onCancel) return;
+              playClick();
+              onCancel();
+            }}
           />
         )}
       </div>

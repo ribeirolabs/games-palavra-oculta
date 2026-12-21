@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { PeekWord } from "../../../components/PeekWord/PeekWord";
+import { playClick } from "../../../sounds/click";
 import type { Moment, MomentProps } from "../../moment";
 
 /** "Ver a palavra": holding only shows the word, so `peek` and the stopped timer last until Fechar or Esc. */
@@ -14,9 +15,10 @@ function Peek({ view, dispatch }: MomentProps) {
       prizePosition={view.prizePosition}
       showing={showing}
       onHoldChange={setShowing}
-      onClose={() =>
-        dispatch({ type: "setPause", reason: "peek", paused: false })
-      }
+      onClose={() => {
+        playClick();
+        dispatch({ type: "setPause", reason: "peek", paused: false });
+      }}
     />
   );
 }

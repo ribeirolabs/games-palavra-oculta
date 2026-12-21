@@ -10,6 +10,7 @@ import { config } from "../../engine/config";
 import { nameIsFree, nameKey } from "../../engine/names";
 import type { GameState, Settings } from "../../engine/types";
 import { t } from "../../i18n";
+import { playClick } from "../../sounds/click";
 import type { Dispatch } from "../../storage/useGame";
 import { openTvWindow, useTvConnected } from "../../tv/presence";
 
@@ -108,9 +109,10 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
                 dispatch({ type: "addPlayer", name: defaultName(players) })
               }
               onRemove={(player) => dispatch({ type: "removePlayer", player })}
-              onMove={(player, toIndex) =>
-                dispatch({ type: "movePlayer", player, toIndex })
-              }
+              onMove={(player, toIndex) => {
+                playClick();
+                dispatch({ type: "movePlayer", player, toIndex });
+              }}
               onRename={(player, name) =>
                 dispatch({ type: "renamePlayer", player, name })
               }
@@ -206,7 +208,9 @@ export function SplitWarning({
       tabIndex={-1}
       className={s.root({ class: warningLayout.root })}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key !== "Escape") return;
+        playClick();
+        onClose();
       }}
     >
       <div aria-hidden="true" className={s.scrim()} />
