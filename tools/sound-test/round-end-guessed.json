@@ -1,0 +1,35 @@
+{
+  "scene": "rd_acerto",
+  "sounds": [
+    {
+      "file": "word-right",
+      "label": "Right word",
+      "level": 0.7,
+      "at": [1.05]
+    },
+    {
+      "file": "score-grow",
+      "label": "Pedestal grows",
+      "level": 0.5,
+      "at": [6.5]
+    },
+    {
+      "file": "card-free",
+      "label": "Last-place card",
+      "level": 0.4,
+      "at": [8.4]
+    },
+    {
+      "file": "round-end",
+      "label": "Round end",
+      "level": 0.7,
+      "at": [4.55]
+    },
+    {
+      "file": "points-up",
+      "label": "Points",
+      "level": 0.5,
+      "at": [1.73, 2.13, 2.53, 2.93]
+    }
+  ]
+}
