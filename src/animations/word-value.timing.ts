@@ -42,6 +42,8 @@ export function countsTo(
   before: PublicView,
   view: PublicView,
   shown: Shown,
+  /** The card played now lands first: seconds until its icon leaves. */
+  landing = 0,
 ): CountStep[] {
   const value = view.wordValue;
   // The round is over, or it is a new round's word.
@@ -59,7 +61,7 @@ export function countsTo(
     switch (event.kind) {
       case "doublePlayed":
       case "allOrNothingPlayed":
-        return [{ value, at: LANDS_AT }];
+        return [{ value, at: landing + LANDS_AT }];
       case "letterRevealed":
         return [{ value, at: letterCountsAt(event.positions.length) }];
       case "letterMissed":

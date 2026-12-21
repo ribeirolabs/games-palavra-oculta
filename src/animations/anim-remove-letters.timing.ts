@@ -1,6 +1,8 @@
 // Timings of anim-remove-letters, in seconds. The flights, the veil and the
 // card's fade are anim-card-play's and anim-ban-letter's.
 
+/** The top, where the card stops first: `place()`'s x, y and size. */
+export const REMOVE_TOP = [774, 200, 2] as const;
 /** At the top, the card spreads into one for each letter. */
 export const SPREAD = 0.25;
 /** A single card leaves for its letter, or the first of several does. */

@@ -5,7 +5,7 @@ import {
   type Places,
   type Waiting,
 } from "../components/StageFooter/wells";
-import type { Letter } from "../engine/types";
+import type { CardId, Letter, PlayerId } from "../engine/types";
 import { t } from "../i18n";
 import { BACKDROP_IN, FLY_UP } from "./anim-card-play.timing";
 import {
@@ -53,15 +53,14 @@ export function timeline(fill: FillMode = "both") {
       duration: number,
       easing = "linear",
     ) {
-      if (target)
-        running.push(
-          target.animate(keyframes, {
-            delay: at * 1000,
-            duration: duration * 1000,
-            easing,
-            fill,
-          }),
-        );
+      const animation = target?.animate(keyframes, {
+        delay: at * 1000,
+        duration: duration * 1000,
+        easing,
+        fill,
+      });
+      if (animation) running.push(animation);
+      return animation;
     },
     /** Shows `from`, then counts up to `to`. */
     count(text: Node, from: number, to: number, at: number, duration: number) {
@@ -441,6 +440,21 @@ export function leftFrom(
     : undefined;
 }
 
+/** The big card of the details that a card is being played from, if any. */
+let bigCard: { player: PlayerId; card: CardId; box: Box } | null = null;
+
+/** Records where the big card is, for its scene to start there. Call the result when the details are gone. */
+export function playFromDetails(from: NonNullable<typeof bigCard>) {
+  bigCard = from;
+  return () => {
+    bigCard = null;
+  };
+}
+
+/** Where a card that was just played starts, when it was from its open details. */
+export const detailsBox = (player: PlayerId, card: CardId): Box | undefined =>
+  bigCard?.player === player && bigCard.card === card ? bigCard.box : undefined;
+
 /** The card that is flying up to the top now, or whose attack board is closing, if any. */
 let flight: { start: number; index: number } | null = null;
 
@@ -502,9 +516,14 @@ export function shadowIn(play: Play, card: Element, at: number) {
   );
 }
 
-/** A pick's backdrop under `root` fades in from `at`: the veil, the text and the card's gold ring. */
-export function backdropIn(play: Play, root: HTMLElement, at: number) {
-  for (const part of ["pick-veil", "pick-text"])
+/** A pick's backdrop under `root` fades in from `at`: the veil, unless one is there already, the text and the card's gold ring. */
+export function backdropIn(
+  play: Play,
+  root: HTMLElement,
+  at: number,
+  dark = false,
+) {
+  for (const part of dark ? ["pick-text"] : ["pick-veil", "pick-text"])
     play(
       root.querySelector(`[data-part="${part}"]`),
       [{ opacity: 0 }, { opacity: 1 }],

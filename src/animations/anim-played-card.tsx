@@ -29,11 +29,13 @@ import {
   WIPE,
   WIPED,
 } from "./anim-played-card.timing";
+import { LANDED_AT } from "./card-details.timing";
 import { Before } from "./Before";
 import { FlyingIcon } from "./FlyingIcon";
 import {
   artOf,
   centre,
+  detailsBox,
   dropCard,
   dropIcon,
   ease,
@@ -65,7 +67,8 @@ const { out, io, inn, back } = ease;
  * A played Dobro or Tudo ou nada lifts out of its well, and its icon flies from
  * its art to its place beside "Palavra vale". `WordValue` counts the number up
  * from there. Another Dobro slides in behind the first, and its icon flies into
- * the first one's.
+ * the first one's. From its open details, the card lands there first, already
+ * lifted, and all but the hand's gap waits for it.
  */
 function Played({ event, before: liveBefore, onDone }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -86,12 +89,21 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
       waiting: waitingOf(player),
     };
     const second = isDouble && player.waitingDouble !== null;
-    return { before: liveBefore, icon, hand, second };
+    return {
+      before: liveBefore,
+      player: player.id,
+      card,
+      icon,
+      hand,
+      second,
+    } as const;
   });
   const [boxes, setBoxes] = useState<{
     info: Box;
     from: Box;
     to: Box;
+    /** Seconds until the card is in its place, when it comes from its details. */
+    landing: number;
   } | null>(null);
 
   // Measure the real screen first, then draw the copies over it.
@@ -100,19 +112,21 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const main = partsRoot(layer);
     if (reducedMotion() || !scene || !layer || !main) return onDone();
     const { icon, hand, second } = scene;
+    const landing = detailsBox(scene.player, scene.card) ? LANDED_AT : 0;
     const { info } = stageParts(main, layer);
     const mark = main.querySelector(`[data-part="icon-${icon.place}"]`);
     const card = pileOf(main, icon)?.firstElementChild;
     // The first one stays in the well it was held in, lifted.
-    const from = second
-      ? leftFrom(main, layer, hand.index, hand.held, hand.waiting)
-      : card && toLayer(card, layer);
+    const from =
+      second && !landing
+        ? leftFrom(main, layer, hand.index, hand.held, hand.waiting)
+        : card && toLayer(card, layer);
     if (!info || !mark || !from) return onDone();
     // Beside the number at its own size, which an earlier count may still hold large.
     const worth = mark.closest<HTMLElement>('[data-part="worth"]')!.style;
     const grow = worth.getPropertyValue("--grow");
     worth.setProperty("--grow", "1");
-    setBoxes({ info, from: artOf(from), to: toLayer(mark, layer) });
+    setBoxes({ info, from: artOf(from), to: toLayer(mark, layer), landing });
     worth.setProperty("--grow", grow);
   }, [scene, onDone]);
 
@@ -120,36 +134,36 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const layer = root.current;
     const main = partsRoot(layer);
     if (!layer || !main || !scene || !boxes) return;
-    const { play, after, stop } = timeline();
+    const { play: playAt, after, stop } = timeline();
+    const { landing } = boxes;
+    const play: Play = (el, frames, at, ...rest) =>
+      playAt(el, frames, landing + at, ...rest);
     const { icon, hand, second } = scene;
     const pile = pileOf(main, icon);
 
-    if (second) {
-      // The others close the gap, and grow from a hand of four or five.
-      moveHand(play, main, layer, hand, 0, HAND_SLIDE);
+    // The others close the gap, and grow from a hand of four or five.
+    if (second) moveHand(playAt, main, layer, hand, 0, HAND_SLIDE);
+    // From its details, CardDetailsMotion brings it, already lifted.
+    if (!landing)
       play(
-        pile?.firstElementChild,
-        [{ translate: "-16px 14px" }, { translate: "0 0" }],
+        second ? pile?.firstElementChild : pile,
+        [
+          { translate: second ? "-16px 14px" : `0 ${LIFTED}px` },
+          { translate: "0 0" },
+        ],
         0,
-        SECOND,
+        second ? SECOND : LIFT,
         out,
       );
-    } else
-      play(
-        pile,
-        [{ translate: `0 ${LIFTED}px` }, { translate: "0 0" }],
-        0,
-        LIFT,
-        out,
-      );
-    // The second's "×4" is already there, in place of "×2": it pops at once.
+    // The second's "×4" is already there, in place of "×2": it pops at once, or
+    // stays out until the card lands.
     play(
       pile?.querySelector('[data-part="double-badge"]'),
       [
-        { scale: second ? 0.6 : 0.4, opacity: second ? 1 : 0 },
+        { scale: second ? 0.6 : 0.4, opacity: second && !landing ? 1 : 0 },
         { scale: 1, opacity: 1 },
       ],
-      second ? 0 : BADGE_AT,
+      second || landing ? 0 : BADGE_AT,
       BADGE_POP,
       back,
     );
@@ -158,7 +172,7 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const down = across?.firstElementChild;
     const art = down?.firstElementChild;
     // It rides up with the card, so its art is never drawn twice.
-    if (!second)
+    if (!second && !landing)
       play(
         across,
         [{ transform: `translateY(${LIFTED}px)` }, { transform: "none" }],
@@ -203,15 +217,24 @@ function Played({ event, before: liveBefore, onDone }: AnimationProps) {
     const mark = main.querySelector(`[data-part="icon-${icon.place}"]`);
     const real = second ? stageParts(main, layer).infoLine : mark;
     play(real, [{ opacity: 0 }, { opacity: 1 }], LANDS_AT, 0);
-    for (const copy of [across, layer.querySelector('[data-part="before"]')])
-      play(copy, [{ opacity: 1 }, { opacity: 0 }], LANDS_AT, 0);
+    play(
+      layer.querySelector('[data-part="before"]'),
+      [{ opacity: 1 }, { opacity: 0 }],
+      LANDS_AT,
+      0,
+    );
+    // The icon isn't there before its card.
+    track(play, across, { opacity: landing ? 0 : 1 }, [
+      [0, 0, { opacity: 1 }],
+      [LANDS_AT, 0, { opacity: 0 }],
+    ]);
     // On both, so the real one takes over in the middle of it.
     for (const el of [across, mark])
       track(play, el, { scale: 1 }, [
         [BUMP_AT, BUMP_UP, { scale: 1.22 }, out],
         [BUMP_AT + BUMP_UP, BUMP_DOWN, { scale: 1 }, io],
       ]);
-    after(PLAYED, onDone);
+    after(landing + PLAYED, onDone);
     return stop;
   }, [scene, boxes, onDone]);
 

@@ -40,6 +40,7 @@ export function CardDetailsClose({
   return (
     <button
       type="button"
+      data-part={stage ? "details-close" : undefined}
       aria-keyshortcuts={showEsc ? "Escape" : undefined}
       aria-label={stage ? t("wire-card-details.close") : undefined}
       onClick={onClose}
@@ -206,13 +207,18 @@ export function CardDetails({
       aria-label={t("ui-card-details.dialog")}
       className={s.root()}
     >
-      <div aria-hidden="true" className={s.backdrop()} />
-      <div className={s.band()}>
+      {/* CardDetailsMotion moves these parts. */}
+      <div
+        data-part="details-veil"
+        aria-hidden="true"
+        className={s.backdrop()}
+      />
+      <div data-part="details-band" className={s.band()}>
         <div className={s.text()}>
           <Info card={card} owner={owner} layout={layout} />
         </div>
       </div>
-      <div className={s.cardSlot()}>
+      <div data-part="details-card" className={s.cardSlot()}>
         <Card card={big} size="detail" idle="shown" className={s.card()} />
       </div>
       {onClose && <CardDetailsClose layout="stage" onClose={onClose} />}

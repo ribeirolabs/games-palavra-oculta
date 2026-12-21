@@ -12,12 +12,14 @@ import {
   CARD_GAP,
   LEAVES_AT,
   LETTER_POP,
+  REMOVE_TOP,
   RING,
   SEVERAL_LEAVE_AT,
   SPREAD,
 } from "./anim-remove-letters.timing";
 import { Over } from "./Before";
 import {
+  detailsBox,
   ease,
   handWell,
   home,
@@ -66,6 +68,7 @@ export default function RemoveLettersAnimation({
     if (event.kind !== "lettersRemoved") return null;
     const player = view.players.find((p) => p.id === event.player);
     return {
+      player: event.player,
       card: event.card,
       index: event.index,
       // The cards go to them from left to right.
@@ -133,12 +136,13 @@ export default function RemoveLettersAnimation({
     if (parts.still) return stop;
 
     const { index, held, waiting } = scene;
-    const from = leftFrom(main, layer, index, held, waiting);
+    const big = detailsBox(scene.player, scene.card);
+    const from = big ?? leftFrom(main, layer, index, held, waiting);
     all("card").forEach((card, i) => {
       const rest = home(card, layer);
       const to = parts.keys[i]!;
       const s = to.h / 252;
-      const top = place(rest, 774, 200, 2);
+      const top = place(rest, ...REMOVE_TOP);
       const steps: Step[] = [[0, FLY_UP, top, out]];
       if (count > 1) {
         // How many cards from the middle: -1, 0 and 1, or -0.5 and 0.5
@@ -169,7 +173,7 @@ export default function RemoveLettersAnimation({
         from ? place(rest, from.x, from.y, from.w / 186) : top,
         steps,
       );
-      sizeName(play, card, scene, 0, FLY_UP, out);
+      if (!big) sizeName(play, card, scene, 0, FLY_UP, out);
       // Only the first shows until they spread.
       track(play, card, { opacity: i === 0 ? 1 : 0 }, [
         [FLY_UP, 0, { opacity: 1 }],
@@ -182,7 +186,7 @@ export default function RemoveLettersAnimation({
       track(play, cover, { opacity: 1 }, [[landsAt(i), 0, { opacity: 0 }]]),
     );
     for (const veil of all("veil"))
-      track(play, veil, { opacity: 0 }, [
+      track(play, veil, { opacity: big ? 1 : 0 }, [
         [0, BACKDROP_IN, { opacity: 1 }, io],
         [settlesAt, BACKDROP_OUT, { opacity: 0 }, io],
       ]);

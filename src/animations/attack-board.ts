@@ -94,6 +94,9 @@ export const overStage = (band: Box, stage: Box): Keyframe => ({
   opacity: 1,
 });
 
+/** Where the played card stops first, from its well: `place()`'s x, y, size and tilt. */
+export const BOARD_TOP = [754, 130, 2.2, -3] as const;
+
 /**
  * The board comes in over the stage: the played card flies to the centre, the
  * halves meet behind it, the stage's word becomes the band's, and the texts and
@@ -128,7 +131,7 @@ export function closeBoard(
 
   shadowIn(play, card, 0);
   track(play, card, place(rest, from.card.x, from.card.y, from.card.w / 186), [
-    [0, FLY_UP, place(rest, 754, 130, 2.2, -3), out],
+    [0, FLY_UP, place(rest, ...BOARD_TOP), out],
     [CARD_AT, CARD, { translate: "0 0", scale: 1, rotate: tilt }, io],
   ]);
   for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
