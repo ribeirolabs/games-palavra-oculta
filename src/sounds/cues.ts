@@ -20,7 +20,12 @@ import {
   TURN_AT,
 } from "../animations/anim-round-end.timing";
 import { boughtSteps } from "../animations/anim-shop.timing";
-import { moves, nextSlide, travelOf } from "../animations/turn-slide.timing";
+import {
+  missedGuess,
+  moves,
+  nextSlide,
+  travelOf,
+} from "../animations/turn-slide.timing";
 import { tilePoints } from "../engine/roundPoints";
 import type {
   PlayerId,
@@ -36,6 +41,7 @@ import { sceneSeconds } from "../hooks/useRevealing";
 const names = [
   "letter-right",
   "letter-wrong",
+  "word-wrong",
   "card-turn",
   "points-up",
   "streak-step",
@@ -244,6 +250,12 @@ export function turnSounds(
     { ...lands, at: at + travelOf(slide) },
   ];
 }
+
+/** A wrong word guess, at once. No event says it. */
+export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
+  missedGuess(before, view) === null
+    ? []
+    : [{ name: "word-wrong", at: 0, speed: 1 }];
 
 /** A sound later than this, in seconds, is worse than none. */
 const MAX_LATE = 0.2;

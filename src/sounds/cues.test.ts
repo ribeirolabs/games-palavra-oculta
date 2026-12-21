@@ -34,6 +34,7 @@ import {
   startIn,
   ticksFor,
   turnSounds,
+  wrongWordSounds,
   type Cue,
 } from "./cues";
 
@@ -630,6 +631,7 @@ test("a waiting Double drops before the turn passes", () => {
 });
 
 const guessWrong: ActionInput = { type: "guessWord", guess: "avião" };
+const judgeWrong: ActionInput = { type: "judgeGuess", correct: false };
 
 test("the turn passes after a wrong word's wait, or a longer bet's end", () => {
   const before = round3();
@@ -643,6 +645,88 @@ test("the turn passes after a wrong word's wait, or a longer bet's end", () => {
   const { events } = hostView(next);
   const ended = events.find((e) => e.kind === "allOrNothingEnded")!;
   expect(passing(bet, next)).toEqual(turnTo(endedSeconds(ended, events)));
+});
+
+describe("a wrong word guess", () => {
+  const heard = (before: GameState, next: GameState) =>
+    rounded(wrongWordSounds(hostView(before), hostView(next)));
+  const once = [["word-wrong", 0, 1]];
+
+  test("sounds once, at once, typed or judged", () => {
+    const before = round3();
+    for (const miss of [guessWrong, judgeWrong])
+      expect(heard(before, after(before, miss))).toEqual(once);
+  });
+
+  test("sounds on a Cut In miss, with no turn change", () => {
+    const before = round3(
+      {},
+      { phase: { kind: "cutInGuess", player: "carla" } },
+    );
+    const next = after(before, judgeWrong);
+    expect(next.players[2]!.wrongGuesses).toBe(1);
+    expect(heard(before, next)).toEqual(once);
+    expect(passing(before, next)).toEqual([]);
+  });
+
+  test("sounds when it puts the player out, ends the round, or Extra Life saves them", () => {
+    const last = { wrongGuesses: 1 };
+    const out = round3(last);
+    expect(after(out, guessWrong).players[0]!.out).toBe(true);
+    expect(heard(out, after(out, guessWrong))).toEqual(once);
+
+    const alone = round3(last, {}, { out: true });
+    const over = after(alone, guessWrong);
+    expect(over.phase.kind).toBe("roundEnd");
+    expect(heard(alone, over)).toEqual(once);
+    expect(passing(alone, over)).toEqual([]);
+
+    const saved = round3(last, { effects: [effect("extra-life", "ana")] });
+    expect(after(saved, guessWrong).players[0]!.out).toBe(false);
+    expect(heard(saved, after(saved, guessWrong))).toEqual(once);
+  });
+
+  test("sounds on a missed bet", () => {
+    const bet = round3({}, { effects: [effect("all-or-nothing", "ana", 0)] });
+    expect(heard(bet, after(bet, guessWrong))).toEqual(once);
+  });
+
+  test("sounds as it opens the pause after a miss, not as the pause ends", () => {
+    const before = round3({ hand: held("second-chance") });
+    const paused = after(before, guessWrong);
+    expect(paused.phase.kind).toBe("afterMiss");
+    expect(heard(before, paused)).toEqual(once);
+    expect(passing(before, paused)).toEqual([]);
+    const next = after(paused, { type: "declineAfterMiss" });
+    expect(heard(paused, next)).toEqual([]);
+    expect(passing(paused, next)).toEqual(turnTo(0));
+  });
+
+  test("is the only thing that makes the sound", () => {
+    const before = round3({ wrongGuesses: 1 });
+    const right = after(before, { type: "guessWord", guess: "aeroporto" });
+    for (const next of [right, after(before, wrong), pass(before)])
+      expect(heard(before, next)).toEqual([]);
+
+    const cards = after(right, { type: "nextRound" });
+    const round = after(cards, { type: "closeLastPlaceCards" });
+    expect(round.roundNumber).toBe(before.roundNumber + 1);
+    expect(heard(right, cards)).toEqual([]);
+    expect(heard(cards, round)).toEqual([]);
+    // It brings the old count back.
+    expect(heard(round, undone(cards, round))).toEqual([]);
+    expect(heard(round, undone(right, round))).toEqual([]);
+  });
+
+  test("undone is silent, and so is undoing a leave", () => {
+    const before = round3();
+    const next = after(before, guessWrong);
+    expect(heard(next, undone(before, next))).toEqual([]);
+    const left = after(next, { type: "playerLeaves", player: "ana" });
+    expect(left.players).toHaveLength(2);
+    expect(heard(next, left)).toEqual([]);
+    expect(heard(left, undone(next, left))).toEqual([]);
+  });
 });
 
 test("the turn passes at once when the host passes it", () => {
