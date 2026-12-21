@@ -5,6 +5,7 @@ import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
 import { footer } from "./variants";
 import {
+  betCard,
   noWaiting,
   placeAt,
   placesOf,
@@ -86,7 +87,7 @@ export function HandSlots({
       place === "waiting"
         ? waitingCard
         : place === "bet"
-          ? undefined
+          ? betCard
           : hand[place];
     const face = card && (
       <Card
@@ -121,6 +122,13 @@ export function HandSlots({
               size="stage"
               className={s.badge()}
             />
+          </div>
+        ) : place === "bet" ? (
+          <div
+            data-part="waiting-bet"
+            className={s.pile({ settled: waiting.bet?.closed })}
+          >
+            {face}
           </div>
         ) : (
           face

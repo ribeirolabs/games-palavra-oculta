@@ -572,13 +572,18 @@ export function moveHand(
     };
     const name = nameSize(was) / nameSize(now);
     inside("card-name", { scale: 1 + (name - 1) * reached }, { scale: 1 });
-    if (place !== "waiting") return;
-    // The Double's lift, the second one's offset and the badge keep their size.
+    if (typeof place === "number") return;
+    // The lift, the second one's offset and the badge keep their size.
     const keeps = (x: number, y: number) =>
       `${x * (1 / scale - 1)}px ${y * (1 / scale - 1)}px`;
     inside(
       "waiting-double",
       { translate: keeps(0, -28) },
+      { translate: "0 0" },
+    );
+    inside(
+      "waiting-bet",
+      { translate: keeps(0, waiting.bet?.closed ? -8 : -28) },
       { translate: "0 0" },
     );
     inside(

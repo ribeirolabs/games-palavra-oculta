@@ -336,6 +336,30 @@ export const XRayOfFour: Story = {
   },
   play: flies("x-ray"),
 };
+/** With a bet too, already closed: the fifth place opens again. */
+export const FirstOfFive: Story = {
+  args: {
+    setup: {
+      doubles: 1,
+      betSlot: 2,
+      hand: ["block", "x-ray", "second-chance"],
+    },
+    opened: [playCard("block")],
+  },
+  play: flies("block"),
+};
+export const XRayOfFive: Story = {
+  args: {
+    setup: {
+      doubles: 1,
+      betSlot: 1,
+      called: "at",
+      hand: ["second-chance", "x-ray", "block"],
+    },
+    opened: [playCard("x-ray")],
+  },
+  play: flies("x-ray"),
+};
 
 // ---------- Nothing plays
 

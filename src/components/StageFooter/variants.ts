@@ -25,7 +25,7 @@ export const footer = tv({
     well: "bg-wood-910 shadow-slot",
     card: "",
     // From `tv-double-waiting`: 28 px out of the well, over the next one and the scrim.
-    pile: "relative -top-7 z-1",
+    pile: "relative z-1",
     second: "absolute -top-3.5 left-4",
     badge: "absolute -top-5.5 -right-5.5",
     // single-screen "Chute": a scrim over the wood and the cards.
@@ -38,6 +38,11 @@ export const footer = tv({
       // Depends on Alphabet drawing every non-button key as role="img".
       true: { alphabet: "[&_[role=img]]:opacity-30" },
       false: { scrim: "hidden" },
+    },
+    // all-or-nothing-closed: a bet that counts for nothing drops to 8 px over its place.
+    settled: {
+      true: { pile: "-top-2 brightness-70 saturate-30" },
+      false: { pile: "-top-7" },
     },
     // From `tv-round` and `tv-double-full-hand`.
     places: {
@@ -57,5 +62,5 @@ export const footer = tv({
       },
     },
   },
-  defaultVariants: { dimmed: false, places: 3 },
+  defaultVariants: { dimmed: false, settled: false, places: 3 },
 });

@@ -108,6 +108,63 @@ export const SecondPlayedFromFour: Story = {
 };
 export const SecondPlayedFromFourSingle = single(SecondPlayedFromFour);
 
+/** Behind the first one, from a hand of five: with the bet there, four stay. */
+export const SecondPlayedFromFive: Story = {
+  args: {
+    setup: {
+      called: "at",
+      betSlot: 1,
+      hand: ["double", "second-chance", "x-ray"],
+    },
+    actions: [playDouble],
+  },
+  play: async ({ canvasElement }) => {
+    const names = ["Segunda chance", "Raio-X", "Tudo ou nada"];
+    const cards = () =>
+      names.map((name) => handCards(canvasElement).get(name)!);
+    const old = cards().map((card) => card.getBoundingClientRect());
+    await expect(realHand(canvasElement)!.children).toHaveLength(5);
+    await act(canvasElement);
+    await eventually(() =>
+      expect(realHand(canvasElement)!.children).toHaveLength(4),
+    );
+    for (const [i, card] of cards().entries())
+      await expect(near(atStart(card), old[i]!)).toBe(true);
+    await settled(canvasElement);
+  },
+};
+
+/** After a bet in the third place, into the fourth: it lifts there, and nothing else moves. */
+export const PlayedIntoFourthPlace: Story = {
+  args: {
+    setup: {
+      doubles: 0,
+      called: "at",
+      betSlot: 2,
+      hand: ["x-ray", "block", "double"],
+    },
+    actions: [playDouble],
+  },
+  play: async ({ canvasElement }) => {
+    const others = () =>
+      ["Raio-X", "Bloqueio", "Tudo ou nada"].map((name) =>
+        JSON.stringify(
+          handCards(canvasElement).get(name)!.getBoundingClientRect(),
+        ),
+      );
+    const places = record(() => realHand(canvasElement)!.children.length);
+    const boxes = record(() => others().join());
+    await act(canvasElement);
+    await eventually(() => expect(shown(badge(canvasElement))).toBe(true));
+    await settled(canvasElement);
+    await expect(realPile(canvasElement)!.parentElement).toBe(
+      realHand(canvasElement)!.children[3],
+    );
+    await expect(places.stop()).toEqual([4]);
+    await expect(boxes.stop()).toHaveLength(1);
+  },
+};
+
 /** Nina's pedestal in the round end's scene. */
 const pedestal = (root: HTMLElement) => {
   const scene = root

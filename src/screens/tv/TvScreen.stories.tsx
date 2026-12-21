@@ -275,3 +275,61 @@ export const DoubleWaitingUnderPick = live(
     },
   }),
 );
+
+/**
+ * Nina's Tudo ou nada in the second well, beside `hand`, and a Double in the
+ * last one with `double`. "ae" leaves 7 of 9 hidden, and "aot" 4.
+ */
+const bet = (
+  called: string,
+  { double = false, hand = [up("x-ray"), down()] } = {},
+): Partial<GameState> => ({
+  round: round("aeroporto", called, { category: "places", prizePosition: 4 }),
+  players: players.map((p) => (p.id === "nina" ? { ...p, hand } : p)),
+  effects: [
+    { ...effect("all-or-nothing", "nina", 1), from: "nina", slot: 1 },
+    ...(double
+      ? [
+          {
+            ...effect("double", "nina", 2),
+            from: "nina",
+            slot: hand.length + 1,
+          },
+        ]
+      : []),
+  ],
+});
+
+/** What the word is worth, and nothing of the bet but what everyone saw played. */
+const worth =
+  (value: number): Story["play"] =>
+  async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getByText(new RegExp(`^${t("ui-round-info.worth")}`)),
+    ).toHaveTextContent(new RegExp(` ${value}$`));
+    await expect(canvasElement.innerHTML.toLowerCase()).not.toContain(
+      "aeroporto",
+    );
+    await expect(canvas.queryByText(t("ui-bet-waiting.closed"))).toBeNull();
+    await expect(
+      canvas.queryByText(t("all-or-nothing-closed.half")),
+    ).toBeNull();
+  };
+
+/** all-or-nothing-closed, case 2: lifted, and the word is worth three times. */
+export const BetWaiting: Story = { ...live(game(bet("ae"))), play: worth(42) };
+/** Half of the word is open: grey, almost in its place, and the normal value. */
+export const BetWaitingClosed: Story = {
+  ...live(game(bet("aot"))),
+  play: worth(8),
+};
+/** Both count: ×6. */
+export const BetBesideDouble: Story = {
+  ...live(game(bet("ae", { double: true, hand: [up("x-ray")] }))),
+  play: worth(84),
+};
+const full = [up("remove-3-letters"), down(), up("second-chance")];
+export const FivePlaces = live(game(bet("ae", { double: true, hand: full })));
+export const FivePlacesClosed = live(
+  game(bet("aot", { double: true, hand: full })),
+);

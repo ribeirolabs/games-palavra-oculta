@@ -18,6 +18,7 @@ import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
 import { fadeOff } from "../HostControls/variants";
 import {
+  betCard,
   placeAt,
   placesOf,
   waitingCard,
@@ -124,9 +125,10 @@ export function AdminTurn({
   );
 
   const places = placesOf(hand.length, waiting);
-  const { double } = waiting;
+  const { double, bet } = waiting;
+  const betClosed = !!bet?.closed;
   /** The waiting cards' last place; -1 with none. */
-  const last = Math.max(double?.slot ?? -1, waiting.bet?.slot ?? -1);
+  const last = Math.max(double?.slot ?? -1, bet?.slot ?? -1);
   const anyWaiting = last >= 0;
   const badge = double && <DoubleBadge times={double.times} size="panel" />;
 
@@ -251,21 +253,24 @@ export function AdminTurn({
                 <div className={s.hand({ raised: anyWaiting, places })}>
                   {Array.from({ length: places }, (_, i) => {
                     const place = placeAt(i, waiting);
-                    if (double && place === "waiting")
+                    if (typeof place === "string") {
+                      const closed = place === "bet" && betClosed;
                       return (
                         <div key={i} className={s.card()}>
-                          <div className={s.waiting()}>
+                          <div className={s.waiting({ closed })}>
                             <Card
-                              card={waitingCard}
+                              card={place === "bet" ? betCard : waitingCard}
                               size="panel"
                               narrow={places > 3}
                               onClick={() => onOpenCard(place)}
                             />
-                            <DoubleBadge
-                              times={double.times}
-                              size="panel"
-                              className={s.badge()}
-                            />
+                            {double && place === "waiting" && (
+                              <DoubleBadge
+                                times={double.times}
+                                size="panel"
+                                className={s.badge()}
+                              />
+                            )}
                           </div>
                           <button
                             type="button"
@@ -275,12 +280,14 @@ export function AdminTurn({
                               disabled: true,
                             })}
                           >
-                            {t("ui-double-waiting.waiting")}
+                            {closed
+                              ? t("ui-bet-waiting.closed")
+                              : t("ui-double-waiting.waiting")}
                           </button>
                         </div>
                       );
-                    const card =
-                      typeof place === "number" ? hand[place] : undefined;
+                    }
+                    const card = hand[place];
                     // An empty place keeps a waiting card in its own.
                     if (!card) return i < last ? <div key={i} /> : null;
                     const off =
@@ -330,10 +337,14 @@ export function AdminTurn({
                   })}
                 </div>
                 <div className={s.hint()}>
-                  {t(
-                    double
-                      ? "ui-double-waiting.hint"
-                      : "ui-admin-turn-controls.cardsHint",
+                  {!anyWaiting && t("ui-admin-turn-controls.cardsHint")}
+                  {double && <div>{t("ui-double-waiting.hint")}</div>}
+                  {bet && (
+                    <div>
+                      {betClosed
+                        ? t("all-or-nothing-closed.half")
+                        : t("ui-bet-waiting.hint")}
+                    </div>
                   )}
                 </div>
               </>

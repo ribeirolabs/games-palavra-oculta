@@ -147,11 +147,11 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
   await expect(bare.stop()).toEqual([false]);
 
   if (pile && pileBox) {
-    // It stays put, or its place grew from one of four to one of three.
-    const fromFour = old.size > 3;
-    if (!fromFour) await expect(near(boxOf(pile), pileBox)).toBe(true);
+    // It stays put, or its place grew: from one of five, or from one of four.
+    const grew = { 5: 138.75 / 108.6, 4: 189 / 138.75 }[old.size];
+    if (!grew) await expect(near(boxOf(pile), pileBox)).toBe(true);
     await expect(boxOf(pile.parentElement!).width / placeWidth!).toBeCloseTo(
-      fromFour ? 189 / 138.75 : 1,
+      grew ?? 1,
       2,
     );
     // A copy of its badge is over the veil, exactly on the real one.
@@ -208,6 +208,11 @@ export const OneFromFour = oneFrom(
   { doubles: 1 },
 );
 export const OneFromFourSingle = single(OneFromFour);
+/** With a bet too: from five places to four. */
+export const OneFromFive = oneFrom(
+  ["x-ray", "remove-1-letter", "second-chance"],
+  { doubles: 1, betSlot: 2, called: "at" },
+);
 
 export const OneWide = at(OneWithDouble, "2560x1080");
 export const OneWideSingle = at(OneWithDoubleSingle, "2560x1080");

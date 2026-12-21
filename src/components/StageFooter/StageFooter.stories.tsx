@@ -220,6 +220,14 @@ export const FourPlacesDoubleLast: Story = {
   },
 };
 
+/** Whether the middle of `el` is what a click there would hit. */
+const onTop = (el: Element) => {
+  const r = el.getBoundingClientRect();
+  return el.contains(
+    document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+  );
+};
+
 /** Typing a word guess: the pile stays lit, the held cards darken. */
 export const DoubleWaitingDimmed: Story = {
   ...InStage,
@@ -230,17 +238,115 @@ export const DoubleWaitingDimmed: Story = {
     dimmed: true,
   },
   play: async ({ canvas, canvasElement }) => {
-    const onTop = (el: Element) => {
-      const r = el.getBoundingClientRect();
-      return el.contains(
-        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
-      );
-    };
     await expect(
       onTop(canvasElement.querySelector('[data-part="waiting-double"]')!),
     ).toBe(true);
     await expect(
       onTop(canvasElement.querySelector('[data-part="double-badge"]')!),
+    ).toBe(true);
+    await expect(onTop(canvas.getByRole("group", { name: "Raio-X" }))).toBe(
+      false,
+    );
+  },
+};
+
+/** A played Tudo ou nada in this well, beside a Double or not. */
+const bet = (slot: number, closed = false, double: number | null = null) => ({
+  double: double === null ? null : { slot: double, times: 2 },
+  bet: { slot, closed },
+});
+
+/** How far over its place the card in `part` is, at the stage's size. */
+const lift = (root: HTMLElement, part: string) => {
+  const card = root.querySelector(`[data-part="${part}"]`)!;
+  const well = card.parentElement!;
+  const pad = parseFloat(getComputedStyle(well).paddingTop);
+  const k = well.getBoundingClientRect().width / well.offsetWidth;
+  return (
+    (well.getBoundingClientRect().top - card.getBoundingClientRect().top) / k +
+    pad
+  );
+};
+
+/** all-or-nothing-closed, case 2: lifted as the Double is, with no badge. */
+export const BetWaiting: Story = {
+  ...InStage,
+  args: {
+    hand: [up("x-ray"), down],
+    waiting: bet(0),
+    onCardClick: fn(),
+  },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await expect(lift(canvasElement, "waiting-bet")).toBeCloseTo(28, 0);
+    await expect(
+      canvasElement.querySelector('[data-part="double-badge"]'),
+    ).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Tudo ou nada" }));
+    await expect(args.onCardClick).toHaveBeenLastCalledWith("bet");
+    await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
+    await expect(args.onCardClick).toHaveBeenLastCalledWith(0);
+  },
+};
+
+/** Half of the word is open: 8 px over its place, and grey. */
+export const BetWaitingClosed: Story = {
+  ...InStage,
+  args: { hand: [up("x-ray"), down], waiting: bet(0, true) },
+  play: async ({ canvasElement }) => {
+    await expect(lift(canvasElement, "waiting-bet")).toBeCloseTo(8, 0);
+  },
+};
+
+export const BetBesideDouble: Story = {
+  ...InStage,
+  args: { hand: [up("x-ray")], waiting: bet(0, false, 2) },
+};
+/** Only the bet drops. */
+export const BetBesideDoubleClosed: Story = {
+  ...InStage,
+  args: { hand: [up("x-ray")], waiting: bet(1, true, 0) },
+  play: async ({ canvasElement }) => {
+    await expect(lift(canvasElement, "waiting-bet")).toBeCloseTo(8, 0);
+    await expect(lift(canvasElement, "waiting-double")).toBeCloseTo(28, 0);
+  },
+};
+
+export const FourPlacesBet: Story = {
+  ...FourPlaces,
+  args: { ...FourPlaces.args, waiting: bet(3) },
+};
+
+/** Both beside three held cards with the longest names: as wide as three places. */
+export const FivePlaces: Story = {
+  ...InStage,
+  args: {
+    hand: [up("remove-3-letters"), down, up("second-chance", 2)],
+    waiting: bet(1, false, 3),
+  },
+  play: async ({ canvas }) => {
+    const hand = canvas.getByRole("group", { name: t("ui-stage-footer.hand") });
+    await expect(hand.children).toHaveLength(5);
+    await expect(hand.offsetWidth).toBe(591);
+    await expect(hand.offsetHeight).toBe(252);
+  },
+};
+export const FivePlacesClosed: Story = {
+  ...FivePlaces,
+  args: { ...FivePlaces.args, waiting: bet(1, true, 3) },
+};
+
+/** Typing a word guess: the bet stays lit too. */
+export const BetWaitingDimmed: Story = {
+  ...InStage,
+  args: {
+    hand: [up("x-ray"), down],
+    waiting: bet(0),
+    onLetter: fn(),
+    dimmed: true,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      onTop(canvasElement.querySelector('[data-part="waiting-bet"]')!),
     ).toBe(true);
     await expect(onTop(canvas.getByRole("group", { name: "Raio-X" }))).toBe(
       false,

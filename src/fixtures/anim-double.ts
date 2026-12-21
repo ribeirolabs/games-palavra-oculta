@@ -16,12 +16,16 @@ import { t } from "../i18n";
 import { makePlayer, makeRound, makeState, sampleSettings } from ".";
 import { down, up } from "./wire-reaction";
 
-// Games with an active Double, and what their scenes show, for the stories of
+// Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
 // anim-double and anim-letter.
 
 export interface DoubleSetup {
   /** Doubles already active. */
   doubles?: number;
+  /** The well the Doubles wait in. */
+  doubleSlot?: number;
+  /** Nina's played Tudo ou nada waits in this well. */
+  betSlot?: number;
   /** Letters in a row, of the three that give a card. */
   streak?: number;
   /** Nina's held cards. */
@@ -46,6 +50,8 @@ export interface DoubleSetup {
 export function doubleGame(
   {
     doubles = 1,
+    doubleSlot = 0,
+    betSlot,
     streak = 1,
     hand = ["x-ray"],
     word = "aeroporto",
@@ -125,8 +131,11 @@ export function doubleGame(
         : { kind: "turn" },
       effects: [
         ...Array.from({ length: doubles }, (_, i) =>
-          effect(i + 1, "double", "nina", 0),
+          effect(i + 1, "double", "nina", doubleSlot),
         ),
+        ...(betSlot === undefined
+          ? []
+          : [effect(8, "all-or-nothing", "nina", betSlot)]),
         ...(cursed ? [effect(9, "curse", "leo")] : []),
       ],
       nextId: 100,
@@ -148,6 +157,9 @@ const hands = (root: HTMLElement) => [
 export const realHand = (root: HTMLElement) => hands(root)[0];
 export const realPile = (root: HTMLElement) =>
   realHand(root)?.querySelector('[data-part="waiting-double"]');
+/** The played Tudo ou nada. */
+export const realBet = (root: HTMLElement) =>
+  realHand(root)?.querySelector<HTMLElement>('[data-part="waiting-bet"]');
 /** The Double in the old hand's copy. */
 export const oldPile = (root: HTMLElement) =>
   root.querySelector('[data-part="before"] [data-part="waiting-double"]');

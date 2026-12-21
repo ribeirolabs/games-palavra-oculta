@@ -143,6 +143,24 @@ export const FirstOfFourTwoDoubles = fromFour(
   { doubles: 2 },
 );
 
+/** With a bet too: from five places to four. */
+export const FirstOfFive: Story = {
+  args: {
+    setup: {
+      betSlot: 2,
+      called: "at",
+      hand: ["banned-letter", "second-chance", "block"],
+    },
+    actions: [ban],
+  },
+  play: async ({ canvasElement }) => {
+    const hand = () => realHand(canvasElement)!;
+    await expect(hand().children).toHaveLength(5);
+    await goesUp(canvasElement, "banned-letter");
+    await expect(hand().children).toHaveLength(4);
+  },
+};
+
 /** The same flight and backdrop; only the word stays above it. */
 export const XRay: Story = {
   args: {

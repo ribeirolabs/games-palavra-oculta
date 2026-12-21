@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import type {
   CardId,
@@ -45,22 +45,42 @@ const down = (card: CardId): HeldCard => ({
 function view(
   hand: HeldCard[],
   banned: Letter[] = ["G"],
-  { doubles = 0, slot = 0 } = {},
+  {
+    doubles = 0,
+    slot = 0,
+    bet,
+    open = false,
+  }: {
+    doubles?: number;
+    slot?: number;
+    /** Tudo ou nada waits in this well. */
+    bet?: number;
+    /** More than half of the word is hidden: 4 of 6 letters, not 4 of 9. */
+    open?: boolean;
+  } = {},
 ) {
   const v = publicView(
     makeState({
       players: [makePlayer("nina", { name: "Nina", hand })],
       round: makeRound({
-        word: "bota preta",
-        called: ["A", "O", "T", "M", "N"],
-        // O, T and A of "bota preta": four letters hidden, "Vale 8".
-        revealed: [1, 2, 3, 8, 9],
+        // Four letters hidden either way, "Vale 8": all but E and I of
+        // "queijo", or but O, T and A of "bota preta".
+        ...(open
+          ? { word: "queijo", called: ["E", "I"], revealed: [2, 3] }
+          : {
+              word: "bota preta",
+              called: ["A", "O", "T", "M", "N"],
+              revealed: [1, 2, 3, 8, 9],
+            }),
         banned: banned.map((letter) => ({ letter, by: "bruno" })),
       }),
       turn: { player: "nina" },
-      effects: Array.from({ length: doubles }, (_, i) => ({
+      effects: [
+        ...Array.from({ length: doubles }, () => ["double", slot] as const),
+        ...(bet === undefined ? [] : [["all-or-nothing", bet] as const]),
+      ].map(([card, slot], i) => ({
         id: i + 1,
-        card: "double" as const,
+        card,
         from: "nina",
         on: "nina",
         sinceRound: 1,
@@ -574,3 +594,164 @@ export const BetClosedFourPlaces300: Story = closedAt(300, 4);
 export const BetClosedFourPlaces340: Story = closedAt(340, 4);
 export const BetClosedFourPlaces400: Story = closedAt(400, 4);
 export const BetClosedFourPlaces900: Story = closedAt(900, 4);
+
+const betName = t("i18n-cards.all-or-nothing.name");
+
+/** all-or-nothing-closed, case 2: "Valendo" and three times the letters. */
+export const BetWaiting: Story = {
+  args: {
+    ...view([up("x-ray"), down("shield")], [], { bet: 0, open: true }),
+    playable: ["x-ray"],
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(
+      canvas.getByRole("button", { name: t("ui-double-waiting.waiting") }),
+    ).toBeDisabled();
+    await expect(canvas.getByText("Vale 24")).toBeVisible();
+    await expect(canvas.getByText(t("ui-bet-waiting.hint"))).toBeVisible();
+    await expect(canvas.queryByText(/^×/)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: betName }));
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith("bet");
+    await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
+    await expect(args.onOpenCard).toHaveBeenLastCalledWith(0);
+  },
+};
+
+/** Half of the word is open: it counts for nothing, and the word is worth its letters. */
+export const BetWaitingClosed: Story = {
+  args: {
+    ...view([up("x-ray"), down("shield")], ["G"], { bet: 0 }),
+    playable: ["x-ray"],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: t("ui-bet-waiting.closed") }),
+    ).toBeDisabled();
+    await expect(canvas.getByText("Vale 8")).toBeVisible();
+    await expect(
+      canvas.getByText(t("all-or-nothing-closed.half")),
+    ).toBeVisible();
+  },
+};
+
+/** The button above opens half of the word, and undoes it: the card fades, and no card moves. */
+export const BetClosesAndReopens: Story = {
+  args: BetWaiting.args,
+  render: function Closes(args) {
+    const [closed, setClosed] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setClosed(!closed)}>
+          Host
+        </button>
+        <AdminTurn {...args} {...(closed && BetWaitingClosed.args)} />
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const card = () => canvas.getByRole("button", { name: betName });
+    const box = JSON.stringify(card().getBoundingClientRect());
+    const filter = () => getComputedStyle(card().parentElement!).filter;
+    for (const [grey, label] of [
+      ["brightness(0.7) saturate(0.3)", t("ui-bet-waiting.closed")],
+      ["none", t("ui-double-waiting.waiting")],
+    ] as const) {
+      await userEvent.click(canvas.getByRole("button", { name: "Host" }));
+      await expect(
+        canvas.getByRole("button", { name: label }),
+      ).toBeInTheDocument();
+      await expect(
+        card().parentElement!.getAnimations().length,
+      ).toBeGreaterThan(0);
+      await waitFor(() => expect(filter()).toBe(grey));
+      await expect(JSON.stringify(card().getBoundingClientRect())).toBe(box);
+    }
+  },
+};
+
+/** Each in its own place, the badge only on the Double, whose hint is first. */
+export const BetBesideDouble: Story = {
+  args: {
+    ...view([up("x-ray")], [], { bet: 0, doubles: 1, slot: 2, open: true }),
+    playable: ["x-ray"],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Vale 48")).toBeVisible();
+    const cards = ["Tudo ou nada", "Raio-X", "Dobro"].map((name) =>
+      canvas.getByRole("button", { name }).getBoundingClientRect(),
+    );
+    await expect(cards.map((c) => c.x)).toEqual(
+      cards.map((c) => c.x).sort((a, b) => a - b),
+    );
+    await expect(
+      canvas.getByText(t("ui-double-waiting.hint")).getBoundingClientRect().y,
+    ).toBeLessThan(
+      canvas.getByText(t("ui-bet-waiting.hint")).getBoundingClientRect().y,
+    );
+  },
+};
+export const BetBesideDoubleClosed: Story = {
+  args: {
+    ...view([up("x-ray")], ["G"], { bet: 0, doubles: 1, slot: 2 }),
+    playable: ["x-ray"],
+  },
+};
+
+/** A second one in the hand says why it can't be played. */
+export const BetWaitingWithAnother: Story = {
+  args: {
+    ...view([up("all-or-nothing", 2), up("block")], [], { bet: 1, open: true }),
+    playable: ["block"],
+    closedReason: "active",
+  },
+  play: ({ canvasElement }) => expectReason(canvasElement, "active"),
+};
+
+/** Five places: both waiting beside three held cards, with the longest names, in a center this wide. */
+const fiveAt = (boxWidth: number, open: boolean): Story => ({
+  args: {
+    ...longest,
+    ...view(
+      [up("remove-3-letters", 1), down("shield"), up("second-chance")],
+      [],
+      { bet: 1, doubles: 1, slot: 3, open },
+    ),
+  },
+  parameters: { boxWidth },
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const cards = [
+      t("i18n-cards.remove-3-letters.name"),
+      betName,
+      t("i18n-cards.faceDown.label"),
+      "Dobro",
+      t("i18n-cards.second-chance.name"),
+    ].map((name) => canvas.getByRole("button", { name }));
+    // Nothing is cut: not a name on its card, nor a button's label.
+    for (const el of [
+      ...cards.map((card) => card.querySelector('[data-part="card-name"]')!),
+      ...cards.map((card) => card.closest(".flex-col")!.children[1]!),
+    ]) {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      const [inner, outer] = [text, el].map((e) => e.getBoundingClientRect());
+      await expect(inner!.width).toBeLessThanOrEqual(outer!.width);
+      await expect(inner!.height).toBeLessThanOrEqual(outer!.height);
+    }
+  },
+});
+export const FivePlaces: Story = fiveAt(900, true);
+export const FivePlacesClosed: Story = fiveAt(900, false);
+export const FivePlaces1600: Story = fiveAt(1600, false);
+export const FivePlaces640: Story = fiveAt(640, false);
+export const FivePlaces400: Story = fiveAt(400, false);
+export const FivePlaces340: Story = fiveAt(340, false);
+export const FivePlaces300: Story = fiveAt(300, false);
+export const BetWaiting340: Story = {
+  args: BetWaitingClosed.args,
+  parameters: { boxWidth: 340 },
+};
+export const BetWaiting400: Story = {
+  args: BetWaiting.args,
+  parameters: { boxWidth: 400 },
+};
