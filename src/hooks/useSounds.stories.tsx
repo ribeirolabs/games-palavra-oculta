@@ -64,10 +64,9 @@ function Demo() {
     );
 
   const buttons: [string, () => void][] = [
-    ...(["R", "P", "E", "Z"] as const).map((letter): [string, () => void] => [
-      letter,
-      () => call(letter),
-    ]),
+    ...(["R", "P", "E", "Z", "X"] as const).map(
+      (letter): [string, () => void] => [letter, () => call(letter)],
+    ),
     ["Menu", menu],
     ["Undo", undo],
     // As another read of the saved game
@@ -131,6 +130,7 @@ const r =
   "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1, card-turn 1.3 x1, points-up 2.64 x1.12, streak-step 2.9 x1.26, streak-full 4.4 x1, card-turn 5.5 x1";
 const one = "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1";
 const wrong = "letter-wrong 0.75 x1";
+const turn = "turn-slide 1.2 x1, turn-change 1.75 x1";
 
 export const Rules: Story = {
   play: async ({ canvasElement }) => {
@@ -151,11 +151,29 @@ export const Rules: Story = {
     // The letter that ends the round plays, with no diamond.
     await click("E", ["stop", one], "letterRevealed, roundEnded");
     await click("Undo", ["stop"]);
-    await click("Z", [wrong]);
-    // Unmounting stops, and events seen on mount are silent.
-    await click("Mount", ["stop"], "letterMissed");
+    await click("Z", [wrong, turn]);
+    // Unmounting stops both, and events seen on mount are silent.
+    await click("Mount", ["stop", "stop"], "letterMissed");
     await click("Mount", []);
     await click("Again", []);
+  },
+};
+
+export const TurnChange: Story = {
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    await click("Z", [wrong, turn]);
+    await click("Again", []);
+    // Undo stops both, and the turn going back is silent.
+    await click("Undo", ["stop", "stop"], "");
+    await click("Z", [wrong, turn]);
+    // The menu stops the letter only: the plate goes on.
+    await click("Menu", ["stop"]);
+    await click("Menu", []);
+    await click("Undo", ["stop"]);
+    // The next turn change replaces one still to come.
+    await click("Z", [wrong, turn]);
+    await click("X", ["stop", "stop", wrong, turn]);
   },
 };
 
@@ -175,5 +193,7 @@ export const ReducedMotion: Story = {
     await click("R", [
       "letter-right 0 x1, card-turn 0 x1, points-up 0 x1, streak-step 0 x1.26, streak-full 0 x1",
     ]);
+    await click("Undo", ["stop"]);
+    await click("Z", ["letter-wrong 0 x1", "turn-change 0 x1"]);
   },
 };

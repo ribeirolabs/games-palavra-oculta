@@ -2,11 +2,11 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
 import { reducedMotion } from "../animations/motion";
 import type { PublicView } from "../engine/types";
-import { soundsFor } from "../sounds/cues";
+import { soundsFor, turnSounds } from "../sounds/cues";
 import { playSounds, prepareOnGesture } from "../sounds/player";
 
 /**
- * Plays the last action's sounds in time with its scenes, by `AnimationQueue`'s
+ * Plays the last action's sounds, and the turn passing, in time with their scenes, by `AnimationQueue`'s
  * rule: events seen on mount are silent, and an empty list (after an undo)
  * resets the ids seen. Only the host's window calls it, never the TV.
  */
@@ -30,4 +30,17 @@ export function useSounds(
 
   // A layout effect, as the scenes use, so both start together.
   useLayoutEffect(() => playNew(), [highest]);
+
+  // The turn passing has no event. Its own effect, so the menu, which empties
+  // the events, doesn't stop it: the plate goes on too.
+  const last = useRef(view);
+  const playTurn = useEffectEvent(() => {
+    const cues = turnSounds(last.current, view, reducedMotion());
+    return cues.length > 0 ? play(cues) : undefined;
+  });
+  useLayoutEffect(() => playTurn(), [view.turn?.player]);
+  // After the one above, which needs the view before.
+  useLayoutEffect(() => {
+    last.current = view;
+  }, [view]);
 }

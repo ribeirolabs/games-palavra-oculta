@@ -6,14 +6,15 @@ import {
 } from "../animations/anim-attack-redirect.timing";
 import { FLIP_AT, HAND_LENGTH } from "../animations/anim-earn-card.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
-import { endedSeconds } from "../animations/anim-played-card.timing";
+import { DROP, endedSeconds } from "../animations/anim-played-card.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { shopSteps } from "../animations/anim-shop.timing";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
-import { holdTurnTimer, startTimer } from "../engine/timer";
+import { capTurnTime, holdTurnTimer, startTimer } from "../engine/timer";
 import type {
   ActionInput,
+  ActiveEffect,
   CardId,
   GameState,
   Letter,
@@ -27,7 +28,14 @@ import { positionsOf } from "../engine/word";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { reacting } from "../fixtures/wire-reaction";
 import { restore } from "../storage/history";
-import { files, soundsFor, startIn, ticksFor, type Cue } from "./cues";
+import {
+  files,
+  soundsFor,
+  startIn,
+  ticksFor,
+  turnSounds,
+  type Cue,
+} from "./cues";
 
 const letter = (
   positions: number[],
@@ -562,6 +570,178 @@ test("other events are silent", () => {
   expect(
     hear({ id: 1, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 }),
   ).toEqual([]);
+});
+
+/** Ana to play in a round of three, with a full turn timer. */
+const round3 = (
+  ana: Partial<Player> = {},
+  overrides: Partial<GameState> = {},
+  others: Partial<Player> = {},
+) =>
+  startTimer(
+    game(ana, {
+      players: [
+        makePlayer("ana", ana),
+        makePlayer("bruno", others),
+        makePlayer("carla", others),
+      ],
+      ...overrides,
+    }),
+    "turnTimer",
+    { kind: "turn", owner: "ana", durationMs: 60_000 },
+    0,
+  );
+const effect = (card: CardId, on: string, slot?: number): ActiveEffect => ({
+  id: 1,
+  card,
+  from: on,
+  on,
+  sinceRound: 1,
+  spent: false,
+  slot,
+});
+/** The turn's sounds between two states. */
+const passing = (before: GameState, next: GameState, reduced = false) =>
+  rounded(turnSounds(hostView(before), hostView(next), reduced));
+const turnTo = (start: number) => [
+  ["turn-slide", seconds(start), 1],
+  ["turn-change", seconds(start + 0.55), 1],
+];
+const wrong: ActionInput = { type: "callLetter", letter: "Z" };
+/** The host passes once the time is up. */
+const pass = (state: GameState) =>
+  reduce(state, { type: "passTurn", now: 60_000, seed: 1 });
+/** Undoes `next` back to `before`. */
+const undone = (before: GameState, next: GameState) =>
+  restore({ state: before, at: 0 }, next, 0);
+
+test("the turn passes after a wrong letter, once the word has said no", () => {
+  const before = round3();
+  const next = after(before, wrong);
+  expect(next.turn).toEqual({ player: "bruno" });
+  expect(passing(before, next)).toEqual(turnTo(1.2));
+});
+
+test("a waiting Double drops before the turn passes", () => {
+  const before = round3({}, { effects: [effect("double", "ana", 0)] });
+  const next = after(before, wrong);
+  expect(next.turn).toEqual({ player: "bruno" });
+  expect(passing(before, next)).toEqual(turnTo(1.2 + DROP));
+});
+
+test("the turn passes at once after a wrong word, or after a Double's end", () => {
+  const guessWrong: ActionInput = { type: "guessWord", guess: "avião" };
+  const before = round3();
+  expect(passing(before, after(before, guessWrong))).toEqual(turnTo(0));
+
+  const doubled = round3({}, { effects: [effect("double", "ana", 0)] });
+  const next = after(doubled, guessWrong);
+  const { events } = hostView(next);
+  const ended = events.find((e) => e.kind === "doubleEnded")!;
+  expect(passing(doubled, next)).toEqual(turnTo(endedSeconds(ended, events)));
+});
+
+test("the turn passes at once when the host passes it", () => {
+  const before = round3();
+  const next = pass(before);
+  expect(next.turn).toEqual({ player: "bruno" });
+  expect(passing(before, next)).toEqual(turnTo(0));
+});
+
+test("the turn passes after the pause after a miss, not before it", () => {
+  const before = round3({ hand: held("second-chance") });
+  const missedIt = after(before, wrong);
+  expect(missedIt.phase.kind).toBe("afterMiss");
+  expect(passing(before, missedIt)).toEqual([]);
+  const next = after(missedIt, { type: "declineAfterMiss" });
+  expect(next.turn).toEqual({ player: "bruno" });
+  expect(passing(missedIt, next)).toEqual(turnTo(0));
+
+  const kept = after(missedIt, {
+    type: "playCard",
+    player: "ana",
+    card: "second-chance",
+  });
+  expect(kept.phase.kind).toBe("turn");
+  expect(passing(missedIt, kept)).toEqual([]);
+});
+
+test("a blocked player adds no turn sound", () => {
+  const before = round3({}, { effects: [effect("block", "bruno")] });
+  const next = pass(before);
+  expect(next.turn).toEqual({ player: "carla" });
+  expect(passing(before, next)).toEqual(turnTo(0));
+});
+
+test("the plate falls without sliding when the turn's player leaves", () => {
+  const leave = (player: string): ActionInput => ({
+    type: "playerLeaves",
+    player,
+  });
+  const falls = [["turn-change", 0.4, 1]];
+  for (const effects of [
+    [],
+    [effect("double", "ana", 0)],
+    [effect("block", "bruno")],
+  ]) {
+    const before = round3({}, { effects });
+    const next = after(before, leave("ana"));
+    expect(next.players).toHaveLength(2);
+    expect(passing(before, next)).toEqual(falls);
+    expect(passing(next, undone(before, next))).toEqual([]);
+  }
+  const before = round3();
+  expect(passing(before, after(before, leave("bruno")))).toEqual([]);
+});
+
+test("a turn that stays with the same player is silent", () => {
+  const before = round3();
+  expect(
+    passing(before, after(before, { type: "callLetter", letter: "P" })),
+  ).toEqual([]);
+
+  const alone = round3({}, {}, { out: true });
+  const again = after(alone, wrong);
+  expect(again.turn).toEqual({ player: "ana" });
+  expect(Number(again.turnTimer!.id)).toBeGreaterThan(
+    Number(alone.turnTimer!.id),
+  );
+  expect(passing(alone, again)).toEqual([]);
+
+  const capped = capTurnTime(before, 10_000, 0, 0);
+  expect(capped.turnTimer!.durationMs).not.toBe(before.turnTimer!.durationMs);
+  expect(passing(before, capped)).toEqual([]);
+});
+
+test("undoing a turn change is silent", () => {
+  const before = round3();
+  for (const next of [after(before, wrong), pass(before)]) {
+    const back = undone(before, next);
+    expect(back.turn).toEqual({ player: "ana" });
+    expect(passing(next, back)).toEqual([]);
+  }
+});
+
+test("a round's end and the next round have no turn sound", () => {
+  const before = round3();
+  const ended = after(before, { type: "guessWord", guess: "aeroporto" });
+  expect(ended.phase.kind).toBe("roundEnd");
+  expect(passing(before, ended)).toEqual([]);
+  // The last-place cards show first.
+  const cards = after(ended, { type: "nextRound" });
+  expect(passing(ended, cards)).toEqual([]);
+  const next = after(cards, { type: "closeLastPlaceCards" });
+  expect(next.roundNumber).toBe(before.roundNumber + 1);
+  expect(next.turn).not.toBeNull();
+  expect(next.turnTimer).not.toBeNull();
+  expect(passing(cards, next)).toEqual([]);
+});
+
+test("reduced motion only lands the turn, at once", () => {
+  const before = round3();
+  const lands = [["turn-change", 0, 1]];
+  expect(passing(before, after(before, wrong), true)).toEqual(lands);
+  expect(passing(before, pass(before), true)).toEqual(lands);
 });
 
 test("a sound that waited still starts on time, or is dropped when too late", () => {
