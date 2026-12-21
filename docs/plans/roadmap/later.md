@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### ui-tile-points
-
-- **Goal:** While a Double is in play, the word's closed tiles show what a called letter earns ("+2", "+4"...), with the same look as the round end's tile points. Nothing without a Double; Tudo ou nada never shows them, since it only affects the word guess. TV, single screen and host panel.
-- **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
-- **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
-- **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (all merged). `anim-double` is now in `AN/anim-played-card`
-- **Done when:** As its plan says.
-
 ### anim-mark-exit
 
 - **Goal:** The marks beside a player's name (Curse, Block, Toll, Pressure and any other) animate out when they leave, on every screen with player panels.
@@ -173,4 +165,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** owner request of 2026-12-21, scope screens.md (Card details), `docs/design/animations/index.html` ("Detalhes da carta")
 - **Files owned:** As in its plan, `docs/plans/anim-card-details.md`
 - **Depends on:** anim-all-or-nothing, anim-idle (merged)
+- **Done when:** As its plan says.
+
+### ui-tile-points
+
+- **Goal:** While a Double is in play, the word's closed tiles show what a called letter earns ("+2", "+4"...), with the same look as the round end's tile points. Nothing without a Double; Tudo ou nada never shows them, since it only affects the word guess. TV, single screen and host panel.
+- **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
+- **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
+- **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (all merged). `anim-double` is now in `AN/anim-played-card`
 - **Done when:** As its plan says.
