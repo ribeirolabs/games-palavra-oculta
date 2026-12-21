@@ -25,6 +25,14 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 
 `pnpm test:stories` runs stories and their play functions in headless Chrome. Always pass the story files or folders the change affects (`pnpm test:stories src/screens/words`). Never run the whole set, at the end of a task or after a merge, unless the owner asks. A failure prints the story's link. Use it to run stories. Never write your own story runner, and never use the browser pane to run play functions: it is slow, and slower still when hidden. The browser is for looking at a few stories. Report every story Vitest marks flaky (it passed only on its retry).
 
+## Ask before opening anything
+
+The owner runs many sessions at once, and a tab or sound that appears on its own leaves them lost. So never open anything for them to see or test without asking first: no browser or browser pane tab, no `open` command, no design file, no game or Storybook page, no sound.
+
+When there is something to test, ask with a button (the wrap-up's question, or `AskUserQuestion`), and say in the question which task it is and what they will test, for example "Test fix-x: the +1 after a letter?". Open it only when they confirm.
+
+Your own checks must not show or play anything either: run stories headless with `pnpm test:stories`.
+
 ## Rules
 
 - **Engine is pure.** Functions in `src/engine` take the state and an action and return the next state. No React, Dexie, DOM, `Date.now()` or `Math.random()` inside: time and randomness come in as arguments, so any game can be replayed in a test.

@@ -44,10 +44,11 @@ function Demo() {
     setLog((l) => [...l, line.join(", ")]);
     return () => setLog((l) => [...l, "stop"]);
   };
-  const call = (letter: Letter) => {
+  const act = (action: ActionInput) => {
     setSaved([...saved, { state, at: Date.now() }]);
-    setState(apply(state, { type: "callLetter", letter }));
+    setState(apply(state, action));
   };
+  const call = (letter: Letter) => act({ type: "callLetter", letter });
   const undo = () => {
     const last = saved.at(-1);
     if (!last) return;
@@ -67,6 +68,7 @@ function Demo() {
     ...(["R", "P", "E", "Z", "X"] as const).map(
       (letter): [string, () => void] => [letter, () => call(letter)],
     ),
+    ["Wrong word", () => act({ type: "guessWord", guess: "avião" })],
     ["Menu", menu],
     ["Undo", undo],
     // As another read of the saved game
@@ -177,6 +179,21 @@ export const TurnChange: Story = {
   },
 };
 
+/** A wrong word guess has no event: it sounds once, and the turn passes after it. */
+export const WrongWord: Story = {
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    const asked = ["turn-slide 0.6 x1, turn-change 1.15 x1", "word-wrong 0 x1"];
+    await click("Wrong word", asked, "");
+    await click("Again", []);
+    await click("Menu", []);
+    await click("Menu", []);
+    // Undo stops the turn, and the same guess sounds again.
+    await click("Undo", ["stop"]);
+    await click("Wrong word", asked);
+  },
+};
+
 export const ReducedMotion: Story = {
   beforeEach: () => {
     const real = window.matchMedia;
@@ -195,5 +212,7 @@ export const ReducedMotion: Story = {
     ]);
     await click("Undo", ["stop"]);
     await click("Z", ["letter-wrong 0 x1", "turn-change 0 x1"]);
+    await click("Undo", ["stop", "stop"]);
+    await click("Wrong word", ["turn-change 0 x1", "word-wrong 0 x1"]);
   },
 };
