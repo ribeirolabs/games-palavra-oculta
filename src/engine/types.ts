@@ -271,6 +271,11 @@ export interface RoundState {
 
 export interface TurnState {
   player: PlayerId;
+  /**
+   * Turn time left when the open pick's cancel window started. `null`: the
+   * pick has no window. Missing before the turn's first pick and in older saves.
+   */
+  cancelFromMs?: number | null;
 }
 
 export type LetterState = "unused" | "correct" | "wrong" | "banned" | "removed";
@@ -666,6 +671,8 @@ export interface PublicView {
   events: PublicGameEvent[];
   turnTimer: PublicTimer | null;
   countdown: PublicTimer | null;
+  /** How long Cancelar still works on the open pick, or `null` for a pick with no limit and outside a pick. */
+  cancelWindow: PublicTimer | null;
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;

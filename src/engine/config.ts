@@ -67,6 +67,8 @@ export const config = {
   pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
+  // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled
+  cancelWindowSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
   afterMissSeconds: 5,
   // Scope: screens.md (words page): its first words, and each "10 more"

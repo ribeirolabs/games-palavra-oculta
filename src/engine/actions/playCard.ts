@@ -1,3 +1,4 @@
+import { startCancelWindow } from "../cancelWindow";
 import { getCard } from "../cards";
 import { setPauseReason } from "../timer";
 import type {
@@ -116,8 +117,17 @@ export default {
     };
     if (definition.needs === "nothing")
       return definition.play(removed, { ...play, index }, { now, seed });
+    // Pressure's pick stops the turn timer, so it has no cancel window (owner
+    // decision 199).
+    const opened: GameState =
+      definition.timing === "anyTurn"
+        ? {
+            ...removed,
+            turn: removed.turn && { ...removed.turn, cancelFromMs: null },
+          }
+        : startCancelWindow(removed, now);
     return {
-      ...removed,
+      ...opened,
       phase: { kind: choosing[definition.needs], play },
       events: [
         ...removed.events,

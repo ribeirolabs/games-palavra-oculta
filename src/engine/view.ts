@@ -1,5 +1,6 @@
 import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
+import { cancelWindow } from "./cancelWindow";
 import { allCards, getCard } from "./cards";
 import {
   allOrNothingClosed,
@@ -185,6 +186,7 @@ export function publicView(state: GameState): PublicView {
     }),
     turnTimer: publicTimer(state.turnTimer),
     countdown: publicTimer(state.countdown),
+    cancelWindow: cancelWindow(state),
     pauseReasons: state.pauseReasons,
     lastActionType: state.lastAction?.type ?? null,
     lastCard:
