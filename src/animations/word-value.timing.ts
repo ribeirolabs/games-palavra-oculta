@@ -5,7 +5,6 @@ import type { PublicView } from "../engine/types";
 import { letterCountsAt, WRONG_SHOWS_AT } from "./anim-letter.timing";
 import { LANDS_AT } from "./anim-played-card.timing";
 import { curve } from "./motion";
-import { guessWait } from "./turn-slide.timing";
 import { undonePlay } from "./undone-play";
 
 export const COUNT = 0.5;
@@ -79,12 +78,7 @@ export function countsTo(
     }
   }
   if (undonePlay(before, view)) return [{ value, at: UNDONE_AT }];
-  const falls = value < shown.value;
-  // After a wrong guess, with the plate; but it falls with a Double that drops.
-  const wait = guessWait(before, view);
-  if (wait > 0 && !(falls && view.events.some((e) => e.kind === "doubleEnded")))
-    return [{ value, at: wait }];
-  return falls ? [{ value, at: 0 }] : [];
+  return value < shown.value ? [{ value, at: 0 }] : [];
 }
 
 /** The number as drawn: its text, the px it takes in the line and its size. */

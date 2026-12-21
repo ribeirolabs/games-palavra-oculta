@@ -7,7 +7,6 @@ import { publicView } from "../engine/view";
 import { doubleGame, type DoubleSetup } from "../fixtures/anim-double";
 import { LANDS_AT } from "./anim-played-card.timing";
 import { LANDED_AT } from "./card-details.timing";
-import { SLIDE } from "./turn-slide.timing";
 import {
   COUNT,
   COUNT_ENDS,
@@ -124,28 +123,6 @@ describe("when the word's value counts", () => {
   it("turn ends with the card unused: at once", () => {
     const late = game({ betSlot: 1, timeUp: true });
     expect(counts(late, next(late, { type: "passTurn" }))).toEqual([[0, 14]]);
-  });
-
-  describe("wrong guess with no bet", () => {
-    const miss: ActionInput = { type: "guessWord", guess: "avião" };
-
-    it("the next player's different value shows as the plate leaves, up or down", () => {
-      const [a, b] = [publicView(start), publicView(next(start, miss))];
-      // No card gives the next player another value today.
-      for (const value of [28, 7])
-        expect(
-          countsTo(
-            a,
-            { ...b, wordValue: value },
-            { value: 14, to: 14, waits: false },
-          ),
-        ).toEqual([{ value, at: SLIDE.guess }]);
-    });
-
-    it("falls at once with a Double that drops", () => {
-      const doubled = game({ doubles: 1 });
-      expect(counts(doubled, next(doubled, miss))).toEqual([[0, 14]]);
-    });
   });
 
   it("Cut In guess: falls to the cutter's at once, and rises back with no count", () => {

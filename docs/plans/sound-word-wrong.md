@@ -25,7 +25,7 @@ During the wait only the guesses left change, at 0. The old player keeps the pla
 
 ## Files owned
 
-`src/sounds/word-wrong.mp3`, `src/sounds/cues.ts`, `src/hooks/useSounds.ts`, `src/animations/turn-slide.timing.ts`, `src/hooks/useBeforeLetter.ts`, `src/animations/mark-exit.timing.ts`, `src/animations/word-value.timing.ts`, `src/screens/admin/AdminScreen.tsx`, their tests and stories, `tools/sound-test/word-wrong.json`, `docs/design/sounds.md`
+`src/sounds/word-wrong.mp3`, `src/sounds/cues.ts`, `src/hooks/useSounds.ts`, `src/animations/turn-slide.timing.ts`, `src/hooks/useBeforeLetter.ts`, `src/animations/mark-exit.timing.ts`, `src/screens/admin/AdminScreen.tsx`, their tests and stories, `tools/sound-test/word-wrong.json`, `docs/design/sounds.md`
 
 ## Not included
 
@@ -53,7 +53,7 @@ In `turn-slide.timing.ts`:
   - The event's id when there is one. Otherwise, the new turn timer's id if `guessWait` isn't 0 as the view changes, kept while later views have the same turn timer. Otherwise null.
   - It holds while the key isn't null and isn't the last one done. The timer marks the key done, mounting starts with it done, and a null key forgets it, so the same guess after an undo holds again. This replaces `id > seen` and the reset on an empty event list, which would restart a guess's hold forever.
 - `AdminScreen.tsx`, `ListWood`: it also takes the view and keeps the last one in a ref. The glide's `delay` is `guessWait` of the two, with `fill: "backwards"`. The row's text still changes at once, as today.
-- `word-value.timing.ts`: "Palavra vale" can change with the player, so after a wrong guess it changes after `guessWait`, not at once, whether it rises or falls. A fall with a Double that ends keeps today's time, since the number drops with its card.
+- "Palavra vale" needs nothing: only Double and All or Nothing change it, and both already have their own times.
 
 ### 3. The sound
 
@@ -87,8 +87,6 @@ It says only that the guess was wrong, which the counter shows at the same momen
 - A Cut In miss, a pause after a miss, and declining that pause: no 0.6.
 - Reduced motion: none.
 - An undo before the plate sets off, after a wrong guess and after a wrong letter: no slide. An undo once it has set off slides back, as today.
-
-`word-value.timing.test.ts`: the next player's different value shows after 0.6.
 
 `mark-exit.timing.test.ts`: a mark that leaves without a slide after a wrong guess waits 0.6 more.
 
