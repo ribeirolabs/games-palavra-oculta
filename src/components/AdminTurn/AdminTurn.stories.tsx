@@ -460,8 +460,25 @@ const closedFor = (closedReason: Reason): Story => ({
     closedReason,
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole("button", playBet())).toBeDisabled();
+    const bet = canvas.getByRole("button", playBet());
+    await expect(bet).toBeDisabled();
     await expectReason(canvasElement, closedReason);
+    await expect(bet).toHaveAccessibleDescription(
+      t(`all-or-nothing-closed.${closedReason!}`),
+    );
+    // Only under Tudo ou nada, not under Raio-X beside it.
+    const reasons = canvasElement.querySelectorAll(
+      '[data-part="closed-reason"]',
+    );
+    await expect(reasons).toHaveLength(1);
+    await expect(bet.parentElement).toContainElement(reasons[0] as HTMLElement);
+    await expect(
+      canvas.getByRole("button", {
+        name: t("ui-admin-turn-controls.playCard", {
+          card: t("i18n-cards.x-ray.name"),
+        }),
+      }),
+    ).not.toHaveAttribute("aria-describedby");
   },
 });
 

@@ -2,15 +2,17 @@ import { tv } from "tailwind-variants";
 
 /** The dark bar under the game; its top edge turns red at zero and gold while guessing. */
 export const line = tv({
-  base: "flex h-22.5 items-center gap-6.5 border-t-3 pr-5 pl-18.75 font-ui @max-[1200px]:pl-10",
+  base: "flex items-center gap-6.5 border-t-3 pr-5 pl-18.75 font-ui @max-[1200px]:pl-10",
   variants: {
     tone: {
       plain: "border-iron-750 bg-iron-940",
       danger: "border-wrong-375 bg-rust-915",
       gold: "border-gold-260 bg-iron-940",
     },
+    /** Taller below, for a note's two lines: the row itself stays where it was. */
+    noted: { true: "h-32.5 pb-10", false: "h-22.5" },
   },
-  defaultVariants: { tone: "plain" },
+  defaultVariants: { tone: "plain", noted: false },
 });
 
 // Quiet commands stack a small keycap under the label; framed buttons keep it beside.
@@ -123,4 +125,10 @@ export const detail = tv({
 
 export const menu = tv({
   base: "flex size-12 shrink-0 cursor-pointer items-center justify-center text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+});
+
+/** Fades a button into and out of its disabled look. Flat, but still a gradient: that is what can fade. */
+export const fadeOff = tv({
+  base: "transition duration-200",
+  variants: { off: { true: "bg-linear-to-b from-iron-910 to-iron-910" } },
 });

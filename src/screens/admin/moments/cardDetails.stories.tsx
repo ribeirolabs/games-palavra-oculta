@@ -22,6 +22,7 @@ import {
   type BetSetup,
 } from "../../../fixtures/all-or-nothing-closed";
 import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
+import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
 import { at, expectPage, viewport } from "../pageCheck";
@@ -283,7 +284,7 @@ export const FaceDown960x600: Story = {
 /** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason under it. */
 const betClosed = (
   setup: BetSetup,
-  reason: Parameters<typeof expectReason>[1],
+  reason: "half" | "active" | "noPoints",
 ): Story => ({
   args: {
     state: open(betGame("split", setup), {
@@ -293,10 +294,12 @@ const betClosed = (
     }),
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
-    ).toBeDisabled();
+    const play = within(canvasElement).getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeDisabled();
     await expectReason(canvasElement, reason);
+    await expect(play).toHaveAccessibleDescription(
+      t(`all-or-nothing-closed.${reason}`),
+    );
     await expectPage(canvasElement);
   },
 });

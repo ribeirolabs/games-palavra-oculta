@@ -55,9 +55,3 @@ export const closedReason = tv({
   },
   defaultVariants: { shown: false },
 });
-
-/** Fades a button into and out of its disabled look. Flat, but still a gradient: that is what can fade. */
-export const fadeOff = tv({
-  base: "transition duration-200",
-  variants: { off: { true: "bg-linear-to-b from-iron-910 to-iron-910" } },
-});

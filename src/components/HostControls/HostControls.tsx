@@ -1,7 +1,12 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { t } from "../../i18n";
-import { fadeOff } from "../AdminTurn/variants";
 import * as styles from "./variants";
 
 export interface HostAction {
@@ -16,7 +21,7 @@ export interface HostAction {
   /** `accent` is a text button in gold, as "Chutar a palavra" at zero; `neutral` is framed in grey, as "Não usar". */
   tone?: "plain" | "accent" | "outline" | "neutral" | "gold" | "danger";
   disabled?: boolean;
-  /** A short line centered under the button, as why Jogar is greyed. The button stays level with the others. */
+  /** For `actions` only: up to two short lines under the button, as why Jogar is greyed. The bar grows below it. */
   note?: ReactNode;
   onClick: () => void;
 }
@@ -51,16 +56,18 @@ function ActionButton({
     tone: action.tone,
     disabled: action.disabled ?? false,
   });
+  const noteId = useId();
   const button = (
     <button
       type="button"
       disabled={action.disabled}
+      aria-describedby={action.note ? noteId : undefined}
       aria-keyshortcuts={action.shortcut}
       onClick={action.onClick}
       data-short={action.shortLabel ? "" : undefined}
       className={s.base({
         className: action.note
-          ? fadeOff({ off: action.disabled ?? false })
+          ? styles.fadeOff({ off: action.disabled ?? false })
           : undefined,
       })}
     >
@@ -83,7 +90,10 @@ function ActionButton({
   return (
     <div className="relative shrink-0">
       {button}
-      <div className="absolute top-full left-1/2 w-max -translate-x-1/2">
+      <div
+        id={noteId}
+        className="absolute top-full left-1/2 mt-2 w-27 -translate-x-1/2"
+      >
         {action.note}
       </div>
     </div>
@@ -155,7 +165,10 @@ export function HostControls({
   // The line tightens by its own width, so a story can set it.
   return (
     <div className="@container">
-      <div ref={lineRef} className={styles.line({ tone })}>
+      <div
+        ref={lineRef}
+        className={styles.line({ tone, noted: actions.some((a) => a.note) })}
+      >
         <div className="flex min-w-0 items-center gap-4.5">
           {lead && <ActionButton action={lead} />}
           {status && (

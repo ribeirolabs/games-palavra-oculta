@@ -1,15 +1,17 @@
+import { useId } from "react";
+
 import {
   AdminMoment,
   NamedText,
 } from "../../../components/AdminMoment/AdminMoment";
 import { adminButton } from "../../../components/AdminMoment/variants";
 import { ClosedReason } from "../../../components/AdminTurn/ClosedReason";
-import { fadeOff } from "../../../components/AdminTurn/variants";
 import {
   CardDetails,
   CardDetailsClose,
 } from "../../../components/CardDetails/CardDetails";
 import { cardName } from "../../../components/CardDetails/cardName";
+import { fadeOff } from "../../../components/HostControls/variants";
 import { config } from "../../../engine/config";
 import type { PublicCardDetails } from "../../../engine/types";
 import { useShortcuts } from "../../../hooks/useShortcuts";
@@ -29,6 +31,7 @@ function Details({
   cardPlay: ReturnType<typeof useCardPlay>;
 }) {
   const now = useNow();
+  const reasonId = useId();
   const covered = view.pauseReasons.includes("menu");
   const close = () => dispatch({ type: "closeCardDetails" });
   useShortcuts(covered ? {} : { Escape: close }, { capture: true });
@@ -61,6 +64,9 @@ function Details({
               <button
                 type="button"
                 disabled={cardPlay.disabled}
+                aria-describedby={
+                  cardPlay.closedReason === undefined ? undefined : reasonId
+                }
                 onClick={cardPlay.play}
                 className={adminButton({
                   disabled: cardPlay.disabled,
@@ -70,7 +76,7 @@ function Details({
                 {t("ui-admin-turn-controls.play")}
               </button>
               {cardPlay.closedReason !== undefined && (
-                <ClosedReason reason={cardPlay.closedReason} />
+                <ClosedReason id={reasonId} reason={cardPlay.closedReason} />
               )}
             </div>
           )}

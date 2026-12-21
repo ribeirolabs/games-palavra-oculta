@@ -10,12 +10,15 @@ const reasons = ["half", "active", "noPoints"] as const;
  */
 export function ClosedReason({
   reason,
+  id,
 }: {
   reason: HostView["allOrNothingClosed"];
+  /** For the button's `aria-describedby`. */
+  id?: string;
 }) {
   const s = closedReason();
   return (
-    <div data-part="closed-reason" className={s.root()}>
+    <div id={id} data-part="closed-reason" className={s.root()}>
       {reasons.map((key) => (
         <span key={key} className={s.text({ shown: key === reason })}>
           {t(`all-or-nothing-closed.${key}`)}

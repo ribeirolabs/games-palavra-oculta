@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
 import type {
@@ -14,6 +16,7 @@ import { adminButton, keyChip } from "../AdminMoment/variants";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import { fadeOff } from "../HostControls/variants";
 import {
   placeAt,
   placesOf,
@@ -22,7 +25,7 @@ import {
   type WaitingDouble,
 } from "../StageFooter/wells";
 import { ClosedReason } from "./ClosedReason";
-import { fadeOff, turnBody } from "./variants";
+import { turnBody } from "./variants";
 
 export interface AdminTurnProps {
   playerName: string;
@@ -109,6 +112,7 @@ export function AdminTurn({
   onOpenCard,
   shortcuts = [],
 }: AdminTurnProps) {
+  const reasonId = useId();
   const space = shortcuts.includes("Space");
   const late = turnTimer !== null && timeLeft(turnTimer, now) === 0;
   const named = (key: "turnOf" | "whatDid" | "noCards") => (
@@ -279,6 +283,8 @@ export function AdminTurn({
                       ) : null;
                     const off =
                       card.faceDown || locked || !playable.includes(card.card);
+                    const isBet =
+                      !card.faceDown && card.card === "all-or-nothing";
                     return (
                       <div key={i} className={s.card()}>
                         <Card
@@ -300,6 +306,7 @@ export function AdminTurn({
                           <button
                             type="button"
                             disabled={off}
+                            aria-describedby={isBet ? reasonId : undefined}
                             aria-label={t("ui-admin-turn-controls.playCard", {
                               card: t(`i18n-cards.${card.card}.name`),
                             })}
@@ -313,8 +320,8 @@ export function AdminTurn({
                             {t("ui-admin-turn-controls.play")}
                           </button>
                         )}
-                        {!card.faceDown && card.card === "all-or-nothing" && (
-                          <ClosedReason reason={closedReason} />
+                        {isBet && (
+                          <ClosedReason id={reasonId} reason={closedReason} />
                         )}
                       </div>
                     );

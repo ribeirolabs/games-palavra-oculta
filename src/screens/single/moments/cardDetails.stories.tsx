@@ -267,7 +267,7 @@ export const EightPlayersLongName: Story = {
 /** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason under it. */
 const betClosed = (
   setup: BetSetup,
-  reason: Parameters<typeof expectReason>[1],
+  reason: "half" | "active" | "noPoints",
 ): Story => ({
   args: {
     state: show(betGame("single", setup), {
@@ -277,15 +277,23 @@ const betClosed = (
     }),
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
-    ).toBeDisabled();
+    const play = within(canvasElement).getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeDisabled();
     await expectReason(canvasElement, reason);
-    // Whole, inside the control line at the window's bottom.
+    await expect(play).toHaveAccessibleDescription(
+      t(`all-or-nothing-closed.${reason}`),
+    );
+    // 8 px under Jogar, with clear space below, and Jogar level with Fechar.
     const box = canvasElement
       .querySelector('[data-part="closed-reason"]')!
       .getBoundingClientRect();
-    await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    const jogar = play.getBoundingClientRect();
+    await expect(box.top - jogar.bottom).toBeCloseTo(8, 0);
+    await expect(window.innerHeight - box.bottom).toBeGreaterThanOrEqual(16);
+    const close = within(canvasElement).getAllByRole("button", {
+      name: /^Fechar/,
+    })[1]!;
+    await expect(jogar.top).toBe(close.getBoundingClientRect().top);
   },
 });
 
