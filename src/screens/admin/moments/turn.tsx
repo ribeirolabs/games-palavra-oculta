@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
 import { waitingOf } from "../../../components/StageFooter/wells";
+import { valueIconsOf } from "../../../components/ValueIcons/icons";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
@@ -52,6 +53,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       highlight={highlight}
       canCallLetters={canCallLetters}
       wordValue={view.wordValue}
+      icons={valueIconsOf(view)}
       hand={player.hand}
       waiting={waitingOf(player)}
       playable={view.playable}
