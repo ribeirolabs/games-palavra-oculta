@@ -83,11 +83,19 @@ describe("closeRound", () => {
     expect(next.nextId).toBe(6);
   });
 
-  it.each(ends)("the last player stays the active one: $kind", (end) => {
-    const next = closeRound(makeState({ turn: { player: "bruno" } }), end);
-    expect(next.turn).toBeNull();
-    expect(activePlayer(publicView(next))).toBe("bruno");
+  it("with nobody left in, no player stays the active one", () => {
+    const next = closeRound(makeState(), { kind: "nobody" });
+    expect(activePlayer(publicView(next))).toBeUndefined();
   });
+
+  it.each([guessed, { kind: "completed" } as const])(
+    "the last player stays the active one: $kind",
+    (end) => {
+      const next = closeRound(makeState({ turn: { player: "bruno" } }), end);
+      expect(next.turn).toBeNull();
+      expect(activePlayer(publicView(next))).toBe("bruno");
+    },
+  );
 
   it("a guessed round's end lists the positions still hidden", () => {
     const next = closeRound(withRevealed([9, 0, 5, 2, 12]), guessed);
@@ -153,7 +161,6 @@ describe("closeRound", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: [0, 2, 3, 4, 5, 7, 9, 10, 11],
-      lastPlayer: "ana",
     });
   });
 
@@ -381,7 +388,6 @@ describe("round end edge cases", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: expect.any(Array),
-      lastPlayer: "ana",
     });
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toEqual(["manual"]);

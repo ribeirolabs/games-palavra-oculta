@@ -357,7 +357,7 @@ export type Phase =
        * shown.
        */
       revealed?: number[];
-      /** Whose turn it was, still shown as the current player while the word is revealed. Missing in older saves. */
+      /** Whose turn it was, still shown as the current player while the word is revealed. Missing on "nobody" and in older saves. */
       lastPlayer?: PlayerId;
     }
   | {

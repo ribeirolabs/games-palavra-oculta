@@ -48,7 +48,9 @@ export function closeRound(
       kind: "roundEnd",
       end,
       ...(end.kind !== "completed" && { revealed }),
-      ...(state.turn && { lastPlayer: state.turn.player }),
+      // With nobody left in, the last player just went out.
+      ...(state.turn &&
+        end.kind !== "nobody" && { lastPlayer: state.turn.player }),
     },
     turn: null,
     turnTimer: null,

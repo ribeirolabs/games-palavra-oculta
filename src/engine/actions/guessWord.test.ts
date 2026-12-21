@@ -323,7 +323,6 @@ describe("a wrong word guess", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: [1, 3, 4, 5, 7, 9],
-      lastPlayer: "ana",
     });
     expect(player(next, "ana")).toMatchObject({ score: 4, roundPoints: 4 });
     expect(offerAfterMiss).not.toHaveBeenCalled();

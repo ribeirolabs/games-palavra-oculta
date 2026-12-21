@@ -288,7 +288,6 @@ describe("a wrong guess by the last player in", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: expect.any(Array),
-      lastPlayer: "ana",
     });
     expect(next.players.map((p) => p.score)).toEqual([9, 7, 2]);
     expect(next.players.map((p) => p.streak)).toEqual([0, 0, 0]);
@@ -631,7 +630,6 @@ describe("the end screen's turned positions on phrases", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: [0, 3, 6, 7, 8, 10, 11],
-      lastPlayer: "ana",
     });
   });
 });

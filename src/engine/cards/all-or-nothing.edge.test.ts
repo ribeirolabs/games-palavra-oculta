@@ -240,7 +240,6 @@ describe("all-or-nothing edge cases", () => {
         kind: "roundEnd",
         end: { kind: "nobody" },
         revealed: expect.any(Array),
-        lastPlayer: "ana",
       });
     });
 
