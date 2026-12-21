@@ -66,7 +66,7 @@ Run the four checks in AGENTS.md after each step.
 ## State
 
 - `PublicPlayer.waitingAllOrNothing: { slot: number; closed: boolean } | null`. `closed` means half or less of the word is hidden, so the guess counts as normal. This is public, since the hidden count already is.
-- `HostView.allOrNothingClosed: "half" | "noPoints" | null`, for the turn player. When both apply, it is `"half"`. It is `null` with no round or turn.
+- `HostView.allOrNothingClosed: "half" | "active" | "noPoints" | null`, for the turn player. One at a time, in that order: half or less hidden, a bet already on, no round points. It goes back to `null` once the bet is used up and nothing else blocks. It is `null` with no round or turn.
 - `CardDetails` `waiting` gets `card?: "all-or-nothing"`. A missing `card` means Double, as in older saves.
 - The `ActiveEffect.slot` comment says it is the well of a Double or a bet.
 - Selectors `allOrNothingClosed` and `waitingAllOrNothing` live in `K/all-or-nothing.ts`, and `waitingWell` lives in `K/double.ts`.
@@ -110,8 +110,8 @@ Run the four checks in AGENTS.md after each step.
 
 ## Risks and questions
 
-Pending design, not decided here:
+Design answered (owner-approved, `inbox/dev/all-or-nothing-closed.md`):
 
-1. A bet beside a waiting Double, and the host hint when both are on.
-2. Five places: three held cards, a Double and a bet.
-3. A third reason, perhaps "Já está valendo", for a second Tudo ou nada while one is on. Until design answers, that Jogar is greyed with no reason. If design answers before all-or-nothing-closed is built, it becomes a third value.
+1. A bet beside a waiting Double: each lifts in its own place, the "×2" badge only on the Double. "Palavra vale" counts both (×6). On the host, both hints show, the Double's first. When the limit closes, only the bet drops and greys.
+2. Five places: no cap. All places shrink evenly to fit, about 112 px instead of 136 at stage size, with the label one size smaller, on the TV, the host's card row and the single screen. The order is waiting cards first (the Double, then the bet), then the held cards. The slot rule in step 1 keeps each waiting card in the well it was played from, so it doesn't give that order: open for the owner.
+3. A third reason, "Já tem um valendo", for a second Tudo ou nada while one is on: `allOrNothingClosed` is `"active"`, between `"half"` and `"noPoints"`. all-or-nothing-closed shows it like the other two, and it fades out when the bet is used up and nothing else blocks.
