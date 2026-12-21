@@ -42,8 +42,12 @@ export function sceneSeconds(
       // Nothing is drawn for these.
       if (event.source === "shop" || event.source === "start") return 0;
       if (event.source === "lastPlace" && view.lastPlaceCards) return 0;
+      // The moment takes over where the scene ends, not under its tail: two
+      // veils together would darken the stage for a moment.
       if (event.fullHand && isHeldCard(event, view.players))
-        return reduced ? 0 : HELD_LENGTH;
+        return reduced
+          ? 0
+          : HELD_LENGTH + (view.events.at(-1)?.id === event.id ? HANDOVER : 0);
       if (reduced) return event.fullHand ? 0 : REDUCED_LENGTH;
       // Only the scene knows if the tray is on screen: the longer of the two.
       const tray = event.source === "streak";

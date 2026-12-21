@@ -427,9 +427,8 @@ export default function EarnCardAnimation({
         ...steps([
           [veilAt, { opacity: 0 }],
           [veilAt + 0.4, { opacity: 1 }],
-          // Fades over the moment's own veil, so the stage doesn't blink.
-          [HELD_LENGTH - HANDOVER, { opacity: 1 }],
-          [HELD_LENGTH, { opacity: 0 }],
+          // Stays to the end: the moment's own veil is under it, and a fade
+          // here would stack the two and make the stage blink dark.
         ]),
       );
       track(
