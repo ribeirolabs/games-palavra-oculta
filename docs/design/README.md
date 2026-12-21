@@ -63,6 +63,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-double`         | The same in the smaller panel; wins for sizes and layout                                     |
 | `tv-double-full-hand`                  | Three held cards and an active Double: four places                                           |
 | `host-panel-double-full-hand`          | The same in the host's smaller panel                                                         |
+| `double-tile-points`                   | What each closed tile earns while a Double is active, at every tile size                     |
 | `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                     |
 | `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                    |
 | `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                        |
@@ -74,7 +75,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `single-screen-banned-letter-paused`   | Letra proibida: the pick while the game is paused                                            |
 | `host-panel-banned-letter`             | Letra proibida: the host picking on the alphabet                                             |
 | `card-cancel-window`                   | The 5 s window to cancel a played card: host bar, ring button on the stage                   |
-| `all-or-nothing-closed`                | Tudo ou nada: why Jogar is grey, and an active bet that drops to a normal guess              |
+| `all-or-nothing-closed`                | Tudo ou nada: why Jogar is grey, an active bet with its chip, and one that closes            |
 | `cards-detail`                         | Every card with its text                                                                     |
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
@@ -86,6 +87,10 @@ The TV screens are drawn at 1920x1080; in the game the stage stretches to the wi
 ## Animations
 
 Open `animations/index.html` in a browser. It plays every approved animation, with slow motion, a timeline and a button for each step. Its script has the timings: each `to(...)` call is an object, a start time, a duration in seconds and the values it ends with. It is a reference for timing and movement, not code to copy.
+
+## Sounds
+
+[`sounds.md`](sounds.md) lists every sound, when it plays and the ElevenLabs prompt that makes it.
 
 ## Look
 

@@ -281,7 +281,10 @@ describe("turn cards at any point of the turn", () => {
         card: "reverse",
       });
       expect(back.turn?.player).toBe("ana");
-      expect(back.turnTimer).toMatchObject({ endsAt: 68000 });
+      // The streak card's scene (one tile) held the timer until 13250.
+      expect(back.turnTimer).toMatchObject({
+        endsAt: 23000 + 60000 - (20000 - 13250),
+      });
       check(back);
     },
   );

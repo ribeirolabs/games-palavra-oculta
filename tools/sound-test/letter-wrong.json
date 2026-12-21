@@ -1,0 +1,11 @@
+{
+  "scene": "errada",
+  "sounds": [
+    {
+      "file": "letter-wrong",
+      "label": "Wrong letter",
+      "level": 0.5,
+      "at": [0.75]
+    }
+  ]
+}

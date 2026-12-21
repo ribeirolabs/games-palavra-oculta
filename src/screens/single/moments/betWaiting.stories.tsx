@@ -51,41 +51,57 @@ export const Closed: Story = {
   },
 };
 
+/** The icon beside "Palavra vale". */
+const icon = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-part="icon-bet"]')!;
+
 /** Its details: Jogar is there but never works, with no reason beside it. */
-const opens: Story["play"] = async ({ canvas, canvasElement }) => {
-  await userEvent.click(
-    within(realHand(canvasElement) as HTMLElement).getByRole("button", {
-      name: t("i18n-cards.all-or-nothing.name"),
-    }),
-  );
-  await expect(
-    canvas.getByRole("button", { name: t("ui-admin-turn-controls.play") }),
-  ).toBeDisabled();
-  await expect(
-    canvasElement.querySelector('[data-part="closed-reason"]'),
-  ).toBeNull();
-};
+const opensFrom =
+  (target: (root: HTMLElement) => HTMLElement): Story["play"] =>
+  async ({ canvas, canvasElement }) => {
+    await userEvent.click(target(canvasElement));
+    await expect(
+      canvas.getByRole("button", { name: t("ui-admin-turn-controls.play") }),
+    ).toBeDisabled();
+    await expect(
+      canvasElement.querySelector('[data-part="closed-reason"]'),
+    ).toBeNull();
+  };
+const opens = opensFrom((root) =>
+  within(realHand(root) as HTMLElement).getByRole("button", {
+    name: t("i18n-cards.all-or-nothing.name"),
+  }),
+);
 export const Details: Story = { play: opens };
 export const DetailsClosed: Story = { args: { setup: closed }, play: opens };
+/** The icon opens them too. */
+export const DetailsFromIcon: Story = { play: opensFrom(icon) };
+export const DetailsFromIconClosed: Story = {
+  args: { setup: closed },
+  play: opensFrom(icon),
+};
 
-/** "Chute": it stays lit, and the held cards darken. */
+/** "Chute": it stays lit, and the held cards darken. Its icon does nothing. */
 export const Typing: Story = {
   play: async ({ canvasElement }) => {
+    await expect(icon(canvasElement).tagName).toBe("BUTTON");
     await userEvent.keyboard("{Enter}");
     const bet = realBet(canvasElement)!;
     const { x, y, width, height } = bet.getBoundingClientRect();
     await expect(
       bet.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
     ).toBe(true);
+    await expect(icon(canvasElement).tagName).toBe("SPAN");
   },
 };
 
-/** Both lifted, each in its own place, and only the Double with a badge. */
+/** Both lifted, each in its own place and with its badge. */
 export const BesideDouble: Story = {
   args: { setup: { ...open, doubles: 1, doubleSlot: 2, hand: ["x-ray"] } },
   play: async ({ canvas, canvasElement }) => {
     await expect(worth(canvasElement)).toHaveTextContent(/ 84$/);
     await expect(canvas.getAllByText("×2")).toHaveLength(1);
+    await expect(canvas.getAllByText("×3")).toHaveLength(1);
   },
 };
 export const FivePlaces: Story = {

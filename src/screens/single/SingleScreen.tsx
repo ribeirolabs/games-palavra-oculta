@@ -11,6 +11,7 @@ import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
+import { useSounds } from "../../hooks/useSounds";
 import { useNow, useTicker } from "../../hooks/useTicker";
 import type { Dispatch } from "../../storage/useGame";
 import { handDetails, type Moment, type Panel } from "../moment";
@@ -36,6 +37,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
   useGrowOnTurn(view.turn?.player);
+  useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
     dispatch({ type: "openCardDetails", details: handDetails(owner, place) });
@@ -125,6 +127,10 @@ export function SingleStage({
   const now = useNow();
   const current = view.turn?.player;
   const player = view.players.find((p) => p.id === current);
+  const onPlaceClick =
+    onCardClick && current !== undefined
+      ? (place: HandPlace) => onCardClick(current, place)
+      : undefined;
 
   return (
     <div className="absolute inset-0" inert={inert}>
@@ -141,18 +147,20 @@ export function SingleStage({
             />
           )
         }
-        info={<StageInfo view={view} />}
+        info={
+          // As the footer's cards: none while a guess is typed.
+          <StageInfo
+            view={view}
+            onCardClick={dimFooter ? undefined : onPlaceClick}
+          />
+        }
         footer={
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
             waiting={waitingOf(player)}
             onLetter={onLetter}
-            onCardClick={
-              onCardClick && current !== undefined
-                ? (place) => onCardClick(current, place)
-                : undefined
-            }
+            onCardClick={onPlaceClick}
             dimmed={dimFooter}
           />
         }

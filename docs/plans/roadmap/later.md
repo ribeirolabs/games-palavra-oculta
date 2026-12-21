@@ -17,8 +17,24 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Goal:** Idle motion on the TV stage: a light crosses the current player's panel every 6 s; while their timer is in its warning the panel shakes once a second, twice as hard in the last 3, and stays still while paused; the stage hand's cards float one after the other, only rare ones also glow, and a waiting Double stays still; a card shown on its own turns slowly in 3D (card details, earned, bought and last-place card, attack and defense, target choice, X-Ray pick, after-miss offer); the word's closed tiles turn slowly in 3D, one after the other, while open letters stay still; the small cards in the other players' TV panels turn slowly in 3D, out of step with each other. 3D turns follow a smooth circle. Motion grows from rest after a card lands and goes flat as it leaves. In the timer warning the light and the other players' small cards settle, so only the panel shakes in the top row. While paused the light, hand, tiles and small cards settle and stay still; a card shown on its own keeps turning. Nothing moves with reduced motion.
 - **Covers:** owner decision 206, design's answer in `inbox/dev/anim-idle.md` and `docs/design/animations/index.html` ("Em repouso", values in `IDLE` and `SHAKE`), the prototypes at commits 6a67d09, 325e287 and 7b537b7 on `refs/heads/idle-animations` (not for merge as is)
 - **Files owned:** Set by its plan
-- **Depends on:** nothing. Design approved (857335a)
+- **Depends on:** anim-all-or-nothing (merged; its scenes measure the hand cards anim-idle moves). Design approved (857335a)
 - **Done when:** The motions are built to the design's values, with stories.
+
+### ui-tile-points
+
+- **Goal:** While a Double is in play, the word's closed tiles show what a called letter earns ("+2", "+4"...), with the same look as the round end's tile points. Nothing without a Double; Tudo ou nada never shows them, since it only affects the word guess. TV, single screen and host panel.
+- **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
+- **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
+- **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (the last two merged). `anim-double` is now in `AN/anim-played-card`
+- **Done when:** As its plan says.
+
+### fix-last-active-player
+
+- **Goal:** When a player completes the word, keep showing them as the active player in the player panels while the word is revealed, instead of showing no active player.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
+- **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
 
 ## Done
 
@@ -108,4 +124,20 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** Cancel window for played cards (no longer in scope/later.md), owner decisions 110 and 114 and the new ones
 - **Files owned:** Set by its plan
 - **Depends on:** engine-card-play-time (merges first); wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
+- **Done when:** As its plan says.
+
+### play-sounds
+
+- **Goal:** Play the game's sounds: one shared player that loads the files, follows the animations' timings (reduced motion included) and sets each sound's play speed (the level is already in each file). Starts with the right letter (`letter-right`, `card-turn`, `points-up`) and the wrong one (`letter-wrong`), so a later sound only needs its file and an entry in a list. With the TV and the admin both open, only the admin window plays. No mute button.
+- **Covers:** scope technical.md (Sound) and `docs/design/sounds.md` ("A right letter, step by step", "Notes for wiring")
+- **Files owned:** As in its plan, `docs/plans/play-sounds.md`
+- **Depends on:** sound-map (merged)
+- **Done when:** Calling a right letter plays its three sounds at the times in sounds.md, once per copy of the letter for the last two and with `points-up` rising a step each time; undo replays nothing; no sound gives away the word or a face-down defense; and all checks pass. Not blocking: background music and how long the clock ticks are still open.
+
+### play-streak-sounds
+
+- **Goal:** Play the streak's sounds: `streak-step` as each diamond lands, `streak-full` as a full streak's diamonds light up, and `card-turn` as the streak card turns over. A new diamond stays empty until it lands. The merge also brought in `click.mp3`, not wired yet, and the sound test page.
+- **Covers:** `docs/design/sounds.md` ("Streak steps"), owner requests of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/play-streak-sounds.md`
+- **Depends on:** play-sounds (merged)
 - **Done when:** As its plan says.

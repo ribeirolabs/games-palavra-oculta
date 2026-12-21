@@ -9,6 +9,7 @@ import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { heldByHost } from "../../engine/reduce";
 import type { GameState, MessageKey } from "../../engine/types";
 import { hostView } from "../../engine/view";
+import { useSounds } from "../../hooks/useSounds";
 import { useTicker } from "../../hooks/useTicker";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
@@ -94,6 +95,7 @@ function fitWord(box: HTMLElement) {
 export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const view = useMemo(() => hostView(state), [state]);
   useTicker(view, dispatch);
+  useSounds(view);
   useAdminShortcuts(view, dispatch);
   const tvConnected = useTvConnected();
   const [panel, setPanel] = useState<Panel>(null);

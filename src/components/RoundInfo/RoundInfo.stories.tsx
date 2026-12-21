@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import type { ValueIcon } from "../ValueIcons/icons";
+import { ValueIcons } from "../ValueIcons/ValueIcons";
 import { RoundInfo } from "./RoundInfo";
 
 const meta = {
@@ -58,5 +60,44 @@ export const BigNumbers: Story = {
     round: 27,
     gameEnd: { kind: "points", target: 200 },
     worth: 40,
+  },
+};
+
+const double: ValueIcon = { place: "waiting", times: 2 };
+const bet: ValueIcon = { place: "bet", closed: false };
+
+/** tv-double-waiting: the icon takes no width, so the line stays where it was. */
+export const Double: Story = {
+  args: {
+    ...Points.args,
+    worth: 28,
+    worthIcons: <ValueIcons icons={[double]} size="stage" />,
+  },
+};
+export const Bet: Story = {
+  args: {
+    ...Points.args,
+    worth: 24,
+    worthIcons: <ValueIcons icons={[bet]} size="stage" />,
+  },
+};
+export const BetClosed: Story = {
+  args: {
+    ...Points.args,
+    worthIcons: (
+      <ValueIcons icons={[{ place: "bet", closed: true }]} size="stage" />
+    ),
+  },
+};
+/** The longest line there is. */
+export const LongestWithBoth: Story = {
+  args: {
+    hint: "Expressão brasileira",
+    round: 10,
+    gameEnd: { kind: "points", target: 100 },
+    worth: 168,
+    worthIcons: (
+      <ValueIcons icons={[{ ...double, times: 4 }, bet]} size="stage" />
+    ),
   },
 };

@@ -242,7 +242,11 @@ export const DoubleWaitingDimmed: Story = {
       onTop(canvasElement.querySelector('[data-part="waiting-double"]')!),
     ).toBe(true);
     await expect(
-      onTop(canvasElement.querySelector('[data-part="double-badge"]')!),
+      onTop(
+        canvasElement.querySelector(
+          '[data-part="waiting-double"] [data-part="double-badge"]',
+        )!,
+      ),
     ).toBe(true);
     await expect(onTop(canvas.getByRole("group", { name: "Raio-X" }))).toBe(
       false,
@@ -268,7 +272,7 @@ const lift = (root: HTMLElement, part: string) => {
   );
 };
 
-/** all-or-nothing-closed, case 2: lifted as the Double is, with no badge. */
+/** all-or-nothing-closed, case 2: lifted as the Double is, with "×3". */
 export const BetWaiting: Story = {
   ...InStage,
   args: {
@@ -279,8 +283,8 @@ export const BetWaiting: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     await expect(lift(canvasElement, "waiting-bet")).toBeCloseTo(28, 0);
     await expect(
-      canvasElement.querySelector('[data-part="double-badge"]'),
-    ).toBeNull();
+      canvas.getByRole("img", { name: "Tudo ou nada ativo: ×3" }),
+    ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Tudo ou nada" }));
     await expect(args.onCardClick).toHaveBeenLastCalledWith("bet");
     await userEvent.click(canvas.getByRole("button", { name: "Raio-X" }));
@@ -288,12 +292,13 @@ export const BetWaiting: Story = {
   },
 };
 
-/** Half of the word is open: 8 px over its place, and grey. */
+/** Half of the word is open: 8 px over its place, grey, and with no badge. */
 export const BetWaitingClosed: Story = {
   ...InStage,
   args: { hand: [up("x-ray"), down], waiting: bet(0, true) },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(lift(canvasElement, "waiting-bet")).toBeCloseTo(8, 0);
+    await expect(canvas.queryByRole("img", { name: /×3/ })).toBeNull();
   },
 };
 
@@ -343,7 +348,7 @@ export const FivePlacesTwoDoubles: Story = {
   },
   play: async ({ canvasElement }) => {
     const badge = canvasElement.querySelector<HTMLElement>(
-      '[data-part="double-badge"]',
+      '[data-part="waiting-double"] [data-part="double-badge"]',
     )!;
     const well = badge.closest('[data-part="waiting-double"]')!.parentElement!;
     // Beside the 108.6 px well: 84 px wide in four places, 0.784 of it in five.
