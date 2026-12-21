@@ -7,7 +7,7 @@ Nothing visible yet. The engine records when a pick's cancel window starts, and 
 ## Scope
 
 - Roadmap row `engine-card-play-time`, split out of `card-cancel-window`. **Depends on** `engine-bet-view`, which merges first. This task rebases on it, because both change `src/engine/types.ts`, `view.ts` and `view.test.ts`.
-- [later.md, Cancel window](../scope/later.md) and [cards.md, Choosing a target](../scope/cards.md).
+- [cards.md, Choosing a target](../scope/cards.md).
 - [Owner decisions](owner-decisions.md):
   - 195: 5 s, on the turn timer.
   - 196: disabled afterwards, and Desfazer stays free.
