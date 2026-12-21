@@ -1,6 +1,6 @@
 # Plan: anim-second-chance
 
-- **Goal:** Two cards are played on the player's own turn with nothing to pick, and both now animate. When Second Chance is played, the prompt's big card flies to the player's name and the plate dips. When Extra Life is played, the card flies from the hand to the guesses counter, and the number goes up as it lands. Both work on the TV and the single screen, and also when the card is played from its details. On the host panel no card flies: the turn controls rise in after Second Chance, and the guesses number swells after Extra Life.
+- **Goal:** Two cards are played on the player's own turn with nothing to pick, and both now animate. When Second Chance is played, the prompt's big card flies to the player's name and the plate dips. When Extra Life is played, the card flies from the hand to the guesses counter, and the number goes up as it lands. Both work on the TV and the single screen. Extra Life also animates when played from its details. Second Chance can't be: the owner decided the pause offers only Usar, with no Jogar in its details. On the host panel no card flies: the turn controls rise in after Second Chance, and the guesses number swells after Extra Life.
 - **Scope:** [roadmap](roadmap/later.md#anim-second-chance), the [design answer](/Users/work/Code/ribeirolabs/games/palavra-oculta/main/inbox/dev/anim-second-chance.md) (its "Segunda chance" and "Vida extra" sections), and the scenes `seg_joga` (`SG`) and `vid_joga` (`VD`) in [`docs/design/animations/index.html`](../design/animations/index.html). All of it is binding, including the stories. The card rules are in [cards.md](../scope/cards.md).
 
 ## Files owned
@@ -47,15 +47,14 @@
      - It draws a copy of `AfterMissPrompt layout="stage"` from `before`, with its timer stopped, as `PickCopy` does. The copy's own `after-miss-card` is the card that flies, with `flyTo` and `SG`. Its idle loop moves only `transform`, so `translate`, `scale` and `opacity` add to it.
      - The card's two sibling divs (the words and the ring) and its gold ring (its `boxShadow`, as `shadowIn` does in reverse) fade in `SG.text`, linear. The veil fades in `SG.veil`, `io`.
      - At `SG.fly`, the plate dips with PlayerPanel's `dip`, now exported, over `SLIDE.hit.down + back`. This follows `PlayerRow`: if a `[data-part="plate"]` exists, the scene dips it and the panel's `:scope > :not([data-stone], [data-copy])`. If not, it dips the panel itself.
-     - From its details, the prompt copy stays hidden.
    - **Extra Life:**
      - It draws a `Card` that starts at `leftFrom(main, layer, index, held, waiting)` and flies with `flyTo` and `VD`.
      - The counter's number (its `span`) shows `before`'s value until `VD.fly`. Then it shows the new value and its scale goes to 1.5 in 0.12 s, `out`, and back in 0.26 s, `io`.
      - The cleanup puts the number back only if it still shows the value the scene wrote.
    - **Check:** the stage stories.
 3. **From its details** (`CardDetailsMotion.tsx`).
-   - `isPlayed` also accepts `before.phase.kind === "afterMiss"`. Today a Jogar from the details during the after-miss pause counts as a "close".
-   - For both cards, `goalOf` returns `target(...)` with `tilt: 0` and `by: [fly, "io"]`, so the big card flies there with the face crossfade it already has. The effect adds the fade at `fly − gone`. This replaces Extra Life's drop with the band. The veil and the band keep `PLAY`.
+   - Only Extra Life. The owner decided the after-miss pause has no Jogar in the card details, only Usar, so Second Chance is never played from them and `isPlayed` keeps `before.phase.kind === "turn"`.
+   - For Extra Life, `goalOf` returns `target(...)` with `tilt: 0` and `by: [fly, "io"]`, so the big card flies there with the face crossfade it already has. The effect adds the fade at `fly − gone`. This replaces Extra Life's drop with the band. The veil and the band keep `PLAY`.
    - **Check:** the "from its details" stories, and the existing `CardDetailsMotion` stories.
 4. **Host panel** (`variants.ts`, `AdminTurn.tsx`, `turn.tsx`, `cardDetails.tsx`, `AdminScreen.tsx`).
    - Move the rise-in class from `cardDetails.tsx` into `AdminMoment/variants.ts` as `riseIn`.
@@ -91,7 +90,6 @@ These go in `SelfPlay.stories.tsx`, built on `UndoGame` and the `anim-double` fi
 - **Second Chance:**
   - After a wrong letter, on the TV and the single screen. The card ends on the name's text box, and the plate dips (check `[data-part="plate"]` when it is there).
   - After a wrong word guess.
-  - From its details: the card starts at the big card, and the prompt isn't drawn.
   - With an active Double. The fixture holds Second Chance and one other card beside the Double, so the hand keeps 3 places and the lifted card stays put.
 - **Extra Life:**
   - From the hand, with cards on both sides. The number holds its old value until 0.5 s, then swells.
