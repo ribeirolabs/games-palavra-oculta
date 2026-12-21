@@ -6,10 +6,10 @@
 
 ## Decisions to approve
 
-1. **The host chooses how long it ticks:** off, or the last 5, 10 or 15 seconds. The default is 10. It is set in the lobby and can be changed during a game, in the game menu (owner requests, 2026-12-21). It ticks once as each second appears, down to 1. Zero is silent.
+1. **The host chooses how long it ticks:** off, or the last 5, 10 or 15 seconds. The default is 10. It is set in the lobby and can be changed during a game, in the game menu (owner requests, 2026-12-21). It ticks once as each second appears, down to 1.
 2. **All four countdowns tick:** the turn, the defense, the pause after a miss and each buyer in the shop. The defense, the pause after a miss and a turn under Pressure are 5 seconds long, so they tick from start to end, unless it is off.
 3. **A change in the menu counts from when the menu closes,** since the countdowns are stopped while it is open. It isn't a game step: undo skips it and never brings the old value back, as with the screen mode. It carries over to the next game, like every other setting.
-4. **No sound for time running out** (`timer-up`). It stays "To do" in `sounds.md`.
+4. **A buzzer when the time runs out** (`timer-up`), once, for all four countdowns (owner request, 2026-12-21, after trying the ticks). It also plays with the ticks off: the setting is only about the ticks. `ticksFor` adds it at zero, so the same effect plans and stops it. `player.ts` lets a sound due within 0.05 s play, since the end of a countdown removes the countdown at that moment.
 
 The time left to cancel a played card doesn't tick: it is part of the turn's time, not a countdown of its own.
 

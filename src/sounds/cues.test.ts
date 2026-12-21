@@ -777,7 +777,13 @@ describe("timer ticks", () => {
   const act = (state: GameState, action: ActionInput, now = 0) =>
     reduce(state, { ...action, now, seed: 1 });
   const ticks = (timer: PublicTimer | null, last = 10, now = 0) =>
-    ticksFor(timer, last, now).map(({ at }) => seconds(at));
+    ticksFor(timer, last, now)
+      .filter(({ name }) => name === "timer-tick")
+      .map(({ at }) => seconds(at));
+  const ends = (timer: PublicTimer | null, last = 10, now = 0) =>
+    ticksFor(timer, last, now)
+      .filter(({ name }) => name === "timer-up")
+      .map(({ at }) => seconds(at));
   const each = (from: number, count: number) =>
     Array.from({ length: count }, (_, i) => seconds(from + i));
   const letterR: ActionInput = { type: "callLetter", letter: "R" };
@@ -912,5 +918,29 @@ describe("timer ticks", () => {
     const back = restore({ state: before, at: 0 }, next, 2000);
     expect(ticks(back.turnTimer, 10, 2000)).toEqual([0.4, 1.4, 2.4]);
     expect(back.settings.tickSeconds).toBe(5);
+  });
+
+  test("the buzzer sounds once as any countdown reaches zero, with the ticks on or off", () => {
+    const { turnTimer } = timed(60);
+    expect(ends(turnTimer)).toEqual([60]);
+    expect(ends(turnTimer, 0)).toEqual([60]);
+    expect(ends(reacting({ path: "countdown" }, "split", 0).countdown)).toEqual(
+      [5],
+    );
+    expect(ends(pressed(40).turnTimer)).toEqual([7.9]);
+    expect(ends(act(timed(3), letterR).turnTimer)).toEqual([13]);
+  });
+
+  test("the buzzer is silent while stopped and doesn't sound again after zero", () => {
+    expect(ends(null)).toEqual([]);
+    const paused = act(timed(8), menu(true));
+    expect(ends(paused.turnTimer)).toEqual([]);
+    expect(ends(act(paused, menu(false), 9000).turnTimer, 10, 9000)).toEqual([
+      8,
+    ]);
+    expect(ends(timed(8).turnTimer, 10, 9000)).toEqual([]);
+    // The menu opened and closed while the turn waits at zero.
+    const atZero = act(act(timed(8), menu(true), 9000), menu(false), 12_000);
+    expect(ends(atZero.turnTimer, 10, 12_000)).toEqual([]);
   });
 });

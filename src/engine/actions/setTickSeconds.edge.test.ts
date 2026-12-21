@@ -39,7 +39,9 @@ const set = (seconds: number): ActionInput => ({
 });
 /** When each tick plays, in seconds from `now`. */
 const ticks = (timer: Timer | null, now = 0, last = 10) =>
-  ticksFor(timer, last, now).map(({ at }) => Number(at.toFixed(3)));
+  ticksFor(timer, last, now)
+    .filter(({ name }) => name === "timer-tick")
+    .map(({ at }) => Number(at.toFixed(3)));
 
 const older = { ...sampleSettings };
 delete older.tickSeconds;
@@ -270,9 +272,9 @@ describe("random games with the length changed along the way", () => {
         ]);
         if (key === keys[slot]) continue;
         keys[slot] = key;
-        planned[slot] = ticksFor(timer, seconds, now).map(({ at }) =>
-          Math.round(now + at * 1000),
-        );
+        planned[slot] = ticksFor(timer, seconds, now)
+          .filter(({ name }) => name === "timer-tick")
+          .map(({ at }) => Math.round(now + at * 1000));
       }
 
       const story = `seed ${seed}, step ${step}, ${state.phase.kind}`;

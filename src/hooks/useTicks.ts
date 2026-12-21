@@ -5,7 +5,7 @@ import type { PublicTimer, PublicView } from "../engine/types";
 import { ticksFor } from "../sounds/cues";
 import { playSounds } from "../sounds/player";
 
-/** Plans the ticks each time the countdown starts, stops or changes, and stops the old ones. */
+/** Plans the ticks and the buzzer each time the countdown starts, stops or changes, and stops the old ones. */
 function useTimerTicks(
   timer: PublicTimer | null,
   seconds: number,
@@ -22,7 +22,8 @@ function useTimerTicks(
 }
 
 /**
- * Ticks over the last seconds of any countdown, for as long as the host chose.
+ * Ticks over the last seconds of any countdown, for as long as the host chose,
+ * and buzzes when it reaches zero.
  * Only the host's window calls it, never the TV.
  */
 export function useTicks(

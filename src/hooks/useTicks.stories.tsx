@@ -48,7 +48,10 @@ function Demo() {
   const [log, setLog] = useState<string[]>([]);
 
   const play = (cues: Cue[]) => {
-    setLog((l) => [...l, `${cues.length} ticks`]);
+    setLog((l) => [
+      ...l,
+      `${cues.filter((c) => c.name === "timer-tick").length} ticks${cues.some((c) => c.name === "timer-up") ? ", end" : ""}`,
+    ]);
     return () => setLog((l) => [...l, "stop"]);
   };
   const act = (action: ActionInput) =>
@@ -113,7 +116,7 @@ const steps = async (root: HTMLElement) => {
   const page = within(root);
   const log = () =>
     [...page.getByLabelText("Asked").children].map((el) => el.textContent);
-  await expect(log()).toEqual(["10 ticks"]);
+  await expect(log()).toEqual(["10 ticks, end"]);
   return async (button: string, asked: string[]) => {
     const before = log();
     await userEvent.click(page.getByRole("button", { name: button }));
@@ -127,12 +130,12 @@ export const Rules: Story = {
     await click("Again", []);
     await click("Menu", ["stop"]);
     await click("Again", []);
-    await click("Menu", ["10 ticks"]);
+    await click("Menu", ["10 ticks, end"]);
     // The letter gives time back.
-    await click("Letter", ["stop", "10 ticks"]);
-    await click("Undo", ["stop", "10 ticks"]);
+    await click("Letter", ["stop", "10 ticks, end"]);
+    await click("Undo", ["stop", "10 ticks, end"]);
     // The next player's turn.
-    await click("Miss", ["stop", "10 ticks"]);
+    await click("Miss", ["stop", "10 ticks, end"]);
     await click("Mount", ["stop"]);
   },
 };
@@ -142,9 +145,9 @@ export const AttackSentBack: Story = {
     const click = await steps(canvasElement);
     await click("Attack", []);
     // The turn stops, and Davi's 5 seconds to answer start.
-    await click("Davi", ["stop", "5 ticks"]);
+    await click("Davi", ["stop", "5 ticks, end"]);
     // Now Nina has 5 seconds.
-    await click("Reverse", ["stop", "5 ticks"]);
+    await click("Reverse", ["stop", "5 ticks, end"]);
   },
 };
 
@@ -154,9 +157,10 @@ export const Setting: Story = {
     const click = await steps(canvasElement);
     await click("Menu", ["stop"]);
     await click("5 s", []);
-    await click("Menu", ["5 ticks"]);
+    await click("Menu", ["5 ticks, end"]);
     await click("Menu", ["stop"]);
     await click("Off", []);
-    await click("Menu", []);
+    // The buzzer stays.
+    await click("Menu", ["0 ticks, end"]);
   },
 };
