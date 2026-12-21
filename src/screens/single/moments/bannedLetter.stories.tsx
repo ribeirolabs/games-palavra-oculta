@@ -275,12 +275,11 @@ export const TimeUp: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(sent(args.dispatch, "timerExpired")).toBe(1));
     await expect(phaseOf(canvasElement)).toBe("choosingLetter");
-    await expect(canvas.getByText("segundos").parentElement).toHaveTextContent(
-      /^0\s*segundos$/,
-    );
     await expect(
-      canvas.getByRole("button", { name: /Cancelar/ }),
-    ).toBeVisible();
+      canvas.getByText("segundos").previousElementSibling,
+    ).toHaveTextContent(/^0$/);
+    // The cancel window ends with the turn's time.
+    await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
     await userEvent.click(ban(canvasElement, "B"));
     await expect(phaseOf(canvasElement)).toBe("turn");
     await banned(canvasElement);
@@ -311,7 +310,9 @@ export const Paused: Story = {
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await expect(canvas.getByText("segundos · parado")).toBeVisible();
     await expect(free(canvasElement)).toBe("");
-    await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeDisabled();
     await userEvent.keyboard("b{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await expectPausedLine(canvasElement);
@@ -356,16 +357,18 @@ export const Cancel: Story = {
   },
 };
 
-/** Desfazer is last in the line, after Cancelar. The click and both keys each undo once, and never ban the Z. */
+/** Desfazer is last in the line, which has no Cancelar. The click and both keys each undo once, and never ban the Z. */
 export const Undo: Story = {
   args: { dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole("button", {
       name: "Desfazer Letra proibida",
     });
-    await expect(button.previousElementSibling).toHaveAccessibleName(
-      "Cancelar",
-    );
+    await expect(
+      within(button.parentElement!).queryByRole("button", {
+        name: "Cancelar",
+      }),
+    ).toBeNull();
     await expect(button.nextElementSibling).toHaveAccessibleName(
       "Menu da partida",
     );

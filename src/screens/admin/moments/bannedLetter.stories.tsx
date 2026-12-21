@@ -254,7 +254,8 @@ export const TimeUp: Story = {
     await expect(within(canvasElement).getByRole("timer")).toHaveTextContent(
       /^0$/,
     );
-    await expect(cancelButton(canvasElement)).toBeEnabled();
+    // The cancel window ends with the turn's time.
+    await expect(cancelButton(canvasElement)).toBeDisabled();
     await userEvent.click(ban(canvasElement, "B"));
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(

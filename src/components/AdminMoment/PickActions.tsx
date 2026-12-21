@@ -1,5 +1,11 @@
+import { useRef } from "react";
+
+import type { PublicTimer } from "../../engine/types";
+import { useDrain } from "../../hooks/useDrain";
 import { t } from "../../i18n";
-import { adminButton } from "./variants";
+import { cancelLeft } from "../CancelWindow/variants";
+import { msLeft } from "../CountdownRing/variants";
+import { adminButton, cancelBar } from "./variants";
 
 /** Continuar, which clears the host's own pause. No key: the admin binds none here. */
 export function ResumeButton({ onClick }: { onClick: () => void }) {
@@ -17,12 +23,18 @@ export function ResumeButton({ onClick }: { onClick: () => void }) {
 export function PickActions({
   onResume,
   onCancel,
+  window = null,
+  now = 0,
 }: {
   /** Only under the host's own pause. */
   onResume?: () => void;
   /** When missing, Cancelar is disabled. */
   onCancel?: () => void;
+  /** `pickCancel().window`: a bar at the bottom of Cancelar empties with it. */
+  window?: PublicTimer | null;
+  now?: number;
 }) {
+  const open = window !== null && msLeft(window, now) > 0;
   return (
     <>
       {onResume && <ResumeButton onClick={onResume} />}
@@ -30,7 +42,8 @@ export function PickActions({
         type="button"
         disabled={!onCancel}
         onClick={onCancel}
-        className={adminButton({ disabled: !onCancel })}
+        aria-description={open ? cancelLeft(msLeft(window, now)) : undefined}
+        className={`${adminButton({ disabled: !onCancel })} relative overflow-hidden`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path
@@ -41,7 +54,27 @@ export function PickActions({
           />
         </svg>
         <span>{t("ui-target-picker.cancel")}</span>
+        {window && <WindowBar window={window} now={now} />}
       </button>
     </>
+  );
+}
+
+function WindowBar({ window, now }: { window: PublicTimer; now: number }) {
+  const bar = useRef<HTMLSpanElement>(null);
+  const ms = msLeft(window, now);
+  const stopped = window.endsAt === null;
+  const scale = (left: number) => ({
+    transform: `scaleX(${left / window.durationMs})`,
+  });
+  useDrain(bar, ms, stopped, scale);
+  return (
+    <span
+      ref={bar}
+      data-part="cancel-bar"
+      aria-hidden="true"
+      style={scale(ms)}
+      className={cancelBar({ open: ms > 0, stopped })}
+    />
   );
 }

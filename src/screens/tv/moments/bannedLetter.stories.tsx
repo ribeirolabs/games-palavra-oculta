@@ -183,9 +183,9 @@ export const TimeUp: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Qual letra?")).toBeVisible();
-    await expect(canvas.getByText("segundos").parentElement).toHaveTextContent(
-      /^0\s*segundos$/,
-    );
+    await expect(
+      canvas.getByText("segundos").previousElementSibling,
+    ).toHaveTextContent(/^0$/);
   },
 };
 

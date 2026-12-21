@@ -196,11 +196,17 @@ export const near = (a: DOMRect, b: DOMRect) =>
   (["x", "y", "width", "height"] as const).every(
     (side) => Math.abs(a[side] - b[side]) < 1,
   );
-/** The scenes' running moves. The turn's clock has a CSS transition of its own. */
+/** The scenes' running moves. The turn's clock has a CSS transition of its own, and the cancel window's ring drains on its own. */
 export const moves = (root: HTMLElement) =>
   root
     .getAnimations({ subtree: true })
-    .filter((move) => !(move instanceof CSSTransition));
+    .filter(
+      (move) =>
+        !(move instanceof CSSTransition) &&
+        !(move.effect as KeyframeEffect).target?.closest(
+          '[data-part="cancel-pill"]',
+        ),
+    );
 /** Waits until the scenes end and no move of theirs left a style behind. */
 export const settled = (root: HTMLElement) =>
   eventually(() => expect(moves(root)).toHaveLength(0));

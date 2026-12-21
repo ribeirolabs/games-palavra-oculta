@@ -5,6 +5,7 @@ import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 import { stealChoice, type StealChoice } from "../../steal";
 import { isCovered } from "../covered";
 import { PausedLine } from "../PausedLine";
@@ -29,7 +30,8 @@ function StealMoment({
   const covered = isCovered(view);
   // Only a pause carried in by undo: the engine refuses the pick until it ends.
   const paused = view.pauseReasons.includes("manual");
-  const canCancel = choice.canCancel && !paused;
+  const { window, usable } = pickCancel(view, now);
+  const canCancel = usable && !paused;
   const pick = (card: CardId) =>
     dispatch({ type: "chooseSteal", from: target, card });
   const cancel = () => dispatch({ type: "undo" });
@@ -62,7 +64,9 @@ function StealMoment({
           prizePosition={view.prizePosition}
           pickable={pickable}
           onPick={paused ? undefined : pick}
-          onCancel={canCancel ? cancel : undefined}
+          onCancel={window || canCancel ? cancel : undefined}
+          cancelWindow={window}
+          enter={view.lastActionType !== "chooseTarget"}
           turnTimer={view.turnTimer}
           now={now}
         />

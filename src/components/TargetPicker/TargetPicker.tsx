@@ -10,6 +10,7 @@ import { t } from "../../i18n";
 import { LeadCard } from "../AdminMoment/LeadCard";
 import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
+import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
 import { marksOf } from "../marks";
@@ -33,6 +34,8 @@ export interface TargetPickerProps {
   onCancel?: () => void;
   /** Stage only: Cancelar stays, greyed out, while it can't be used. */
   cancelDisabled?: boolean;
+  /** Stage only: draws Cancelar as a ring pill, which reads the window itself. Without it, a text button. */
+  cancelWindow?: PublicTimer | null;
   /** A click on the attack card opens its details. Absent on the TV. */
   onOpenCard?: () => void;
   /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
@@ -252,6 +255,7 @@ export function TargetPicker({
   pickable,
   onPick,
   onCancel,
+  cancelWindow = null,
   cancelDisabled = false,
   onOpenCard,
   layout = "stage",
@@ -380,7 +384,12 @@ export function TargetPicker({
             </span>
           </div>
         )}
-        {onCancel && (
+        {cancelWindow && (
+          <div className={s.pill()}>
+            <CancelPill window={cancelWindow} now={now} onCancel={onCancel} />
+          </div>
+        )}
+        {!cancelWindow && onCancel && (
           <button
             type="button"
             aria-keyshortcuts="Escape"

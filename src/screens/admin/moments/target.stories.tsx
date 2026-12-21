@@ -227,6 +227,11 @@ export const OutOfTurn: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(ringArc(canvasElement)).not.toHaveClass("stroke-gold-260");
+    // Decision 199: no limit, so no bar.
+    await expect(
+      canvasElement.querySelector('[data-part="cancel-bar"]'),
+    ).toBeNull();
+    await expect(cancelButton(canvasElement)).toBeEnabled();
     await expect(
       canvas.queryByRole("button", { name: "Atacar Davi" }),
     ).toBeNull();

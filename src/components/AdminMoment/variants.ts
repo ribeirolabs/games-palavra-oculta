@@ -126,3 +126,12 @@ export const adminButton = tv({
   ],
   defaultVariants: { size: "md", tone: "plain", disabled: false },
 });
+
+/** The cancel window at the bottom of Cancelar, from `card-cancel-window`: it empties from right to left. */
+export const cancelBar = tv({
+  base: "absolute inset-x-0 bottom-0 h-[5px] origin-left transition-opacity duration-200",
+  variants: {
+    open: { true: "", false: "opacity-0" },
+    stopped: { true: "bg-iron-480", false: "bg-cream-300" },
+  },
+});

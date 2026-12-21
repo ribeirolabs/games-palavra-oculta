@@ -4,12 +4,14 @@ import { Alphabet } from "../Alphabet/Alphabet";
 import { stage } from "../Stage/variants";
 import { footer } from "../StageFooter/variants";
 import { WordBoard } from "../WordBoard/WordBoard";
-import { StagePick } from "../XRayPick/XRayPick";
+import { StagePick, type StagePickProps } from "../XRayPick/XRayPick";
 
 export interface LetterPickProps {
   /** Nothing is drawn unless its phase is `choosingLetter`. */
   view: PublicView;
   now: number;
+  /** As in `StagePick`. */
+  cancel?: StagePickProps["cancel"];
   /** The alphabet's look while the host picks here. Missing: as the stage draws it. */
   pick?: "open" | "paused";
   /** Makes the free letters buttons. */
@@ -22,6 +24,7 @@ export interface LetterPickProps {
 export function LetterPick({
   view,
   now,
+  cancel,
   pick,
   onLetter,
   dimmed,
@@ -38,6 +41,7 @@ export function LetterPick({
         }
         turnTimer={view.turnTimer}
         now={now}
+        cancel={cancel}
         word={
           <WordBoard
             look="stage"

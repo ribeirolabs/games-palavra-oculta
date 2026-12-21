@@ -228,7 +228,7 @@ export const StealNothingSingle: Story = {
   play: flies("card-steal", pressCancel),
 };
 
-/** A pause carried into the pick: the copy is paused too, with no Cancelar. */
+/** A pause carried into the pick: the copy is paused too, with a grey Cancelar. */
 export const PausedSingle: Story = {
   args: {
     ...Target.args!,
@@ -237,8 +237,8 @@ export const PausedSingle: Story = {
   },
   play: async (context) => {
     const root = context.canvasElement;
-    const cancels = record(() =>
-      scene(root)?.textContent.includes(t("ui-target-picker.cancel")),
+    const cancels = record(
+      () => !!scene(root)?.querySelector('[data-part="cancel-pill"]:enabled'),
     );
     const paused = record(() =>
       scene(root)?.textContent.includes(t("ui-target-picker.turnPaused")),
@@ -263,7 +263,7 @@ const pausedPick = (story: Story, card: CardId): Story => ({
       const copy = scene(root);
       return copy
         ? copy.textContent.includes(t("ui-x-ray-pick.stopped")) &&
-            !copy.querySelector("button")
+            !copy.querySelector("button:enabled")
         : true;
     });
     await flies(card, () => userEvent.keyboard("{Control>}z{/Control}"))!(

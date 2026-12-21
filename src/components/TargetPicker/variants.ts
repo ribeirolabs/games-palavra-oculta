@@ -113,6 +113,8 @@ export const stage = tv({
     // stage canvas, drawn at 0.75 in single screen.
     cancel:
       "absolute top-[903px] right-[60px] flex h-16 items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    // Centred on the seconds' line.
+    pill: "absolute top-[903px] right-[60px]",
     key: "rounded-[7px] border border-current px-2.5 text-[21px] leading-[29px] opacity-80",
   },
   variants: {

@@ -80,7 +80,6 @@ export const ViewOnly: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Quem?")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
-    await expect(canvas.queryByText("Cancelar")).toBeNull();
     for (const id of defenses) {
       const name = t(`i18n-cards.${id}.name`);
       await expect(canvasElement.innerHTML).not.toContain(`"${id}"`);

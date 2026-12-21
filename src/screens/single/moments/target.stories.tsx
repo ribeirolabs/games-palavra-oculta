@@ -231,6 +231,13 @@ export const OutOfTurn: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("vez em pausa")).toBeVisible();
+    // Decision 199: no limit, so no pill.
+    await expect(
+      canvasElement.querySelector('[data-part="cancel-pill"]'),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeEnabled();
     await expect(
       canvas.queryByRole("button", { name: "Atacar Davi" }),
     ).toBeNull();
@@ -376,7 +383,7 @@ export const MenuOpen: Story = {
   },
 };
 
-/** A pause carried in by undo: no pick, key or Cancelar, only Continuar and Desfazer. */
+/** A pause carried in by undo: no pick or key, a grey Cancelar, and only Continuar and Desfazer in the line. */
 export const Paused: Story = {
   args: {
     setup: { card: "block", pause: "manual" },
@@ -386,7 +393,9 @@ export const Paused: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
-    await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeDisabled();
     await userEvent.keyboard("3");
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();

@@ -7,7 +7,7 @@ After a card that opens a pick is played, everyone sees how long it can still be
 ## Scope
 
 - [Roadmap row](roadmap/later.md). **Depends on** `engine-card-play-time`, which provides `view.cancelWindow` and the rule in `cards.md`.
-- [later.md, Cancel window](../scope/later.md); [cards.md, Choosing a target](../scope/cards.md); [decisions](owner-decisions.md) 110, 122, 127, 133 and 195–204. Decision 197 puts the window on all three screens.
+- [cards.md, Choosing a target](../scope/cards.md); [decisions](owner-decisions.md) 110, 122, 127, 133 and 195–204. Decision 197 puts the window on all three screens.
 - Design: `docs/design/screens/card-cancel-window.html`, approved, including its "Quadros de ataque" section. Its essentials are copied here, because the inbox answers are deleted after the merge:
   - **Host panel:** Cancelar keeps its framed button. A 5 px `cream-300` bar at the bottom of the button empties from right to left. When the window closes, the bar fades out (0.2 s) and the button takes the disabled look.
   - **Pill:** a 52 px ring (track `iron-820`, arc `cream-300`, 5 px stroke) with the whole seconds left inside, then "Cancelar" (Share 700, 30 px, `cream-300`).

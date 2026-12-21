@@ -7,6 +7,7 @@ import type { CardPlay } from "../../../engine/types";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 
 /** host-panel-responsive-target: "Bloqueio em quem?" over the player tiles. Clicks only: no keys (screens.md, Admin keyboard). */
 const Target: Moment = (props) => {
@@ -33,9 +34,8 @@ function TargetMoment({
   const paused = pauseReasons.includes("manual");
   // The engine refuses the pick until the hold ends.
   const held = pauseReasons.some((r) => heldByHost.includes(r));
-  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
-  // never something else done while picking.
-  const canCancel = view.lastActionType === "playCard" && !held;
+  const cancel = pickCancel(view, now);
+  const canCancel = cancel.usable && !held;
 
   return (
     <AdminMoment
@@ -61,6 +61,8 @@ function TargetMoment({
               : undefined
           }
           onCancel={canCancel ? () => dispatch({ type: "undo" }) : undefined}
+          window={cancel.window}
+          now={now}
         />
       }
     >

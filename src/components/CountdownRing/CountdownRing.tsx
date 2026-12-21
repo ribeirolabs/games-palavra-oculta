@@ -1,14 +1,9 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 
 import type { PublicTimer } from "../../engine/types";
+import { useDrain } from "../../hooks/useDrain";
 import { t } from "../../i18n";
 import { geometry, msLeft, ring, ringTone, type RingSize } from "./variants";
-
-/**
- * How far the arc runs past `now` before it waits for the next one: longer than
- * the 250 ms of `useNow`, short enough to stop in a scene that freezes the clock.
- */
-const RUN_MS = 400;
 
 interface CountdownRingProps {
   timer: PublicTimer;
@@ -40,19 +35,9 @@ export function CountdownRing({
   const circumference = 2 * Math.PI * g.ring;
   const perMs = timer.durationMs > 0 ? circumference / timer.durationMs : 0;
 
-  // `now` comes in ticks; between them the arc keeps draining on its own.
-  useLayoutEffect(() => {
-    if (paused || ms === 0) return;
-    const run = Math.min(RUN_MS, ms);
-    const dash = (left: number) => ({
-      strokeDasharray: `${left * perMs} ${circumference}`,
-    });
-    const drain = arc.current?.animate([dash(ms), dash(ms - run)], {
-      duration: run,
-      fill: "forwards",
-    });
-    return () => drain?.cancel();
-  }, [ms, paused, perMs, circumference]);
+  useDrain(arc, ms, paused, (left) => ({
+    strokeDasharray: `${left * perMs} ${circumference}`,
+  }));
 
   return (
     <div
