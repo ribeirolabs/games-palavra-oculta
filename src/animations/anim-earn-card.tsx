@@ -7,6 +7,7 @@ import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
+import { activePlayer } from "../engine/view";
 import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
@@ -105,7 +106,12 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       count: Math.min(player.streak ?? 0, length),
       length,
     }),
-    inTurn: view.turn?.player === event.player && view.phase.kind === "turn",
+    // Their hand is in the footer, after the round's last letter too, until
+    // the results cover it.
+    inTurn:
+      activePlayer(view) === event.player &&
+      (view.phase.kind === "turn" ||
+        view.events.some((e) => e.kind === "roundEnded" && e.id > event.id)),
     // The card's place in the hand.
     index: player.hand.length - 1 - later,
     tiles: view.tiles,

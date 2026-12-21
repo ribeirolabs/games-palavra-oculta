@@ -108,7 +108,7 @@ const scene = (root: HTMLElement) =>
 
 /** Makes the choice, watches its card leave the screen, and nothing stays behind. */
 const chooses =
-  (discard: number | "new"): Story["play"] =>
+  (discard: number | "new", nextRound = false): Story["play"] =>
   async ({ canvasElement: root, canvas }) => {
     await userEvent.click(
       canvas.getByRole("button", {
@@ -119,7 +119,7 @@ const chooses =
     const layer = scene(root)!;
     const fresh = layer.querySelector('[data-part="new-card"]')!;
     const hand = [...layer.querySelectorAll('[data-part="hand-card"]')];
-    const { settled, length } = discardSteps(discard);
+    const { settled, length } = discardSteps(discard, nextRound);
     const moves = root
       .querySelector("main")!
       .getAnimations({ subtree: true })
@@ -130,6 +130,9 @@ const chooses =
         a.currentTime = seconds * 1000;
       });
     const top = (el: Element) => el.getBoundingClientRect().top;
+    // The results stay under the cards: the next word or the shop isn't there yet.
+    const results = () => root.querySelector('[data-part="round-end"]');
+    if (nextRound) await expect(results()).not.toBeNull();
 
     // The chosen card is out of the screen, and only it
     seek(0.999);
@@ -146,6 +149,11 @@ const chooses =
       await expect(Math.abs(top(fresh) - top(beside))).toBeLessThan(3);
     }
     moves.forEach((a) => a.play());
+    if (nextRound) {
+      await waitFor(() => expect(results()).toBeNull(), { timeout: 4000 });
+      // It comes up under the scene, which still fades.
+      await expect(scene(root)).not.toBeNull();
+    }
     await waitFor(() => expect(scene(root)).toBeNull(), {
       timeout: length * 1000 + 3000,
     });
@@ -153,16 +161,16 @@ const chooses =
 
 export const LastPlaceKeeps: Story = {
   args: { start: lastPlace("second-chance", "single") },
-  play: chooses(1),
+  play: chooses(1, true),
 };
 export const LastPlaceRefuses: Story = {
   args: { start: lastPlace("second-chance", "single") },
-  play: chooses("new"),
+  play: chooses("new", true),
 };
 /** The shop opens under the scene. */
 export const LastPlaceKeepsBeforeShop: Story = {
   args: { start: lastPlace("second-chance", "split", true) },
-  play: chooses(0),
+  play: chooses(0, true),
 };
 
 /** A defense comes in for a defense: nothing on the TV names either. */

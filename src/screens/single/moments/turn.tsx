@@ -98,7 +98,10 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
       inert={covered}
       word={line.word}
       dimFooter={guess !== null}
-      onLetter={line.addLetter ?? (canCall ? callLetter : undefined)}
+      // Never a call while a guess is open, even when it takes no more letters.
+      onLetter={
+        guess !== null ? line.addLetter : canCall ? callLetter : undefined
+      }
       controls={
         line.controls ?? (
           <TurnControls

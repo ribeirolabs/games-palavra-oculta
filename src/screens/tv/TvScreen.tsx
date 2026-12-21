@@ -10,7 +10,8 @@ import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { closedTilePoints } from "../../engine/letterWorth";
 import type { GameState, PublicView } from "../../engine/types";
-import { publicView } from "../../engine/view";
+import { activePlayer, publicView } from "../../engine/view";
+import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
 import { useTvHeartbeat } from "../../tv/presence";
@@ -46,12 +47,14 @@ export function TvScreen({ state }: TvScreenProps) {
 }
 
 function TvStage({ state }: { state: GameState }) {
-  const { view, finishing } = useOpeningFinish(
+  const { view: live, finishing } = useOpeningFinish(
     useMemo(() => publicView(state), [state]),
   );
+  const view = useHeldRoundEnd(live);
   useGrowOnTurn(view.turn?.player);
   const now = useNow();
-  const player = view.players.find((p) => p.id === view.turn?.player);
+  const current = activePlayer(view);
+  const player = view.players.find((p) => p.id === current);
 
   return (
     <main
@@ -89,7 +92,7 @@ function TvStage({ state }: { state: GameState }) {
           ))
         }
       />
-      <Animations view={view} finishing={finishing} />
+      <Animations view={live} finishing={finishing} />
     </main>
   );
 }

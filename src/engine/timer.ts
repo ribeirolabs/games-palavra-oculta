@@ -45,7 +45,7 @@ export function timeLeft(timer: Timer, now: number): number {
       );
 }
 
-/** Stopped by a pause reason, or held while a streak card's scene plays. */
+/** Stopped by a pause reason, or held while a streak card's or a full-hand choice's scene plays. */
 export function isPaused(
   timer: Pick<Timer, "endsAt" | "heldUntil">,
   now: number,
@@ -60,7 +60,7 @@ export function holdTurnTimer(
   now: number,
 ): GameState {
   const timer = state.turnTimer;
-  if (!timer || timer.endsAt === null) return state;
+  if (!timer || timer.endsAt === null || ms === 0) return state;
   return {
     ...state,
     turnTimer: { ...timer, endsAt: timer.endsAt + ms, heldUntil: now + ms },

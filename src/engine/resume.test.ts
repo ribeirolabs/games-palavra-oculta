@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { config } from "./config";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
@@ -84,7 +85,9 @@ describe("the full-hand pause", () => {
     const held = act(turn(), { type: "callLetter", letter: "Q" }, 20000);
     const after = choose(held, "new", 30000);
     expect(after.pauseReasons).toEqual([]);
-    expect(after.turnTimer?.endsAt).toBe(80000);
+    expect(after.turnTimer?.endsAt).toBe(
+      80000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(after.turn?.player).toBe("ana");
   });
 
@@ -189,7 +192,9 @@ describe("carrying on after the choice", () => {
     expect(after.roundNumber).toBe(2);
     expect(after.heldBack).toEqual([]);
     expect(after.pauseReasons).toEqual([]);
-    expect(after.turnTimer?.endsAt).toBe(100000);
+    expect(after.turnTimer?.endsAt).toBe(
+      100000 + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("with the shop on it holds back the shop", () => {

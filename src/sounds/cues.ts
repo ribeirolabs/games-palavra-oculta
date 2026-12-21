@@ -26,6 +26,7 @@ const names = [
   "points-up",
   "streak-step",
   "streak-full",
+  "click",
 ] as const;
 export type SoundName = (typeof names)[number];
 

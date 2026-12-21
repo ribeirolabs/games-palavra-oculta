@@ -176,7 +176,9 @@ describe("full hands", () => {
 
     const started = refuse(choosing, "ana", 90_000);
     expect(started.phase.kind).toBe("turn");
-    expect(started.turnTimer?.endsAt).toBe(90_000 + turnMs);
+    expect(started.turnTimer?.endsAt).toBe(
+      90_000 + turnMs + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("two full hands in a tie choose one after the other, then the round starts once", () => {

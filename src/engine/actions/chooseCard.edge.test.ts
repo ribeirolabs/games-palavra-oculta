@@ -94,6 +94,7 @@ describe("chooseCard edge cases", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed" },
+      lastPlayer: "ana",
     });
     expect(next.events.map((e) => e.kind)).toEqual([
       "letterRevealed",
