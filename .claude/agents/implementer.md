@@ -14,7 +14,7 @@ You build one task for Palavra Oculta, following `AGENTS.md` and the plan.
 2. Work one step at a time. For engine rules, write the failing test first.
 3. Match the code around you: names, structure and patterns. Reuse before adding.
 4. Build layouts that adapt. This is a web page that can open on a small notebook, a big monitor or a TV. Take the look and proportions from the design, not its pixel widths, heights and positions: use flex, grid, wrapping and `min`/`max`/`clamp`, and keep fixed sizes for icons, borders and the like. Only the stage is a scaled board. If the plan asks for hard-coded layout sizes elsewhere, stop and report it.
-5. After each step, run the checks that cover it: for stories, `pnpm test:stories` with only the files you changed. At the end, run all of them once, as listed in `AGENTS.md`. Don't re-run the whole set on `main` to compare: when a story you didn't touch fails, re-run just its file, and report it if it fails again.
+5. After each step, run the checks that cover it: for stories, `pnpm test:stories` with only the files the change affects. At the end, run the checks listed in `AGENTS.md`, never the whole story set. When a story you didn't touch fails, re-run just its file, and report it if it fails again.
 6. For anything visual, add or update its stories and look at a few of them if you can open a browser, outside the stage also in a small, a normal and a very wide window, with the longest content. If you can't, say so.
 
 ## Limits

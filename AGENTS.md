@@ -21,9 +21,9 @@ A hangman party game with power cards, played around a TV and run by a host on a
 | `pnpm typecheck`, `pnpm lint`, `pnpm format:check` | Check the code              |
 | `pnpm build`                                       | Production build            |
 
-Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`, and `pnpm test:stories` if it changed anything in `src` outside the engine. Report what you ran and what failed.
+Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`, and `pnpm test:stories <paths>` with only the stories the change affects, if it changed anything in `src` outside the engine. Report what you ran and what failed.
 
-`pnpm test:stories` runs every story and its play function in headless Chrome, about two minutes for all of them. While working, pass the story files or folders you changed (`pnpm test:stories src/screens/words`) and run the whole set once at the end. A failure prints the story's link. Use it to run stories. Never write your own story runner, and never use the browser pane to run play functions: it is slow, and slower still when hidden. The browser is for looking at a few stories. Report every story Vitest marks flaky (it passed only on its retry).
+`pnpm test:stories` runs stories and their play functions in headless Chrome. Always pass the story files or folders the change affects (`pnpm test:stories src/screens/words`). Never run the whole set, at the end of a task or after a merge, unless the owner asks. A failure prints the story's link. Use it to run stories. Never write your own story runner, and never use the browser pane to run play functions: it is slow, and slower still when hidden. The browser is for looking at a few stories. Report every story Vitest marks flaky (it passed only on its retry).
 
 ## Rules
 
