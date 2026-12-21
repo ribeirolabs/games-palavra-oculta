@@ -3,6 +3,7 @@ import {
   HAND_LENGTH,
   TRAY_HAND_LENGTH,
 } from "../../animations/anim-earn-card.timing";
+import { discardSteps } from "../../animations/anim-discard.timing";
 import { letterSteps } from "../../animations/anim-letter.timing";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { restore } from "../../storage/history";
@@ -91,7 +92,7 @@ describe("the turn timer while a streak card is won", () => {
   });
 
   it.each<["new" | number]>([["new"], [0]])(
-    "with a full hand, waits for the choice (%s), however long it takes",
+    "with a full hand, waits for the choice (%s), however long it takes, then for its scene",
     (discard) => {
       const waiting = callE(table(full));
       expect(waiting.pendingCards).toHaveLength(1);
@@ -105,8 +106,17 @@ describe("the turn timer while a streak card is won", () => {
         at,
       );
       expect(s.pendingCards).toEqual([]);
-      expect(isPaused(s.turnTimer!, at)).toBe(false);
-      expect(left(s, at + 1000)).toBe(LEFT - 1000);
+      const { keep, refuse } = config.choiceWaitSeconds;
+      const wait = discard === "new" ? refuse : keep;
+      for (const nextRound of [false, true])
+        expect(wait + 1e-9).toBeGreaterThanOrEqual(
+          discardSteps(discard, nextRound).length,
+        );
+      const end = at + wait * 1000;
+      expect(isPaused(s.turnTimer!, end - 1)).toBe(true);
+      expect(isPaused(s.turnTimer!, end)).toBe(false);
+      expect(left(s, end)).toBe(LEFT);
+      expect(left(s, end + 1000)).toBe(LEFT - 1000);
     },
   );
 
