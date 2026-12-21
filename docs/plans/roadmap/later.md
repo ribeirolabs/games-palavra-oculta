@@ -28,6 +28,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing
 - **Done when:** The story passes repeatedly, and the cause is reported.
 
+### anim-mark-exit
+
+- **Goal:** The marks beside a player's name (Curse, Block, Toll, Pressure and any other) animate out when they leave, on every screen with player panels.
+- **Covers:** owner playtest of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
