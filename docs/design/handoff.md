@@ -65,7 +65,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
 - **Out of the round:** a greyed panel with "Fora da rodada".
 - **Waiting effects ride on the object.** A played Double stays lifted in the hand with a "×2" badge until the turn ends (owner, 2026-12-20: it doubles every point of the rest of the turn). It is no longer a held card: beside three held cards the hand shows four smaller places, and the host's player row leaves it out. A Cut In player gets a blue tab under their panel. An active All or Nothing stays lifted the same way, but with no badge (owner, 2026-12-20: "×3" read as playing it three times); once half or less of the word is hidden it drops most of the way back and goes grey, and "Vale" drops to normal. See `all-or-nothing-closed`. Every waiting card stays in the place it was played from, with no jump to the front, and held cards fill the other places; five places shrink evenly, with no cap.
-- **A disabled Jogar can say why.** All or Nothing puts a short reason under its grey Jogar ("Metade da palavra já aberta", "Sem pontos nesta rodada"), on the host panel and in the single screen's card choice, never on the TV.
+- **A disabled Jogar can say why.** All or Nothing puts a short reason under its grey Jogar ("Metade da palavra já aberta", "Sem pontos nesta rodada"), on the host panel, never on the TV. On the single screen the reason goes to the left of Jogar in the control line, on one line at 18 px, so the bar stays 90 px for every card.
 
 ### Host panel and single screen
 
@@ -127,11 +127,13 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 | All or Nothing active: "×3" badge on the lifted card, Vale only, or a tab under the player            | Lifted card, no badge                                                    | The owner (2026-12-20): the badge read as playing the card three times; the lift alone says it is on.                                                                                  |
 | All or Nothing closed: limits ticked in the details, or a lock on the card                            | Reason under the grey Jogar                                              | Owner's pick: the reason sits where the player looks.                                                                                                                                  |
 | All or Nothing: five footer places capped at four                                                     | All places narrower (about 112 px)                                       | The owner (2026-12-20): a cap would hide a card the player has. Reasons under Jogar, in order: half open, "Já tem um valendo", no points.                                              |
+| All or Nothing on the single screen: reason under Jogar in a 130 px bar, for that card or for all     | Reason beside Jogar, bar at 90 px                                        | Design session (2026-12-20): a taller bar resizes the stage between cards, or takes room from every card for one reason.                                                               |
 
 ## Unfinished or promised
 
 - **The responsive lobby and host panel are still pictures on the design canvas** (section 10), one board per window size. The live pages in `screens/` are the source: change those first, then redo the boards. `host-panel-after-miss-locked` joins them once the owner approves it.
 - **`host-panel-words` and `next-word-ideas` are not on the design canvas yet.** In Points and Endless games the words page shows the first 10 words and "Ver mais 10 palavras" (owner, 2026-12-20), as drawn in `next-word-ideas`.
+- **The single-screen bar in `all-or-nothing-closed` was drawn only in `screens/`**, not on the design canvas.
 - **The older `host-panel` frames show key hints that aren't bound** (Shift →, 1, 2, Esc on Cancelar). The scope's "Admin keyboard" and "Key hints" win; the responsive frames leave them out.
 - **The older single-screen frames show key hints too.** The owner delayed shortcuts (2026-12-20): a new screen draws only Espaço (pause and resume) and Ctrl Z (undo).
 - **Keys already built stay** (2026-12-20): Enter, Esc, the Cut In judging keys, and Enter on the last-place card's Continuar. Pressão and Fura-fila are click only, and Fura-fila loses keys 4 to 9 (decision 175).
