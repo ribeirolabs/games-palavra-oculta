@@ -151,7 +151,7 @@ The streak can be 3, 4 or 5 long, so the last diamond plays its own step and the
 
 ## Notes for wiring
 
-- These moments have no event, so they must be read from the state changing: a wrong word guess, a turn change, the countdowns, the start of a defense countdown, Cut In, a new round, and a full-hand discard.
+- These moments have no event, so they must be read from the state changing: a wrong word guess, a turn change, the countdowns, the start of a defense countdown, Cut In, and a new round. A full-hand discard has one: `incomingCardResolved`.
 - With reduced motion the animations are shorter or skipped, so the times above don't hold: play the same sounds at the shorter animation's moments. If the animation is skipped, each different sound plays once, at once.
 - Events play one after another, so a sound waits for its own animation, not for the action.
 

@@ -46,6 +46,7 @@ const fileFor: Record<GameEvent["kind"], string> = {
   shopSkipped: "anim-shop",
   lastPlaceShown: "anim-last-place",
   lastPlaceClosed: "anim-last-place",
+  incomingCardResolved: "anim-discard",
 };
 
 /**

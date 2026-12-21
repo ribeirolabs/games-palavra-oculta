@@ -203,10 +203,10 @@ export const LiveTie: Story = {
     const first = canvas.getByRole("region", region);
     await expect(first).toHaveTextContent("Leo já tem três cartas");
     await userEvent.click(within(first).getByRole("button", refuse));
-    // Already revealed: no second wait.
-    await expect(canvas.getByRole("region", region)).toHaveTextContent(
-      "Davi já tem três cartas",
-    );
+    // The next choice waits only for the refused card to fall.
+    await expect(
+      await canvas.findByRole("region", region, { timeout: 5000 }),
+    ).toHaveTextContent("Davi já tem três cartas");
   },
 };
 
