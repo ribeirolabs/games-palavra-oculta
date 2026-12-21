@@ -2,13 +2,15 @@
 // length or its sounds' times; the rest move here when a task changes them
 // (decision 101).
 
+import { config } from "../engine/config";
+
 /**
  * Until then the panels, the line under the word and the hand stay as they
  * were, so they don't tell before the letter does: a right one tells as it
  * lands on its key, a wrong one once the word has said no.
  */
 export const RIGHT_SHOWS_AT = 0.68;
-export const WRONG_SHOWS_AT = 1.2;
+export const WRONG_SHOWS_AT = config.wrongLetterSceneMs / 1000;
 
 /** A wrong letter: the word starts shaking. */
 export const WORD_SHAKES_AT = 0.75;

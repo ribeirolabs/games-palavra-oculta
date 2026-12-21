@@ -184,7 +184,7 @@ export const Undo: Story = {
 
 /** At zero it still waits for the host. */
 export const AtZero: Story = {
-  args: { agoMs: 6_000, dispatch: fn() },
+  args: { agoMs: 7_000, dispatch: fn() },
   play: async ({ args, canvasElement }) => {
     const prompt = within(canvasElement).getByRole("region", {
       name: "Pausa depois de um erro",
