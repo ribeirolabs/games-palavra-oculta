@@ -131,5 +131,6 @@ Today the single screen's details draw a second, plain stage, so an attack board
 
 - **Answered by design:** a played Double's or All or Nothing's icon waits for the card to land, and all after it with it, as one shared delay.
 - **Known limit:** an early Cancelar or an early banned letter, within `FLY_UP` of Jogar, makes the card jump to the path from its well, and the backdrop can lighten in one frame.
+- **Known limit:** closing a card and playing the same card from the hand within 0.32 s plays it from the details' place.
 - **Effect order:** the start box must be set before the played scene measures, so the component comes first in the layer. Its card uses `z-1` to stay on top.
 - **A resize mid-flight** can misplace the card until the scene ends, as in the other scenes.

@@ -188,6 +188,19 @@ export const AtRoundEnd: Story = {
       t("ui-incoming-card.region"),
     );
     await expectResultsBehind(choice);
+    const dialog = within(canvasElement).getByRole("dialog", {
+      name: t("ui-card-details.dialog"),
+    });
+    await expect(dialog).toBeVisible();
+    // Over the results, with no stone between them.
+    const { x, y, width, height } = canvasElement
+      .querySelector('[data-part="round-end"]')!
+      .getBoundingClientRect();
+    await expect(
+      dialog.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+    ).toBe(true);
+    const area = dialog.closest('[data-part="stage"]')!.parentElement!;
+    await expect(getComputedStyle(area).backgroundImage).toBe("none");
   },
 };
 

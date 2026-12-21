@@ -288,6 +288,25 @@ export const LetsGo: Story = {
   },
 };
 
+/** Opening the details ends a letter's scene, so nothing of it shows over the backdrop. */
+export const DuringAScene: Story = {
+  args: {
+    ...Footer.args!,
+    then: [{ type: "callLetter", letter: "R" }, held("nina", 1)],
+  },
+  play: async ({ canvasElement: root }) => {
+    act(root);
+    await eventually(() => expect(part(root, "board")).not.toBeNull());
+    const { x, y } = centre(part(root, "board")!);
+    act(root);
+    await expect(part(root, "board")).toBeNull();
+    await expect(document.elementFromPoint(x, y)).toBe(
+      part(root, "details-veil"),
+    );
+    await ended(root);
+  },
+};
+
 export const MenuHalfway: Story = {
   args: { opened: [], then: [held("nina", 0), pause("menu")], single: true },
   play: async ({ canvasElement: root }) => {
