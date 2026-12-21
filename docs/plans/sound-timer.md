@@ -50,7 +50,10 @@ The ticks are planned on the audio clock as soon as a timer starts, so a slow fr
 
 ### 3. Docs
 
-- `sounds.md`: the row says what decision 1 and 2 say, "The game plays only…" gains the timer, and "To decide" loses its second item.
+- `sounds.md`:
+  - The row says what decisions 1 and 2 say, and that a turn under Pressure ticks from when its 5 seconds start counting, not at once (decision 177).
+  - "Left out on purpose": the time left to cancel a card is silent, and an undo replays no old sound, but the countdown it brings back ticks as usual.
+  - "The game plays only…" gains the timer, and "To decide" loses its second item.
 - `technical.md`, Sound: which countdowns tick, and for how long.
 
 ### 4. Check
@@ -69,10 +72,11 @@ Every countdown is already on the TV, and the tick is the same for all of them.
 - A defense countdown, a pause after a miss and a shop turn: the first two at 0 to 4 s, the shop at 10 to 14 s.
 - The first tick of a 5 s countdown, 30 ms late: kept at -0.03.
 - Paused, no timer, and time already out: none.
-- Resumed with 3.4 s left: 0.4, 1.4 and 2.4. With exactly 3 s: 0, 1 and 2.
-- A letter at 3 s left of a 60 s turn: 8 to 12.
+- Resumed with 3.4 s left: 0.4, 1.4 and 2.4.
+- A letter at 3 s left of a 60 s turn: 8 to 12. At 55 s left, capped at the full turn: 55 to 59.
+- A letter at 1 s left under Pressure: back to 5 s, so 0 to 4.
 - Pressure during a turn, after its wait: 2.9 to 6.9. With 3.4 s left already: 0.4, 1.4 and 2.4.
-- A pause after a miss that waits for a Double to end: the first tick at the end of the wait.
+- A pause after a miss that waits for a wiped All or Nothing's scene: the first tick at the end of the wait.
 - A turn held with 4.2 s left: ticks at 4, 3, 2 and 1, all after the hold, and none for 5.
 - Undo of a letter called at 3.4 s left: 0.4, 1.4 and 2.4.
 
@@ -80,10 +84,11 @@ Every countdown is already on the TV, and the tick is the same for all of them.
 
 `Hooks/useTicks`, with a recorder as `play` and a real engine state:
 
-- **Rules:** a turn asks for its ticks once; the same state again asks nothing; the menu stops them; closing it asks for new ones; a letter stops and asks again; a pass stops and asks for the next turn's; unmounting stops.
+- **Rules:** a turn asks for its ticks once; the same state again asks nothing; the menu stops them; closing it asks for new ones; a letter stops and asks again; a pass stops and asks for the next turn's; an attack sent back stops the old countdown's ticks and asks for the new one's; unmounting stops.
 
 ## Risks
 
 - After a page reload, the ticks stay silent until the next change of a timer, because a browser plays nothing before the first click.
-- If the notebook sleeps during a countdown, its ticks come late. The next change of the timer sets them right.
+- If the notebook sleeps during a countdown, the ticks left over play late when it wakes, until the timer ends or changes.
+- The numbers on screen redraw every 0.25 s, so a tick can come up to that much before its number.
 - `play-flip-sounds` and `sound-turn-change` also change `cues.ts` and `sounds.md`. Merge `main` before asking for the merge.
