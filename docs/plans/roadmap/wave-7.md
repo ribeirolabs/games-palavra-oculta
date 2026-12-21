@@ -27,6 +27,14 @@ These share files, so they run one after another:
 - **Depends on:** engine-bet-view, and all-or-nothing-closed (same file: `C/AdminTurn/`). Its visuals wait on three open design questions in `inbox/design/all-or-nothing-closed.md`. Shares `AN/anim-cancel-play.tsx` with card-cancel-window, on different lines: whichever merges second rebases
 - **Done when:** The bet shows lifted and drops on closing on all three screens, with stories.
 
+### anim-all-or-nothing
+
+- **Goal:** Animate a Tudo ou nada when it's played, on a right guess (×3), on a miss (the round's points are wiped), and when the turn ends unused, open or closed, also beside a waiting Double. On the TV and the single screen.
+- **Covers:** cards.md (All or Nothing), owner request of 2026-12-20, design's answer to `inbox/design/anim-all-or-nothing.md`
+- **Files owned:** Set by its plan; mostly `src/animations`, next to `anim-double` and `anim-letter`
+- **Depends on:** ui-bet-waiting, and design's answer. The owner asked so far only for the design, not to build
+- **Done when:** Set by its plan.
+
 ## Done
 
 ### card-toll-combos
