@@ -1,0 +1,23 @@
+{
+  "scene": "carta",
+  "swaps": [
+    [
+      "mark(.4,'Terceira letra');set('g2',.4,{v:1,s:2});to('g2',.4,.3,{s:1},out);",
+      "from('g2',{v:1});"
+    ]
+  ],
+  "sounds": [
+    {
+      "file": "streak-full",
+      "label": "1. Complete",
+      "level": 0.7,
+      "at": [0.85]
+    },
+    {
+      "file": "card-turn",
+      "label": "2. Flip",
+      "level": 0.4,
+      "at": [1.95]
+    }
+  ]
+}

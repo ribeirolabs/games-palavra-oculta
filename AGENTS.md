@@ -42,6 +42,7 @@ Before calling a task done, run `pnpm typecheck && pnpm lint && pnpm format:chec
 
 The repo is a bare clone (`../.bare`) with one worktree per branch, side by side with `main/`.
 
+- **Every feature or fix the owner asks for gets its own worktree,** however small, in any session: also a new chat that no coordinator started and that has no roadmap entry. New sessions open in `main/`, so create the worktree before the first edit and make every change there, never in `main/`. This is the owner's standing request for a new branch, so it wins over any general rule to stay on the current one. If you find you already edited `main/`, move only your own changes to a worktree. Only merges and docs commits (such as the roadmap, scope and design) happen in `main/`.
 - One task per worktree. Create it next to `main/`, named after its branch: `git worktree add ../<branch> -b <branch>` from inside `main/`.
 - Run `pnpm install` in each new worktree.
 - Remove it after the merge: `git worktree remove ../<branch>`.
@@ -68,7 +69,7 @@ Work starts from `docs/plans/roadmap.md`, which holds the shared rules and links
 
 `balance-simulator` is for questions about card chances, prices and game length, once the engine can play a full game.
 
-A small fix with an obvious solution can skip the plan, but not the code review. It gets `code-reviewer` only.
+A small fix with an obvious solution can skip the plan, but not the worktree or the code review. It gets `code-reviewer` only.
 
 ### Sidebar sections
 

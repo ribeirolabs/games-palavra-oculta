@@ -74,9 +74,8 @@ interface Parts extends StageParts {
   gain?: HTMLElement;
   /** The bet's icon beside "Palavra vale". */
   betIcon?: Element;
-  diamond?: Element;
-  /** The real tray, emptied by the card this letter earned. */
-  spentTray?: { box: Box; w: number };
+  /** The real tray, and which of its diamonds, from 1, this letter fills. */
+  tray?: { box: Box; w: number; diamond: number };
   count?: HTMLElement;
 }
 
@@ -137,6 +136,8 @@ function measure(
       e.player === event.player,
   );
   const tray =
+    hit &&
+    view.lastActionType !== "choosePosition" &&
     (streak > 0 || spent) &&
     named(
       main,
@@ -156,12 +157,12 @@ function measure(
     score: score ?? undefined,
     scoreBox: score ? toLayer(score, root) : undefined,
     betIcon: main.querySelector('[data-part="icon-bet"]') ?? undefined,
-    spentTray:
-      tray && spent
-        ? { box: toLayer(tray, root), w: tray.offsetWidth }
-        : undefined,
-    diamond: tray
-      ? tray.firstElementChild?.children[Math.min(streak, length) - 1]
+    tray: tray
+      ? {
+          box: toLayer(tray, root),
+          w: tray.offsetWidth,
+          diamond: spent ? length : Math.min(streak, length),
+        }
       : undefined,
     count:
       (panel && counterLabel
@@ -223,6 +224,7 @@ export default function LetterAnimation({
     view.tiles.map((c, i) => (positions.includes(i) ? null : c)),
   );
   const [parts, setParts] = useState<Parts | null>(null);
+  const [landed, setLanded] = useState(false);
 
   // Measure the real screen first, then draw the copies over it.
   useLayoutEffect(() => {
@@ -555,9 +557,19 @@ export default function LetterAnimation({
 
       // The streak gains a diamond
       const { diamondAt: g, length } = letterSteps(n, event.prize);
-      const full = part("tray")?.querySelectorAll('[data-part="diamond"]');
-      const diamond = full ? full[full.length - 1] : parts.diamond;
-      if (!xRay) play(diamond, [{ scale: 2 }, { scale: 1 }], g, 0.3, out);
+      if (parts.tray) {
+        const diamonds = part("tray")?.querySelectorAll(
+          '[data-part="diamond"]',
+        );
+        after(g, () => setLanded(true));
+        play(
+          diamonds?.[parts.tray.diamond - 1],
+          [{ scale: 2 }, { scale: 1 }],
+          g,
+          0.3,
+          out,
+        );
+      }
       end = length;
     } else {
       if (used) drops("waiting", shows);
@@ -684,12 +696,12 @@ export default function LetterAnimation({
           )}
         </>
       )}
-      {/* Full over the real one, which is empty, until the card's scene takes over */}
-      {parts?.spentTray && (
-        <Over {...parts.spentTray}>
+      {/* Over the real one, which already counts this letter or, full, was spent on its card */}
+      {parts?.tray && (
+        <Over box={parts.tray.box} w={parts.tray.w}>
           <div data-part="tray" className="flex">
             <StreakTray
-              streak={view.settings.streakLength}
+              streak={parts.tray.diamond - (landed ? 0 : 1)}
               length={view.settings.streakLength}
             />
           </div>

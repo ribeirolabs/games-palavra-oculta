@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
+import { discardSteps } from "../animations/anim-discard.timing";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
@@ -24,8 +25,8 @@ import type { PublicGameEvent, PublicView } from "../engine/types";
  */
 export const HANDOVER = 0.28;
 
-/** How long one event's scene plays: only those a screen waits for. */
-function sceneSeconds(
+/** How long one event's scene plays: only those a screen or a sound waits for. */
+export function sceneSeconds(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
@@ -59,6 +60,8 @@ function sceneSeconds(
           }).length;
     case "lastPlaceShown":
       return reduced ? 0 : lastPlaceSeconds(view.lastPlaceCards?.length ?? 1);
+    case "incomingCardResolved":
+      return reduced ? 0 : discardSteps(event.discard).length;
     case "allOrNothingEnded":
     case "doubleEnded":
       return reduced ? 0 : endedSeconds(event, view.events);

@@ -1,0 +1,32 @@
+{
+  "scene": "certa",
+  "sounds": [
+    {
+      "file": "letter-right",
+      "label": "1. Key",
+      "level": 0.5,
+      "at": [0.68]
+    },
+    {
+      "file": "card-turn",
+      "label": "2. Flip",
+      "level": 0.4,
+      "at": [1, 1.3]
+    },
+    {
+      "file": "points-up",
+      "label": "3. Points",
+      "level": 0.5,
+      "at": [2.34, 2.64],
+      "speeds": [1, 1.12]
+    },
+    {
+      "file": "streak-step",
+      "label": "4. Diamond",
+      "level": 0.5,
+      "at": [2.9],
+      "speeds": [1.12],
+      "climb": [1, 1.12, 1.26, 1.5, 1.68]
+    }
+  ]
+}
