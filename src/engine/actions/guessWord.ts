@@ -1,5 +1,6 @@
 import { offerAfterMiss } from "../afterMiss";
 import { allCards } from "../cards";
+import { afterWipe } from "../cards/all-or-nothing";
 import { doubleTimes } from "../cards/double";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
@@ -146,7 +147,10 @@ function resolveGuess(
       false,
       meta.now,
     );
-  return offerAfterMiss(missed, guesser, meta) ?? passTheTurn(missed, meta.now);
+  return (
+    offerAfterMiss(missed, guesser, meta) ??
+    passTheTurn(missed, afterWipe(missed, guesser, meta.now, true))
+  );
 }
 
 const handlers = {

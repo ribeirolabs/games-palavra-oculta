@@ -1,4 +1,5 @@
 // Timings of anim-double, and of the moves anim-letter shares with it, in seconds.
+import { DOUBLE_DROP_MS } from "../engine/cards/double";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
 
 /** Played: the card lifts out of its well, then its badge pops. */
@@ -13,7 +14,7 @@ export const SCORE_POP = 0.2;
 export const FLY = 0.5;
 export const BUMP = 0.25;
 /** It is lost: the card drops. */
-export const DROP = 0.35;
+export const DROP = DOUBLE_DROP_MS / 1000;
 
 /** On a letter, the card lands on the score with the first tile's chip. */
 export const LETTER_LANDS_AT = FIRST_TILE_AT + 1.35;

@@ -42,6 +42,8 @@ const fileFor: Record<GameEvent["kind"], string> = {
   lettersRemoved: "anim-remove-letters",
   doublePlayed: "anim-double",
   doubleEnded: "anim-double",
+  allOrNothingPlayed: "anim-all-or-nothing",
+  allOrNothingEnded: "anim-all-or-nothing",
   shopBought: "anim-shop",
   shopSkipped: "anim-shop",
   lastPlaceShown: "anim-last-place",

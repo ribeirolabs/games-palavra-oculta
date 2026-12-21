@@ -2,13 +2,24 @@ import { config } from "../config";
 import type {
   ActiveEffect,
   CardDefinition,
+  GameEvent,
   GameState,
   HostView,
   PlayerId,
   PublicPlayer,
 } from "../types";
 import { hiddenAboveLimit } from "../word";
-import { dropDoublePart, waitingWell, waitingWells } from "./double";
+import {
+  DOUBLE_DROP_MS,
+  doubleTimes,
+  dropDoublePart,
+  endsSilently,
+  waitingWell,
+  waitingWells,
+} from "./double";
+
+/** How long the TV's scene of a wiped bet lasts. anim-all-or-nothing plays it for exactly this long. */
+export const WIPED_SCENE_MS = 1800;
 
 const active = (state: GameState, player: PlayerId): ActiveEffect | undefined =>
   state.effects.find((e) => e.card === "all-or-nothing" && e.on === player);
@@ -39,17 +50,60 @@ export function allOrNothingClosed(
   return points < 1 ? "noPoints" : null;
 }
 
-const drop = (state: GameState, effect: ActiveEffect): GameState => ({
+type Outcome = Extract<GameEvent, { kind: "allOrNothingEnded" }>["outcome"];
+
+/** Ends the bet and says how. */
+const end = (
+  state: GameState,
+  effect: ActiveEffect,
+  outcome: Outcome,
+): GameState => ({
   ...state,
   effects: state.effects.filter((e) => e !== effect),
+  events: [
+    ...state.events,
+    {
+      id: state.nextId,
+      kind: "allOrNothingEnded",
+      player: effect.on,
+      outcome,
+    },
+  ],
+  nextId: state.nextId + 1,
 });
 
-/** Ends every effect; the same state when there is none. */
+/** Ends every effect with no event; the same state when there is none. */
 function dropAll(state: GameState): GameState {
   const effects = state.effects.filter((e) => e.card !== "all-or-nothing");
   return effects.length === state.effects.length
     ? state
     : { ...state, effects };
+}
+
+/** The turn is over, so the bet is lost. */
+function lose(state: GameState): GameState {
+  const effect = state.effects.find((e) => e.card === "all-or-nothing");
+  if (!effect || endsSilently(state)) return dropAll(state);
+  return end(state, effect, "lost");
+}
+
+/**
+ * When the clock after `player`'s miss starts: `now`, or once the scene of the
+ * bet it wiped is over. With `turnPasses` their Doubles are lost too, and drop
+ * after it.
+ */
+export function afterWipe(
+  state: GameState,
+  player: PlayerId,
+  now: number,
+  turnPasses: boolean,
+): number {
+  const wiped = state.events.some(
+    (e) => e.kind === "allOrNothingEnded" && e.outcome === "wiped",
+  );
+  if (!wiped) return now;
+  const drops = turnPasses && doubleTimes(state, player) > 1;
+  return now + WIPED_SCENE_MS + (drops ? DOUBLE_DROP_MS : 0);
 }
 
 /**
@@ -86,7 +140,11 @@ const allOrNothing: CardDefinition = {
           ...(slot > 0 && { slot }),
         },
       ],
-      nextId: state.nextId + 1,
+      events: [
+        ...state.events,
+        { id: state.nextId + 1, kind: "allOrNothingPlayed", player },
+      ],
+      nextId: state.nextId + 2,
     };
   },
 
@@ -95,18 +153,17 @@ const allOrNothing: CardDefinition = {
   scoreGuess(state, player, points) {
     const effect = active(state, player);
     if (!effect) return { state, points };
-    return {
-      state: drop(state, effect),
-      points: stillAbove(state) ? points * 3 : points,
-    };
+    return stillAbove(state)
+      ? { state: end(state, effect, "paid"), points: points * 3 }
+      : { state: end(state, effect, "lost"), points };
   },
 
   // The miss is already counted; `countMiss` checks the limit afterwards.
   guessMissed(state, player) {
     const effect = active(state, player);
     if (!effect) return state;
-    const next = drop(state, effect);
-    if (!stillAbove(state)) return next;
+    if (!stillAbove(state)) return end(state, effect, "lost");
+    const next = end(state, effect, "wiped");
     return {
       ...next,
       players: next.players.map((p) =>
@@ -122,8 +179,10 @@ const allOrNothing: CardDefinition = {
   },
 
   // Only the turn player holds one, and any turn starting means theirs ended.
-  turnStart: (state) => ({ state: dropAll(state), skip: false }),
+  turnStart: (state) => ({ state: lose(state), skip: false }),
 
+  // Silent: a guess has already ended the bet, so only a letter, an X-Ray or a
+  // Cut In leaves one here.
   roundEnd: dropAll,
 };
 

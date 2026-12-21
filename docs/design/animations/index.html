@@ -370,7 +370,34 @@ const encosta=v=>{const T=.4,s=.62,h=T+.6,c={x:P.vale.x+P.vale.w-20-93*s,y:P.val
  to('bet',h,.08,{s:s*.93,x:c.x+93*s*.07,y:c.y+126*s*.07},out);to('bet',h+.08,.12,c,io);set('worth',h,{v});
  mark(h+.3,'Vale o triplo');to('bet',h+.3,.45,{x:BET.x,y:BET.y,s:BET.s},io);to('worth',h+.45,.18,{s:1.4},out);to('worth',h+1.05,.3,{s:1},io);to('cam',h+1.7,.4,{})};
 const cai=(k,t)=>to(k,t,.35,{y:856,o:0},inn);
+// ---------- Em repouso: loops that run while nothing happens. t = seconds of the loops (-1 = off), a = how far they move (0 to 1),
+// q = the same for the light and the other players' small cards, n = seconds left on the timer, c = how far the card shown on its own turns
+// hand: px, loop, delay between cards. tile, mini, card: degrees to the sides, degrees up and down, loop, delay (mini: between cards, between players). light: loop, crossing
+const IDLE={hand:[10,3.6,.9],tile:[11,7,6,.45],mini:[20,10,6,.9,1.3],card:[13,8,6],light:[6,2.1],turn:60,warn:15,last:3};
+const SHAKE=[[0,0,0],[.15,-5,.35],[.35,5,-.35],[.55,-3,.2],[.75,2,-.1],[1,0,0]];
+const sin=(t,T)=>Math.sin(2*Math.PI*t/T),cos=(t,T)=>Math.cos(2*Math.PI*t/T);
+const lean=(t,[y,x,T],a)=>`rotateY(${-y*a*cos(t,T)}deg) rotateX(${x*a*sin(t,T)}deg)`;
+const light=document.createElement('div'),glow=document.createElement('div'),disc=document.createElement('div'),tfill=nina.lastElementChild.firstElementChild,gold=tfill.style.background;
+light.style.cssText='position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,240,200,.32) 50%,transparent 58%) 100% 0/250% 100% no-repeat';
+glow.style.cssText='position:absolute;inset:0;border-radius:22px;pointer-events:none;box-shadow:0 0 26px 5px rgba(240,212,138,.75)';
+disc.style.cssText="position:absolute;left:170px;bottom:-74px;width:100px;height:100px;box-sizing:border-box;border-radius:50%;border:7px solid #0c0d0d;background:#8e2a20;box-shadow:inset 0 0 0 2px #0c0d0d,0 0 0 2px #e0705f,0 0 26px rgba(255,90,66,.7);text-align:center;font:700 74px/86px Share,'Trebuchet MS',sans-serif;color:#fff3ea";
+nina.append(light,disc);$('el3a').firstElementChild.append(glow);nina.style.transformOrigin='50% 0';
+obj('idle',light,{t:-1,a:0,q:0,n:99,c:0},(_,v)=>{const on=v.t>=0,t=v.t;light.style.display=on&&v.q>0?'':'none';glow.style.display=on?'':'none';disc.style.display='none';nina.style.transform='';tfill.style.width='75%';tfill.style.background=gold;
+ [bia,pan[1],davi].forEach((p,i)=>[...tray(p)].forEach((n,j)=>n.style.transform=on?`perspective(260px) ${lean(t+j*IDLE.mini[3]+i*IDLE.mini[4],IDLE.mini,v.q)}`:''));
+ if(!on)return;nina.style.zIndex=1; // the shake goes over both neighbours
+ const L=IDLE.light,p=Math.min(1,((t+L[0]-1)%L[0])/L[1]),e=(1-Math.cos(Math.PI*p))/2;light.style.backgroundPosition=`${100-100*e}% 0`;light.style.opacity=v.q;
+ [1,2,4,6].forEach(i=>wc[i].style.transform=`perspective(1200px) ${lean(t+i*IDLE.tile[3],IDLE.tile,v.a)}`);
+ const [H,T,D]=IDLE.hand,up=i=>-H*v.a*(1-cos(t+i*D,T))/2;O.hB.n.style.transform=`translateY(${up(0)}px)`;O.hD.n.style.transform=`translateY(${up(2)}px)`;
+ const c=$('el3a');c.style.transform=`translateY(${up(1)}px) ${c.style.transform} ${lean(t,IDLE.card,v.c)}`;glow.style.opacity=v.a*(.15+.85*(1-cos(t,T))/2);
+ if(v.n<99){const s=Math.ceil(v.n-1e-6);tfill.style.width=v.n/IDLE.turn*100+'%';
+  if(s<=IDLE.warn){tfill.style.background='linear-gradient(#e0705f,#a8362b)';disc.style.display='';disc.textContent=s;
+   const last=s<=IDLE.last,f=(s-v.n)/(last?.65:.45),m=last?2:1;if(s>0&&f<1){const i=SHAKE.findIndex(k=>k[0]>f),A=SHAKE[i-1],B=SHAKE[i],r=(f-A[0])/(B[0]-A[0]);nina.style.transform=`translateX(${m*(A[1]+(B[1]-A[1])*r)}px) rotate(${m*(A[2]+(B[2]-A[2])*r)}deg)`}}}});
+const parado=d=>{from('hX',{o:0});from('el3a',{x:1436,y:816,s:.95,o:1});from('idle',{t:0});to('idle',0,d,{t:d},lin)};
 const S={
+rep_vez(){parado(14);mark(.4,'Começa do repouso');to('idle',.4,.8,{a:1,q:1},io);mark(1,'Luz no painel');mark(7,'Luz de novo')},
+rep_tempo(){parado(18.5);from('idle',{a:1,q:1,n:17});to('idle',0,17,{n:0},lin);mark(2,'Últimos 15 segundos');to('idle',2,.6,{q:0},io);mark(14,'Últimos 3 segundos');to('idle',17,.3,{a:0},io)},
+rep_carta(){parado(12);from('idle',{a:1,q:1});mark(.4,'Mostra a carta');set('el3a',.4,{z:1});to('veil',.4,.4,{o:.82});to('el3a',.4,.6,{x:746,y:240,s:2.3},io);to('idle',.4,.4,{a:0,q:0},io);
+ mark(1,'Começa a girar');to('idle',1,.8,{c:1},io);mark(8.5,'Sai reta');to('idle',8.5,.55,{c:0},io);to('el3a',8.5,.55,{x:1436,y:816,s:.95},io);to('veil',8.5,.4,{o:0});set('el3a',9.05,{z:0});mark(9.2,'Volta a flutuar');to('idle',9.2,.8,{a:1,q:1},io)},
 ap_joga(){aposta(false);encosta(30)},
 ap_joga2(){aposta(false);from('worth',{v:20});from('hB',{o:0});from('dob',{...BET,x:1235});encosta(60)},
 ap_acerta(){aposta();mark(.4,'Acerta a palavra');paga('bet',.4);to('cam',1.6,.6,{})},
@@ -459,7 +486,7 @@ const measure=()=>{const r=$('r2').firstElementChild,w=pos(mword.firstElementChi
  P={w:{x:w.x,y:w.y},d1:pos(tray(davi)[0]),d3:pos(tray(davi)[2]),b:pos(bdg),kR:pos(slots[17]),kL:pos(slots[11]),kT:pos(slots[19]),rm:Object.fromEntries(Object.entries(RM).map(([l,i])=>[l,pos(slots[i])])),sc:pos(O.sc.n),vale:pos(worth),rs:pos(rewS),w2:{},w6:{}};
  O.word.init.x=w.x;O.word.init.y=w.y;[2,6].forEach(i=>P['w'+i]={x:w.x+142*i,y:w.y+60});
  const m=[...$('r0').querySelectorAll('div')].find(e=>/width: 45px; height: 76px/.test(e.getAttribute('style')||''));const p=pos(m);P.row={x:p.x,y:p.y}};
-const N={hit:['Não se defende','Ataque'],Escudo:['Escudo','Ataque'],Reverso:['Reverso','Ataque'],Desvio:['Desvio','Ataque'],Captura:['Captura','Ataque'],certa:['Letra certa','Na vez'],errada:['Letra errada','Na vez'],estrela:['Letra com estrela','Na vez'],carta:['Ganha uma carta','Na vez'],cheia:['Ganha com a mão cheia','Na vez'],um:['Eliminar 1 letra','Na vez'],tres:['Eliminar 3 letras','Na vez'],ap_joga:['Joga','Tudo ou nada'],ap_joga2:['Joga com Dobro ao lado','Tudo ou nada'],ap_acerta:['Acerta','Tudo ou nada'],ap_erra:['Erra','Tudo ou nada'],ap_solta:['Vez acaba sem chute','Tudo ou nada'],ap_dobro:['Acerta com Dobro ao lado','Tudo ou nada']};
+const N={hit:['Não se defende','Ataque'],Escudo:['Escudo','Ataque'],Reverso:['Reverso','Ataque'],Desvio:['Desvio','Ataque'],Captura:['Captura','Ataque'],certa:['Letra certa','Na vez'],errada:['Letra errada','Na vez'],estrela:['Letra com estrela','Na vez'],carta:['Ganha uma carta','Na vez'],cheia:['Ganha com a mão cheia','Na vez'],um:['Eliminar 1 letra','Na vez'],tres:['Eliminar 3 letras','Na vez'],rep_vez:['Vez de Nina','Em repouso'],rep_tempo:['Tempo acabando','Em repouso'],rep_carta:['Carta sozinha','Em repouso'],ap_joga:['Joga','Tudo ou nada'],ap_joga2:['Joga com Dobro ao lado','Tudo ou nada'],ap_acerta:['Acerta','Tudo ou nada'],ap_erra:['Erra','Tudo ou nada'],ap_solta:['Vez acaba sem chute','Tudo ou nada'],ap_dobro:['Acerta com Dobro ao lado','Tudo ou nada']};
 return{measure,scenes:Object.fromEntries(Object.keys(N).map(k=>[k,{name:N[k][0],group:N[k][1],play:S[k]}]))}});
 addStage('st-rodada',(E,st)=>{const{obj,op,tf,collect,to,set,from,mark,come,go,shake}=E,X=JSON.parse($('data-rodada').textContent);
 const q=(n,s)=>n.querySelector(s),mix=(a,b,p)=>`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*p))})`;
@@ -648,7 +675,7 @@ return{measure,scenes:{lj_compra:{name:'Compra uma carta',group:'Loja',play:S.lj
 const size=()=>{const fs=!!document.fullscreenElement,W=document.documentElement.clientWidth,H=innerHeight,w=fs?Math.min(W,H*16/9):Math.min(W,Math.max(320,(H-250)*16/9));K=w/1920;box.style.width=w+'px';box.style.height=w*9/16+'px';box.style.marginTop=fs?(H-w*9/16)/2+'px':0;$('ui').hidden=fs;$('ui').style.display=fs?'none':''};
 let id,t=0,run=true,speed=1,last=0,end=1,marks=[],A;
 const draw=x=>A.E.draw(x);
-const ALL={},ORDER=['Abertura','Na vez','Tudo ou nada','Ataque','Rodada','Loja'];STAGES.forEach(s=>{for(const k in s.S.scenes)ALL[k]=[s,s.S.scenes[k]]});
+const ALL={},ORDER=['Abertura','Na vez','Em repouso','Tudo ou nada','Ataque','Rodada','Loja'];STAGES.forEach(s=>{for(const k in s.S.scenes)ALL[k]=[s,s.S.scenes[k]]});
 const ui=()=>{$('tl').value=Math.round(t/end*1000);$('time').textContent=t.toFixed(1).replace('.',',')+' s';$('pp').textContent=run&&t<end?'Pausar':'Tocar';let c=-1;marks.forEach((m,i)=>{if(t>=m[0]-.01)c=i});[...$('ch').children].forEach((b,i)=>b.setAttribute('aria-current',i===c))};
 const load=(k,play=true)=>{id=k;const[s,sc]=ALL[k];A=s;STAGES.forEach(q=>q.root.style.display=q===s?'':'none');s.E.reset();s.E.draw(0);s.S.measure?.();s.E.reset();sc.play();end=s.E.end();marks=s.E.marks();t=0;run=play;$('ch').replaceChildren(...marks.map(([m,n])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{t=Math.max(0,m-.02);run=true};return b}));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k));draw(0);ui();if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)};
 ORDER.forEach(g=>{const ks=Object.keys(ALL).filter(k=>ALL[k][1].group===g);if(!ks.length)return;const r=document.createElement('div');r.className='r';const l=document.createElement('b');l.textContent=g;r.append(l);ks.forEach(k=>{const b=document.createElement('button');b.textContent=ALL[k][1].name;b.dataset.s=k;b.onclick=()=>load(k);r.append(b)});$('gs').append(r)});
