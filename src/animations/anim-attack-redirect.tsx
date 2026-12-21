@@ -19,6 +19,7 @@ import {
   FALLBACK_LENGTH,
   REVERSE_FADE_AT,
   REVERSE_LENGTH,
+  REVERSE_TURN_AT,
 } from "./anim-attack-redirect.timing";
 import {
   ease,
@@ -214,7 +215,7 @@ export default function AttackRedirectAnimation({
           { transform: "perspective(1600px) rotateY(0deg)" },
           { transform: "perspective(1600px) rotateY(360deg)" },
         ],
-        h + 0.08,
+        REVERSE_TURN_AT,
         0.6,
         io,
       );

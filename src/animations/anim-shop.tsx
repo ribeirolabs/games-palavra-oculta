@@ -255,7 +255,12 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     ]);
 
     // --- The table clears
-    const { a, m, z, e, q, end } = shopSteps(full, price, scene.next, defense);
+    const { a, m, flipAt, z, e, q, end } = shopSteps(
+      full,
+      price,
+      scene.next,
+      defense,
+    );
     // No opacity at the start: a faded "fica com" fades from where it is.
     const go = (
       el: Element | null | undefined,
@@ -362,7 +367,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
         { transform: "perspective(1800px) rotateY(180deg)" },
         [
           [
-            m + 0.1,
+            flipAt,
             0.65,
             { transform: "perspective(1800px) rotateY(360deg)" },
             io,
