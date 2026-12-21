@@ -1,5 +1,8 @@
-// Timings of anim-earn-card, in seconds. Only those that set its length; the
-// rest move here when a task changes them (decision 101).
+// Timings of anim-earn-card, in seconds. Only those that set its length or its
+// sounds' times; the rest move here when a task changes them (decision 101).
+
+/** A full streak: the first diamond lights up, and each next one 0.1 later. */
+export const DIAMONDS_LIGHT_AT = 0.4;
 
 /** A full hand: the choose frame takes over, later when the card leaves the streak tray. */
 export const CHOOSE_AT = 2.65;

@@ -13,6 +13,7 @@ import type { AnimationProps } from ".";
 import {
   CHOOSE_AT,
   CHOOSE_HOLD,
+  DIAMONDS_LIGHT_AT,
   HAND_LENGTH,
   REDUCED_LENGTH,
   TRAY_CHOOSE_AT,
@@ -177,17 +178,18 @@ export default function EarnCardAnimation({
           [1.55, { opacity: 0 }],
         ]),
       );
-      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) =>
+      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) => {
+        const at = DIAMONDS_LIGHT_AT + 0.1 * i;
         track(
           tl.play,
           diamond,
           ...steps([
-            [0.4 + 0.1 * i, { scale: 1 }, out],
-            [0.52 + 0.1 * i, { scale: 1.35 }, io],
-            [0.68 + 0.1 * i, { scale: 1 }],
+            [at, { scale: 1 }, out],
+            [at + 0.12, { scale: 1.35 }, io],
+            [at + 0.28, { scale: 1 }],
           ]),
-        ),
-      );
+        );
+      });
       // Without its card slot, the card leaves from the tray's center
       const slot = copy.querySelector('[data-part="card-slot"]');
       const s = toLayer(slot ?? copy, el);
