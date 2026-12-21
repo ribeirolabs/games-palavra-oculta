@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import {
   CLASH,
@@ -11,6 +11,7 @@ import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { shopSteps } from "../animations/anim-shop.timing";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
+import { holdTurnTimer, startTimer } from "../engine/timer";
 import type {
   ActionInput,
   CardId,
@@ -18,12 +19,15 @@ import type {
   Letter,
   Player,
   PublicGameEvent,
+  PublicTimer,
   PublicView,
 } from "../engine/types";
 import { hostView } from "../engine/view";
 import { positionsOf } from "../engine/word";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
-import { files, soundsFor, startIn, type Cue } from "./cues";
+import { reacting } from "../fixtures/wire-reaction";
+import { restore } from "../storage/history";
+import { files, soundsFor, startIn, ticksFor, type Cue } from "./cues";
 
 const letter = (
   positions: number[],
@@ -571,4 +575,162 @@ test("a sound that waited still starts on time, or is dropped when too late", ()
 test("every sound has its file", () => {
   for (const [name, url] of Object.entries(files))
     expect(url, name).toContain(`${name}.mp3`);
+});
+
+describe("timer ticks", () => {
+  /** Ana's turn, of 60 s, with `left` still to go. */
+  const timed = (left: number, ana: Partial<Player> = {}, bruno = held()) =>
+    startTimer(
+      game(
+        {},
+        {
+          players: [
+            makePlayer("ana", ana),
+            makePlayer("bruno", { hand: bruno }),
+          ],
+        },
+      ),
+      "turnTimer",
+      { kind: "turn", owner: "ana", durationMs: 60_000 },
+      left * 1000 - 60_000,
+    );
+  const act = (state: GameState, action: ActionInput, now = 0) =>
+    reduce(state, { ...action, now, seed: 1 });
+  const ticks = (timer: PublicTimer | null, last = 10, now = 0) =>
+    ticksFor(timer, last, now).map(({ at }) => seconds(at));
+  const each = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => seconds(from + i));
+  const letterR: ActionInput = { type: "callLetter", letter: "R" };
+  const menu = (paused: boolean): ActionInput => ({
+    type: "setPause",
+    reason: "menu",
+    paused,
+  });
+  /** Bruno's Pressure lands on Ana, who has a defense and doesn't use it. */
+  const pressed = (left: number) =>
+    (
+      [
+        { type: "playCard", player: "bruno", card: "pressure" },
+        { type: "chooseTarget", target: "ana" },
+        { type: "letAttackThrough" },
+      ] satisfies ActionInput[]
+    ).reduce<GameState>(
+      (state, action) => act(state, action),
+      timed(left, { hand: held("shield") }, held("pressure")),
+    );
+
+  test("a turn ticks once a second for as long as the host chose", () => {
+    const { turnTimer } = timed(60);
+    expect(ticks(turnTimer, 10)).toEqual(each(50, 10));
+    expect(ticks(turnTimer, 5)).toEqual(each(55, 5));
+    expect(ticks(turnTimer, 15)).toEqual(each(45, 15));
+    expect(ticks(turnTimer, 0)).toEqual([]);
+    expect(ticksFor(turnTimer, 5, 0)[0]).toEqual({
+      name: "timer-tick",
+      at: 55,
+      speed: 1,
+    });
+  });
+
+  test("a defense countdown and the pause after a miss tick from start to end", () => {
+    const reaction = reacting({ path: "countdown" }, "split", 0);
+    expect(reaction.phase.kind).toBe("reaction");
+    expect(ticks(reaction.countdown)).toEqual(each(0, 5));
+    expect(ticks(reaction.turnTimer)).toEqual([]);
+    const missedOne = act(timed(60, { hand: held("second-chance") }), {
+      type: "callLetter",
+      letter: "Z",
+    });
+    expect(missedOne.phase.kind).toBe("afterMiss");
+    expect(ticks(missedOne.countdown)).toEqual(each(0, 5));
+  });
+
+  test("each buyer's time in the shop ticks", () => {
+    const shop = act(
+      makeState({
+        settings: { ...sampleSettings, shop: true },
+        turn: null,
+        phase: { kind: "roundEnd", end: { kind: "nobody" } },
+        players: ["ana", "bruno", "carla"].map((id, i) =>
+          makePlayer(id, { score: 10 + i, joinedRound: 1 }),
+        ),
+        nextId: 100,
+      }),
+      { type: "nextRound" },
+    );
+    expect(shop.phase.kind).toBe("shop");
+    expect(ticks(shop.countdown)).toEqual(each(5, 10));
+  });
+
+  test("the first tick of a whole countdown still plays a moment late, and no other", () => {
+    const { countdown } = reacting({ path: "countdown" }, "split", 0);
+    expect(ticks(countdown, 10, 30)).toEqual([-0.03, 0.97, 1.97, 2.97, 3.97]);
+    expect(ticks(countdown, 10, 1030)).toEqual([0.97, 1.97, 2.97]);
+  });
+
+  test("a stopped, missing or finished countdown is silent", () => {
+    expect(ticks(null)).toEqual([]);
+    expect(ticks(act(timed(8), menu(true)).turnTimer)).toEqual([]);
+    expect(ticks(timed(8).turnTimer, 10, 8000)).toEqual([]);
+    expect(ticks(timed(8).turnTimer, 10, 9000)).toEqual([]);
+  });
+
+  test("a resume ticks only the seconds still to come", () => {
+    const paused = act(timed(3.4), menu(true));
+    const resumed = act(paused, menu(false), 9000);
+    expect(ticks(resumed.turnTimer, 10, 9000)).toEqual([0.4, 1.4, 2.4]);
+  });
+
+  test("a letter gives time back, up to the full turn", () => {
+    expect(ticks(act(timed(3), letterR).turnTimer)).toEqual(each(3, 10));
+    expect(ticks(act(timed(55), letterR).turnTimer)).toEqual(each(50, 10));
+  });
+
+  test("Pressure during a turn ticks after its wait, or on with less time left", () => {
+    expect(ticks(pressed(40).turnTimer)).toEqual(each(2.9, 5));
+    expect(ticks(pressed(3.4).turnTimer)).toEqual([0.4, 1.4, 2.4]);
+  });
+
+  test("a letter under Pressure ticks for the 5 seconds again", () => {
+    const state = pressed(40);
+    const now = state.turnTimer!.endsAt! - 1000;
+    expect(ticks(act(state, letterR, now).turnTimer, 10, now)).toEqual(
+      each(0, 5),
+    );
+  });
+
+  test("the pause after a wiped All or Nothing ticks from the end of its wait", () => {
+    const bet = act(
+      timed(60, {
+        hand: held("all-or-nothing", "second-chance"),
+        score: 10,
+        roundPoints: 4,
+      }),
+      { type: "playCard", player: "ana", card: "all-or-nothing" },
+    );
+    const { phase, countdown } = act(bet, {
+      type: "judgeGuess",
+      correct: false,
+    });
+    expect(phase.kind).toBe("afterMiss");
+    const wait = countdown!.endsAt! / 1000 - 5;
+    expect(wait).toBeGreaterThan(0);
+    expect(ticks(countdown)).toEqual(each(wait, 5));
+  });
+
+  test("a held turn ticks nothing until its scene ends", () => {
+    const { turnTimer } = holdTurnTimer(timed(4.2), 3000, 0);
+    expect(ticks(turnTimer)).toEqual(each(3.2, 4));
+  });
+
+  test("an undo ticks what the time it brings back has left", () => {
+    const before = timed(3.4);
+    const next = act(act(before, letterR), {
+      type: "setTickSeconds",
+      seconds: 5,
+    });
+    const back = restore({ state: before, at: 0 }, next, 2000);
+    expect(ticks(back.turnTimer, 10, 2000)).toEqual([0.4, 1.4, 2.4]);
+    expect(back.settings.tickSeconds).toBe(5);
+  });
 });

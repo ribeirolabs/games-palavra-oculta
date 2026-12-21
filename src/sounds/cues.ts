@@ -21,7 +21,12 @@ import {
 } from "../animations/anim-round-end.timing";
 import { boughtSteps } from "../animations/anim-shop.timing";
 import { tilePoints } from "../engine/roundPoints";
-import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
+import type {
+  PlayerId,
+  PublicGameEvent,
+  PublicTimer,
+  PublicView,
+} from "../engine/types";
 import { sceneSeconds } from "../hooks/useRevealing";
 
 // Which sounds each event makes and when, as in docs/design/sounds.md.
@@ -35,6 +40,7 @@ const names = [
   "streak-step",
   "streak-full",
   "click",
+  "timer-tick",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -209,3 +215,21 @@ const MAX_LATE = 0.2;
 /** In how many seconds to start a sound due `at`, after waiting `waited` for its file; null is too late. */
 export const startIn = (at: number, waited: number): number | null =>
   waited - at > MAX_LATE ? null : Math.max(0, at - waited);
+
+/** A tick as each of a running countdown's last `seconds` appears, down to 1. */
+export function ticksFor(
+  timer: PublicTimer | null,
+  seconds: number,
+  now: number,
+): Cue[] {
+  if (!timer || timer.endsAt === null) return [];
+  const { endsAt, durationMs, heldUntil = -Infinity } = timer;
+  return Array.from({ length: seconds }, (_, i) => (seconds - i) * 1000)
+    .filter((left) => left <= durationMs && endsAt - left >= heldUntil)
+    .map((left) => ({ left, at: (endsAt - left - now) / 1000 }))
+    .filter(
+      // The first tick of a whole countdown is due a moment before the screen hears of it.
+      ({ left, at }) => at >= (left === durationMs ? -MAX_LATE : 0),
+    )
+    .map(({ at }) => ({ name: "timer-tick", at, speed: 1 }));
+}
