@@ -60,7 +60,7 @@ Then run every check in `AGENTS.md`.
 - Lengths 3, 4 and 5: each diamond has its speed, and the last is 1.26, 1.5 and 1.68.
 - Star letter, one copy: 2.5.
 - Filled streak, two copies: `streak-step` at 2.9 and `streak-full` at 4.4.
-- The same with a full hand, or with a prize card too: the same times, and nothing for the prize.
+- The same with a full hand: the same times. With a prize card too: 2.8 and 4.3, since a star letter's diamond comes sooner, and nothing for the prize.
 - Cursed letter: `streak-step`, no `points-up`.
 - Streak of 1 carried by a guess, then a letter: speed 1.12.
 - X-Ray with a streak of 2: no `streak-step`.
