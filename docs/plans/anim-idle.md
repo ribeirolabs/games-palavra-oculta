@@ -116,6 +116,6 @@ No engine change. Motion is always on in Storybook. Compare `pnpm test:stories`'
 
 ## Risks and questions
 
-- **For the owner to approve: everything settles during every scene.** Design approved settling for a pause, the warning and a card shown on its own. Doing it in scenes too lets flights land on still targets and keeps attention on the scene.
+- **Everything settles during every scene** (approved by the owner, 2026-12-21). Design approved settling for a pause, the warning and a card shown on its own. Doing it in scenes too lets flights land on still targets and keeps attention on the scene.
 - **Cards beside a played one** take their new place's delay at once: a hop of up to 7 px as they start to slide.
 - **A scene that starts mid-shake** cuts it: up to 10 px, once.
