@@ -27,13 +27,29 @@ These share files, so they run one after another:
 - **Depends on:** ui-bet-waiting (merged). Approved and being built
 - **Done when:** As its plan says.
 
+### ui-value-icons
+
+- **Goal:** A played Tudo ou nada or Dobro shows its icon beside "Palavra vale" and the host's "Vale", and the bet gets the "×3" badge. Still states only.
+- **Covers:** screens.md (Word value), cards.md (All or Nothing, Double), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/ui-value-icons.md` (branch anim-all-or-nothing)
+- **Depends on:** nothing open. Built on the anim-all-or-nothing branch
+- **Done when:** As its plan says.
+
+### anim-word-value
+
+- **Goal:** A played bet or Double lifts and its icon flies to "Palavra vale", which counts up; undoing sends the icon back; the value counts down whenever it falls, except at a round end or a new round's word.
+- **Covers:** screens.md (Word value, Undo), cards.md (All or Nothing, Double), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/anim-word-value.md` (branch anim-all-or-nothing)
+- **Depends on:** ui-value-icons. Built on the same branch, one after the other
+- **Done when:** As its plan says.
+
 ### anim-all-or-nothing
 
-- **Goal:** Animate a Tudo ou nada when it's played, on a right guess (×3), on a miss (the round's points are wiped), and when the turn ends unused, open or closed, also beside a waiting Double. On the TV and the single screen.
-- **Covers:** cards.md (All or Nothing), owner request of 2026-12-20, design's answer to `inbox/design/anim-all-or-nothing.md`
-- **Files owned:** As in its plan, `docs/plans/anim-all-or-nothing.md`
-- **Depends on:** engine-bet-events. Both plans approved by the owner on 2026-12-20
-- **Done when:** Set by its plan.
+- **Goal:** How a played Tudo ou nada or Dobro ends, with its icon: tossed to the score when it pays, knocking the round's points off when a miss wipes them, or dropping with the card when unused. On the TV and the single screen. Deletes `AN/anim-double.tsx`.
+- **Covers:** cards.md (All or Nothing, Double, Second Chance), screens.md (Word value), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/anim-all-or-nothing.md` (branch anim-all-or-nothing)
+- **Depends on:** engine-bet-events (built, not merged), ui-value-icons, anim-word-value. New plan approved by the owner on 2026-12-21
+- **Done when:** As its plan says.
 
 ## Done
 
