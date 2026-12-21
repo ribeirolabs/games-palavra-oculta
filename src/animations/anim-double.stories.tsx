@@ -15,16 +15,20 @@ import {
   offersAtOnce,
   oldPile,
   playedCounts,
+  pointBadges,
+  pointsArrive,
   realHand,
   realPile,
   record,
   results,
   scoreSwells,
   settled,
+  showsPoints,
   shown,
   stageScore,
   stageWord,
   stageWorth,
+  tilePoints,
   undo,
   undoneCounts,
 } from "../fixtures/anim-double";
@@ -41,6 +45,10 @@ const playDouble: ActionInput = {
 };
 const right: ActionInput = { type: "judgeGuess", correct: true };
 const wrong: ActionInput = { type: "judgeGuess", correct: false };
+const guess = (word: string): ActionInput => ({
+  type: "guessWord",
+  guess: word,
+});
 const pass: ActionInput = { type: "passTurn" };
 
 const meta = {
@@ -77,6 +85,54 @@ export const Played: Story = {
 };
 export const PlayedSingle = single(Played);
 
+/** "+2" on the four closed tiles, one after the other, as the icon lands. */
+export const PlayedPoints: Story = {
+  args: Played.args!,
+  play: pointsArrive("+2", 4),
+};
+export const PlayedPointsSingle = single(PlayedPoints);
+
+/** The whole wave still takes 0.4 s, across both rows. */
+export const PlayedLongPhrase: Story = {
+  args: {
+    setup: {
+      doubles: 0,
+      hand: ["double", "x-ray"],
+      word: "quem não tem cão caça com gato",
+      called: "m",
+    },
+    actions: [playDouble],
+  },
+  play: pointsArrive("+2", 21),
+};
+
+/** A cursed player's next letter earns nothing: the icon lands and no points come. */
+export const PlayedCursed: Story = {
+  args: {
+    setup: { doubles: 0, hand: ["double", "x-ray"], cursed: true },
+    actions: [playDouble],
+  },
+  play: showsPoints([""], playedCounts("waiting", 8, 16)),
+};
+
+/** A letter called mid-wave: its scene has them all at once, and none waits hidden after it. */
+export const PlayedInterrupted: Story = {
+  args: {
+    ...Played.args!,
+    actions: [playDouble, { type: "callLetter", letter: "P" }],
+  },
+  play: async ({ canvasElement: root }) => {
+    await act(root);
+    await eventually(() => expect(tilePoints(root)).toBe("+2"));
+    await act(root);
+    await eventually(() => expect(shown(oldPile(root))).toBe(true));
+    await expect(pointBadges(root)).toHaveLength(4);
+    await eventually(() => expect(oldPile(root)).toBeNull());
+    await settled(root);
+    await expect(pointBadges(root)).toHaveLength(3);
+  },
+};
+
 /** The icon lands beside the number, which counts up. */
 export const PlayedCounts: Story = {
   args: Played.args!,
@@ -103,6 +159,7 @@ export const SecondPlayed: Story = {
         .join(),
     );
     const values = record(() => stageWorth(canvasElement));
+    const points = record(() => tilePoints(canvasElement));
     await act(canvasElement);
     await eventually(() =>
       expect(badge(canvasElement)).toHaveTextContent("×4"),
@@ -115,6 +172,7 @@ export const SecondPlayed: Story = {
     await expect(labels.stop()).toEqual(
       [2, 4].map((times) => t("ui-value-icons.double", { times })),
     );
+    await expect(points.stop()).toEqual(["+2", "+4"]);
     const seen = values.stop().map(Number);
     await expect(seen[0]).toBe(16);
     await expect(seen).toEqual([...seen].sort((a, b) => a - b));
@@ -173,9 +231,22 @@ export const SecondPlayedFromFive: Story = {
 /** Undone: as the bet, and the line closes to the shorter number. */
 export const UndoPlay: Story = {
   args: Played.args!,
-  play: undoneCounts("waiting", 16, 8),
+  play: showsPoints(["", "+2", ""], undoneCounts("waiting", 16, 8)),
 };
 export const UndoPlaySingle = single(UndoPlay);
+
+/** Before the icon lands: no tile ever shows points. */
+export const UndoMidScene: Story = {
+  args: Played.args!,
+  play: showsPoints([""], async ({ canvasElement: root }) => {
+    const flying = () => root.querySelector('[data-part="flying-icon"]');
+    await act(root);
+    await eventually(() => expect(flying()).not.toBeNull());
+    await undo(root);
+    await eventually(() => expect(flying()).toBeNull());
+    await settled(root);
+  }),
+};
 
 /** The undone card's scene settles the stage's idle motion, as every scene does, and it grows back after. */
 export const UndoSettles: Story = {
@@ -198,7 +269,10 @@ export const UndoSecond: Story = {
   args: SecondPlayedFromFour.args!,
   play: async (context) => {
     const { canvasElement } = context;
-    await undoneCounts("waiting", 32, 16)(context);
+    await showsPoints(
+      ["+2", "+4", "+2"],
+      undoneCounts("waiting", 32, 16),
+    )(context);
     await expect(badge(canvasElement)).toHaveTextContent("×2");
     await expect(
       shown(canvasElement.querySelector('[data-part="icon-waiting"]')),
@@ -301,9 +375,20 @@ const wordHit: Story["play"] = async ({ canvasElement }) => {
 /** The icon goes to the score while the card drops. The score keeps its number: the round end counts it once. */
 export const WordHit: Story = {
   args: { setup: { hand: ["x-ray", "shield"] }, actions: [right] },
-  play: wordHit,
+  play: showsPoints(["+2", ""], wordHit, true),
 };
 export const WordHitSingle = single(WordHit);
+
+/** Typed on the single screen, which had already hidden the points: its scene has none. */
+export const WordHitTyped: Story = {
+  args: { setup: {}, actions: [guess("aeroporto")], single: true },
+  play: showsPoints(["+2", ""], wordHit, false),
+};
+/** The TV never hid them. */
+export const WordHitTypedTv: Story = {
+  args: { ...WordHitTyped.args!, single: false },
+  play: showsPoints(["+2", ""], wordHit, true),
+};
 
 export const WordHitTwo: Story = {
   args: { setup: { doubles: 2 }, actions: [right] },
@@ -329,9 +414,17 @@ const dropsFirst: Story["play"] = async ({ canvasElement }) => {
 
 export const WordMiss: Story = {
   args: { actions: [wrong] },
-  play: dropsFirst,
+  play: showsPoints(["+2", ""], dropsFirst, true),
 };
 export const WordMissSingle = single(WordMiss);
+export const WordMissTyped: Story = {
+  args: { actions: [guess("aeroportas")], single: true },
+  play: showsPoints(["+2", ""], dropsFirst, false),
+};
+export const WordMissTypedTv: Story = {
+  args: { ...WordMissTyped.args!, single: false },
+  play: WordMiss.play!,
+};
 
 /** Nina was the last one in: the old word stays until the round end turns it over. */
 export const WordMissEndsRound: Story = {
@@ -356,13 +449,13 @@ export const WordMissEndsRoundSingle = single(WordMissEndsRound);
 /** Second Chance can still keep the turn, so nothing drops and "Nina errou" comes at once. */
 export const WordMissWithOffer: Story = {
   args: { setup: { hand: ["second-chance"] }, actions: [wrong] },
-  play: async ({ canvasElement }) => {
+  play: showsPoints(["+2"], async ({ canvasElement }) => {
     const drops = record(() => !!oldPile(canvasElement));
     await act(canvasElement);
     await eventually(() => expect(shown(offers(canvasElement))).toBe(true));
     await expect(shown(realPile(canvasElement))).toBe(true);
     await expect(drops.stop()).toEqual([false]);
-  },
+  }),
 };
 /** And so does "Usar", in the host's line. */
 export const WordMissWithOfferSingle: Story = {
@@ -404,7 +497,7 @@ export const FourPlacesDrop: Story = {
 /** Passed at zero, before any letter. */
 export const UnusedTurnEnd: Story = {
   args: { setup: { timeUp: true }, actions: [pass] },
-  play: dropsFirst,
+  play: showsPoints(["+2", ""], dropsFirst, true),
 };
 export const UnusedTurnEndSingle = single(UnusedTurnEnd);
 
@@ -428,6 +521,46 @@ export const Undo: Story = {
   },
 };
 
+/** Davi reverses her Curse: the points go under the attack's scene, and an undo brings them back, both at once. */
+export const CurseReversed: Story = {
+  args: {
+    setup: { hand: ["curse"], defense: "reverse" },
+    actions: [
+      { type: "playCard", player: "nina", card: "curse" },
+      { type: "chooseTarget", target: "davi" },
+      { type: "playDefense", card: "reverse" },
+    ],
+  },
+  play: async (context) => {
+    const { canvasElement: root } = context;
+    for (let i = 0; i < 2; i++) {
+      await act(root);
+      await settled(root);
+    }
+    // The word is still under the attack's board.
+    await showsPoints(["+2", "", "+2"], async () => {
+      await act(root);
+      await settled(root);
+      await expect(tilePoints(root)).toBe("");
+      await undo(root);
+      await eventually(() => expect(pointBadges(root)).toHaveLength(4));
+    })(context);
+  },
+};
+
+/** Nina leaves the game: her points go at once, and the next player has none. */
+export const LeavesOnTurn: Story = {
+  args: { actions: [{ type: "playerLeaves", player: "nina" }] },
+  play: showsPoints(
+    ["+2", ""],
+    async ({ canvasElement: root }) => {
+      await act(root);
+      await settled(root);
+    },
+    false,
+  ),
+};
+
 /** The next hand is there at once. Only this query is faked, and only while the story runs. */
 export const ReducedMotion: Story = {
   args: { setup: { timeUp: true }, actions: [pass] },
@@ -441,15 +574,31 @@ export const ReducedMotion: Story = {
       window.matchMedia = real;
     };
   },
-  play: async ({ canvasElement }) => {
-    const piles = record(() => !!oldPile(canvasElement));
-    await act(canvasElement);
-    await eventually(() =>
-      expect(realHand(canvasElement)!.textContent).toContain(
-        t("i18n-cards.toll.name"),
-      ),
-    );
-    await expect(shown(realHand(canvasElement))).toBe(true);
-    await expect(piles.stop()).toEqual([false]);
+  play: showsPoints(
+    ["+2", ""],
+    async ({ canvasElement }) => {
+      const piles = record(() => !!oldPile(canvasElement));
+      await act(canvasElement);
+      await eventually(() =>
+        expect(realHand(canvasElement)!.textContent).toContain(
+          t("i18n-cards.toll.name"),
+        ),
+      );
+      await expect(shown(realHand(canvasElement))).toBe(true);
+      await expect(piles.stop()).toEqual([false]);
+    },
+    false,
+  ),
+};
+
+/** All at once with the card. */
+export const PlayedReducedMotion: Story = {
+  args: Played.args!,
+  beforeEach: ReducedMotion.beforeEach!,
+  play: async ({ canvasElement: root }) => {
+    const counts = record(() => pointBadges(root).length);
+    await act(root);
+    await eventually(() => expect(counts.seen.at(-1)).toBe(4));
+    await expect(counts.stop()).toEqual([0, 4]);
   },
 };

@@ -7,6 +7,7 @@ import { startTimer } from "../engine/timer";
 import type {
   ActiveEffect,
   CardId,
+  DefenseCardId,
   GameState,
   Letter,
   PlayerId,
@@ -49,6 +50,8 @@ export interface DoubleSetup {
   timeUp?: boolean;
   /** Eight players, and Nina with a long name. */
   crowd?: boolean;
+  /** Davi's defense, instead of his other cards. */
+  defense?: DefenseCardId;
 }
 
 /** Nina to play with 17 points, 4 of them from this round. */
@@ -69,6 +72,7 @@ export function doubleGame(
     picking = false,
     timeUp = false,
     crowd = false,
+    defense,
   }: DoubleSetup,
   screenMode: ScreenMode,
   now: number,
@@ -107,7 +111,7 @@ export function doubleGame(
         makePlayer("davi", {
           name: "Davi",
           score: 6,
-          hand: [up("toll"), up("block")],
+          hand: defense ? [down(defense)] : [up("toll"), up("block")],
           ...others,
         }),
         makePlayer("rui", {
@@ -259,15 +263,77 @@ export const scoreSwells = (root: HTMLElement) =>
     .map((row) => panelScore(row.parentElement, 2))
     .some((el) => !!el && parseFloat(getComputedStyle(el).scale) > 1);
 
+/** The badges with a closed tile's points that show, on the stage or a scene's copy. */
+export const pointBadges = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('[data-part="tile-points"]')].filter(
+    shown,
+  );
 /** The points on the closed tiles that show, once each: "+2", or "" for none. */
 export const tilePoints = (root: HTMLElement) =>
-  [
-    ...new Set(
-      [...root.querySelectorAll('[data-part="tile-points"]')]
-        .filter(shown)
-        .map((badge) => badge.textContent),
-    ),
-  ].join();
+  [...new Set(pointBadges(root).map((badge) => badge.textContent))].join();
+/** How many closed tiles show them, and whether they are fading. */
+const pointsLook = (root: HTMLElement) => {
+  const badges = pointBadges(root);
+  const fades = badges.some((el) => Number(getComputedStyle(el).opacity) < 1);
+  return `${badges.length}${fades ? " fading" : ""}`;
+};
+/**
+ * Runs `play` and checks each text the closed tiles' points had, in order.
+ * They never come or go tile by tile: `fades` tells if they faded together.
+ */
+export const showsPoints =
+  <C extends { canvasElement: HTMLElement }>(
+    points: string[],
+    play: ((context: C) => void | Promise<void>) | undefined,
+    fades?: boolean,
+  ) =>
+  async (context: C) => {
+    const root = context.canvasElement;
+    const texts = record(() => tilePoints(root));
+    const looks = record(() => pointsLook(root));
+    await play!(context);
+    await eventually(() => expect(texts.seen.at(-1)).toBe(points.at(-1)));
+    await expect(texts.stop()).toEqual(points);
+    const seen = looks.stop();
+    const tiles = seen[0]!;
+    if (fades !== undefined)
+      await expect(seen).toEqual(
+        fades ? [tiles, `${tiles} fading`, "0"] : [tiles, "0"],
+      );
+  };
+
+/** They arrive one by one, left to right, once the played icon has landed. */
+export const pointsArrive =
+  (points: string, tiles: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const texts = record(() => tilePoints(root));
+    const counts = record(() => pointBadges(root).length);
+    const early = record(
+      () => shown(part(root, "flying-icon")) && tilePoints(root) !== "",
+    );
+    let first = 0;
+    let last = 0;
+    const times = record(() => {
+      const count = pointBadges(root).length;
+      if (count > 0) first ||= performance.now();
+      if (count === tiles) last ||= performance.now();
+      // In the document's order, so the ones that show are the first ones.
+      return [...root.querySelectorAll('[data-part="tile-points"]')]
+        .map((badge) => (shown(badge) ? "x" : "-"))
+        .join("");
+    });
+    await act(root);
+    await eventually(() => expect(counts.seen.at(-1)).toBe(tiles));
+    await settled(root);
+    await expect(texts.stop()).toEqual(["", points]);
+    const seen = counts.stop();
+    await expect(seen.length).toBeGreaterThan(Math.min(tiles, 4) - 1);
+    await expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    for (const look of times.stop()) await expect(look).toMatch(/^x*-*$/);
+    await expect(early.stop()).toEqual([false]);
+    // The last one starts 0.16 s after the first at most, give or take slow frames.
+    await expect(last - first).toBeLessThan(300);
+  };
 
 /** For `play`: the closed tiles show these points, or none. */
 export const pointsAre =
