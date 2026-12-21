@@ -4,11 +4,17 @@ import {
   CLASH,
   REVERSE_TURN_AT,
 } from "../animations/anim-attack-redirect.timing";
+import { discardSteps } from "../animations/anim-discard.timing";
 import { FLIP_AT, HAND_LENGTH } from "../animations/anim-earn-card.timing";
+import { CLOSE } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
 import { DROP, endedSeconds } from "../animations/anim-played-card.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
-import { shopSteps } from "../animations/anim-shop.timing";
+import {
+  boughtSeconds,
+  shopHold,
+  shopSteps,
+} from "../animations/anim-shop.timing";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
 import { capTurnTime, holdTurnTimer, startTimer } from "../engine/timer";
@@ -30,10 +36,12 @@ import { reacting } from "../fixtures/wire-reaction";
 import { restore } from "../storage/history";
 import {
   files,
+  roundStartSounds,
   soundsFor,
   startIn,
   ticksFor,
   turnSounds,
+  wrongWordSounds,
   type Cue,
 } from "./cues";
 
@@ -629,16 +637,103 @@ test("a waiting Double drops before the turn passes", () => {
   expect(passing(before, next)).toEqual(turnTo(1.2 + DROP));
 });
 
-test("the turn passes at once after a wrong word, or after a Double's end", () => {
-  const guessWrong: ActionInput = { type: "guessWord", guess: "avião" };
+const guessWrong: ActionInput = { type: "guessWord", guess: "avião" };
+const judgeWrong: ActionInput = { type: "judgeGuess", correct: false };
+
+test("the turn passes after a wrong word's wait, or a longer bet's end", () => {
   const before = round3();
-  expect(passing(before, after(before, guessWrong))).toEqual(turnTo(0));
+  expect(passing(before, after(before, guessWrong))).toEqual(turnTo(0.6));
 
   const doubled = round3({}, { effects: [effect("double", "ana", 0)] });
-  const next = after(doubled, guessWrong);
+  expect(passing(doubled, after(doubled, guessWrong))).toEqual(turnTo(0.6));
+
+  const bet = round3({}, { effects: [effect("all-or-nothing", "ana", 0)] });
+  const next = after(bet, guessWrong);
   const { events } = hostView(next);
-  const ended = events.find((e) => e.kind === "doubleEnded")!;
-  expect(passing(doubled, next)).toEqual(turnTo(endedSeconds(ended, events)));
+  const ended = events.find((e) => e.kind === "allOrNothingEnded")!;
+  expect(passing(bet, next)).toEqual(turnTo(endedSeconds(ended, events)));
+});
+
+describe("a wrong word guess", () => {
+  const heard = (before: GameState, next: GameState) =>
+    rounded(wrongWordSounds(hostView(before), hostView(next)));
+  const once = [["word-wrong", 0, 1]];
+
+  test("sounds once, at once, typed or judged", () => {
+    const before = round3();
+    for (const miss of [guessWrong, judgeWrong])
+      expect(heard(before, after(before, miss))).toEqual(once);
+  });
+
+  test("sounds on a Cut In miss, with no turn change", () => {
+    const before = round3(
+      {},
+      { phase: { kind: "cutInGuess", player: "carla" } },
+    );
+    const next = after(before, judgeWrong);
+    expect(next.players[2]!.wrongGuesses).toBe(1);
+    expect(heard(before, next)).toEqual(once);
+    expect(passing(before, next)).toEqual([]);
+  });
+
+  test("sounds when it puts the player out, ends the round, or Extra Life saves them", () => {
+    const last = { wrongGuesses: 1 };
+    const out = round3(last);
+    expect(after(out, guessWrong).players[0]!.out).toBe(true);
+    expect(heard(out, after(out, guessWrong))).toEqual(once);
+
+    const alone = round3(last, {}, { out: true });
+    const over = after(alone, guessWrong);
+    expect(over.phase.kind).toBe("roundEnd");
+    expect(heard(alone, over)).toEqual(once);
+    expect(passing(alone, over)).toEqual([]);
+
+    const saved = round3(last, { effects: [effect("extra-life", "ana")] });
+    expect(after(saved, guessWrong).players[0]!.out).toBe(false);
+    expect(heard(saved, after(saved, guessWrong))).toEqual(once);
+  });
+
+  test("sounds on a missed bet", () => {
+    const bet = round3({}, { effects: [effect("all-or-nothing", "ana", 0)] });
+    expect(heard(bet, after(bet, guessWrong))).toEqual(once);
+  });
+
+  test("sounds as it opens the pause after a miss, not as the pause ends", () => {
+    const before = round3({ hand: held("second-chance") });
+    const paused = after(before, guessWrong);
+    expect(paused.phase.kind).toBe("afterMiss");
+    expect(heard(before, paused)).toEqual(once);
+    expect(passing(before, paused)).toEqual([]);
+    const next = after(paused, { type: "declineAfterMiss" });
+    expect(heard(paused, next)).toEqual([]);
+    expect(passing(paused, next)).toEqual(turnTo(0));
+  });
+
+  test("is the only thing that makes the sound", () => {
+    const before = round3({ wrongGuesses: 1 });
+    const right = after(before, { type: "guessWord", guess: "aeroporto" });
+    for (const next of [right, after(before, wrong), pass(before)])
+      expect(heard(before, next)).toEqual([]);
+
+    const cards = after(right, { type: "nextRound" });
+    const round = after(cards, { type: "closeLastPlaceCards" });
+    expect(round.roundNumber).toBe(before.roundNumber + 1);
+    expect(heard(right, cards)).toEqual([]);
+    expect(heard(cards, round)).toEqual([]);
+    // It brings the old count back.
+    expect(heard(round, undone(cards, round))).toEqual([]);
+    expect(heard(round, undone(right, round))).toEqual([]);
+  });
+
+  test("undone is silent, and so is undoing a leave", () => {
+    const before = round3();
+    const next = after(before, guessWrong);
+    expect(heard(next, undone(before, next))).toEqual([]);
+    const left = after(next, { type: "playerLeaves", player: "ana" });
+    expect(left.players).toHaveLength(2);
+    expect(heard(next, left)).toEqual([]);
+    expect(heard(left, undone(next, left))).toEqual([]);
+  });
 });
 
 test("the turn passes at once when the host passes it", () => {
@@ -742,6 +837,159 @@ test("reduced motion only lands the turn, at once", () => {
   const lands = [["turn-change", 0, 1]];
   expect(passing(before, after(before, wrong), true)).toEqual(lands);
   expect(passing(before, pass(before), true)).toEqual(lands);
+});
+
+/** The new word's sound between two states. */
+const starting = (before: GameState, next: GameState, reduced = false) =>
+  rounded(roundStartSounds(before, next, reduced));
+const startsAt = (at: number) => [["round-start", seconds(at), 1]];
+const lobby = () =>
+  makeState({
+    phase: { kind: "lobby" },
+    round: null,
+    turn: null,
+    roundNumber: 0,
+  });
+/** After round 1. Ana is last, unless the scores are equal: then no card is given. */
+const results = (ana: Partial<Player> = {}, others = 5) =>
+  makeState({
+    phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    turn: null,
+    players: [
+      makePlayer("ana", ana),
+      makePlayer("bruno", { score: others }),
+      makePlayer("carla", { score: others }),
+    ],
+    usedWords: ["pão de queijo"],
+    nextId: 100,
+  });
+/** The shop, with `index` buying. */
+const shopping = (index: number, option: "common" | "defense" | null = null) =>
+  makeState({
+    phase: { kind: "shop", order: ["ana", "bruno", "carla"], index, option },
+    settings: { ...sampleSettings, shop: true },
+    turn: null,
+    players: ["ana", "bruno", "carla"].map((id) =>
+      makePlayer(id, { score: 10 }),
+    ),
+    usedWords: ["pão de queijo"],
+    nextId: 100,
+  });
+
+test("a new game's first word sounds at once, and resuming it is silent", () => {
+  const before = lobby();
+  const next = after(before, { type: "createGame" });
+  expect(next.pauseReasons).toEqual(["manual"]);
+  expect(starting(before, next)).toEqual(startsAt(0));
+  const resumed = after(next, {
+    type: "setPause",
+    reason: "manual",
+    paused: false,
+  });
+  expect(resumed.pauseReasons).toEqual([]);
+  expect(starting(next, resumed)).toEqual([]);
+});
+
+test("Play Again sounds at once, also after a game of one round", () => {
+  const podium = after(results(), { type: "endGame" });
+  expect(podium.phase.kind).toBe("podium");
+  const next = after(podium, { type: "playAgain" });
+  expect(next.roundNumber).toBe(podium.roundNumber);
+  expect(starting(podium, next)).toEqual(startsAt(0));
+});
+
+test("the next round sounds at once, or once the last-place cards have gone", () => {
+  const equal = results({}, 0);
+  const next = after(equal, { type: "nextRound" });
+  expect(next.turn).not.toBeNull();
+  expect(starting(equal, next)).toEqual(startsAt(0));
+
+  const cards = after(results(), { type: "nextRound" });
+  expect(cards.phase.kind).toBe("roundEnd");
+  expect(starting(results(), cards)).toEqual([]);
+  const closed = after(cards, { type: "closeLastPlaceCards" });
+  expect(starting(cards, closed)).toEqual(startsAt(CLOSE));
+  expect(starting(cards, closed, true)).toEqual(startsAt(0));
+});
+
+test("the next round sounds after the full-hand choice's scene", () => {
+  const hand = held("double", "x-ray", "curse");
+  const choosing = after(results({ hand }), { type: "nextRound" });
+  const pending = choosing.pendingCards[0]!.id;
+  for (const discard of [0, "new"] as const) {
+    const next = after(choosing, {
+      type: "resolveIncomingCard",
+      pending,
+      discard,
+    });
+    expect(next.turn).not.toBeNull();
+    const { length } = discardSteps(discard, true);
+    expect(starting(choosing, next)).toEqual(startsAt(length));
+    expect(starting(choosing, next, true)).toEqual(startsAt(0));
+  }
+});
+
+test("the next round sounds after the shop's last purchase", () => {
+  for (const option of ["common", "defense"] as const) {
+    const before = shopping(2, option);
+    const next = after(before, { type: "shopBuy" });
+    expect(next.turn).not.toBeNull();
+    const event = next.events.find((e) => e.kind === "shopBought")!;
+    const { events } = hostView(next);
+    expect(events.some((e) => e.kind === "cardEarned")).toBe(true);
+    expect(starting(before, next)).toEqual(
+      startsAt(boughtSeconds({ ...event, discarded: null }, hostView(next))),
+    );
+    // Its still result stays longer for a defense.
+    expect(starting(before, next, true)).toEqual(
+      startsAt(shopHold(false, option === "defense")),
+    );
+  }
+  const first = shopping(0, "common");
+  expect(starting(first, after(first, { type: "shopBuy" }))).toEqual([]);
+});
+
+test("the next round sounds at once after the shop's last skip", () => {
+  const before = shopping(2);
+  const next = after(before, { type: "shopSkip" });
+  expect(next.turn).not.toBeNull();
+  expect(starting(before, next)).toEqual(startsAt(0));
+});
+
+test("an undo never sounds a new word", () => {
+  const equal = results({}, 0);
+  const next = after(equal, { type: "nextRound" });
+  expect(starting(next, undone(equal, next))).toEqual([]);
+
+  // Back into a round, from its end and from an early podium.
+  const playing = round3({}, { usedWords: ["aeroporto"] });
+  for (const action of [
+    { type: "guessWord", guess: "aeroporto" },
+    { type: "endGame" },
+  ] as const) {
+    const over = after(playing, action);
+    expect(over.turn).toBeNull();
+    const back = undone(playing, over);
+    expect(back.turn).not.toBeNull();
+    expect(starting(over, back)).toEqual([]);
+  }
+
+  // The lobby forgets the words, and its undo brings them back.
+  const podium = after(results(), { type: "endGame" });
+  const reset = after(podium, { type: "backToLobby" });
+  expect(reset.usedWords).toEqual([]);
+  expect(starting(reset, undone(podium, reset))).toEqual([]);
+});
+
+test("nothing else in a round sounds a new word", () => {
+  const before = round3();
+  for (const next of [
+    after(before, wrong),
+    pass(before),
+    after(before, { type: "guessWord", guess: "aeroporto" }),
+    after(before, { type: "setScreenMode", mode: "split" }),
+  ])
+    expect(starting(before, next)).toEqual([]);
 });
 
 test("a sound that waited still starts on time, or is dropped when too late", () => {

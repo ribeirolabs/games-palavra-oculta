@@ -28,14 +28,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** play-sounds, sound-turn-change (merged)
 - **Done when:** As its plan says.
 
-### sound-round-start
-
-- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
-- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
-- **Depends on:** play-sounds, sound-turn-change (merged)
-- **Done when:** As its plan says.
-
 ### sound-word-right
 
 - **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess.
@@ -245,4 +237,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `timer-tick` and `timer-up` rows), owner requests of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings
 - **Depends on:** play-sounds (merged).
+- **Done when:** As its plan says.
+
+### sound-round-start
+
+- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
+- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
 - **Done when:** As its plan says.
