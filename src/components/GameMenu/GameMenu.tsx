@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { config } from "../../engine/config";
 import type { Player, PlayerId, ScreenMode } from "../../engine/types";
 import { t } from "../../i18n";
+import { TickSeconds } from "../Segmented/TickSeconds";
 import { keyChip, menuButton, nameField, panel, row } from "./variants";
 
 export interface GameMenuProps {
@@ -24,6 +25,9 @@ export interface GameMenuProps {
   onPeek?: () => void;
   /** False while no word is in play: "Ver a palavra" stays, greyed out. */
   canPeek?: boolean;
+  /** For how many last seconds the clock ticks; 0 is off. */
+  tickSeconds: number;
+  onTickSeconds: (seconds: number) => void;
   onRemove: (player: PlayerId) => void;
   onAddPlayer: (name: string) => void;
   onSwitchMode: () => void;
@@ -69,6 +73,8 @@ export function GameMenu({
   onTogglePause,
   onPeek,
   canPeek = true,
+  tickSeconds,
+  onTickSeconds,
   onRemove,
   onAddPlayer,
   onSwitchMode,
@@ -193,6 +199,12 @@ export function GameMenu({
               <span>{t("ui-game-menu.peek")}</span>
             </button>
           )}
+          <div className={s.label()}>{t("sound-timer.label")}</div>
+          <TickSeconds
+            value={tickSeconds}
+            size="fill"
+            onChange={onTickSeconds}
+          />
           <div aria-hidden="true" className={s.divider()} />
 
           <div className={s.label()}>{t("ui-game-menu.players")}</div>

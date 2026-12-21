@@ -41,6 +41,26 @@ export const OpenShopOff: Story = {
   args: { defaultOpen: true, settings: { ...sampleSettings, shop: false } },
 };
 
+const ticking = (tickSeconds: number): Story => ({
+  args: { defaultOpen: true, settings: { ...shopOn, tickSeconds } },
+});
+export const TicksOff: Story = ticking(0);
+export const Ticks5: Story = ticking(5);
+export const Ticks15: Story = ticking(15);
+
+/** A lobby saved before the setting. */
+export const OlderSave: Story = {
+  args: {
+    defaultOpen: true,
+    settings: { ...shopOn, tickSeconds: undefined },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "10 s" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
 export const StreakAtFive: Story = {
   args: {
     defaultOpen: true,
@@ -95,7 +115,7 @@ export const Playground: Story = {
       </div>
     );
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText("Mais opções"));
     const streak = canvas.getByRole("group", {
@@ -106,6 +126,11 @@ export const Playground: Story = {
     await userEvent.click(plus);
     await expect(streak).toHaveTextContent("5");
     await expect(plus).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Desligado" }));
+    await expect(args.onChange).toHaveBeenLastCalledWith({ tickSeconds: 0 });
+    await expect(
+      canvas.getByRole("button", { name: "Desligado" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(canvas.getByRole("checkbox"));
     await expect(canvas.getByText("Preços da loja")).toBeVisible();
   },

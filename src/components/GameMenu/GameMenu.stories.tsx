@@ -45,6 +45,8 @@ const meta = {
     paused: false,
     onTogglePause: fn(),
     onPeek: fn(),
+    tickSeconds: 10,
+    onTickSeconds: fn(),
     onRemove: fn(),
     onAddPlayer: fn(),
     onSwitchMode: fn(),
@@ -117,6 +119,43 @@ export const TogglesPause: Story = {
   },
 };
 
+const ticking = (tickSeconds: number): Story => ({ args: { tickSeconds } });
+export const TicksOff: Story = ticking(0);
+export const Ticks5: Story = ticking(5);
+export const Ticks15: Story = ticking(15);
+
+/** A click changes it at once, and the menu stays open. */
+export const ChoosesTicks: Story = {
+  render: function Render(args) {
+    const [seconds, setSeconds] = useState(args.tickSeconds);
+    return (
+      <GameMenu
+        {...args}
+        tickSeconds={seconds}
+        onTickSeconds={(next) => {
+          args.onTickSeconds(next);
+          setSeconds(next);
+        }}
+      />
+    );
+  },
+  play: async ({ args, canvasElement }) => {
+    const group = within(
+      within(canvasElement).getByRole("group", {
+        name: "Som nos últimos segundos",
+      }),
+    );
+    const button = (name: string) => group.getByRole("button", { name });
+    await expect(button("10 s")).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(button("Desligado"));
+    await expect(args.onTickSeconds).toHaveBeenCalledExactlyOnceWith(0);
+    await expect(button("Desligado")).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(button("15 s"));
+    await expect(args.onTickSeconds).toHaveBeenLastCalledWith(15);
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
 /** No word in play. */
 export const PeekOff: Story = {
   args: { canPeek: false },
@@ -145,6 +184,11 @@ export const AtPodium: Story = {
       canvas.getByRole("button", { name: "Encerrar jogo e ver o pódio" }),
     ])
       await expect(button).toBeDisabled();
+    // The next game keeps it.
+    for (const button of within(
+      canvas.getByRole("group", { name: "Som nos últimos segundos" }),
+    ).getAllByRole("button"))
+      await expect(button).toBeEnabled();
     await expect(canvas.queryByText(/^Ao fechar/)).toBeNull();
     await expect(canvas.getByText("O jogo acabou")).toBeVisible();
   },
@@ -177,6 +221,28 @@ export const EightPlayers: Story = {
     currentPlayer: "p8",
     isNameFree: freeIn(eight),
     addBlocked: "full",
+  },
+};
+
+/** A 1024x640 window, less the 90 px control line: how long the clock ticks shows without scrolling. */
+export const EightPlayers1024x640: Story = {
+  args: EightPlayers.args,
+  decorators: [
+    (Story) => (
+      <div className="h-137.5">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = canvas.getByRole("dialog").getBoundingClientRect();
+    await expect(box.height).toBe(550);
+    await expect(
+      canvas
+        .getByRole("group", { name: "Som nos últimos segundos" })
+        .getBoundingClientRect().bottom,
+    ).toBeLessThan(box.bottom);
   },
 };
 
