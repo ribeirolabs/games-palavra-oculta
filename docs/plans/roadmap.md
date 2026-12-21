@@ -75,6 +75,7 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **"Letra vale ×2" while cursed.** The host panel still shows it, though the letter earns nothing. Told to the owner, not decided (ui-tile-points, 2026-12-21).
 - **Cancelar's first 0.55 s on an attack from a hand of four.** The card name jumps slightly because the cancel copy starts at scale 1 (`AN/anim-cancel-play.tsx`). Fix: start from the narrow scale times 1 - reached(FLY_UP). (double-whole-turn, 2026-12-20)
 - **Rename "waiting" Double to "active".** The code still says it: `waitingDouble`, `ui-double-waiting`, the `DoubleWaiting` stories, the `waiting-double` data-part, `moment.ts:29`. A later cleanup. (double-whole-turn, 2026-12-20)
 - **Story `PlayerPanel/AdminDense` fails**, also on `main`.

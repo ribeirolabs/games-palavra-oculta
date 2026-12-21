@@ -22,11 +22,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 
 ### ui-tile-points
 
-- **Goal:** While Double or Tudo ou nada is in play, the word's tiles show what each letter now earns, with the same look as the round end's tile points. Without one, the tiles show no points (the owner's "maybe by default").
-- **Covers:** owner request of 2026-12-21, rules.md (Scoring)
-- **Files owned:** Set by its plan
-- **Depends on:** Needs design (inbox). `C/WordBoard` is shared with anim-idle (turning tiles), and anim-all-or-nothing animates the same moments
-- **Done when:** Set by its plan. Ask the owner first: the number for a letter (1) or for a word guess (2) per hidden letter, under each card; and which screens.
+- **Goal:** While a Double is in play, the word's closed tiles show what a called letter earns ("+2", "+4"...), with the same look as the round end's tile points. Nothing without a Double; Tudo ou nada never shows them, since it only affects the word guess. TV, single screen and host panel.
+- **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
+- **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
+- **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing. Implementation waits for all three
+- **Done when:** As its plan says.
 
 ## Done
 
