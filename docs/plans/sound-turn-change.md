@@ -19,7 +19,7 @@
 
 1. **It plays at the landing,** as on the test page, not as the plate sets off.
 2. **With reduced motion** nothing slides, so it plays at once. After a wrong letter it starts together with `letter-wrong`, as the rule in `sounds.md` says.
-3. **The shop's buyers wait.** Their screen isn't in the game yet (`wire-shop`), and the plate doesn't move there. The row in `sounds.md` still says they get this sound.
+3. **The shop's buyers wait.** Their screen isn't in the game yet (`wire-shop`), and the shop has its own scenes. "The turn change" in `sounds.md` says they get this sound later, and the merge request asks for it to be added to `wire-shop`.
 
 ## Files owned
 
@@ -36,17 +36,17 @@
 In `cues.ts`, add the name and `turnSounds(before, view, reduced): Cue[]`:
 
 - Nothing unless both views have a turn timer and its id rose. A new turn always makes a higher id, an undo restores a lower one, and a round end has no timer. So this alone keeps undo and new rounds silent.
-- Otherwise ask the animation: `nextSlide(null, before, view, 0, 0, false)`. Nothing when it is null or doesn't `moves`. The time is its `start` in seconds, or 0 while held, plus `travelOf`. With `reduced`, 0.
+- Otherwise ask the animation: `nextSlide(null, before, view, 0, 0, false)`. Nothing when it is null or doesn't `moves`. The time is its `start` ÷ 1000 (it is in ms), or 0 while held, plus `travelOf`. With `reduced`, 0.
 
 A held slide waits for scenes, but a turn change whose events have a scene always has a start of its own, so 0 is right. The admin has no scenes to ask, which is why the time is worked out from the views.
 
 ### 2. The hook
 
-In `useSounds.ts`, a second layout effect that depends on `view.turn?.player`. It compares the view with the last one, kept in a ref that a later effect updates on every view, and plays the cue. Its cleanup stops a sound still to come, so an undo, another turn change or a round end cancels it. Opening the menu doesn't, because the plate goes on too.
+In `useSounds.ts`, a second layout effect that depends on `view.turn?.player`, through `useEffectEvent` as `playNew`. It compares the view with the last one, kept in a ref that starts as the first view and that a later effect updates on every view, and plays the cue. Its cleanup stops a sound still to come, so an undo, another turn change or a round end cancels it. Opening the menu doesn't, because the plate goes on too.
 
 ### 3. Docs
 
-`sounds.md`: "The game plays only…" gains the turn change.
+`sounds.md`: "The game plays only…" gains the turn change. Once the owner agrees, delete the numbered versions, which were never committed.
 
 ### 4. Check
 
@@ -65,9 +65,9 @@ It says only what the TV shows: whose turn it is. Only the host's window plays i
 - Wrong word: 0.55. With an active Double: later by `endedSeconds`.
 - Pass, and a pause after a miss that is skipped: 0.55.
 - Next player blocked: one, at 0.55.
-- The current player leaves: 0.4. Another player leaves: none.
-- Right letter, the only player left playing again, Pressure cutting the timer: none.
-- Undo of a pass and of a wrong letter: none.
+- The current player leaves, with a waiting Double too: 0.4, once, also when the next player is blocked. Another player leaves: none.
+- Right letter, Second Chance after a miss, the only player left playing again, Pressure cutting the timer: none.
+- Undo of a pass, a wrong letter and a player leaving: none.
 - Round end, and a new round: none.
 - Reduced motion: at 0.
 
@@ -75,9 +75,14 @@ It says only what the TV shows: whose turn it is. Only the host's window plays i
 
 `Hooks/useSounds`:
 
-- **Rules:** Z adds a second line, `turn-change 1.75 x1`. The menu stops `letter-wrong` only. Undo stops the turn change and plays nothing.
-- **ReducedMotion:** Z gives `letter-wrong 0 x1` and `turn-change 0 x1`.
+Each sound group is its own line, and so is each stop.
+
+- **Rules:** Z logs `letter-wrong 0.75 x1`, then `turn-change 1.75 x1`. Unmounting then logs two stops.
+- **TurnChange:** Z, then Undo: two stops and no sound. Z, Menu, Menu, Undo: one stop at the menu, for `letter-wrong`, and one at the undo. Z twice: the second stops both and plays both again.
+- **ReducedMotion:** Z logs `letter-wrong 0 x1`, then `turn-change 0 x1`.
 
 ## Risks
+
+A wrong word has no scene today, so its slide sets off at once. If `word-wrong` brings one, that task must check this sound's time.
 
 `play-flip-sounds` and `sound-timer` also change `cues.ts` and `sounds.md`. Merge `main` before asking for the merge.
