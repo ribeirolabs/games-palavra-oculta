@@ -54,6 +54,7 @@ export function IncomingCard({
       <div data-part="new-card" className={s.newCard()}>
         <Card
           card={card}
+          idle="shown"
           className="[zoom:2.3]"
           onClick={onOpenCard && (() => onOpenCard("new"))}
         />

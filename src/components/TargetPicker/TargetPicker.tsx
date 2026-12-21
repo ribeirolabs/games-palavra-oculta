@@ -344,6 +344,7 @@ export function TargetPicker({
       <div data-part="picker-card" className={s.tilt()}>
         <Card
           card={{ faceDown: false, card, roundsLeft: null }}
+          idle="shown"
           className={s.zoom()}
           onClick={onOpenCard}
         />

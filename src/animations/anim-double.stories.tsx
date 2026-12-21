@@ -29,6 +29,7 @@ import {
   undoneCounts,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
+import { settles } from "../fixtures/idle";
 import { t } from "../i18n";
 
 // Developer text, not game text. "Host" plays the story's action, "Back" undoes it.
@@ -175,6 +176,22 @@ export const UndoPlay: Story = {
   play: undoneCounts("waiting", 16, 8),
 };
 export const UndoPlaySingle = single(UndoPlay);
+
+/** The undone card's scene settles the stage's idle motion, as every scene does, and it grows back after. */
+export const UndoSettles: Story = {
+  args: Played.args!,
+  play: async ({ canvasElement: root }) => {
+    const scene = () => root.querySelector('[data-part="undo-play"]');
+    await act(root);
+    await settled(root);
+    await settles(1, 1, 1);
+    await undo(root);
+    await eventually(() => expect(scene()).not.toBeNull());
+    await settles(0, 0, 0);
+    await eventually(() => expect(scene()).toBeNull());
+    await settles(1, 1, 1);
+  },
+};
 
 /** One icon leaves, and the badge and the other icon read "×2" at once. The other cards make room. */
 export const UndoSecond: Story = {

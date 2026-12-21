@@ -20,13 +20,14 @@ export function StagePlayers({
   const { settings } = view;
   return (
     <PlayerRow>
-      {view.players.map((player) => {
+      {view.players.map((player, place) => {
         const isCurrent = player.id === view.turn?.player;
         return (
           <PlayerPanel
             key={player.id}
             player={player}
             layout="tv"
+            place={place}
             role={
               isCurrent
                 ? "current"
