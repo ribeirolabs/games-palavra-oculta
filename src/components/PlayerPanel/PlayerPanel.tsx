@@ -246,7 +246,7 @@ export function PlayerPanel(props: PlayerPanelProps) {
  */
 function useSwap(swap: PlayerPanelProps["swap"]) {
   const root = useRef<HTMLDivElement>(null);
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
   const slide = swap?.slide;
   const was = swap?.was;
   const lands = slide ? landsAt(slide) : null;
@@ -258,7 +258,8 @@ function useSwap(swap: PlayerPanelProps["swap"]) {
       lands - timelineNow() + 1,
     );
     return () => clearTimeout(timer);
-  }, [copying, lands]);
+    // Again after each tick: a timer can fire a little early.
+  }, [copying, lands, tick]);
   useLayoutEffect(() => {
     const el = root.current;
     if (!slide || !el || !copying) return;

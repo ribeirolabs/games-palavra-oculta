@@ -47,7 +47,7 @@ export function useTurnSlide<V extends PublicView>(
     last: view,
     slide: null,
   });
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
   const now = timelineNow();
   let { slide } = state;
   if (state.last !== view)
@@ -76,7 +76,8 @@ export function useTurnSlide<V extends PublicView>(
       next - timelineNow() + 1,
     );
     return () => clearTimeout(timer);
-  }, [next]);
+    // Again after each tick: a timer can fire a little early.
+  }, [next, tick]);
 
   return useMemo(
     () => (shown ? { ...view, slide: shown, sliding } : view),
