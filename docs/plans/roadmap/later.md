@@ -12,6 +12,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
+### anim-idle
+
+- **Goal:** Idle motion on the TV stage: a light crosses the current player's panel every 6 s; while their timer is in its warning the panel shakes once a second, twice as hard in the last 3, and stays still while paused; the stage hand's cards float one after the other, only rare ones also glow, and a waiting Double stays still; a card shown on its own turns slowly in 3D (card details, earned, bought and last-place card, attack and defense, target choice, X-Ray pick, after-miss offer). Nothing moves with reduced motion.
+- **Covers:** owner decisions of 2026-12-20, the prototype at commit 6a67d09 on `refs/heads/idle-animations` (not for merge as is)
+- **Files owned:** Set by its plan
+- **Depends on:** Design first (inbox). Motion on the word's tiles may be added if the owner chooses one
+- **Done when:** Design has approved it, and the chosen motions are built with stories.
+
 ## Done
 
 ### anim-ban-letter
