@@ -306,6 +306,21 @@ export function dropDouble(play: Play, pile: HTMLElement | null, at: number) {
   );
 }
 
+/** A bet that stops counting: from its 28 px lift, in full color, to how the hand draws it. */
+export const dropBet = (
+  play: Play,
+  bet: Element | null | undefined,
+  at: number,
+  duration: number,
+) =>
+  play(
+    bet,
+    [{ top: "-28px", filter: "brightness(1) saturate(1)" }, {}],
+    at,
+    duration,
+    ease.io,
+  );
+
 /** `letter`'s tile in the first alphabet under `root`: the 26 are in order. */
 export const tileOf = (root: HTMLElement, letter: Letter) =>
   root.querySelector(`[role="group"][aria-label="${t("ui-alphabet.group")}"]`)

@@ -9,6 +9,12 @@
 export const RIGHT_SHOWS_AT = 0.68;
 export const WRONG_SHOWS_AT = 1.2;
 
+/**
+ * A letter that opens half of the word: the bet drops from its lift and goes
+ * grey as "Palavra vale" changes, with RIGHT_SHOWS_AT.
+ */
+export const BET_DROP = 0.4;
+
 /** The first tile starts turning, and each next one this much later. */
 export const FIRST_TILE_AT = 1;
 export const TILE_GAP = 0.3;

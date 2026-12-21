@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import { COUNT_UP, DROP, LETTER_LANDS_AT } from "./anim-double.timing";
 import {
+  BET_DROP,
   FIRST_TILE_AT,
   letterSteps,
   RIGHT_SHOWS_AT,
@@ -17,6 +18,7 @@ import {
 } from "./anim-letter.timing";
 import { Before, Over } from "./Before";
 import {
+  dropBet,
   dropDouble,
   ease,
   GLIDE,
@@ -44,8 +46,9 @@ const isGap = (c: string | null) => c === " " || c === "-";
 
 /** The real screen parts the scene moves or covers, found by their names. */
 interface Parts extends StageParts {
-  /** The active Double in the real hand. */
+  /** The active Double and the bet in the real hand. */
   pile?: Element;
+  bet?: Element;
   key?: Box;
   clickable: boolean;
   score?: HTMLElement;
@@ -125,6 +128,7 @@ function measure(
   return {
     ...stageParts(main, root),
     pile: main.querySelector('[data-part="waiting-double"]') ?? undefined,
+    bet: main.querySelector('[data-part="waiting-bet"]') ?? undefined,
     key: keyEl && toLayer(keyEl, root),
     clickable: !!named(main, "group", t("ui-alphabet.group"))?.querySelector(
       "button",
@@ -182,6 +186,11 @@ export default function LetterAnimation({
     waited && !view.players[index]?.waitingDouble && (points > 0 || !xRay);
   // Only the round's last letter scores and ends it.
   const scores = used && points > 0;
+  // This letter, or X-Ray's, opened half of the word: the bet stops counting.
+  const openBet = before?.players[index]?.waitingAllOrNothing;
+  const betDrops =
+    openBet?.closed === false &&
+    !!view.players[index]?.waitingAllOrNothing?.closed;
   // The round is over: the real hand is empty and the row has no current
   // player, so the old ones stay until the results cover them.
   const stays = waited && !view.turn;
@@ -237,15 +246,18 @@ export default function LetterAnimation({
     const old = before?.players[index]?.hand.length ?? 0;
     const held = view.players[index]?.hand.length ?? 0;
     const main = partsRoot(el);
+    const waiting = waitingOf(view.players[index]);
     const hand = {
       index: held - 1,
       change: "in",
       held,
       cards: held - old,
-      waiting: waitingOf(view.players[index]),
+      // A bet that drops meanwhile starts from its lift.
+      waiting: betDrops ? { ...waiting, bet: openBet } : waiting,
     } as const;
     if (before && main && held > old && placesChange(hand))
       moveHand(flash.play, main, el, hand, gone, GLIDE);
+    if (betDrops) dropBet(flash.play, parts.bet, gone, BET_DROP);
     const pile = used ? part("waiting-double") : null;
     // The score that bumps: the copy's own when the old row stays.
     const copied = stays
@@ -519,6 +531,8 @@ export default function LetterAnimation({
     index,
     points,
     waited,
+    betDrops,
+    openBet,
     used,
     scores,
     stays,

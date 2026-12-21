@@ -9,6 +9,7 @@ import {
   doubleLeaves,
   eventually,
   handCards,
+  moves,
   near,
   offers,
   offersAtOnce,
@@ -155,6 +156,15 @@ export const PlayedIntoFourthPlace: Story = {
     const places = record(() => realHand(canvasElement)!.children.length);
     const boxes = record(() => others().join());
     await act(canvasElement);
+    await eventually(() => expect(moves(canvasElement)).toHaveLength(2));
+    const moving = moves(canvasElement).map(
+      (move) =>
+        (move.effect as KeyframeEffect).target as HTMLElement | undefined,
+    );
+    await expect(moving.map((el) => el?.dataset.part).sort()).toEqual([
+      "double-badge",
+      "waiting-double",
+    ]);
     await eventually(() => expect(shown(badge(canvasElement))).toBe(true));
     await settled(canvasElement);
     await expect(realPile(canvasElement)!.parentElement).toBe(
