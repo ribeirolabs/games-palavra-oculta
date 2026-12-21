@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (all merged). `anim-double` is now in `AN/anim-played-card`
 - **Done when:** As its plan says.
 
-### fix-last-active-player
-
-- **Goal:** When a player completes the word, keep showing them as the active player in the player panels while the word is revealed, instead of showing no active player.
-- **Covers:** owner request of 2026-12-21
-- **Files owned:** Set by the session
-- **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
-- **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
-
 ### fix-right-letter-story
 
 - **Goal:** The story `Screens/Single` `RightLetterKeepsTheSecret` passes every time. It was already fixed once in wave 6 (timing: fixed waits, then reading the panel).
@@ -157,3 +149,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/play-click-sound.md`
 - **Depends on:** play-sounds, sound-map (merged)
 - **Done when:** As its plan says.
+
+### fix-last-active-player
+
+- **Goal:** When a player completes the word, keep showing them as the active player in the player panels while the word is revealed, instead of showing no active player.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
+- **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
