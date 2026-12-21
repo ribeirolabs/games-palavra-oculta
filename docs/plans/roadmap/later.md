@@ -149,3 +149,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** anim-all-or-nothing (merged; its scenes measure the hand cards anim-idle moves). Design approved (857335a)
 - **Done when:** The motions are built to the design's values, with stories.
+
+### play-click-sound
+
+- **Goal:** Every control that works makes a soft wooden click the moment the host uses it, by mouse, touch or keyboard. A greyed-out control stays silent.
+- **Covers:** scope technical.md (Sound), `docs/design/sounds.md` (the `click` row)
+- **Files owned:** As in its plan, `docs/plans/play-click-sound.md`
+- **Depends on:** play-sounds, sound-map (merged)
+- **Done when:** As its plan says.
