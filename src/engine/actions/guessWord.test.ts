@@ -92,6 +92,7 @@ describe("a correct word guess", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana", points: 22 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
   });
 
@@ -114,6 +115,7 @@ describe("a correct word guess", () => {
       kind: "roundEnd",
       end,
       revealed: [1, 3, 4, 5, 7, 9],
+      lastPlayer: "ana",
     });
     expect(next.events).toEqual([
       expect.objectContaining({ kind: "roundEnded", end }),
@@ -321,6 +323,7 @@ describe("a wrong word guess", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: [1, 3, 4, 5, 7, 9],
+      lastPlayer: "ana",
     });
     expect(player(next, "ana")).toMatchObject({ score: 4, roundPoints: 4 });
     expect(offerAfterMiss).not.toHaveBeenCalled();
@@ -370,6 +373,7 @@ describe("a Cut In guess", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno", points: 12 },
       revealed: [1, 3, 4, 5, 7, 9],
+      lastPlayer: "ana",
     });
   });
 

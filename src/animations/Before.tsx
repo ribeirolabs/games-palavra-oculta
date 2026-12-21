@@ -37,7 +37,7 @@ export function Before({
   return (
     <div data-part="before" inert>
       {parts.players && (
-        // Centred, as on the stage: the row is narrower once the round is over.
+        // Centred, as on the stage.
         <div
           data-part="before-players"
           className="absolute left-1/2 -translate-x-1/2"

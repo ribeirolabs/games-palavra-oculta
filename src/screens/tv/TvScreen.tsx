@@ -8,7 +8,7 @@ import { waitingOf } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, PublicView } from "../../engine/types";
-import { publicView } from "../../engine/view";
+import { activePlayer, publicView } from "../../engine/view";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
 import { useTvHeartbeat } from "../../tv/presence";
@@ -48,7 +48,8 @@ function TvStage({ state }: { state: GameState }) {
     useMemo(() => publicView(state), [state]),
   );
   const now = useNow();
-  const player = view.players.find((p) => p.id === view.turn?.player);
+  const current = activePlayer(view);
+  const player = view.players.find((p) => p.id === current);
 
   return (
     <main className="relative h-dvh w-full">

@@ -316,6 +316,33 @@ const goOn: Play = async ({ canvasElement }) => {
   await userEvent.click(resume);
 };
 
+/** Bia calls the last letter: she stays the current player while the TV reveals the word, then nobody is. */
+export const LastLetter: Story = {
+  args: {
+    start: ended(completed, {
+      phase: { kind: "turn" },
+      turn: { player: "bia" },
+      round: makeRound({
+        word: "aeroporto",
+        category: "places",
+        revealed: [0, 1, 2, 3, 5, 6, 7, 8],
+        startingPlayer: "bia",
+      }),
+    }),
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const current = () =>
+      within(canvasElement).queryByText(t("ui-player-panel.current"));
+    await userEvent.click(
+      button(canvasElement, t("ui-alphabet.callAdmin", { letter: "P" })),
+    );
+    await expect(button(canvasElement, nextName)).toBeVisible();
+    await expect(current()).toBeVisible();
+    await waitFor(() => expect(current()).toBeNull(), { timeout: 20_000 });
+  },
+};
+
 /** The button starts the next round, after the last-place card, and the turn's controls show. */
 export const NextRound: Story = {
   args: {

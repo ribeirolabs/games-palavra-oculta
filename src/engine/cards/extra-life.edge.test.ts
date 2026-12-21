@@ -159,6 +159,7 @@ describe("extra-life edge cases", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(maxWrongGuessesOf(ended, "ana")).toBe(2);
   });

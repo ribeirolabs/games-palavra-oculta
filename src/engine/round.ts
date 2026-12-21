@@ -44,10 +44,12 @@ export function closeRound(
       // rules.md: a carried streak stays frozen until its owner's first turn.
       p.id === carrier || p.streakFrozen ? p : { ...p, streak: 0 },
     ),
-    phase:
-      end.kind === "completed"
-        ? { kind: "roundEnd", end }
-        : { kind: "roundEnd", end, revealed },
+    phase: {
+      kind: "roundEnd",
+      end,
+      ...(end.kind !== "completed" && { revealed }),
+      ...(state.turn && { lastPlayer: state.turn.player }),
+    },
     turn: null,
     turnTimer: null,
     countdown: null,

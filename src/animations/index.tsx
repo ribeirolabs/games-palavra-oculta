@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
+import { activePlayer } from "../engine/view";
 import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
@@ -103,7 +104,7 @@ function useHiddenCards(
               '[data-part="waiting-double"], [data-part="waiting-bet"]',
             ),
         ),
-      waiting(view.turn?.player, playing + 1),
+      waiting(activePlayer(view), playing + 1),
     );
 
     for (const card of hidden) card.style.visibility = "hidden";

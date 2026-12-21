@@ -206,6 +206,7 @@ describe("playerLeaves during a turn or at round end", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(next.events).toContainEqual(
       expect.objectContaining({ kind: "roundEnded" }),
@@ -228,6 +229,7 @@ describe("playerLeaves during a turn or at round end", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed,
+      lastPlayer: "ana",
     });
     expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", revealed });
   });

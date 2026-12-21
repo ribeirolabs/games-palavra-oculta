@@ -81,6 +81,7 @@ describe("typed guesses against the word", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana", points: 8 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(player(next, "ana")?.score).toBe(8);
   });
@@ -161,6 +162,7 @@ describe("a guess with one tile hidden", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana", points: 2 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
   });
 
@@ -286,6 +288,7 @@ describe("a wrong guess by the last player in", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(next.players.map((p) => p.score)).toEqual([9, 7, 2]);
     expect(next.players.map((p) => p.streak)).toEqual([0, 0, 0]);
@@ -457,6 +460,7 @@ describe("the Cut In guess", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno", points: 12 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(player(next, "bruno")).toMatchObject({
       score: 12,
@@ -494,6 +498,7 @@ describe("the Cut In guess", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana", points: 12 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(player(next, "ana")?.score).toBe(12);
     expect(player(next, "bruno")?.score).toBe(0);
@@ -535,6 +540,7 @@ describe("scores and streaks after a guess", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno", points: 12 },
       revealed: expect.any(Array),
+      lastPlayer: "bruno",
     });
     expect(next.players.map((p) => [p.score, p.streak])).toEqual([
       [0, 0],
@@ -577,6 +583,7 @@ describe("the end screen's turned positions on phrases", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "ana", points: 14 },
       revealed,
+      lastPlayer: "ana",
     });
     expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", revealed });
     expect(player(next, "ana")?.score).toBe(14);
@@ -596,6 +603,7 @@ describe("the end screen's turned positions on phrases", () => {
       kind: "roundEnd",
       end: { kind: "guessed", by: "bruno", points: 22 },
       revealed: [0, 1, 2, 4, 5, 7, 8, 9, 10, 11, 12],
+      lastPlayer: "ana",
     });
   });
 
@@ -623,6 +631,7 @@ describe("the end screen's turned positions on phrases", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: [0, 3, 6, 7, 8, 10, 11],
+      lastPlayer: "ana",
     });
   });
 });

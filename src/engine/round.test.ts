@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { allCards } from "./cards";
 import { closeRound, roundOver } from "./round";
-import { publicView } from "./view";
+import { activePlayer, publicView } from "./view";
 import type { CardDefinition, GameState, RoundEnd } from "./types";
 
 // No card has a `roundEnd` hook yet; a fake one checks that hooks run.
@@ -83,6 +83,12 @@ describe("closeRound", () => {
     expect(next.nextId).toBe(6);
   });
 
+  it.each(ends)("the last player stays the active one: $kind", (end) => {
+    const next = closeRound(makeState({ turn: { player: "bruno" } }), end);
+    expect(next.turn).toBeNull();
+    expect(activePlayer(publicView(next))).toBe("bruno");
+  });
+
   it("a guessed round's end lists the positions still hidden", () => {
     const next = closeRound(withRevealed([9, 0, 5, 2, 12]), guessed);
     expect(next.events.at(-1)).toMatchObject({
@@ -125,7 +131,7 @@ describe("closeRound", () => {
   it("a guessed round's end screen keeps the positions the guess turned over", () => {
     const next = closeRound(withRevealed([9, 0, 5, 2, 12]), guessed);
     const revealed = [1, 4, 7, 8, 10, 11];
-    expect(next.phase).toEqual({ kind: "roundEnd", end: guessed, revealed });
+    expect(next.phase).toMatchObject({ end: guessed, revealed });
     expect(next.events.at(-1)).toMatchObject({ revealed });
   });
 
@@ -147,6 +153,7 @@ describe("closeRound", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: [0, 2, 3, 4, 5, 7, 9, 10, 11],
+      lastPlayer: "ana",
     });
   });
 
@@ -155,6 +162,7 @@ describe("closeRound", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed" },
+      lastPlayer: "ana",
     });
     expect("revealed" in next.phase).toBe(false);
   });
@@ -373,6 +381,7 @@ describe("round end edge cases", () => {
       kind: "roundEnd",
       end: { kind: "nobody" },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toEqual(["manual"]);

@@ -7,7 +7,7 @@ import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
-import { singleView } from "../../engine/view";
+import { activePlayer, singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useSounds } from "../../hooks/useSounds";
@@ -119,7 +119,7 @@ export function SingleStage({
   inert,
 }: SingleStageProps) {
   const now = useNow();
-  const current = view.turn?.player;
+  const current = activePlayer(view);
   const player = view.players.find((p) => p.id === current);
   const onPlaceClick =
     onCardClick && current !== undefined
