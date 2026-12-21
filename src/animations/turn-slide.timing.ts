@@ -4,6 +4,7 @@ import { config } from "../engine/config";
 import { timeLeft } from "../engine/timer";
 import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
 import { activePlayer } from "../engine/view";
+import { ease } from "./motion";
 import { showsAt } from "../hooks/useBeforeLetter";
 
 /**
@@ -33,6 +34,17 @@ export const SLIDE = {
   admin: 0.3,
   refill: 0.3,
 } as const;
+
+/** The plate dips as it lands, and comes back: as the turn arrives, and as Second Chance keeps it. */
+export const dip = [
+  { translate: "0 0", easing: ease.out },
+  {
+    translate: `0 ${SLIDE.hit.y}px`,
+    offset: SLIDE.hit.down / (SLIDE.hit.down + SLIDE.hit.back),
+    easing: ease.io,
+  },
+  { translate: "0 0" },
+];
 
 /**
  * The plate going to `to`: from `from`, from above when `from` is null (a

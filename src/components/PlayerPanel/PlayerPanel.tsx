@@ -14,11 +14,11 @@ import {
   type LeavingMark,
 } from "../../animations/mark-exit.timing";
 import { ease } from "../../animations/motion";
-import { dip } from "../../animations/self-play";
 import {
   landsAt,
   moves,
   onSlideTime,
+  dip,
   SLIDE,
   travelOf,
   type TurnSlide,
