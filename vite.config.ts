@@ -14,7 +14,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "engine",
-          include: ["src/engine/**/*.test.ts", "src/animations/**/*.test.ts"],
+          include: ["src/{engine,animations,sounds}/**/*.test.ts"],
           environment: "node",
         },
       },

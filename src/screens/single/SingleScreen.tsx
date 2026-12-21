@@ -10,6 +10,7 @@ import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
+import { useSounds } from "../../hooks/useSounds";
 import { useNow, useTicker } from "../../hooks/useTicker";
 import type { Dispatch } from "../../storage/useGame";
 import { handDetails, type Moment, type Panel } from "../moment";
@@ -34,6 +35,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(live, dispatch);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
+  useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
     dispatch({ type: "openCardDetails", details: handDetails(owner, place) });

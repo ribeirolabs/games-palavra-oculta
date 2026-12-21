@@ -1,4 +1,5 @@
 import { settleIncoming } from "./resume";
+import { releaseTurnTimer } from "./timer";
 import type { Action, ActionHandlers, GameState, PauseReason } from "./types";
 
 /**
@@ -96,7 +97,7 @@ export function reduceWith(
   const handler = handlers[action.type] as
     ((state: GameState, action: Action) => GameState) | undefined;
   if (!handler) return state;
-  const given = { ...state, events: [] };
+  const given = { ...releaseTurnTimer(state, action.now), events: [] };
   const next = handler(given, action);
   if (next === given) return state;
   return { ...settleIncoming(state, next, action), lastAction: action };

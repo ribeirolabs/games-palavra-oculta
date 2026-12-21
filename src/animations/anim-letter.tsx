@@ -14,8 +14,12 @@ import {
   FIRST_TILE_AT,
   letterCountsAt,
   letterSteps,
+  POINTS_AFTER,
   RIGHT_SHOWS_AT,
+  STAR_POINTS_AFTER,
+  STAR_TURN_AFTER,
   TILE_GAP,
+  WORD_SHAKES_AT,
   WRONG_SHOWS_AT,
 } from "./anim-letter.timing";
 import {
@@ -406,13 +410,13 @@ export default function LetterAnimation({
         // The star's own beats in the reference
         const b = floats
           ? {
-              turn: 0.04,
+              turn: STAR_TURN_AFTER,
               drop: 0.32,
               show: 0.5,
               fly: 0.9,
               flyFor: 0.45,
               gone: 1.35,
-              bump: 1.37,
+              bump: STAR_POINTS_AFTER,
             }
           : {
               turn: 0,
@@ -421,7 +425,7 @@ export default function LetterAnimation({
               fly: 0.85,
               flyFor: 0.5,
               gone: 1.3,
-              bump: 1.34,
+              bump: POINTS_AFTER,
             };
 
         // The tile lifts, turns over and drops back
@@ -559,7 +563,7 @@ export default function LetterAnimation({
       if (used) drops("waiting", shows);
       if (betUsed) drops("bet", shows);
       // The word says no
-      sayNo(play, parts.board, 0.75);
+      sayNo(play, parts.board, WORD_SHAKES_AT);
       // One chance less
       play(parts.count, [{ scale: 1.7 }, { scale: 1 }], 1.3, 0.35, out);
       flash.play(
