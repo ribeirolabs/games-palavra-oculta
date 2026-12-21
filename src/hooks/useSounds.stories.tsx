@@ -77,6 +77,20 @@ function Demo() {
       card,
       () => act({ type: "playCard", player: "nina", card }),
     ]),
+    // The streak card waits for Continuar, then goes to the hand.
+    [
+      "Continue",
+      () => {
+        const card = state.pendingCards[0];
+        const owner = state.players.find((p) => p.id === card?.player);
+        if (card && owner)
+          act({
+            type: "resolveIncomingCard",
+            pending: card.id,
+            discard: owner.hand.length,
+          });
+      },
+    ],
     ["Menu", menu],
     ["Undo", undo],
     // As another read of the saved game
@@ -156,8 +170,11 @@ export const Rules: Story = {
     await click("R", [r]);
     await click("Undo", ["stop"]);
     await click("R", [r]);
-    // A second letter mid-scene replaces the first.
-    await click("P", ["stop", `${one}, streak-step 2.6 x1`]);
+    // The card waits for Continuar: another letter is refused until then.
+    await click("P", []);
+    // Continuar stops the fanfare, and plays nothing itself.
+    await click("Continue", ["stop"]);
+    await click("P", [`${one}, streak-step 2.6 x1`]);
     // The letter that ends the round plays, with no diamond.
     await click("E", ["stop", one], "letterRevealed, roundEnded");
     await click("Undo", ["stop"]);
