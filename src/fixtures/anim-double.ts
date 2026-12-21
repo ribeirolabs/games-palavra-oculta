@@ -17,7 +17,7 @@ import { makePlayer, makeRound, makeState, sampleSettings } from ".";
 import { down, up } from "./wire-reaction";
 
 // Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
-// anim-double and anim-letter.
+// anim-played-card, anim-double and anim-letter.
 
 export interface DoubleSetup {
   /** Doubles already active. */
@@ -317,6 +317,44 @@ export async function doubleLeaves(root: HTMLElement) {
   await eventually(() => expect(shown(oldPile(root))).toBe(true));
   await eventually(() => expect(shown(oldPile(root))).toBe(false));
 }
+
+/** "Palavra vale" is as wide as its number again, at its own size. */
+const worthRests = (root: HTMLElement) =>
+  getComputedStyle(part(root, "worth-number")!).scale === "1" &&
+  part(root, "worth-number")!.style.width === "";
+
+/** The played card lifts, its icon lands beside the number, and the number counts up from `from` to `to`. */
+export const playedCounts =
+  (card: "bet" | "waiting", from: number, to: number) =>
+  async ({ canvasElement: root }: { canvasElement: HTMLElement }) => {
+    const icon = () => part(root, `icon-${card}`);
+    const flying = () => part(root, "flying-icon");
+    await expect(stageWorth(root)).toBe(String(from));
+    const values = record(() => stageWorth(root));
+    const touches = record(() => {
+      const mark = [flying(), icon()].find(shown);
+      if (!mark || mark === flying()) return false;
+      return (
+        mark.getBoundingClientRect().left <=
+        part(root, "worth-number")!.getBoundingClientRect().right
+      );
+    });
+    const twice = record(() => shown(flying()) && shown(icon()));
+    await act(root);
+    await eventually(() => expect(shown(flying())).toBe(true));
+    await eventually(() => expect(shown(icon())).toBe(true));
+    await eventually(() => expect(stageWorth(root)).toBe(String(to)));
+    await eventually(() => expect(worthRests(root)).toBe(true));
+    await settled(root);
+    await expect(flying()).toBeNull();
+    const seen = values.stop().map(Number);
+    await expect(seen[0]).toBe(from);
+    await expect(seen.at(-1)).toBe(to);
+    await expect(seen.length).toBeGreaterThan(4);
+    await expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    await expect(touches.stop()).toEqual([false]);
+    await expect(twice.stop()).toEqual([false]);
+  };
 
 /** How many times the real badge grows, until `stop()`. */
 export function badgePops(root: HTMLElement) {

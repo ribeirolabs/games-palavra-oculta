@@ -1,43 +1,29 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { waitingOf } from "../components/StageFooter/wells";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import type { AnimationProps } from ".";
-import {
-  BADGE_AFTER,
-  BADGE_POP,
-  BUMP,
-  doubleEndedSeconds,
-  FLY,
-  LIFT,
-  SCORE_POP,
-  SECOND,
-} from "./anim-double.timing";
-import { HAND_SLIDE } from "./anim-card-play.timing";
+import { BUMP, doubleEndedSeconds, FLY, SCORE_POP } from "./anim-double.timing";
 import { Before } from "./Before";
 import {
   dropDouble,
   ease,
   flyDouble,
-  moveHand,
   panelScore,
   partsRoot,
-  placesChange,
   reducedMotion,
   stageParts,
   timeline,
   toLayer,
   track,
-  type HandChange,
   type StageParts,
 } from "./motion";
 
-const { out, back } = ease;
+const { out } = ease;
 
 /**
- * A Double outside a letter: played, it lifts out of its well; ended, it flies
- * to the score after a right guess, or drops when the turn ends. One that ends
- * with a letter plays inside anim-letter.
+ * A Double that ends outside a letter: it flies to the score after a right
+ * guess, or drops when the turn ends. One that ends with a letter plays inside
+ * anim-letter.
  */
 export default function DoubleAnimation({
   event: liveEvent,
@@ -65,52 +51,7 @@ export default function DoubleAnimation({
     if (!el || !parts || !before) return;
     const { play, after, stop } = timeline();
 
-    if (event.kind === "doublePlayed") {
-      const main = partsRoot(el);
-      const pile = main?.querySelector('[data-part="waiting-double"]');
-      const player = before.players.find((p) => p.id === event.player);
-      const second = !!player?.waitingDouble;
-      const hand: HandChange | undefined = player && {
-        index: player.hand.findIndex((c) => !c.faceDown && c.card === "double"),
-        change: "out",
-        held: player.hand.length - 1,
-        waiting: waitingOf(player),
-      };
-      // Behind the first one, it leaves its place: from a hand of four or
-      // five, the others close the gap and grow meanwhile. The first one stays
-      // in the place it was held in, so no place changes.
-      if (second && main && hand && placesChange(hand))
-        moveHand(play, main, el, hand, 0, HAND_SLIDE);
-      if (second)
-        play(
-          pile?.firstElementChild,
-          [{ translate: "-16px 14px" }, { translate: "0 0" }],
-          0,
-          SECOND,
-          out,
-        );
-      else
-        play(
-          pile,
-          [{ translate: "0 28px" }, { translate: "0 0" }],
-          0,
-          LIFT,
-          out,
-        );
-      // The second's "×4" is already there, in place of "×2": it pops at once.
-      const popAt = second ? 0 : LIFT + BADGE_AFTER;
-      play(
-        pile?.querySelector('[data-part="double-badge"]'),
-        [
-          { scale: 0.6, opacity: second ? 1 : 0 },
-          { scale: 1, opacity: 1 },
-        ],
-        popAt,
-        BADGE_POP,
-        back,
-      );
-      after(second ? SECOND : popAt + BADGE_POP, onDone);
-    } else if (event.kind === "doubleEnded") {
+    if (event.kind === "doubleEnded") {
       // Until the scene unmounts, so nothing shows between it and the next one
       for (const part of [
         parts.row,
