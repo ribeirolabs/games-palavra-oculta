@@ -28,6 +28,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** play-sounds, sound-round-end (merged)
 - **Done when:** As its plan says.
 
+### anim-idle-screens
+
+- **Goal:** Idle motion on the title screen (big card turns in 3D with crossing light, back cards drift), the podium (light crosses the winners' blocks, gold glow behind) and the shop (cards for sale turn, out of step; Rara glows; hand cards float at the discard step). Unaffordable and unchosen cards, rays and other places stay still. Nothing moves with reduced motion.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** `src/theme/idle.css`, `C/{Startup,Podium,Pedestal,Shop}`, `AN/anim-startup.tsx`, stories
+- **Depends on:** nothing. Built in the `idle-animations` branch and session
+- **Done when:** As the goal says, and the code reviews pass.
+
 ## Done
 
 ### anim-ban-letter
