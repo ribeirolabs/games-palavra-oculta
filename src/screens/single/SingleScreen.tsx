@@ -10,6 +10,7 @@ import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
+import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useSounds } from "../../hooks/useSounds";
 import { useNow, useTicker } from "../../hooks/useTicker";
@@ -36,7 +37,8 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(live, dispatch);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
-  useGrowOnTurn(view.turn?.player);
+  const drawn = useHeldRoundEnd(view);
+  useGrowOnTurn(drawn.turn?.player);
   useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
@@ -51,7 +53,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       {moments.map(([path, M]) => (
         <M
           key={path}
-          view={view}
+          view={drawn}
           dispatch={dispatch}
           panel={panel}
           setPanel={setPanel}

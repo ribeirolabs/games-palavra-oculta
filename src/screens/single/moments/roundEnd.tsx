@@ -15,7 +15,9 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
   const covered = isCovered(view);
   const podium = view.afterRound?.podium ?? false;
   const next = () => dispatch({ type: "nextRound" });
-  useShortcuts(covered ? {} : { Enter: next });
+  // The full-hand choice's scene still plays over the results (useHeldRoundEnd).
+  const choosing = view.pauseReasons.includes("incomingCard");
+  useShortcuts(covered || choosing ? {} : { Enter: next });
 
   return (
     <SingleStage
@@ -32,6 +34,7 @@ function Results({ view, dispatch, onCardClick }: MomentProps) {
               keys: [t("ui-host-controls.keyEnter")],
               shortcut: "Enter",
               tone: "gold",
+              disabled: choosing,
               onClick: next,
             },
           ]}

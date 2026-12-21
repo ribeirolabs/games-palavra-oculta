@@ -292,7 +292,7 @@ export interface Timer {
   durationMs: number;
   /** `null` while paused. */
   endsAt: number | null;
-  /** Running, but the count only starts then: a streak card's scene plays first. */
+  /** Running, but the count only starts then: a streak card's or a full-hand choice's scene plays first. */
   heldUntil?: number;
   remainingMs: number;
   /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */

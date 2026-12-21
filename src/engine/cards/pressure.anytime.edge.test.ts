@@ -476,7 +476,9 @@ describe("the wait under the scene, interrupted", () => {
       },
       back,
     );
-    expect(s.turnTimer?.endsAt).toBe(back + 5000);
+    expect(s.turnTimer?.endsAt).toBe(
+      back + 5000 + config.choiceWaitSeconds.keep * 1000,
+    );
     expect(player(s, "ana").hand).toHaveLength(3);
   });
 });

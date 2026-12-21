@@ -1,7 +1,8 @@
+import { config } from "./config";
 import { continueNextRound } from "./actions/nextRound";
 import { lastPlaceHold } from "./getting/last-place";
 import { drawPrize } from "./getting/prize";
-import { setPauseReason } from "./timer";
+import { holdTurnTimer, setPauseReason } from "./timer";
 import type { ActionMeta, GameState, HeldBack, PlayerId } from "./types";
 
 /**
@@ -51,7 +52,8 @@ function withoutLeavers(state: GameState): GameState {
 /**
  * cards.md, Hand rules: the game waits while a full-hand choice waits, or the
  * last-place cards are shown. Carries on with what was held back once neither
- * does, and turns the `incomingCard` pause on and off with the choices.
+ * does, and turns the `incomingCard` pause on and off with the choices. The turn
+ * timer that goes on, or starts, still waits for the choice's scene.
  */
 export function settleIncoming(
   before: GameState,
@@ -64,7 +66,15 @@ export function settleIncoming(
   }
   const has = state.pendingCards.length > 0;
   // A timer the resumed step started paused resumes at the same `now`.
-  return before.pendingCards.length > 0 === has
-    ? state
-    : setPauseReason(state, "incomingCard", has, meta.now);
+  if (before.pendingCards.length > 0 !== has)
+    state = setPauseReason(state, "incomingCard", has, meta.now);
+  return holdTurnTimer(state, choiceSceneMs(state), meta.now);
+}
+
+/** How long the full-hand choice just made plays; 0 without one. */
+function choiceSceneMs(state: GameState): number {
+  const made = state.events.find((e) => e.kind === "incomingCardResolved");
+  if (!made) return 0;
+  const { keep, refuse } = config.choiceWaitSeconds;
+  return Math.round((made.discard === "new" ? refuse : keep) * 1000);
 }

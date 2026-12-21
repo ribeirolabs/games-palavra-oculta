@@ -69,6 +69,8 @@ export const config = {
   // scenes: the letter's, each tile after its first, and each card's. They
   // cover the lengths in the animations' timing files.
   streakWaitSeconds: { letter: 3.7, nextTile: 0.3, card: 4.55 },
+  // Scope (rules.md, Turns): the same for the scene of a full-hand choice.
+  choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
   // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled
