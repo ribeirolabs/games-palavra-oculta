@@ -54,7 +54,7 @@ export const panel = tv({
     dense: { true: {}, false: {} },
     /** Three marks or more: smaller and closer, to leave the name some room. */
     many: { true: {}, false: {} },
-    /** TV only: the row's plate is sliding, so the stone is a layer and the wood is the plate's. */
+    /** On the TV, the row's plate is sliding, so the stone is a layer and the wood is the plate's. In the admin's list, the list draws the wood. */
     plated: { true: {}, false: {} },
   },
   compoundVariants: [
@@ -222,10 +222,27 @@ export const panel = tv({
     {
       layout: "admin",
       current: true,
+      class: { label: "text-gold-260" },
+    },
+    // The list's wood slides under the rows' content: the current row leaves its own to it.
+    {
+      layout: "admin",
+      current: true,
+      plated: false,
       class: {
         root: "border-gold-260 texture-wood [--wood-stop:85%] [--wood-to:var(--color-price-text)]",
-        label: "text-gold-260",
       },
+    },
+    {
+      layout: "admin",
+      current: true,
+      plated: true,
+      class: { root: "border-transparent" },
+    },
+    {
+      layout: "admin",
+      plated: true,
+      class: { header: "relative z-2", body: "relative z-2" },
     },
     {
       layout: "admin",

@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
+import { reducedMotion, ease } from "../../animations/motion";
+import { SLIDE } from "../../animations/turn-slide.timing";
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
 import { measure, thinScrollbar } from "../../components/AdminMoment/variants";
 import { useMarkExits } from "../../components/marks";
@@ -9,7 +11,7 @@ import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { closedTilePoints } from "../../engine/letterWorth";
 import { heldByHost } from "../../engine/reduce";
-import type { GameState, MessageKey } from "../../engine/types";
+import type { GameState, MessageKey, PlayerId } from "../../engine/types";
 import { activePlayer, hostView } from "../../engine/view";
 import { useRevealing } from "../../hooks/useRevealing";
 import { useSounds } from "../../hooks/useSounds";
@@ -49,9 +51,12 @@ const page = tv({
     // Over the column's right padding, so a scrollbar fits beside the rows.
     list: [
       thinScrollbar,
-      "-mr-3 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto",
+      // Relative: the wood is placed in it.
+      "relative -mr-3 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto",
     ],
     row: "w-[calc(var(--side)-26px)] flex-none",
+    // The current row's wood, under the rows' content (z-2).
+    wood: "pointer-events-none absolute z-1 rounded-lg border-l-4 border-gold-260 texture-wood [--wood-stop:85%] [--wood-to:var(--color-price-text)]",
     center: [
       thinScrollbar,
       "flex min-w-0 flex-1 flex-col [@media(max-height:480px),(max-height:700px)_and_(max-width:860px)]:overflow-y-scroll",
@@ -175,6 +180,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
               <div
                 key={player.id}
                 ref={player.id === currentPlayer ? currentRef : undefined}
+                data-row={player.id}
                 className={page.row()}
               >
                 <PlayerPanel
@@ -188,6 +194,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                         : undefined
                   }
                   maxWrongLetters={maxWrongLetters}
+                  plated
                   streak={
                     player.streak !== null && (
                       <StreakTray
@@ -214,6 +221,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                 />
               </div>
             ))}
+            <ListWood current={currentPlayer} />
           </div>
           <Undo {...moment} />
         </div>
@@ -279,5 +287,59 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * The current row's wood, with its gold edge, drawn by the list under the
+ * rows' content. When the turn passes it slides to the new row; it appears in
+ * place when nobody had the turn, and under reduced motion.
+ */
+function ListWood({ current }: { current: PlayerId | undefined }) {
+  const wood = useRef<HTMLDivElement>(null);
+  // Where it is, and whose row that was.
+  const last = useRef<{ id: PlayerId; box: Keyframe } | null>(null);
+  useLayoutEffect(() => {
+    const el = wood.current;
+    const row = el?.parentElement?.querySelector<HTMLElement>(
+      `:scope > [data-row="${current}"]`,
+    );
+    if (!el || !row || current === undefined) {
+      last.current = null;
+      return;
+    }
+    const place = () => {
+      const box = {
+        top: `${row.offsetTop}px`,
+        left: `${row.offsetLeft}px`,
+        width: `${row.offsetWidth}px`,
+        height: `${row.offsetHeight}px`,
+      };
+      Object.assign(el.style, box);
+      last.current = { id: current, box };
+    };
+    const was = last.current;
+    place();
+    const glide =
+      was && was.id !== current && !reducedMotion()
+        ? el.animate([was.box, last.current!.box], {
+            duration: SLIDE.admin * 1000,
+            easing: ease.io,
+          })
+        : null;
+    const observer = new ResizeObserver(place);
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+      if (glide && glide.playState !== "finished" && last.current) {
+        // A turn passing again mid-slide goes on from where it is.
+        const { top, left, width, height } = getComputedStyle(el);
+        last.current = { ...last.current, box: { top, left, width, height } };
+      }
+      glide?.cancel();
+    };
+  }, [current]);
+  return current === undefined ? null : (
+    <div ref={wood} aria-hidden="true" className={page.wood()} />
   );
 }

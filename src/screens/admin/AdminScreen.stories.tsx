@@ -20,6 +20,8 @@ import {
 } from "../../fixtures";
 import { betGame, expectReason } from "../../fixtures/all-or-nothing-closed";
 import { pointsAre } from "../../fixtures/anim-double";
+import { SLIDE } from "../../animations/turn-slide.timing";
+import { fakeReducedMotion } from "../../fixtures/anim-attack-open";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
@@ -1115,5 +1117,119 @@ export const BetCloses: Story = {
     await expect(canvas.getByText("Metade da palavra já aberta")).toBeVisible();
     await expect(canvas.getByText("Vale 8")).toBeVisible();
     await expectPage(canvasElement);
+  },
+};
+
+// ---------- The wood slides
+
+/** Bia, Leo and Nina at the letter limit, so the host passes each turn at once. */
+const passing = (turn: string | null) => {
+  const at = game({
+    players: players
+      .slice(0, 3)
+      .map((p) => ({ ...p, wrongLetters: 3, out: false })),
+    turn: turn === null ? null : { player: turn },
+    phase:
+      turn === null
+        ? { kind: "roundEnd", end: { kind: "nobody" } }
+        : { kind: "turn" },
+  } as Partial<GameState>);
+  return turn === null
+    ? at
+    : startTimer(
+        at,
+        "turnTimer",
+        { kind: "turn", owner: turn, durationMs: 60_000 },
+        Date.now(),
+      );
+};
+
+/** Nina to play, or nobody until "Host" gives her the turn. */
+function Passing({ turn = "nina" }: { turn?: string | null }) {
+  const [state, setState] = useState(() => passing(turn));
+  return (
+    <>
+      <AdminScreen
+        state={state}
+        dispatch={(action) =>
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+        }
+      />
+      <button
+        type="button"
+        className="fixed right-0 bottom-0 z-50 bg-iron-975 px-2 text-brass-300"
+        onClick={() => setState(passing("nina"))}
+      >
+        Host
+      </button>
+    </>
+  );
+}
+
+const woodOf = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-row] ~ [aria-hidden="true"]');
+const rowOf = (root: HTMLElement, id: string) =>
+  root.querySelector<HTMLElement>(`[data-row="${id}"]`)!;
+const pass = (root: HTMLElement) =>
+  userEvent.click(within(root).getByRole("button", { name: /^Passar a vez/ }));
+
+/** The turn passes from Nina to Bia: the wood goes to Bia's row in 0.3 s, and Bia's row says so at once. */
+export const WoodSlides: Story = {
+  render: () => <Passing />,
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    await expect(wood.offsetTop).toBe(rowOf(root, "nina").offsetTop);
+    await pass(root);
+    await expect(
+      within(rowOf(root, "bia")).getByText("Joga agora"),
+    ).toBeVisible();
+    const [glide] = wood.getAnimations();
+    await expect(glide?.effect?.getTiming().duration).toBe(SLIDE.admin * 1000);
+    glide!.finish();
+    await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
+    await expect(wood.offsetHeight).toBe(rowOf(root, "bia").offsetHeight);
+  },
+};
+
+/** Nobody had the turn: the wood appears on Nina's row, with no motion. */
+export const WoodAppears: Story = {
+  render: () => <Passing turn={null} />,
+  play: async ({ canvasElement: root }) => {
+    await expect(woodOf(root)).toBeNull();
+    await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+    const wood = woodOf(root)!;
+    await expect(wood.getAnimations()).toEqual([]);
+    await expect(wood.offsetTop).toBe(rowOf(root, "nina").offsetTop);
+  },
+};
+
+/** The turn passes again mid-slide: the wood goes on from where it is. */
+export const WoodChained: Story = {
+  render: () => <Passing />,
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    await pass(root);
+    wood.getAnimations()[0]!.pause();
+    wood.getAnimations()[0]!.currentTime = (SLIDE.admin * 1000) / 2;
+    const mid = getComputedStyle(wood).top;
+    await pass(root);
+    const [glide] = wood.getAnimations();
+    await expect((glide!.effect as KeyframeEffect).getKeyframes()[0]!.top).toBe(
+      mid,
+    );
+    glide!.finish();
+    await expect(wood.offsetTop).toBe(rowOf(root, "leo").offsetTop);
+  },
+};
+
+/** Under reduced motion the wood is on the new row at once. */
+export const WoodReducedMotion: Story = {
+  render: () => <Passing />,
+  beforeEach: fakeReducedMotion,
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    await pass(root);
+    await expect(wood.getAnimations()).toEqual([]);
+    await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
   },
 };

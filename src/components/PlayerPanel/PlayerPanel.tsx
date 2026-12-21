@@ -62,7 +62,11 @@ export interface PlayerPanelProps {
   place?: number;
   /** When given, every card in the panel opens its details. A played Double isn't one: it left the hand. */
   onCardClick?: (index: number) => void;
-  /** TV only: the row's plate is sliding. The panel draws its stone in a layer under it, and the current one leaves its wood, light and bar to the plate. */
+  /**
+   * On the TV, the row's plate is sliding: the panel draws its stone in a
+   * layer under it, and the current one leaves its wood, light and bar to the
+   * plate. In the admin's list, the list draws the current row's wood.
+   */
   plated?: boolean;
   /** TV only: the plate set off from or to this player, whose look was `was` until then. */
   swap?: { slide: TurnSlide; was: "current" | undefined };
@@ -115,7 +119,7 @@ export function PlayerPanel(props: PlayerPanelProps) {
     guessing: admin && guessing,
     dense,
     many: marks.filter((m) => !m.closing).length > 2,
-    plated: !admin && plated,
+    plated,
   });
   const own = !admin && current && !plated;
   const { letters, guesses } = counters(player, maxWrongLetters, s);
