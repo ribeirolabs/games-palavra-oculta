@@ -145,7 +145,10 @@ export function StartupIntro(props: StartupProps) {
     // screen's own key handler: capture runs before it on the same window.
     const skip = (event: KeyboardEvent) => {
       if (!isStartKey(event)) return;
-      const live = el.getAnimations({ subtree: true });
+      // Not the idle loops: they have no end to jump to
+      const live = el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
       if (!live.length) return;
       event.stopImmediatePropagation();
       event.preventDefault();

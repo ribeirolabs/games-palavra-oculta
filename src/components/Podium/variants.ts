@@ -8,7 +8,7 @@ export const podium = tv({
     light:
       "absolute top-[calc(100%-1800px)] size-[2300px] -translate-x-1/2 opacity-38",
     glow: "absolute inset-0 bg-radial from-gold-260/30 to-transparent to-42%",
-    rays: "absolute inset-0 texture-rays [--rays-alpha:.3] [--rays-fade:25%] [--rays-shade:0]",
+    rays: "try-rays absolute inset-0 texture-rays [--rays-alpha:.3] [--rays-fade:25%] [--rays-shade:0]",
     header:
       "relative mt-[26px] flex max-w-[1840px] flex-col items-center text-center",
     kicker: "font-ui text-[38px] leading-[43px] font-bold text-cream-300",

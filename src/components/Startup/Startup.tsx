@@ -26,19 +26,19 @@ export function Startup({ mode, onPlay }: StartupProps) {
       <div ref={frameRef} data-part="frame" className={s.frame()}>
         <div data-part="floor" className={s.floor()} />
         <div data-part="back-left" className={s.backLeft()}>
-          <div className={s.backZoom()}>
+          <div className={s.backZoom({ class: "try-back" })}>
             <CardBack />
           </div>
         </div>
         <div data-part="back-right" className={s.backRight()}>
-          <div className={s.backZoom()}>
+          <div className={s.backZoom({ class: "try-back" })}>
             <CardBack />
           </div>
         </div>
         <div data-part="hero" className={s.hero({ class: "transform-3d" })}>
           <div className={s.heroZoom({ class: "transform-3d" })}>
             {/* The back only shows while the intro turns the card over */}
-            <div className="relative transform-3d">
+            <div className="try-hero relative transform-3d">
               <div className="backface-hidden">
                 <HeroCard />
               </div>
@@ -145,7 +145,7 @@ function HeroCard() {
     <div
       role="img"
       aria-label={t("ui-startup.name")}
-      className="h-[740px] w-[520px] rounded-[44px] bg-linear-165 from-gold-145 via-gold-260 via-35% to-gold-510 p-4 shadow-hero outline-4 outline-ink"
+      className="try-hero-face h-[740px] w-[520px] rounded-[44px] bg-linear-165 from-gold-145 via-gold-260 via-35% to-gold-510 p-4 shadow-hero outline-4 outline-ink"
     >
       <div className="relative flex h-full flex-col items-center rounded-[28px] bg-linear-to-b from-iron-730 to-iron-910 to-88%">
         <svg

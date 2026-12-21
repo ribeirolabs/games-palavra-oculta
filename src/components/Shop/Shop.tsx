@@ -100,7 +100,12 @@ export function Shop({
             faded: other,
           });
           const back = (
-            <div className={v.zoom()}>
+            <div
+              className={v.zoom({
+                class:
+                  affordable && !other ? `try-offer try-offer-${o}` : undefined,
+              })}
+            >
               <Card card={{ faceDown: true, back: o }} />
               <div
                 role="img"
@@ -152,7 +157,12 @@ export function Shop({
 
       <div className={s.hand()}>
         {player.hand.map((card, i) => (
-          <div key={i} className={s.held()}>
+          <div
+            key={i}
+            className={s.held({
+              class: discarding ? "try-discard" : undefined,
+            })}
+          >
             <Card card={card} onClick={onOpenCard && (() => onOpenCard(i))} />
             {discarding &&
               (onDiscard ? (

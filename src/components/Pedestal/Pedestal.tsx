@@ -45,8 +45,10 @@ export function Pedestal({
   const [min, max] = bodyHeights[size];
   const ratio = topScore > 0 ? Math.min(score / topScore, 1) : 0;
 
+  const winner = size === "podium" && medal === "gold";
+
   return (
-    <div className={s.root()}>
+    <div className={s.root({ class: winner ? "try-winner" : undefined })}>
       <div className={s.header()}>
         <span className={s.name()}>{name}</span>
         {badge && <span className="shrink-0">{badge}</span>}
