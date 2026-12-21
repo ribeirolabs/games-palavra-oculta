@@ -12,6 +12,22 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
+### sound-card-play
+
+- **Goal:** Make the sound of playing a card, `card-play`, with the owner and play it once for each card played from a hand. Cut In and defenses get their own later.
+- **Covers:** `docs/design/sounds.md` (the `card-play` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-card-play.md`
+- **Depends on:** play-sounds, sound-round-end (merged)
+- **Done when:** As its plan says.
+
+### sound-card-arrive
+
+- **Goal:** Make the sound of a new card, `card-arrive`, with the owner and play it as each new card arrives, the same for every card.
+- **Covers:** `docs/design/sounds.md` (the `card-arrive` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-card-arrive.md`
+- **Depends on:** play-sounds, sound-round-end (merged)
+- **Done when:** As its plan says.
+
 ## Done
 
 ### anim-ban-letter
