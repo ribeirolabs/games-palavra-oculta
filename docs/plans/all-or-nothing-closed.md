@@ -16,7 +16,7 @@ The work is planned as three tasks, in this order. Stories next to an owned file
 
 ### engine-bet-view
 
-- **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` (new). It doesn't touch `E/view.test.ts`.
+- **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` and `K/all-or-nothing.view.edge.test.ts` (new), `E/winners.ts` (the podium drops the bet), `C/StageFooter/wells.ts` (`placesOf` only), and one story each in `C/StageFooter/` and `C/AdminTurn/`. It doesn't touch `E/view.test.ts`.
 - **Depends on:** `engine-card-play-time`, which shares `E/types.ts` and `E/view.ts`. It merges first, and this task rebases on it.
 
 ### all-or-nothing-closed (this id)
@@ -51,7 +51,7 @@ Run the four checks in AGENTS.md after each step.
      - cards.md, after the card list: "All or Nothing, once played, lasts until its player's word guess or the end of their turn. The "more than half hidden" limit is checked again at the guess: below it, a correct guess scores normally and a miss wipes nothing, though it still counts as a wrong guess (owner decision 47). How the screens show it: [screens.md](screens.md), All or Nothing closed."
    - Check: the AdminTurn and both cardDetails stories.
 3. **ui-bet-waiting, plumbing.**
-   - `wells.ts` takes `Waiting = { double, bet }`, built by `waitingOf(player)`, and `HandPlace` adds `"bet"`. There are `max(3, held + waiting places)` places.
+   - `wells.ts` takes `Waiting = { double, bet }`, built by `waitingOf(player)`, and `HandPlace` adds `"bet"`. There are `max(3, held + waiting places, highest waiting slot + 1)` places, so a card waiting past the held ones is always drawn.
    - Every call site passes `waitingOf(player)` for the hand: `Before`, `motion` (`HandChange`, `handWell`, `leftFrom`, `moveHand`), `useHiddenCards` (it also skips `waiting-bet`), the five one-line animations, `anim-double`'s hand change and `anim-letter`'s hand.
    - Uses that are about the Double's own scenes keep `.double`: `anim-double`'s `second`, `anim-letter`'s `waited` and `used`, and `useBeforeLetter`'s `hasDouble`, since the bet has no exit drop to wait for.
    - Nothing looks different yet. Check: all `Animations/*` stories pass unchanged.
