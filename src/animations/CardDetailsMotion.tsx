@@ -23,7 +23,7 @@ import {
   toLayer,
   type Box,
 } from "./motion";
-import { flatten, SG, target, VD } from "./self-play";
+import { flatten, target, VD } from "./self-play";
 import { ground, handOf } from "./undone-play";
 
 const styles = cardDetails({ layout: "stage" });
@@ -134,13 +134,9 @@ function goalOf(
   view: PublicView,
 ): { card: Box; tilt: number; by: Eased } | undefined {
   const { card, owner } = details;
-  if (
-    !card.faceDown &&
-    (card.card === "second-chance" || card.card === "extra-life")
-  ) {
+  if (!card.faceDown && card.card === "extra-life") {
     const to = target(main, layer, view, owner, card.card);
-    const fly = card.card === "second-chance" ? SG.fly : VD.fly;
-    return to && { card: to, tilt: 0, by: [fly, "io"] };
+    return to && { card: to, tilt: 0, by: [VD.fly, "io"] };
   }
   const waits = waitingPlace(main, details);
   if (waits) return { card: home(waits.card, layer), tilt: 0, by: PLAY.land };
@@ -228,8 +224,7 @@ const isPlayed = (
 ) =>
   (at.kind ?? "hand") === "hand" &&
   !card.faceDown &&
-  // Second Chance is played in the pause after a miss.
-  (before.phase.kind === "turn" || before.phase.kind === "afterMiss") &&
+  before.phase.kind === "turn" &&
   after.lastActionType === "playCard" &&
   after.lastCard === card.card &&
   // `lastCard` can be left from an earlier play.
@@ -412,23 +407,18 @@ export function CardDetailsMotion({
       faceAt,
       FACE,
     );
-    // It is gone as it lands on the player's name or guesses left.
-    const played =
-      kind === "play" && goal && !details.card.faceDown
-        ? details.card.card
-        : null;
-    const gone =
-      played === "second-chance"
-        ? SG.gone
-        : played === "extra-life"
-          ? VD.gone
-          : 0;
-    if (gone) {
+    // Extra Life is gone as it lands on the guesses left.
+    if (
+      kind === "play" &&
+      goal &&
+      !details.card.faceDown &&
+      details.card.card === "extra-life"
+    ) {
       cardMoves.play(
         flying,
         [{ opacity: 1 }, { opacity: 0 }],
-        card[0] - gone,
-        gone,
+        card[0] - VD.gone,
+        VD.gone,
       );
       // Its idle turn freezes and flattens in 0.1 s, as on the stage.
       flatten(cardMoves.play, flying, "--idle-card");

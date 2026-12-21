@@ -82,8 +82,8 @@ function SelfScene({ scene, onDone }: { scene: SelfPlay; onDone: () => void }) {
     if (card === "second-chance") {
       const prompt = part("after-miss");
       const flying = part("after-miss-card");
-      if (fromDetails || !goal)
-        play(prompt, [{ opacity: 0 }, { opacity: 0 }], 0, SG.fly);
+      // Not from its details: the pause offers no Jogar, only Usar.
+      if (!goal) play(prompt, [{ opacity: 0 }, { opacity: 0 }], 0, SG.fly);
       else if (prompt && flying) {
         const shadow = getComputedStyle(flying).boxShadow;
         for (const el of [...(flying.parentElement?.children ?? [])])

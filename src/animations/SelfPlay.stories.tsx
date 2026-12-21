@@ -61,7 +61,6 @@ const openCard = (index: number): ActionInput => ({
   type: "openCardDetails",
   details: { kind: "hand", owner: "nina", index },
 });
-const close: ActionInput = { type: "closeCardDetails" };
 
 /** Nina's panel in the stage's row. */
 const ninaPanel = (root: HTMLElement) =>
@@ -124,51 +123,26 @@ const ended = async (root: HTMLElement) => {
  * One card in every frame, from the prompt to the name's text, where it is
  * gone; then the plate dips.
  */
-const keepsTurn =
-  (from: "prompt" | "details"): Story["play"] =>
-  async ({ canvasElement: root }) => {
-    if (from === "details") {
-      act(root);
-      await eventually(() => expect(part(root, "details-motion")).toBeNull());
-    }
-    const cards = record(() => cardsShown(root, "second-chance"));
-    const start =
-      from === "details" ? big(root)! : part(root, "after-miss-card")!;
-    const box = centre(start);
-    const was = start.getBoundingClientRect();
-    if (from === "details") {
-      // As Jogar does: two actions
-      act(root);
-      act(root);
-    } else act(root);
-    await expect(part(root, "self-play")).not.toBeNull();
-    const flying =
-      from === "details"
-        ? part(root, "flying-details")!
-        : part(root, "after-miss-card")!;
-    seek(root, 0);
-    if (from === "prompt") await expect(near(centre(flying), box)).toBe(true);
-    else {
-      const { left, top, width } = flying.getBoundingClientRect();
-      await expect(
-        Math.hypot(left - was.left, top - was.top, width - was.width),
-      ).toBeLessThan(2);
-      // The prompt under the details doesn't show again.
-      for (const prompt of root.querySelectorAll('[data-part="after-miss"]'))
-        await expect(shown(prompt)).toBe(false);
-    }
-    await expect(dipped(root)).toBe(0);
-    seek(root, SG.fly - 0.0001);
-    const end = centre(flying);
-    const name = nameText(root);
-    await expect(Math.hypot(end.x - name.x, end.y - name.y)).toBeLessThan(1.5);
-    await expect(end.width).toBeLessThan(box.width / 2);
-    seek(root, SG.fly + SLIDE.hit.down);
-    await expect(dipped(root)).toBeCloseTo(SLIDE.hit.y);
-    seek(root, 0);
-    await ended(root);
-    await expect(cards.stop()).toEqual([1, 0]);
-  };
+const keepsTurn: Story["play"] = async ({ canvasElement: root }) => {
+  const cards = record(() => cardsShown(root, "second-chance"));
+  const box = centre(part(root, "after-miss-card")!);
+  act(root);
+  await expect(part(root, "self-play")).not.toBeNull();
+  const flying = part(root, "after-miss-card")!;
+  seek(root, 0);
+  await expect(near(centre(flying), box)).toBe(true);
+  await expect(dipped(root)).toBe(0);
+  seek(root, SG.fly - 0.0001);
+  const end = centre(flying);
+  const name = nameText(root);
+  await expect(Math.hypot(end.x - name.x, end.y - name.y)).toBeLessThan(1.5);
+  await expect(end.width).toBeLessThan(box.width / 2);
+  seek(root, SG.fly + SLIDE.hit.down);
+  await expect(dipped(root)).toBeCloseTo(SLIDE.hit.y);
+  seek(root, 0);
+  await ended(root);
+  await expect(cards.stop()).toEqual([1, 0]);
+};
 
 const missed = (
   miss: ActionInput,
@@ -181,23 +155,13 @@ const missed = (
 
 export const SecondChance: Story = {
   args: missed(missLetter),
-  play: keepsTurn("prompt"),
+  play: keepsTurn,
 };
 export const SecondChanceSingle = single(SecondChance);
 
 export const SecondChanceAfterGuess: Story = {
   args: missed(missGuess),
-  play: keepsTurn("prompt"),
-};
-
-/** The pause has no Jogar today (`useCardPlay`): the host closes and plays in two actions. */
-export const SecondChanceFromDetails: Story = {
-  args: {
-    ...missed(missLetter),
-    then: [openCard(1), close, playCard("second-chance")],
-    single: true,
-  },
-  play: keepsTurn("details"),
+  play: keepsTurn,
 };
 
 /** The hand keeps its three places, so the lifted Double stays put. */
@@ -211,7 +175,7 @@ export const SecondChanceBesideDouble: Story = {
     const tops = record(() =>
       Math.round(realPile(root)!.getBoundingClientRect().top),
     );
-    await keepsTurn("prompt")!(context);
+    await keepsTurn!(context);
     await expect(new Set(tops.stop()).size).toBe(1);
   },
 };
