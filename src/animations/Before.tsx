@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 
 import { HandSlots } from "../components/StageFooter/StageFooter";
 import { waitingOf } from "../components/StageFooter/wells";
-import { timelineNow, withLeaving } from "../components/marks";
+import { LeavingContext, timelineNow, withLeaving } from "../components/marks";
 import { StageInfo, StagePlayers } from "../components/StageView/StageView";
 import type { PublicView } from "../engine/types";
 import { useNow } from "../hooks/useTicker";
@@ -41,11 +41,20 @@ export function Before({
   after?: PublicView;
   parts: StageParts;
 }) {
+  // The marks still leaving from an earlier scene, as the real row draws them.
+  const pending = useContext(LeavingContext);
   const [view] = useState(() =>
     after
       ? withLeaving(
           before,
-          nextLeaving({}, before, after, timelineNow(), true, reducedMotion()),
+          nextLeaving(
+            pending,
+            before,
+            after,
+            timelineNow(),
+            true,
+            reducedMotion(),
+          ),
         )
       : before,
   );

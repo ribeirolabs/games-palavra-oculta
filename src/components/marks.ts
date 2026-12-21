@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useEffect, useMemo, useState } from "react";
 
 import {
   MARK_GONE_AT,
@@ -22,6 +22,21 @@ export const marksOf = (player: PublicPlayer) =>
 
 /** Now, on the document's timeline, as the exits' `start`. */
 export const timelineNow = () => Number(document.timeline.currentTime ?? 0);
+
+/**
+ * The marks leaving the drawn players, for the scenes' copies of the row: a
+ * mark lifted by one scene still leaves in the next one's copy.
+ */
+export const LeavingContext = createContext<Leaving>({});
+
+/** The leaving marks on a view from `useMarkExits`. */
+export const leavingOf = (view: PublicView): Leaving =>
+  Object.fromEntries(
+    view.players.flatMap((p) => {
+      const { leaving } = p as PublicPlayer & { leaving?: Leaving[string] };
+      return leaving ? [[p.id, leaving]] : [];
+    }),
+  );
 
 /** `view` with each player's leaving marks on it; itself when none leave. */
 export function withLeaving<V extends PublicView>(

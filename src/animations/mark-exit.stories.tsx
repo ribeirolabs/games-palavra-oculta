@@ -99,6 +99,25 @@ export const CurseOnRightLetterSingle: Story = {
   play: curseLeavesOnLetter,
 };
 
+/** A second letter right after: the Curse still waits for its exit, in the next scene's old row too. */
+export const CurseThenAnotherLetter: Story = {
+  args: {
+    start: withMarks({ cursed: true }, []),
+    actions: [call("R"), call("Z")],
+  },
+  play: async (context) => {
+    const root = context.canvasElement;
+    await eventually(() => expect(showing(root, "curse")).toBeGreaterThan(0));
+    await act(root);
+    const clicked = performance.now();
+    await act(root);
+    await sleep(1200 - (performance.now() - clicked));
+    await expect(showing(root, "curse")).toBeGreaterThan(0);
+    await eventually(() => expect(showing(root, "curse")).toBe(0));
+    await expect(performance.now() - clicked).toBeGreaterThan(1450);
+  },
+};
+
 /** mk_vez: Nina's time is up and the host passes; her Pressure and Davi's Block leave together, as the turn goes to Rui. */
 export const PressureAndBlockOnTurnChange: Story = {
   args: {

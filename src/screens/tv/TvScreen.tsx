@@ -3,7 +3,11 @@ import { useMemo } from "react";
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
 import { useGrowOnTurn } from "../../components/idle";
-import { useMarkExits } from "../../components/marks";
+import {
+  LeavingContext,
+  leavingOf,
+  useMarkExits,
+} from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf } from "../../components/StageFooter/wells";
@@ -91,7 +95,9 @@ function TvStage({ state }: { state: GameState }) {
           ))
         }
       />
-      <Animations view={live} finishing={finishing} />
+      <LeavingContext value={leavingOf(view)}>
+        <Animations view={live} finishing={finishing} />
+      </LeavingContext>
     </main>
   );
 }
