@@ -1,9 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn } from "storybook/test";
 
-import type { CardId, HeldCard, Letter, PublicTimer } from "../../engine/types";
+import type {
+  CardId,
+  HeldCard,
+  HostView,
+  Letter,
+  PublicTimer,
+} from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { expectReason } from "../../fixtures/all-or-nothing-closed";
 import { t } from "../../i18n";
 import { AdminTurn } from "./AdminTurn";
 
@@ -435,3 +443,116 @@ export const DoubleWaitingLegendDrops: Story = {
     await expect(legend!.right).toBeCloseTo(row.right, 0);
   },
 };
+
+type Reason = HostView["allOrNothingClosed"];
+
+const playBet = () => ({
+  name: t("ui-admin-turn-controls.playCard", {
+    card: t("i18n-cards.all-or-nothing.name"),
+  }),
+});
+
+/** Nina holds Tudo ou nada, which can't be played for this reason. */
+const closedFor = (closedReason: Reason): Story => ({
+  args: {
+    ...view([up("all-or-nothing", 2), up("x-ray"), down("shield")]),
+    playable: ["x-ray"],
+    closedReason,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("button", playBet())).toBeDisabled();
+    await expectReason(canvasElement, closedReason);
+  },
+});
+
+/** all-or-nothing-closed: the reason under the greyed Jogar. */
+export const BetClosedHalf: Story = closedFor("half");
+export const BetClosedActive: Story = closedFor("active");
+export const BetClosedNoPoints: Story = closedFor("noPoints");
+
+/** Paused with nothing else against it: Jogar is grey, and no reason shows. */
+export const BetPaused: Story = {
+  args: {
+    ...BetClosedHalf.args,
+    playable: ["all-or-nothing", "x-ray"],
+    closedReason: null,
+    paused: true,
+    locked: true,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("button", playBet())).toBeDisabled();
+    await expectReason(canvasElement, null);
+  },
+};
+
+/** The button above switches between `closedReason` and none. */
+const switches = (closedReason: Reason, startsClosed: boolean): Story => ({
+  args: BetClosedHalf.args,
+  render: function Switch(args) {
+    const [closed, setClosed] = useState(startsClosed);
+    return (
+      <>
+        <button type="button" onClick={() => setClosed(!closed)}>
+          Host
+        </button>
+        <AdminTurn
+          {...args}
+          playable={closed ? ["x-ray"] : ["all-or-nothing", "x-ray"]}
+          closedReason={closed ? closedReason : null}
+        />
+      </>
+    );
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await document.fonts.ready;
+    const bet = canvas.getByRole("button", playBet());
+    const boxes = () =>
+      [...canvasElement.querySelectorAll("button, [data-part]")].map((el) =>
+        JSON.stringify(el.getBoundingClientRect()),
+      );
+    const before = boxes();
+    await expectReason(canvasElement, startsClosed ? closedReason : null);
+    await userEvent.click(canvas.getByRole("button", { name: "Host" }));
+    // Both fade: the text and Jogar's colors.
+    await expect(bet.getAnimations().length).toBeGreaterThan(0);
+    await expect(
+      canvas
+        .getByText(t(`all-or-nothing-closed.${closedReason!}`))
+        .getAnimations().length,
+    ).toBeGreaterThan(0);
+    await expectReason(canvasElement, startsClosed ? null : closedReason);
+    if (startsClosed) await expect(bet).toBeEnabled();
+    else await expect(bet).toBeDisabled();
+    await expect(boxes()).toEqual(before);
+  },
+});
+
+/** A correct letter opens half of the word: Jogar and the reason fade, and nothing moves. */
+export const BetClosesMidTurn: Story = switches("half", false);
+/** The bet already on is used up: the reason fades out and Jogar comes back. */
+export const BetReasonClears: Story = switches("active", true);
+
+/** The longest reason in a center this wide, with three places or, beside a Double, four. */
+const closedAt = (boxWidth: number, places: 3 | 4): Story => ({
+  args: {
+    ...longest,
+    ...view(
+      [up("all-or-nothing", 2), up("remove-3-letters", 1), down("shield")],
+      ["G"],
+      { doubles: places - 3 },
+    ),
+    playable: ["remove-3-letters"],
+    closedReason: "half",
+  },
+  parameters: { boxWidth },
+  play: ({ canvasElement }) => expectReason(canvasElement, "half"),
+});
+
+export const BetClosed300: Story = closedAt(300, 3);
+export const BetClosed340: Story = closedAt(340, 3);
+export const BetClosed400: Story = closedAt(400, 3);
+export const BetClosed1600: Story = closedAt(1600, 3);
+export const BetClosedFourPlaces300: Story = closedAt(300, 4);
+export const BetClosedFourPlaces340: Story = closedAt(340, 4);
+export const BetClosedFourPlaces400: Story = closedAt(400, 4);
+export const BetClosedFourPlaces900: Story = closedAt(900, 4);

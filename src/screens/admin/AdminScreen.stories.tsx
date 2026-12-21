@@ -18,6 +18,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { betGame, expectReason } from "../../fixtures/all-or-nothing-closed";
 import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
@@ -975,3 +976,45 @@ export const DoubleWaiting960x600: Story = pageAt(
 );
 export const DoubleWaiting2560x1080: Story = widePageAt("2560x1080");
 DoubleWaiting2560x1080.args = { state: waiting([up("double"), down()]) };
+
+/** all-or-nothing-closed: Nina's first points clear one reason, and the letter that opens half brings another. */
+export const AllOrNothingCloses: Story = {
+  render: function Closes({ dispatch }) {
+    const [state, setState] = useState(() =>
+      betGame("split", { roundPoints: 0 }),
+    );
+    return (
+      <AdminScreen
+        state={state}
+        dispatch={(action) => {
+          dispatch(action);
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+        }}
+      />
+    );
+  },
+  globals: at("1440x900"),
+  play: async ({ canvas, canvasElement }) => {
+    const bet = () =>
+      canvas.getByRole("button", {
+        name: t("ui-admin-turn-controls.playCard", {
+          card: t("i18n-cards.all-or-nothing.name"),
+        }),
+      });
+    const call = (letter: string) =>
+      userEvent.click(
+        canvas.getByRole("button", {
+          name: t("ui-alphabet.callAdmin", { letter }),
+        }),
+      );
+    await expectReason(canvasElement, "noPoints");
+    await expect(bet()).toBeDisabled();
+    await call("R");
+    await expectReason(canvasElement, null);
+    await expect(bet()).toBeEnabled();
+    await call("O");
+    await expectReason(canvasElement, "half");
+    await expect(bet()).toBeDisabled();
+    await expectPage(canvasElement);
+  },
+};

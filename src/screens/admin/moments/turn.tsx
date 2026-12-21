@@ -54,6 +54,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       hand={player.hand}
       waiting={player.waitingDouble}
       playable={view.playable}
+      closedReason={view.allOrNothingClosed}
       shortcuts={adminKeys(view)}
       onPause={() =>
         dispatch({ type: "setPause", reason: "manual", paused: !paused })

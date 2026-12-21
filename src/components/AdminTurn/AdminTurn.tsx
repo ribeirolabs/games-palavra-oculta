@@ -2,6 +2,7 @@ import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
 import type {
   CardId,
+  HostView,
   Letter,
   LetterState,
   PublicCard,
@@ -20,7 +21,8 @@ import {
   type HandPlace,
   type WaitingDouble,
 } from "../StageFooter/wells";
-import { turnBody } from "./variants";
+import { ClosedReason } from "./ClosedReason";
+import { fadeOff, turnBody } from "./variants";
 
 export interface AdminTurnProps {
   playerName: string;
@@ -47,6 +49,8 @@ export interface AdminTurnProps {
   waiting: WaitingDouble;
   /** `HostView.playable`. */
   playable: CardId[];
+  /** `HostView.allOrNothingClosed`, shown under a held Tudo ou nada. */
+  closedReason?: HostView["allOrNothingClosed"];
   onPause: () => void;
   onPass: () => void;
   onLetter: (letter: Letter) => void;
@@ -95,6 +99,7 @@ export function AdminTurn({
   hand,
   waiting,
   playable,
+  closedReason = null,
   onPause,
   onPass,
   onLetter,
@@ -302,10 +307,14 @@ export function AdminTurn({
                             className={adminButton({
                               size: "sm",
                               disabled: off,
+                              className: fadeOff({ off }),
                             })}
                           >
                             {t("ui-admin-turn-controls.play")}
                           </button>
+                        )}
+                        {!card.faceDown && card.card === "all-or-nothing" && (
+                          <ClosedReason reason={closedReason} />
                         )}
                       </div>
                     );

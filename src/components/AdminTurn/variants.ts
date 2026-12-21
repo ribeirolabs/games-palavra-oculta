@@ -33,7 +33,7 @@ export const turnBody = tv({
       3: { hand: "grid-cols-3 gap-2.5" },
       // From `host-panel-double-full-hand`: smaller buttons under the cards too.
       4: {
-        hand: "grid-cols-4 gap-2 [&>*>:last-child]:px-0.5 [&>*>:last-child]:text-[14px]",
+        hand: "grid-cols-4 gap-2 [&>*>:nth-child(2)]:px-0.5 [&>*>:nth-child(2)]:text-[14px]",
       },
     },
     swatch: {
@@ -42,4 +42,22 @@ export const turnBody = tv({
       banned: { swatch: "border-dashed border-rust-500 bg-iron-895" },
     },
   },
+});
+
+/** Why Tudo ou nada is closed: the texts lie over each other, and one shows at a time. */
+export const closedReason = tv({
+  slots: {
+    root: "grid justify-items-center text-center font-ui text-[13px]/4 text-balance text-brass-305",
+    text: "col-start-1 row-start-1 transition-[opacity,visibility] duration-200",
+  },
+  variants: {
+    shown: { true: {}, false: { text: "invisible opacity-0" } },
+  },
+  defaultVariants: { shown: false },
+});
+
+/** Fades a button into and out of its disabled look. Flat, but still a gradient: that is what can fade. */
+export const fadeOff = tv({
+  base: "transition duration-200",
+  variants: { off: { true: "bg-linear-to-b from-iron-910 to-iron-910" } },
 });
