@@ -252,7 +252,7 @@ const MAX_LATE = 0.2;
 export const startIn = (at: number, waited: number): number | null =>
   waited - at > MAX_LATE ? null : Math.max(0, at - waited);
 
-/** A tick as each of a running countdown's last `seconds` appears, down to 1, then the buzzer at zero, also with no ticks. */
+/** A tick as each of a running countdown's last `seconds` appears, down to 1, then, for a turn only, the buzzer at zero, also with no ticks. */
 export function ticksFor(
   timer: PublicTimer | null,
   seconds: number,
@@ -272,7 +272,7 @@ export function ticksFor(
     .map(({ at }): Cue => ({ name: "timer-tick", at, speed: 1 }));
   // A turn waits at zero for the host, so a resume there has nothing left to announce.
   const upAt = (endsAt - now) / 1000;
-  return remainingMs > 0 && upAt >= 0
+  return timer.kind === "turn" && remainingMs > 0 && upAt >= 0
     ? [...ticks, { name: "timer-up", at: upAt, speed: 1 }]
     : ticks;
 }
