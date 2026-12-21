@@ -364,9 +364,15 @@ const aposta=(on=true,vale=30)=>{from('hX',{o:0});from('kT',{o:1});from('w7',{ry
 // a card that pays: it swells, flies to the score and goes into it
 const paga=(k,t)=>{const s=.95,q=k==='bet'?1436:1235;to(k,t,.1,{s:s*1.06,x:q-93*.057,y:788-126*.057},out);to(k,t+.1,.1,{s,x:q,y:788},io);to(k,t+.2,.5,at(mid(),.285),io);to(k,t+.65,.06,{o:0},lin);
  set('sc',t+.7,{s:1.35});to('sc',t+.7,.25,{s:1},out)};
+// played: the card goes up and lands on the number of "Palavra vale", covering it; the number changes under it, and the triple shows as the card leaves.
+// It stays whole and solid and comes back to wait lifted: the card that pays goes to the score, shrinks and is gone
+const encosta=v=>{const T=.4,s=.62,h=T+.6,c={x:P.vale.x+P.vale.w-20-93*s,y:P.vale.y+P.vale.h/2-126*s,s};mark(T,'Joga a carta');to('bet',T,.15,{y:776},out);to('bet',T+.15,.45,c,io);
+ to('bet',h,.08,{s:s*.93,x:c.x+93*s*.07,y:c.y+126*s*.07},out);to('bet',h+.08,.12,c,io);set('worth',h,{v});
+ mark(h+.3,'Vale o triplo');to('bet',h+.3,.45,{x:BET.x,y:BET.y,s:BET.s},io);to('worth',h+.45,.18,{s:1.4},out);to('worth',h+1.05,.3,{s:1},io);to('cam',h+1.7,.4,{})};
 const cai=(k,t)=>to(k,t,.35,{y:856,o:0},inn);
 const S={
-ap_joga(){aposta(false);mark(.4,'Joga a carta');to('bet',.4,.25,{y:788},out);mark(.75,'Vale o triplo');set('worth',.75,{v:30,s:1.3});to('worth',.75,.35,{s:1},out);to('cam',2,.5,{})},
+ap_joga(){aposta(false);encosta(30)},
+ap_joga2(){aposta(false);from('worth',{v:20});from('hB',{o:0});from('dob',{...BET,x:1235});encosta(60)},
 ap_acerta(){aposta();mark(.4,'Acerta a palavra');paga('bet',.4);to('cam',1.6,.6,{})},
 ap_erra(){aposta();const t=.4,h=t+.9,c=mid();mark(t,'A palavra nega');[16,-13,9,-5,0].forEach((x,i)=>to('word',t+i*.07,.07,{x:P.w.x+x},io));
  set('ch',t+.35,{v:1,s:1.7,r:1});to('ch',t+.35,.35,{s:1},out);set('ch',t+1.25,{r:0});
@@ -449,11 +455,11 @@ um(){elimina(['H'],['el1'])},
 tres(){elimina(['C','J','V'],['el3b','el3a','el3c'])},
 carta(){from('hX',{o:0});ganha();
  mark(3.6,'Vai para a mão');to('veil',3.6,.4,{o:0});to('rew',3.6,.55,{x:1436,y:816,s:.95},io);to('rew',4.15,.1,{s:.98,y:812},out);to('rew',4.25,.12,{s:.95,y:816},io);to('cam',4.4,.5,{})}};
-const measure=()=>{const r=$('r2').firstElementChild,w=pos(mword.firstElementChild);
- P={w:{x:w.x,y:w.y},d1:pos(tray(davi)[0]),d3:pos(tray(davi)[2]),b:pos(bdg),kR:pos(slots[17]),kL:pos(slots[11]),kT:pos(slots[19]),rm:Object.fromEntries(Object.entries(RM).map(([l,i])=>[l,pos(slots[i])])),sc:pos(O.sc.n),rs:pos(rewS),w2:{},w6:{}};
+const measure=()=>{const r=$('r2').firstElementChild,w=pos(mword.firstElementChild);worth.textContent='Palavra vale 30';
+ P={w:{x:w.x,y:w.y},d1:pos(tray(davi)[0]),d3:pos(tray(davi)[2]),b:pos(bdg),kR:pos(slots[17]),kL:pos(slots[11]),kT:pos(slots[19]),rm:Object.fromEntries(Object.entries(RM).map(([l,i])=>[l,pos(slots[i])])),sc:pos(O.sc.n),vale:pos(worth),rs:pos(rewS),w2:{},w6:{}};
  O.word.init.x=w.x;O.word.init.y=w.y;[2,6].forEach(i=>P['w'+i]={x:w.x+142*i,y:w.y+60});
  const m=[...$('r0').querySelectorAll('div')].find(e=>/width: 45px; height: 76px/.test(e.getAttribute('style')||''));const p=pos(m);P.row={x:p.x,y:p.y}};
-const N={hit:['Não se defende','Ataque'],Escudo:['Escudo','Ataque'],Reverso:['Reverso','Ataque'],Desvio:['Desvio','Ataque'],Captura:['Captura','Ataque'],certa:['Letra certa','Na vez'],errada:['Letra errada','Na vez'],estrela:['Letra com estrela','Na vez'],carta:['Ganha uma carta','Na vez'],cheia:['Ganha com a mão cheia','Na vez'],um:['Eliminar 1 letra','Na vez'],tres:['Eliminar 3 letras','Na vez'],ap_joga:['Joga','Tudo ou nada'],ap_acerta:['Acerta','Tudo ou nada'],ap_erra:['Erra','Tudo ou nada'],ap_solta:['Vez acaba sem chute','Tudo ou nada'],ap_dobro:['Acerta com Dobro ao lado','Tudo ou nada']};
+const N={hit:['Não se defende','Ataque'],Escudo:['Escudo','Ataque'],Reverso:['Reverso','Ataque'],Desvio:['Desvio','Ataque'],Captura:['Captura','Ataque'],certa:['Letra certa','Na vez'],errada:['Letra errada','Na vez'],estrela:['Letra com estrela','Na vez'],carta:['Ganha uma carta','Na vez'],cheia:['Ganha com a mão cheia','Na vez'],um:['Eliminar 1 letra','Na vez'],tres:['Eliminar 3 letras','Na vez'],ap_joga:['Joga','Tudo ou nada'],ap_joga2:['Joga com Dobro ao lado','Tudo ou nada'],ap_acerta:['Acerta','Tudo ou nada'],ap_erra:['Erra','Tudo ou nada'],ap_solta:['Vez acaba sem chute','Tudo ou nada'],ap_dobro:['Acerta com Dobro ao lado','Tudo ou nada']};
 return{measure,scenes:Object.fromEntries(Object.keys(N).map(k=>[k,{name:N[k][0],group:N[k][1],play:S[k]}]))}});
 addStage('st-rodada',(E,st)=>{const{obj,op,tf,collect,to,set,from,mark,come,go,shake}=E,X=JSON.parse($('data-rodada').textContent);
 const q=(n,s)=>n.querySelector(s),mix=(a,b,p)=>`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*p))})`;
