@@ -1,4 +1,9 @@
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
@@ -359,8 +364,15 @@ export function WordBoard(props: WordBoardProps) {
                   return (
                     <div
                       key={slot.index}
+                      style={{ "--tile-index": slot.index } as CSSProperties}
                       className={
                         [
+                          // EXPERIMENT: idle.css turns the closed tiles; still
+                          // while the host types on them or aims at one
+                          slot.letter === null &&
+                            guess === undefined &&
+                            !picking &&
+                            "idle-tile",
                           j > 0 && "-ml-[136px]",
                           lifted && up.lift(),
                           badged && up.glow(),

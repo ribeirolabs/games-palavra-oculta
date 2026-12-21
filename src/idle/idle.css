@@ -4,6 +4,8 @@
  *   With data-hurry (the timer's last seconds) it shakes once a second.
  * - .idle-card: a card in the stage's hand floats; a rare one also glows.
  * - .idle-single: a card shown on its own turns slowly in 3D.
+ * - .idle-tile: the word's closed tiles turn in 3D, one after the other. Open
+ *   letters stay still, to be read.
  * Only transforms and overlays move, so the layout never shifts.
  */
 
@@ -67,8 +69,29 @@
   [data-idle] .idle-single {
     animation: idle-turn 6s linear infinite;
   }
+
+  /* `transform`, since a raised tile uses `translate`. */
+  [data-idle] .idle-tile {
+    animation: idle-tile-tilt 6s ease-in-out calc(var(--tile-index) * -0.45s)
+      infinite;
+  }
 }
 
+@keyframes idle-tile-tilt {
+  0%,
+  100% {
+    transform: perspective(1200px) rotateY(-11deg);
+  }
+  25% {
+    transform: perspective(1200px) rotateX(7deg);
+  }
+  50% {
+    transform: perspective(1200px) rotateY(11deg);
+  }
+  75% {
+    transform: perspective(1200px) rotateX(-7deg);
+  }
+}
 @keyframes idle-sheen {
   35%,
   100% {
