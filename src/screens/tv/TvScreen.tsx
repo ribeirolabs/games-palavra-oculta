@@ -9,7 +9,7 @@ import { waitingOf } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, PublicView } from "../../engine/types";
-import { publicView } from "../../engine/view";
+import { activePlayer, publicView } from "../../engine/view";
 import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
@@ -52,7 +52,8 @@ function TvStage({ state }: { state: GameState }) {
   const view = useHeldRoundEnd(live);
   useGrowOnTurn(view.turn?.player);
   const now = useNow();
-  const player = view.players.find((p) => p.id === view.turn?.player);
+  const current = activePlayer(view);
+  const player = view.players.find((p) => p.id === current);
 
   return (
     <main

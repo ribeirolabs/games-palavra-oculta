@@ -38,7 +38,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* They settle fast, and grow back in 0.8 s. The light is there only during a turn. */
+  /*
+   * They settle fast, and grow back in 0.8 s. The light is there during a turn,
+   * and still on the last player once the round is over, when nothing moves.
+   */
   :root {
     --settle: 0.4s;
     transition:
@@ -50,7 +53,9 @@
   :root:has([data-paused]) {
     --settle: 0.3s;
   }
-  :root:has(.idle-light):not(:has([data-playing], [data-paused], .idle-shown)) {
+  :root:has(.idle-light):not(
+      :has([data-playing], [data-paused], .idle-shown, [data-part="round-end"])
+    ) {
     --idle-hand: 1;
     --hand-time: 0.8s;
 

@@ -129,6 +129,16 @@ function afterRound(state: GameState): PublicView["afterRound"] {
   return { podium, lastPlace: podium ? [] : lastPlaceRecipients(state) };
 }
 
+/** Whose turn it is, or whose it was when the round ended: the panels keep them current while the word is revealed. */
+export function activePlayer({
+  turn,
+  phase,
+}: Pick<PublicView, "turn" | "phase">): PlayerId | undefined {
+  return (
+    turn?.player ?? (phase.kind === "roundEnd" ? phase.lastPlayer : undefined)
+  );
+}
+
 /** For the TV: no hidden letter, no face-down defense, no typed guess. */
 export function publicView(state: GameState): PublicView {
   const { phase, round, settings } = state;

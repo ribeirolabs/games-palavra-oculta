@@ -148,6 +148,7 @@ describe("callLetter edge cases: accents and repeated letters", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed", by: "ana" },
+      lastPlayer: "ana",
     });
   });
 
@@ -163,6 +164,7 @@ describe("callLetter edge cases: accents and repeated letters", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed", by: "ana" },
+      lastPlayer: "ana",
     });
   });
 });
