@@ -9,7 +9,7 @@ import {
   nextLeaving,
   type Leaving,
 } from "./mark-exit.timing";
-import type { TurnSlide } from "./turn-slide.timing";
+import { SLIDE, type TurnSlide } from "./turn-slide.timing";
 
 type Marks = Partial<
   Record<"cursed" | "blocked" | "tolled" | "pressured", boolean>
@@ -17,7 +17,7 @@ type Marks = Partial<
 
 interface Setup {
   /** Marks per player; every player listed plays. */
-  players: Record<string, Marks & { double?: boolean }>;
+  players: Record<string, Marks & { double?: boolean; wrongGuesses?: number }>;
   turn?: string | null;
   timer?: number | null;
   events?: PublicGameEvent[];
@@ -43,6 +43,7 @@ function view({
         : { kind: "roundEnd" },
     players: Object.entries(players).map(([id, { double, ...marks }]) => ({
       id,
+      wrongGuesses: 0,
       cursed: false,
       blocked: false,
       tolled: false,
@@ -196,7 +197,18 @@ describe("when a mark leaves a player", () => {
     ).toEqual({ ana: [{ card: "pressure", start: at(0.55) }] });
   });
 
-  it("a wrong guess that ends a Double: Pressure waits for its end", () => {
+  it("a wrong guess that gives the turn back: Pressure waits for the sound too", () => {
+    expect(
+      leave(
+        { players: { ana: { pressured: true } } },
+        { players: { ana: { wrongGuesses: 1 } }, timer: 6 },
+      ),
+    ).toEqual({
+      ana: [{ card: "pressure", start: at(SLIDE.guess + MARK_EXIT.wait) }],
+    });
+  });
+
+  it("a turn that ends a Double: Pressure waits for its end", () => {
     const ended: PublicGameEvent = {
       id: 1,
       kind: "doubleEnded",

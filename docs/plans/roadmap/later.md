@@ -20,30 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** Needs design (inbox)
 - **Done when:** As its plan says.
 
-### sound-word-wrong
-
-- **Goal:** Make the wrong word sound, `word-wrong`, with the owner and play it on every wrong word guess, clear of the turn change sounds.
-- **Covers:** `docs/design/sounds.md` (the `word-wrong` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-word-wrong.md`
-- **Depends on:** play-sounds, sound-turn-change (merged)
-- **Done when:** As its plan says.
-
-### sound-round-start
-
-- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
-- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
-- **Depends on:** play-sounds, sound-turn-change (merged)
-- **Done when:** As its plan says.
-
-### sound-word-right
-
-- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess.
-- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
-- **Depends on:** play-sounds, play-flip-sounds (merged)
-- **Done when:** As its plan says.
-
 ### sound-round-end
 
 - **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
@@ -246,3 +222,35 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/sound-timer.md`. Includes `C/LobbyMoreOptions/`, `C/GameMenu/` and the engine's settings
 - **Depends on:** play-sounds (merged).
 - **Done when:** As its plan says.
+
+### sound-round-start
+
+- **Goal:** Make the round start sound, `round-start`, with the owner and play it once as each round starts.
+- **Covers:** `docs/design/sounds.md` (the `round-start` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-round-start.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-word-wrong
+
+- **Goal:** Make the wrong word sound, `word-wrong`, with the owner and play it on every wrong word guess, clear of the turn change sounds. After a wrong word the plate waits and leaves at 0.6 s, as the owner asked, and `turn-slide` and `turn-change` follow it.
+- **Covers:** `docs/design/sounds.md` (the `word-wrong` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-wrong.md`
+- **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-word-right
+
+- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess. That guess's letters no longer play `card-turn`, as the owner chose; `points-up` stays.
+- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
+- **Depends on:** play-sounds, play-flip-sounds (merged)
+- **Done when:** As its plan says.
+
+### fix-points-badge-timing
+
+- **Goal:** A right letter's points (the score and the +N in the player panels) appear only when the points animation lands.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing
+- **Done when:** As the goal says.

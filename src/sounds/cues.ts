@@ -1,9 +1,11 @@
 import { REVERSE_TURN_AT } from "../animations/anim-attack-redirect.timing";
+import { discardSteps } from "../animations/anim-discard.timing";
 import {
   DIAMONDS_LIGHT_AT,
   FLIP_AT,
   TRAY_FLIP_AT,
 } from "../animations/anim-earn-card.timing";
+import { CLOSE } from "../animations/anim-last-place.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -19,15 +21,26 @@ import {
   roundEndSteps,
   TURN_AT,
 } from "../animations/anim-round-end.timing";
-import { boughtSteps } from "../animations/anim-shop.timing";
-import { moves, nextSlide, travelOf } from "../animations/turn-slide.timing";
+import {
+  boughtSeconds,
+  boughtSteps,
+  shopHold,
+} from "../animations/anim-shop.timing";
+import {
+  missedGuess,
+  moves,
+  nextSlide,
+  travelOf,
+} from "../animations/turn-slide.timing";
 import { tilePoints } from "../engine/roundPoints";
 import type {
+  GameState,
   PlayerId,
   PublicGameEvent,
   PublicTimer,
   PublicView,
 } from "../engine/types";
+import { publicView } from "../engine/view";
 import { sceneSeconds } from "../hooks/useRevealing";
 
 // Which sounds each event makes and when, as in docs/design/sounds.md.
@@ -36,12 +49,15 @@ import { sceneSeconds } from "../hooks/useRevealing";
 const names = [
   "letter-right",
   "letter-wrong",
+  "word-wrong",
   "card-turn",
   "points-up",
   "streak-step",
   "streak-full",
+  "word-right",
   "turn-slide",
   "turn-change",
+  "round-start",
   "click",
   "timer-tick",
   "timer-up",
@@ -138,25 +154,33 @@ function sceneSounds(
         players: view.players.length,
         freeCard: false,
       });
-      if (!turning) return [];
-      const first = secondsBefore(event, view) + TURN_AT;
+      const start = secondsBefore(event, view);
+      const guessed = event.end.kind === "guessed";
+      const right: Cue[] = guessed
+        ? [{ name: "word-right", at: start, speed: 1 }]
+        : [];
+      if (!turning) return right;
       // Only a guess pays for the letters it turns: each one's points pop in, on the same note.
       const pays = (tilePoints(event.end, event.revealed.length) ?? 0) > 0;
-      return event.revealed.flatMap((_, i): Cue[] => {
-        const at = first + turnGap * i;
-        return [
-          cardTurn(at),
-          ...(pays
-            ? [
-                {
-                  name: "points-up" as const,
-                  at: at + POINTS_POP_AT,
-                  speed: 1,
-                },
-              ]
-            : []),
-        ];
-      });
+      return [
+        ...right,
+        ...event.revealed.flatMap((_, i): Cue[] => {
+          const at = start + TURN_AT + turnGap * i;
+          return [
+            // The owner wants no flips under a right guess's own sound.
+            ...(guessed ? [] : [cardTurn(at)]),
+            ...(pays
+              ? [
+                  {
+                    name: "points-up" as const,
+                    at: at + POINTS_POP_AT,
+                    speed: 1,
+                  },
+                ]
+              : []),
+          ];
+        }),
+      ];
     }
     case "cardEarned": {
       const { source, card } = event;
@@ -243,6 +267,59 @@ export function turnSounds(
       : [{ name: "turn-slide" as const, at, speed: 1 }]),
     { ...lands, at: at + travelOf(slide) },
   ];
+}
+
+/** A wrong word guess, at once. No event says it. */
+export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
+  missedGuess(before, view) === null
+    ? []
+    : [{ name: "word-wrong", at: 0, speed: 1 }];
+
+/** How long an event's scene covers the round that its action started. */
+function secondsToRound(
+  event: PublicGameEvent,
+  view: PublicView,
+  reduced: boolean,
+): number {
+  switch (event.kind) {
+    case "lastPlaceClosed":
+      return reduced ? 0 : CLOSE;
+    case "incomingCardResolved":
+      return reduced ? 0 : discardSteps(event.discard, true).length;
+    case "shopBought": {
+      if (!reduced) return boughtSeconds(event, view);
+      // Its result still shows, without moving.
+      const earned = view.events.find(
+        (e) => e.kind === "cardEarned" && e.source === "shop",
+      );
+      return shopHold(
+        false,
+        earned?.kind === "cardEarned" && earned.card.faceDown,
+      );
+    }
+    default:
+      return sceneSeconds(event, view, reduced);
+  }
+}
+
+/**
+ * The sound of a new word, as the turn's plate sets off. Only a new round adds
+ * a used word and has a turn: Play Again keeps the words, and an undo never
+ * brings back a turn with more of them.
+ */
+export function roundStartSounds(
+  before: GameState,
+  state: GameState,
+  reduced: boolean,
+): Cue[] {
+  if (!state.turn || state.usedWords.length <= before.usedWords.length)
+    return [];
+  const view = publicView(state);
+  const at = view.events.reduce(
+    (sum, event) => sum + secondsToRound(event, view, reduced),
+    0,
+  );
+  return [{ name: "round-start", at, speed: 1 }];
 }
 
 /** A sound later than this, in seconds, is worse than none. */

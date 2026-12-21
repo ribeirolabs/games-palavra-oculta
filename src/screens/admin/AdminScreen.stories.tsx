@@ -1197,6 +1197,38 @@ export const WoodSlides: Story = {
   },
 };
 
+/** After a wrong word guess the wood waits 0.6 s, then slides. After a pass it doesn't wait. */
+export const WoodWaits: Story = {
+  render: () => (
+    <Passing
+      host={(s) =>
+        reduce(s, {
+          type: "guessWord",
+          guess: "xis",
+          now: Date.now(),
+          seed: 1,
+        })
+      }
+    />
+  ),
+  play: async ({ canvasElement: root }) => {
+    const wood = woodOf(root)!;
+    const { top } = getComputedStyle(wood);
+    await userEvent.click(within(root).getByRole("button", { name: "Host" }));
+    const [glide] = wood.getAnimations();
+    await expect(glide?.effect?.getTiming().delay).toBe(SLIDE.guess * 1000);
+    glide!.pause();
+    glide!.currentTime = 0;
+    await expect(getComputedStyle(wood).top).toBe(top);
+    glide!.finish();
+    await expect(wood.offsetTop).toBe(rowOf(root, "bia").offsetTop);
+
+    await pass(root);
+    const [next] = wood.getAnimations();
+    await expect(next?.effect?.getTiming().delay).toBe(0);
+  },
+};
+
 /** Nobody had the turn: the wood appears on Nina's row, with no motion. */
 export const WoodAppears: Story = {
   render: () => <Passing turn={null} />,

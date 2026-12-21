@@ -1,10 +1,9 @@
 // Timings of the marks leaving a player's name, in seconds (decision 101), and
 // when each one starts. Values from MK in docs/design/animations/index.html.
 import type { PlayerId, PublicView } from "../engine/types";
-import { showsAt } from "../hooks/useBeforeLetter";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
 import { boughtSeconds } from "./anim-shop.timing";
-import { landsAt, moves, SLIDE, slideOf } from "./turn-slide.timing";
+import { landsAt, moves, showTime, SLIDE, slideOf } from "./turn-slide.timing";
 
 /**
  * The mark swells, then shrinks and fades; then its space closes. After a
@@ -47,9 +46,6 @@ export interface LeavingMark {
 
 export type Leaving = Record<PlayerId, LeavingMark[]>;
 
-const waits = (v: PublicView) =>
-  v.players.some((p) => p.waitingDouble || p.waitingAllOrNothing);
-
 /** When a mark that `player` lost between the views leaves; a null start holds it. */
 function startOf(
   card: MarkCard,
@@ -78,13 +74,7 @@ function startOf(
     const bought = view.events.find((e) => e.kind === "shopBought");
     if (bought?.kind === "shopBought")
       return after(boughtSeconds(bought, view) + MARK_EXIT.wait);
-    const event = view.events.find(
-      (e) => showsAt(e, view.events, false) !== null,
-    );
-    const lost = waits(before) && !waits(view);
-    return after(
-      ((event && showsAt(event, view.events, lost)) ?? 0) + MARK_EXIT.wait,
-    );
+    return after((showTime(before, view) ?? 0) + MARK_EXIT.wait);
   }
   return after(0);
 }

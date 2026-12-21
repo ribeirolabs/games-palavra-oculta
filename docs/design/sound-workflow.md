@@ -75,7 +75,7 @@ This is the step that matters most. Alone, two versions of the right letter soun
 
    A sound with no files yet shows as "Not made yet", so the whole sequence is visible from the start.
 
-2. Build it and open it in the owner's browser, from the worktree's root:
+2. Build it from the worktree's root. Then ask the owner with a button before opening it, naming the sound and what they will hear (AGENTS.md, "Ask before opening anything"), and open it only when they confirm:
 
    ```bash
    node tools/sound-test/build.mjs tools/sound-test/letter-right.json
@@ -85,7 +85,7 @@ This is the step that matters most. Alone, two versions of the right letter soun
    open tmp/sound-test.html
    ```
 
-3. Run it again after every round, and open it again: the sounds are inside the page.
+3. Build it again after every round, and ask again before opening it: the sounds are inside the page.
 
 What the page gives the owner:
 
@@ -93,7 +93,7 @@ What the page gives the owner:
 - **"Three times in a row",** to hear if a sound gets tiring. Most sounds here repeat all game.
 - **The same volume for every version.** ElevenLabs files peaked anywhere from -1 to -30 dB, and the louder one always seems better.
 
-**Check it before handing it over.** Serve a folder that holds only the page (`python3 -m http.server --bind 127.0.0.1`), open it in the browser pane, click with the mouse, since scripted clicks don't unlock the sound, and read `window.__log`: it lists what played, in order. Then stop that server by its process id.
+**Check it before handing it over,** without opening or playing anything: read the build's output, and check in `tmp/sound-test.html` that every version and time you set is there. When the owner has it open, `window.__log` lists what played, in order.
 
 To try another timing, such as a sound that hits as a tile lands instead of as it turns, change `at` and build again. A sound with a quiet start hits later than it begins, so subtract that time.
 

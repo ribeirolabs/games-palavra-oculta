@@ -7,7 +7,8 @@ import { config } from "../engine/config";
 /**
  * Until then the panels, the line under the word and the hand stay as they
  * were, so they don't tell before the letter does: a right one tells as it
- * lands on its key, a wrong one once the word has said no.
+ * lands on its key, a wrong one once the word has said no. The panels of a
+ * letter that scores wait longer, until `pointsLandAt`.
  */
 export const RIGHT_SHOWS_AT = 0.68;
 export const WRONG_SHOWS_AT = config.wrongLetterSceneMs / 1000;
@@ -34,6 +35,11 @@ export const STAR_TURN_AFTER = 0.04;
 /** From a tile's time to its points reaching the score; the star tile's take longer. */
 export const POINTS_AFTER = 1.34;
 export const STAR_POINTS_AFTER = 1.37;
+/** The last tile's points reach the score: only then do the panels add them. */
+export const pointsLandAt = (tiles: number, star: boolean) =>
+  FIRST_TILE_AT +
+  TILE_GAP * (tiles - 1) +
+  (star ? STAR_POINTS_AFTER : POINTS_AFTER);
 /** From the last tile to the streak's new diamond; a star letter's comes sooner. */
 export const DIAMOND_AFTER = 1.6;
 export const STAR_DIAMOND_AFTER = 1.5;

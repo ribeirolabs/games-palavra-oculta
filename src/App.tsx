@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 
+import { useRoundStart } from "./hooks/useRoundStart";
 import { AdminScreen } from "./screens/admin/AdminScreen";
 import { LobbyScreen } from "./screens/lobby/LobbyScreen";
 import { SingleScreen } from "./screens/single/SingleScreen";
@@ -26,6 +27,8 @@ export function App() {
       stopListening();
     };
   }, []);
+
+  useRoundStart(isTv ? null : state);
 
   // The TV gets no dispatch, so it can't write the record.
   if (isTv) return <TvScreen state={state ?? null} />;
