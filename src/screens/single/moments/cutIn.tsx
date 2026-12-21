@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { slideOf } from "../../../animations/turn-slide.timing";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
 import { heldByHost } from "../../../engine/reduce";
 import type { HostView, PlayerId } from "../../../engine/types";
@@ -64,6 +65,7 @@ export function CutInOffer({
       <CutInTabs
         players={view.players}
         current={view.turn?.player ?? null}
+        slide={slideOf(view)}
         cutIn={cutIn}
         pressure={pressure}
         look={paused ? "paused" : "offer"}
@@ -139,6 +141,7 @@ function Guess({
           look="guessing"
           players={view.players}
           current={view.turn?.player ?? null}
+          slide={slideOf(view)}
           cutIn={[player]}
         />
       </TabLayer>

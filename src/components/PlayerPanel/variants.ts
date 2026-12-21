@@ -15,6 +15,11 @@ export const panel = tv({
     /** The light that crosses the current player's panel, under the countdown's disc. */
     light: "pointer-events-none absolute inset-0 overflow-hidden",
     beam: "idle-light absolute inset-y-0 left-0 w-[250%]",
+    /** While the plate slides: the panel's stone, last in it, under the plate and the content. */
+    stone:
+      "pointer-events-none absolute inset-x-0 top-0 h-47 border-b-6 border-ink shadow-panel",
+    /** The wooden plate the row moves from player to player: wood, light and bar. */
+    plate: "relative h-53.5 w-110 texture-wood shadow-float",
     body: "",
     well: "flex flex-none items-center",
     empty: "flex-none",
@@ -49,13 +54,15 @@ export const panel = tv({
     dense: { true: {}, false: {} },
     /** Three marks or more: smaller and closer, to leave the name some room. */
     many: { true: {}, false: {} },
+    /** TV only: the row's plate is sliding, so the stone is a layer and the wood is the plate's. */
+    plated: { true: {}, false: {} },
   },
   compoundVariants: [
     {
       layout: "tv",
       current: false,
       class: {
-        root: "h-47 w-80 border-b-6 border-ink px-[15px] pt-2 shadow-panel",
+        root: "h-47 w-80 border-b-6 px-[15px] pt-2",
         header: "h-12 gap-3",
         name: "min-w-0 flex-1 font-title text-[38px]/12 font-medium",
         score: "text-[46px]/12",
@@ -75,8 +82,7 @@ export const panel = tv({
       layout: "tv",
       current: true,
       class: {
-        // Above both neighbours while it shakes.
-        root: "idle-shake h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float data-hurry:z-1",
+        root: "h-53.5 w-110 px-[26px] pt-[18px] font-ui text-cream-145",
         name: "min-w-0 flex-1 text-[50px]/[58px] font-bold",
         points: "gap-3",
         score: "text-[60px]/[58px]",
@@ -94,7 +100,6 @@ export const panel = tv({
       current: false,
       out: false,
       class: {
-        root: "texture-panel",
         name: "text-cream-300",
         score: "text-cream-110",
         line: "bg-brass-470",
@@ -108,13 +113,68 @@ export const panel = tv({
       current: false,
       out: true,
       class: {
-        root: "bg-linear-to-b from-stone to-ink",
         name: "text-iron-480",
         score: "text-iron-480",
         line: "bg-iron-740",
         well: "bg-ink shadow-well-out",
         counters: "text-iron-480",
         marks: "text-iron-480",
+      },
+    },
+    // At rest each panel is its own stone or wood; while the plate slides the
+    // row draws the wood, and each panel its stone in a layer under it.
+    {
+      layout: "tv",
+      current: false,
+      plated: false,
+      class: { root: "border-ink shadow-panel" },
+    },
+    {
+      layout: "tv",
+      current: false,
+      plated: true,
+      class: { root: "border-transparent" },
+    },
+    {
+      layout: "tv",
+      current: false,
+      out: false,
+      plated: false,
+      class: { root: "texture-panel" },
+    },
+    {
+      layout: "tv",
+      current: false,
+      out: true,
+      plated: false,
+      class: { root: "bg-linear-to-b from-stone to-ink" },
+    },
+    {
+      layout: "tv",
+      out: false,
+      class: { stone: "texture-panel" },
+    },
+    {
+      layout: "tv",
+      out: true,
+      class: { stone: "bg-linear-to-b from-stone to-ink" },
+    },
+    {
+      layout: "tv",
+      current: true,
+      plated: false,
+      // Above both neighbours while it shakes.
+      class: { root: "idle-shake texture-wood shadow-float data-hurry:z-1" },
+    },
+    {
+      layout: "tv",
+      plated: true,
+      // Above the plate, which is above the stone.
+      class: {
+        header: "relative z-2",
+        line: "relative z-2",
+        body: "relative z-2",
+        stone: "z-0",
       },
     },
     {
@@ -286,5 +346,6 @@ export const panel = tv({
     guessing: false,
     dense: false,
     many: false,
+    plated: false,
   },
 });

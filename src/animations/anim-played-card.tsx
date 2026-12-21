@@ -471,8 +471,9 @@ function strike(
 
   const red = "var(--color-wrong-245)";
   const points = score.nextElementSibling;
-  // Over the next player's panel, which they cross.
-  score.closest<HTMLElement>('[data-part="players"] > *')!.style.zIndex = "1";
+  // Over the next player's panel, which they cross, and over the plate (z-1)
+  // and the content above it (z-2) while it slides.
+  score.closest<HTMLElement>('[data-part="players"] > *')!.style.zIndex = "3";
   // Red until the scene ends; not before the hit.
   for (const el of [points, score])
     if (el)

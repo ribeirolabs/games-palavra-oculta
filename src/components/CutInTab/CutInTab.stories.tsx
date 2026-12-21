@@ -5,6 +5,8 @@ import type { Player } from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { makePlayer, makeState } from "../../fixtures";
 import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
+import { SLIDE } from "../../animations/turn-slide.timing";
+import { timelineNow } from "../marks";
 import { CutInTabs, type CutInTabsProps } from "./CutInTab";
 
 // The tv-round sample: Nina to play.
@@ -170,5 +172,35 @@ export const LongName: Story = {
     players: players(["Maria Eduarda Albuquerque", "Nina"]),
     cutIn: ["maria eduarda albuquerque"],
     pressure: ["maria eduarda albuquerque"],
+  },
+};
+
+/** The slots go with the panels: halfway from Nina to Davi, both are 380 px wide. */
+export const FollowsSlide: Story = {
+  args: { cutIn: ["bia"], current: "davi" },
+  render: (args) => (
+    <Canvas
+      {...args}
+      slide={{
+        from: "nina",
+        to: "davi",
+        start: timelineNow(),
+        bar: 1,
+        seconds: null,
+        chained: false,
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('[data-part="players"]');
+    const tabs = rows[1]!;
+    for (const a of tabs.getAnimations({ subtree: true })) {
+      a.pause();
+      a.currentTime = (SLIDE.go * 1000) / 2;
+    }
+    const widths = [...tabs.children].map((slot) =>
+      Math.round(parseFloat(getComputedStyle(slot).width)),
+    );
+    await expect(widths).toEqual([320, 320, 380, 380, 320]);
   },
 };

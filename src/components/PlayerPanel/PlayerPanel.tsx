@@ -14,11 +14,17 @@ import {
   type LeavingMark,
 } from "../../animations/mark-exit.timing";
 import { ease } from "../../animations/motion";
-import type { TurnSlide } from "../../animations/turn-slide.timing";
+import {
+  moves,
+  onSlideTime,
+  SLIDE,
+  travelOf,
+  type TurnSlide,
+} from "../../animations/turn-slide.timing";
 
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
-import type { PublicPlayer, PublicTimer } from "../../engine/types";
+import type { PlayerId, PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
@@ -55,6 +61,8 @@ export interface PlayerPanelProps {
   place?: number;
   /** When given, every card in the panel opens its details. A played Double isn't one: it left the hand. */
   onCardClick?: (index: number) => void;
+  /** TV only: the row's plate is sliding. The panel draws its stone in a layer under it, and the current one leaves its wood, light and bar to the plate. */
+  plated?: boolean;
 }
 
 /** From this many seconds left, the panel shakes twice as hard. */
@@ -86,6 +94,7 @@ export function PlayerPanel({
   dense = false,
   place = 0,
   onCardClick,
+  plated = false,
 }: PlayerPanelProps) {
   const admin = layout === "admin";
   const current = role === "current";
@@ -98,7 +107,9 @@ export function PlayerPanel({
     guessing: admin && guessing,
     dense,
     many: marks.filter((m) => !m.closing).length > 2,
+    plated: !admin && plated,
   });
+  const own = !admin && current && !plated;
   const { letters, guesses } = counters(player, maxWrongLetters, s);
   const gain = current && player.roundPoints > 0 && (
     <div
@@ -179,31 +190,175 @@ export function PlayerPanel({
           </div>
         </div>
       )}
-      {!admin && current && turnTimer && now !== undefined && (
+      {own && turnTimer && now !== undefined && (
         <div className="absolute inset-x-0 bottom-0">
           <TurnTimer timer={turnTimer} now={now} slide={slide} />
         </div>
       )}
-      {!admin && current && (
+      {own && (
         // Last, since `panelScore` finds the score by position.
         <div aria-hidden="true" className={s.light()}>
           <div ref={inStep} className={s.beam()} />
         </div>
       )}
+      {!admin && plated && (
+        <div aria-hidden="true" data-stone className={s.stone()} />
+      )}
     </div>
   );
 }
 
+/** The wooden plate under the current player's content while it slides: wood, light and bar. */
+export function PlayerPlate({
+  turnTimer,
+  now,
+  slide,
+}: Pick<PlayerPanelProps, "turnTimer" | "now" | "slide">) {
+  const s = panel({ layout: "tv", current: true });
+  return (
+    <div className={s.plate()}>
+      {turnTimer && now !== undefined && (
+        <div className="absolute inset-x-0 bottom-0">
+          <TurnTimer timer={turnTimer} now={now} slide={slide} />
+        </div>
+      )}
+      <div aria-hidden="true" className={s.light()}>
+        <div ref={inStep} className={s.beam()} />
+      </div>
+    </div>
+  );
+}
+
+/** A panel's width in the row, at zoom 1. */
+const WIDE = 440;
+const NARROW = 320;
+
+/** The plate dips as it lands, and comes back. */
+const dip = [
+  { translate: "0 0", easing: ease.out },
+  {
+    translate: `0 ${SLIDE.hit.y}px`,
+    offset: SLIDE.hit.down / (SLIDE.hit.down + SLIDE.hit.back),
+    easing: ease.io,
+  },
+  { translate: "0 0" },
+];
+
 /**
  * The TV's row of panels, shrunk to fit the 1720 px between the stage's margins:
- * five panels (one current) fill it exactly, as in tv-round.
+ * five panels (one current) fill it exactly, as in tv-round. While `slide`
+ * moves the plate, each child's width goes from its old one to its new one,
+ * and `plate`, drawn after them, goes to the new player's place and dips
+ * there with their content. `ids` are the children's players, in order.
  */
-export function PlayerRow({ children }: { children: ReactNode }) {
+export function PlayerRow({
+  children,
+  ids = [],
+  slide = null,
+  plate,
+}: {
+  children: ReactNode;
+  ids?: PlayerId[];
+  slide?: TurnSlide | null;
+  plate?: ReactNode;
+}) {
   const count = Children.count(children);
-  const zoom = Math.min(1, 1720 / (440 + 320 * (count - 1)));
+  const zoom = Math.min(1, 1720 / (WIDE + NARROW * (count - 1)));
+  const on = slide && moves(slide) ? slide : null;
+  const row = useRef<HTMLDivElement>(null);
+  const plateRef = useRef<HTMLDivElement>(null);
+  // Where a slide left things, for the next one that sets off before it lands.
+  const left = useRef<{ widths: Map<PlayerId, string>; x: number } | null>(
+    null,
+  );
+  const to = on ? ids.indexOf(on.to) : -1;
+  const key = ids.join(" ");
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!on || !el || to < 0) return;
+    const ids = key.split(" ");
+    const kids = [...el.children].slice(0, ids.length) as HTMLElement[];
+    const from = on.from === null ? -1 : ids.indexOf(on.from);
+    const was = on.chained ? left.current : null;
+    const duration = travelOf(on) * 1000;
+    const timing = { duration, easing: ease.io, fill: "backwards" } as const;
+    const made: Animation[] = kids.map((kid, i) =>
+      kid.animate(
+        {
+          width: [
+            was?.widths.get(ids[i]!) ?? `${i === from ? WIDE : NARROW}px`,
+            `${i === to ? WIDE : NARROW}px`,
+          ],
+        },
+        timing,
+      ),
+    );
+    const x = NARROW * to;
+    const plated = plateRef.current;
+    if (plated)
+      made.push(
+        on.from === null
+          ? plated.animate(
+              { translate: [`0 ${-SLIDE.fallFrom}px`, "0 0"] },
+              { ...timing, easing: ease.inn },
+            )
+          : plated.animate(
+              {
+                translate: [
+                  `${(was?.x ?? NARROW * Math.max(0, from)) - x}px 0`,
+                  "0 0",
+                ],
+              },
+              timing,
+            ),
+        plated.animate(dip, {
+          delay: duration,
+          duration: (SLIDE.hit.down + SLIDE.hit.back) * 1000,
+        }),
+      );
+    // The new player's content dips with it.
+    if (plated)
+      for (const part of kids[to]?.querySelectorAll(
+        ":scope > :not([data-stone])",
+      ) ?? [])
+        made.push(
+          part.animate(dip, {
+            delay: duration,
+            duration: (SLIDE.hit.down + SLIDE.hit.back) * 1000,
+          }),
+        );
+    onSlideTime(made, on.start);
+    return () => {
+      left.current = {
+        widths: new Map(
+          kids.map((kid, i) => [ids[i]!, getComputedStyle(kid).width]),
+        ),
+        // Its `translate` now, as "Xpx Ypx", or "none".
+        x:
+          x +
+          (parseFloat(plated ? getComputedStyle(plated).translate : "") || 0),
+      };
+      made.forEach((a) => a.cancel());
+    };
+  }, [on, to, key]);
   return (
-    <div data-part="players" className="flex items-start" style={{ zoom }}>
+    <div
+      ref={row}
+      data-part="players"
+      className={`flex items-start ${on ? "relative isolate" : ""}`}
+      style={{ zoom }}
+    >
       {children}
+      {on && plate && (
+        <div
+          ref={plateRef}
+          data-part="plate"
+          className="absolute top-0 z-1"
+          style={{ left: NARROW * to }}
+        >
+          {plate}
+        </div>
+      )}
     </div>
   );
 }

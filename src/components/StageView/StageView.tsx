@@ -1,15 +1,27 @@
-import { slideOf } from "../../animations/turn-slide.timing";
+import {
+  drawnCurrent,
+  moves,
+  slideOf,
+} from "../../animations/turn-slide.timing";
 import type { MessageKey, PlayerId, PublicView } from "../../engine/types";
 import { activePlayer } from "../../engine/view";
 import { t } from "../../i18n";
-import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
+import {
+  PlayerPanel,
+  PlayerPlate,
+  PlayerRow,
+} from "../PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../RoundInfo/RoundInfo";
 import type { HandPlace } from "../StageFooter/wells";
 import { StreakTray } from "../StreakTray/StreakTray";
 import { valueIconsOf } from "../ValueIcons/icons";
 import { ValueIcons } from "../ValueIcons/ValueIcons";
 
-/** The stage's row of panels, for the TV, the single screen and anim-letter's copy. */
+/**
+ * The stage's row of panels, for the TV, the single screen and anim-letter's
+ * copy. While the view's slide moves the plate, the row draws it under the
+ * current player's content.
+ */
 export function StagePlayers({
   view,
   now,
@@ -20,10 +32,15 @@ export function StagePlayers({
   onCardClick?: (owner: PlayerId, place: HandPlace) => void;
 }) {
   const { settings } = view;
-  const current = activePlayer(view);
   const slide = slideOf(view);
+  const current = drawnCurrent(activePlayer(view), slide);
+  const plated = !!slide && moves(slide);
   return (
-    <PlayerRow>
+    <PlayerRow
+      ids={view.players.map((p) => p.id)}
+      slide={slide}
+      plate={<PlayerPlate turnTimer={view.turnTimer} now={now} slide={slide} />}
+    >
       {view.players.map((player, place) => {
         const isCurrent = player.id === current;
         return (
@@ -40,6 +57,7 @@ export function StagePlayers({
                   : undefined
             }
             maxWrongLetters={settings.maxWrongLetters}
+            plated={plated}
             turnTimer={isCurrent ? view.turnTimer : undefined}
             slide={isCurrent ? slide : undefined}
             now={isCurrent ? now : undefined}

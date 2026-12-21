@@ -54,6 +54,13 @@ export const slideOf = (view: PublicView) =>
 /** The plate changes place: a slide or a fall, not a refill. */
 export const moves = (slide: TurnSlide) => slide.from !== slide.to;
 
+/**
+ * Who is drawn on the plate: the old player while the slide is held (nobody
+ * before a fall), so the look swaps as it sets off.
+ */
+export const drawnCurrent = <P>(current: P, slide: TurnSlide | null) =>
+  slide && moves(slide) && slide.start === null ? slide.from : current;
+
 /** Seconds from `start` until the plate is in its place, or the bar refilled. */
 export const travelOf = (slide: TurnSlide) =>
   slide.from === null ? SLIDE.fall : moves(slide) ? SLIDE.go : SLIDE.refill;

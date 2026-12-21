@@ -12,9 +12,15 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import type { LeavingMark } from "../../animations/mark-exit.timing";
+import {
+  drawnCurrent,
+  SLIDE,
+  type TurnSlide,
+} from "../../animations/turn-slide.timing";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import { timelineNow } from "../marks";
 import { StreakTray } from "../StreakTray/StreakTray";
-import { PlayerPanel, PlayerRow } from "./PlayerPanel";
+import { PlayerPanel, PlayerPlate, PlayerRow } from "./PlayerPanel";
 
 const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
   card,
@@ -781,5 +787,120 @@ export const AdminDoubleWaiting: Story = {
     for (const card of cards) await userEvent.click(card);
     const { calls } = (args.onCardClick as ReturnType<typeof fn>).mock;
     await expect(calls.map(([place]) => place)).toEqual([0, 1, 2]);
+  },
+};
+
+// ---------- The plate slides
+
+/** tv-round's row with the plate going to `to`, set off as it mounts unless `held`. */
+function SlidingRow({
+  args,
+  from,
+  to,
+  held = false,
+}: {
+  args: Story["args"];
+  from: string | null;
+  to: string;
+  held?: boolean;
+}) {
+  const [start] = useState(() => (held ? null : timelineNow()));
+  const slide: TurnSlide = {
+    from,
+    to,
+    start,
+    bar: from === null ? null : 0.4,
+    seconds: null,
+    chained: false,
+  };
+  const current = drawnCurrent(to, slide);
+  const players = [bia!, leo!, nina!, davi!, rui!];
+  return (
+    <PlayerRow
+      ids={players.map((p) => p.id)}
+      slide={slide}
+      plate={<PlayerPlate turnTimer={timer(60_000)} now={0} slide={slide} />}
+    >
+      {players.map((player) => (
+        <PlayerPanel
+          key={player.id}
+          {...args}
+          layout="tv"
+          maxWrongLetters={3}
+          player={player}
+          role={player.id === current ? "current" : undefined}
+          plated
+        />
+      ))}
+    </PlayerRow>
+  );
+}
+
+/** Stops every motion of the slide at `ms` from its start. */
+const stopAt = (root: HTMLElement, ms: number) => {
+  for (const a of root.getAnimations({ subtree: true }))
+    if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) {
+      a.pause();
+      a.currentTime = ms;
+    }
+};
+const plateOf = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-part="plate"]')!;
+const panels = (root: HTMLElement) =>
+  [...root.querySelector('[data-part="players"]')!.children].slice(
+    0,
+    5,
+  ) as HTMLElement[];
+const translateOf = (el: HTMLElement) =>
+  getComputedStyle(el)
+    .translate.split(" ")
+    .map((v) => parseFloat(v) || 0);
+
+/** Halfway from Nina to Davi: the plate under every name, each panel on its stone. */
+export const PlateMidSlide: Story = {
+  render: (args) => <SlidingRow args={args} from="nina" to="davi" />,
+  play: async ({ canvasElement: root }) => {
+    stopAt(root, (SLIDE.go * 1000) / 2);
+    await expect(translateOf(plateOf(root))[0]).toBeCloseTo(-160, 0);
+    const [, , ninaPanel, daviPanel] = panels(root);
+    await expect(parseFloat(getComputedStyle(daviPanel!).width)).toBeCloseTo(
+      380,
+      0,
+    );
+    await expect(parseFloat(getComputedStyle(ninaPanel!).width)).toBeCloseTo(
+      380,
+      0,
+    );
+    await expect(root.querySelectorAll("[data-stone]")).toHaveLength(5);
+    // The wood, the light and the bar are the plate's only.
+    await expect(root.querySelectorAll(".idle-light")).toHaveLength(1);
+    await expect(plateOf(root).querySelector(".idle-light")).not.toBeNull();
+    await expect(within(plateOf(root)).getByRole("progressbar")).toBeVisible();
+  },
+};
+
+/** Held for a scene: Nina still on the plate, which waits at her place. */
+export const HeldSlide: Story = {
+  render: (args) => <SlidingRow args={args} from="nina" to="davi" held />,
+  play: async ({ canvasElement: root }) => {
+    const [, , ninaPanel] = panels(root);
+    await expect(getComputedStyle(ninaPanel!).width).toBe("440px");
+    await expect(translateOf(plateOf(root))[0]).toBe(-320);
+    await expect(
+      plateOf(root)
+        .getAnimations()
+        .every((a) => a.playState === "paused"),
+    ).toBe(true);
+  },
+};
+
+/** A new round: the plate falls onto Bia from 250 px up, as every panel starts small. */
+export const Fall: Story = {
+  render: (args) => <SlidingRow args={args} from={null} to="bia" />,
+  play: async ({ canvasElement: root }) => {
+    stopAt(root, 0);
+    await expect(translateOf(plateOf(root))).toEqual([0, -SLIDE.fallFrom]);
+    for (const panel of panels(root))
+      await expect(getComputedStyle(panel).width).toBe("320px");
   },
 };

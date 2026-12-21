@@ -1,3 +1,7 @@
+import {
+  drawnCurrent,
+  type TurnSlide,
+} from "../../animations/turn-slide.timing";
 import type { PlayerId, PublicPlayer } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt } from "../CardArt/CardArt";
@@ -19,6 +23,8 @@ export interface CutInTabsProps {
   /** offer: coloured buttons; paused: grey disabled buttons; guessing: "Está chutando". */
   look: "offer" | "paused" | "guessing";
   onPlay?: (player: PlayerId, card: OfferedCard) => void;
+  /** The view's slide, so the slots follow the panels' widths. */
+  slide?: TurnSlide | null;
 }
 
 /**
@@ -32,13 +38,15 @@ export function CutInTabs({
   pressure = [],
   look,
   onPlay,
+  slide = null,
 }: CutInTabsProps) {
   const s = cutInTab({ look });
+  const wide = drawnCurrent(current, slide);
   return (
     <div className={s.root()}>
-      <PlayerRow>
+      <PlayerRow ids={players.map((p) => p.id)} slide={slide}>
         {players.map(({ id, name }) => (
-          <div key={id} className={s.slot({ current: id === current })}>
+          <div key={id} className={s.slot({ current: id === wide })}>
             {cutIn.includes(id) && (
               <Tab
                 card="cut-in"
