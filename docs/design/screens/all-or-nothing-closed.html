@@ -20,13 +20,19 @@ h2{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:32px;m
 .settled{transform:translateY(-8px);filter:saturate(.3) brightness(.7)}
 .info{font-size:26px;font-weight:700;color:#d8d1c0}.info b{color:#f0d48a}
 .note{font-size:18px;color:#c4b9a1;max-width:1750px;margin:0}
+.bar{height:90px;box-sizing:border-box;display:flex;align-items:center;gap:26px;padding:0 20px 0 75px;background:#0e1010;border-top:3px solid #3d4343;white-space:nowrap}
+.bar.sm{padding-left:40px;gap:18px}.bar .st{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:32px;color:#f4f1ea}
+.bar .dt{font-size:20px;color:#c4b9a1;margin-left:-8px}.bar .rs{margin-left:auto;font-size:18px;line-height:22px;color:#c4b9a1;text-align:right;margin-right:-10px}.bar.sm .rs{margin-right:-2px}
+.bb{height:54px;box-sizing:border-box;border:2px solid #68736f;border-radius:10px;padding:0 14px;display:flex;align-items:center;gap:10px;background:linear-gradient(#3f4947,#272d2c);color:#f4f1ea;font-weight:700;font-size:22px}
+.bb.off{background:#1a1d1c;border-color:#3a403e;color:#8a9390;opacity:.6}.bb.gold{background:linear-gradient(#f0d48a,#b8924a);border-color:#f7e6b5;color:#2a1c0c}
+.mn{width:48px;display:flex;justify-content:center}
 </style></head><body>
 <div class="board stone">
 <h1>Tudo ou nada fechado</h1>
 <p class="sub">Tudo ou nada só entra com mais da metade da palavra escondida e pelo menos 1 ponto na rodada. Exemplo: Aeroporto, 9 letras.</p>
 
 <h2>Caso 1 · A carta na mão não pode ser jogada</h2>
-<p class="sub">Jogar fica cinza e ganha o motivo numa linha curta logo abaixo, no painel do host e na escolha de cartas da tela única. Um motivo por vez; se os dois valem, o da metade. A TV não mostra quais cartas podem ser jogadas, então não muda.</p>
+<p class="sub">Jogar fica cinza e ganha o motivo numa linha curta logo abaixo, no painel do host. Um motivo por vez; se os dois valem, o da metade. A TV não mostra quais cartas podem ser jogadas, então não muda.</p>
 <div class="grid">
 <div class="cell"><div class="lbl">Metade aberta (4 de 9 escondidas)</div><div class="hand">
 <div class="hc"><div style="zoom:0.58;"><div role="group" aria-label="Tudo ou nada" style="position: relative; flex: none; width: 186px; height: 252px; box-sizing: border-box; border: 9px solid transparent; outline: 3px solid #0c0d0d; border-radius: 22px; overflow: hidden; background: linear-gradient(#8f7a4c, #2c2413 100%) padding-box, linear-gradient(165deg, #ecd69f, #cdac64 45%, #94743c) border-box; box-shadow: 0 8px 18px rgba(0,0,0,.55); font-family: 'Share', 'Trebuchet MS', sans-serif"><svg aria-hidden="true" width="172" height="238" viewBox="0 0 172 238" style="position: absolute; left: -2px; top: -2px"><path d="M18 4H154A14 14 0 0 0 168 18V220A14 14 0 0 0 154 234H18A14 14 0 0 0 4 220V18A14 14 0 0 0 18 4z" fill="none" stroke="#d3c193" stroke-width="2"/><path d="M9.04 4.54l4.5 4.5-4.5 4.5-4.5-4.5zM9.04 224.46l4.5 4.5-4.5 4.5-4.5-4.5zM162.96 4.54l4.5 4.5-4.5 4.5-4.5-4.5zM162.96 224.46l4.5 4.5-4.5 4.5-4.5-4.5z" fill="#d3c193"/></svg><div aria-hidden="true" style="position: absolute; left: 3px; right: 3px; top: 3px; height: 150px; border-radius: 13px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent)"><div aria-hidden="true" style="position: absolute; left: -29px; top: -43px; width: 220px; height: 240px; background: repeating-conic-gradient(from -3.75deg at 50% 50%, rgba(236,206,138,0.28) 0deg 7.5deg, rgba(20,13,5,.2) 7.51deg 9.1deg, rgba(20,13,5,.05) 9.11deg 15deg); -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 54%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 54%, transparent 100%)"></div></div>
@@ -42,7 +48,15 @@ h2{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:32px;m
 <div class="hc"><div style="zoom:0.58;"><div role="group" aria-label="Raio-X" style="position: relative; flex: none; width: 186px; height: 252px; box-sizing: border-box; border: 7px solid #ab9c7b; outline: 3px solid #0c0d0d; border-radius: 22px; overflow: hidden; background: linear-gradient(#ab9c7b, #4a412d 100%) border-box; box-shadow: 0 8px 18px rgba(0,0,0,.55); font-family: 'Share', 'Trebuchet MS', sans-serif">
 <div style="position: absolute; left: 33px; top: 18px; width: 106px; height: 128px; border-radius: 53px; background: linear-gradient(rgba(0,0,0,.26), rgba(0,0,0,.46)); box-shadow: inset 0 4px 10px rgba(0,0,0,.4), 0 1px 0 rgba(255,255,255,.13); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="76" height="76" viewBox="0 0 80 80" style="flex: none"><path fill="#f1ebdc" fill-rule="evenodd" d="M4 40C14 24 26 17 40 17s26 7 36 23C66 56 54 63 40 63S14 56 4 40zM40 25a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM40 32a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg></div>
 <div style="position: absolute; left: 6px; right: 6px; top: 151px; height: 72px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 32px; line-height: 33px; font-weight: 700; color: #fff; text-wrap: balance">Raio-X</div></div></div><div class="jg">Jogar</div></div></div></div>
-<div class="cell"><div class="lbl">Fecha no meio da vez</div><p class="note" style="font-size:16px">Uma letra certa abre a metade da palavra: Jogar apaga (0,2 s) e o motivo aparece embaixo. Nada mais se mexe. Vale também com os detalhes da carta abertos.</p></div>
+<div class="cell"><div class="lbl">Fecha no meio da vez</div><p class="note" style="font-size:16px">Uma letra certa abre a metade da palavra: Jogar apaga (0,2 s) e o motivo aparece. Nada mais se mexe. Vale também com os detalhes da carta abertos.</p></div>
+</div>
+
+<h2>Caso 1 · Detalhes da carta na tela única</h2>
+<p class="sub">Na barra de baixo o motivo fica à esquerda de Jogar, numa linha só. A barra tem 90 px para toda carta, com ou sem motivo, então o palco não muda de tamanho. Os botões não saem do lugar.</p>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div class="lbl">1440 px · fechada</div><div class="bar" style="width:1440px"><div class="st">Tudo ou nada</div><div class="dt">O tempo está parado</div><div class="rs">Metade da palavra já aberta</div><div class="bb off">Jogar</div><div class="bb">Fechar</div><div class="mn"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" fill="#c9cfcc"/></svg></div></div>
+<div class="lbl">1440 px · pode jogar</div><div class="bar" style="width:1440px"><div class="st">Tudo ou nada</div><div class="dt">O tempo está parado</div><div class="rs"></div><div class="bb gold">Jogar</div><div class="bb">Fechar</div><div class="mn"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" fill="#c9cfcc"/></svg></div></div>
+<div class="lbl">1024 px · fechada</div><div class="bar sm" style="width:1024px"><div class="st">Tudo ou nada</div><div class="dt">O tempo está parado</div><div class="rs">Metade da palavra já aberta</div><div class="bb off">Jogar</div><div class="bb">Fechar</div><div class="mn"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" fill="#c9cfcc"/></svg></div></div>
 </div>
 
 <h2>Caso 2 · A aposta jogada vale normal</h2>
