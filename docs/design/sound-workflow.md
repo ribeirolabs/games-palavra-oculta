@@ -111,7 +111,7 @@ What the owner liked so far:
 - **Not knocks on wood:** they sound like someone at the door.
 - **Not sour marimba notes for a mistake:** three versions of an "error" were all rejected.
 - **Not a clock, a drum or a heartbeat for the timer:** the owner hated the clock tocks and the drums, and picked a plain wooden pop, the same every second, over a heartbeat and mixes of the two.
-- **An alarm for time running out, not something cute:** bells, a gong and big pops were rejected. Buzzers beat horns and klaxons, but electric ones didn't match the game. A brass reed in a wooden box did, ten semitones lower with `asetrate` and `atempo`.
+- **For time running out, the tick itself, falling:** three ticks, each lower than the one before, made from `timer-tick`. It won over one deep pop, falling marimba notes, double hits on a tongue drum and the low tick twice. Before that, bells, a gong, big pops, horns, klaxons and electric buzzers were rejected. A brass reed in a wooden box was picked on the test page, then rejected in the game as ugly, long and out of place: no buzzers.
 - **One click for everything:** of three, one was rejected, and two taking turns lost to one that never changes.
 
 **Editing is free and exact.** When the owner likes a sound but not its pitch, or the generator ignores the number of hits, change the file with `ffmpeg` instead of paying for another round. This plays one hit twice, 0.14 s apart, the second at 0.84 speed, which is three semitones lower:
