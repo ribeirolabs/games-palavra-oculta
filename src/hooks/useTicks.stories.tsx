@@ -34,13 +34,13 @@ const actions: [string, ActionInput][] = [
   ["5 s", { type: "setTickSeconds", seconds: 5 }],
 ];
 
-/** Nina's turn with 45 s left, and what the hook asks the player for. */
-function Demo() {
+/** Nina's turn, started `ago` ms before with 45 s left, and what the hook asks the player for. */
+function Demo({ ago = 0 }: { ago?: number }) {
   const [state, setState] = useState(() =>
     doubleGame(
       { doubles: 0, hand: ["curse", "shield"], defense: "reverse" },
       "split",
-      Date.now(),
+      Date.now() - ago,
     ),
   );
   const [saved, setSaved] = useState<{ state: GameState; at: number }>();
@@ -148,6 +148,19 @@ export const AttackSentBack: Story = {
     await click("Davi", ["stop", "5 ticks, end"]);
     // Now Nina has 5 seconds.
     await click("Reverse", ["stop", "5 ticks, end"]);
+  },
+};
+
+/** The end of a countdown doesn't cut its own buzzer. */
+export const EndsAtZero: Story = {
+  args: { ago: 44_500 },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement);
+    const asked = page.getByLabelText("Asked");
+    await expect(asked.children).toHaveLength(1);
+    await new Promise((done) => setTimeout(done, 600));
+    await userEvent.click(page.getByRole("button", { name: "Mount" }));
+    await expect(asked.children).toHaveLength(1);
   },
 };
 

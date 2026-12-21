@@ -11,14 +11,20 @@ function useTimerTicks(
   seconds: number,
   play: typeof playSounds,
 ): void {
+  const endsAt = timer?.endsAt ?? null;
   const plan = useEffectEvent(() => {
     const ticks = ticksFor(timer, seconds, Date.now());
     return ticks.length > 0 ? play(ticks) : undefined;
   });
-  useEffect(
-    () => plan(),
-    [timer?.id, timer?.endsAt, timer?.heldUntil, seconds],
-  );
+  useEffect(() => {
+    const stop = plan();
+    return () => {
+      // At zero the countdown goes away as its buzzer starts, which must still sound.
+      // Much later, only ticks left over from a notebook that slept are still to come.
+      const past = endsAt === null ? -1 : Date.now() - endsAt;
+      if (past < 0 || past > 1000) stop?.();
+    };
+  }, [timer?.id, endsAt, timer?.heldUntil, seconds]);
 }
 
 /**

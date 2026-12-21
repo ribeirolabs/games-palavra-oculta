@@ -43,9 +43,6 @@ export function prepareOnGesture(): () => void {
   };
 }
 
-/** A sound due this soon counts as playing: a countdown's end removes the countdown as its buzzer starts. */
-const DUE_SECONDS = 0.05;
-
 /**
  * Plays each sound at its time from now. The result cancels those still to
  * come; one already playing rings out, since cutting it would click.
@@ -74,6 +71,6 @@ export function playSounds(cues: Cue[]): () => void {
   return () => {
     stopped = true;
     for (const { source, at } of started)
-      if (at > context.currentTime + DUE_SECONDS) source.disconnect();
+      if (at > context.currentTime) source.disconnect();
   };
 }
