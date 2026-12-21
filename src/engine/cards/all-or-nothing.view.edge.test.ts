@@ -15,7 +15,7 @@ import type {
   Letter,
   Player,
 } from "../types";
-import { hostView, isHeldStreakCard, publicView } from "../view";
+import { hostView, isHeldCard, publicView } from "../view";
 import { hiddenCount, hiddenPositions, letterCount } from "../word";
 
 // Unusual sequences around the played All or Nothing in the views. Real cards.
@@ -534,7 +534,7 @@ function move(state: GameState, rng: () => number): ActionInput {
   const someone = pick(rng, ids);
   const waiting = state.pendingCards[0];
   // A streak card shown with room in the hand only has Continuar.
-  if (waiting && isHeldStreakCard(waiting, state.players))
+  if (waiting && isHeldCard(waiting, state.players))
     return {
       type: "resolveIncomingCard",
       pending: waiting.id,

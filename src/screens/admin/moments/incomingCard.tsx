@@ -6,12 +6,12 @@ import {
 import { adminButton } from "../../../components/AdminMoment/variants";
 import { LastPlaceCards } from "../../../components/LastPlaceCards/LastPlaceCards";
 import { heldByHost } from "../../../engine/reduce";
-import { isHeldStreakCard } from "../../../engine/view";
+import { isHeldCard } from "../../../engine/view";
 import { useRevealing } from "../../../hooks/useRevealing";
 import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
 
-/** A held streak card with Continuar, or "Qual carta sai?", in the center, disabled until the TV's reveal ends. Clicks only: no keys (screens.md, Admin keyboard). */
+/** A held streak or prize card with Continuar, or "Qual carta sai?", in the center, disabled until the TV's reveal ends. Clicks only: no keys (screens.md, Admin keyboard). */
 const IncomingCard: Moment = ({ view, dispatch }) => {
   // Before the return: it must be mounted when the card arrives.
   const revealing = useRevealing(view);
@@ -36,13 +36,17 @@ const IncomingCard: Moment = ({ view, dispatch }) => {
   const name = player?.name ?? pending.player;
   const hand = player?.hand ?? [];
 
-  if (isHeldStreakCard(pending, view.players))
+  if (isHeldCard(pending, view.players))
     return (
       <AdminMoment
         timer={null}
         now={0}
         title={<NamedText text={t("ui-incoming-card.earned")} name={name} />}
-        subtitle={t("ui-incoming-card.streak")}
+        subtitle={t(
+          pending.source === "prize"
+            ? "ui-incoming-card.prize"
+            : "ui-incoming-card.streak",
+        )}
       >
         {/* Under the host's pause the engine refuses Continuar: resume first. */}
         <button

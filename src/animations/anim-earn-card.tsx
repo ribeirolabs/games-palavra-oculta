@@ -7,7 +7,7 @@ import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
-import { activePlayer, isHeldStreakCard } from "../engine/view";
+import { activePlayer, isHeldCard } from "../engine/view";
 import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
@@ -96,7 +96,7 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
   ).length;
   const length = view.settings.streakLength;
   // Shown until Continuar: the moment takes over, then anim-discard flies it.
-  const held = event.fullHand && isHeldStreakCard(event, view.players);
+  const held = event.fullHand && isHeldCard(event, view.players);
   return {
     held,
     card: event.card,

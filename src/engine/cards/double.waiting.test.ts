@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -265,7 +266,7 @@ describe("letters and X-Ray send no event", () => {
     expect(next.events).toContainEqual(
       expect.objectContaining({ kind: "cardEarned", source: "prize" }),
     );
-    expect(handOfAna(next)).toHaveLength(1);
+    expect(handOfAna(continueHeldCards(next))).toHaveLength(1);
   });
 
   it("Second Chance after a wrong letter keeps its slot", () => {

@@ -29,8 +29,8 @@ export function cardsOf(state: GameState, player: PlayerId): CardId[] {
 }
 
 /**
- * Puts an earned card into the hand, or makes it wait: a streak card until the
- * host continues (`isHeldStreakCard`), any card when the hand is full or
+ * Puts an earned card into the hand, or makes it wait: a streak or prize card until
+ * the host continues (`isHeldCard`), any card when the hand is full or
  * another card already waits (so order is kept). The event's `fullHand` says
  * the card waits.
  */
@@ -46,6 +46,7 @@ export function giveCard(
 
   const fullHand =
     source === "streak" ||
+    source === "prize" ||
     owner.hand.length >= config.handSize ||
     state.pendingCards.some((p) => p.player === player);
 

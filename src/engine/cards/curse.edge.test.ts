@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { redirectAttack } from "../redirect";
@@ -72,7 +72,7 @@ beforeEach(() => {
 
 // The host presses Continuar on every streak card shown.
 const act = (state: GameState, input: ActionInput, seed = 1) =>
-  continueStreakCards(
+  continueHeldCards(
     reduce(state, { ...input, now: 1000, seed } as Action),
     1000,
     seed,

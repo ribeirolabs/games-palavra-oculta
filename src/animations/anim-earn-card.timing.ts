@@ -13,7 +13,7 @@ export const TRAY_CHOOSE_AT = 2.85;
 /** How long the choose frame plays, its last 0.34 s still. */
 export const CHOOSE_HOLD = 1.2;
 
-/** A streak card held for Continuar: the still reveal the moment takes over. */
+/** A streak or prize card held for Continuar: the still reveal the moment takes over. */
 export const HELD_LENGTH = 3.15;
 
 /** The scene's length when the card lands in the hand. */

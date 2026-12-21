@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
 import { defenses, drawCard } from "../deck";
 import type { CardId, GameState, HeldCard, Reveal } from "../types";
@@ -85,7 +85,7 @@ describe("streakCard", () => {
     // Shown until Continuar, then in the hand.
     expect(next.pendingCards.map((p) => p.card)).toEqual([card]);
     expect(player(next, "ana").streak).toBe(0);
-    const kept = continueStreakCards(next);
+    const kept = continueHeldCards(next);
     expect(player(kept, "ana").hand.map((h) => h.card)).toEqual([card]);
   });
 
@@ -106,11 +106,11 @@ describe("streakCard", () => {
   it("a long run earns two cards", () => {
     const first = streakCard(withStreaks({ ana: 3 }), reveal, meta);
     const second = streakCard(
-      setAna(continueStreakCards(first), { streak: 3 }),
+      setAna(continueHeldCards(first), { streak: 3 }),
       reveal,
       meta,
     );
-    const hand = player(continueStreakCards(second), "ana").hand.map(
+    const hand = player(continueHeldCards(second), "ana").hand.map(
       (h) => h.card,
     );
     expect(hand).toHaveLength(2);
@@ -251,7 +251,7 @@ describe("streakCard edge cases", () => {
 
   it("a rare streak card counts its 3 rounds from now", () => {
     fixed.values = [0.9, 0];
-    const next = continueStreakCards(
+    const next = continueHeldCards(
       streakCard(withStreaks({ ana: 3 }), reveal, meta),
     );
     expect(player(next, "ana").hand).toEqual([

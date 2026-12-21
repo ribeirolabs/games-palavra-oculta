@@ -1,8 +1,4 @@
 import { describe, expect, it } from "vitest";
-import {
-  HAND_LENGTH,
-  TRAY_HAND_LENGTH,
-} from "../../animations/anim-earn-card.timing";
 import { discardSteps } from "../../animations/anim-discard.timing";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { restore } from "../../storage/history";
@@ -17,7 +13,7 @@ import type { ActionInput, CardId, GameState, RoundState } from "../types";
 /** The letter is called at `T`, with 30 seconds left: it gives 10 back. */
 const T = 30000;
 const LEFT = 40000;
-const { keep, card } = config.choiceWaitSeconds;
+const { keep } = config.choiceWaitSeconds;
 
 const act = (s: GameState, action: ActionInput, now = T) =>
   reduce(s, { ...action, now, seed: 1 });
@@ -72,9 +68,6 @@ describe("a streak card is shown until Continuar", () => {
       expect(keep + 1e-9).toBeGreaterThanOrEqual(
         discardSteps(2, nextRound).length,
       );
-    expect(card).toBeGreaterThanOrEqual(
-      Math.max(HAND_LENGTH, TRAY_HAND_LENGTH),
-    );
   });
 
   it("the card waits until Continuar, even with room in the hand", () => {
@@ -116,26 +109,21 @@ describe("a streak card is shown until Continuar", () => {
     for (const action of refused) expect(act(s, action, T + 1000)).toBe(s);
   });
 
-  it("the prize card of the same letter is drawn after Continuar", () => {
+  it("the prize card of the same letter waits for its own Continuar", () => {
     const s = callE(table([], { prizePosition: 5 }));
     expect(s.pendingCards).toHaveLength(1);
-    expect(handOf(s)).toEqual([]);
     expect(s.heldBack).toEqual([{ kind: "prizeDraw", player: "ana" }]);
 
-    const at = T + 5000;
-    const after = proceed(s, at);
-    expect(after.heldBack ?? []).toEqual([]);
+    const next = proceed(s, T + 5000);
+    expect(next.heldBack ?? []).toEqual([]);
+    expect(next.pendingCards).toEqual([
+      expect.objectContaining({ source: "prize" }),
+    ]);
+    const after = proceed(next, T + 9000);
+    expect(after.pendingCards).toEqual([]);
     const [streak, prize] = handOf(after);
     expect(streak).toBe(s.pendingCards[0]!.card);
-    expect(prize).toBeDefined();
     expect(prize).not.toBe(streak);
-    expect(after.events).toContainEqual(
-      expect.objectContaining({ kind: "cardEarned", source: "prize" }),
-    );
-    // The flight to the hand, then the prize card's scene.
-    expect(after.turnTimer?.heldUntil).toBe(
-      at + Math.round((keep + card) * 1000),
-    );
   });
 
   it("a letter that earns no streak card doesn't stop the timer", () => {

@@ -1,12 +1,12 @@
 import { reduce } from "../engine/reduce";
 import type { GameState } from "../engine/types";
-import { isHeldStreakCard } from "../engine/view";
+import { isHeldCard } from "../engine/view";
 
 /**
- * getting-cards.md, Streak: presses Continuar on every streak card shown, in
+ * getting-cards.md: presses Continuar on every streak or prize card shown, in
  * order, so it goes to the hand. Stops at a full-hand choice.
  */
-export function continueStreakCards(
+export function continueHeldCards(
   state: GameState,
   now = 0,
   seed = 1,
@@ -14,7 +14,7 @@ export function continueStreakCards(
   let s = state;
   for (;;) {
     const card = s.pendingCards[0];
-    if (!card || !isHeldStreakCard(card, s.players)) return s;
+    if (!card || !isHeldCard(card, s.players)) return s;
     const hand = s.players.find((p) => p.id === card.player)!.hand;
     const next = reduce(s, {
       type: "resolveIncomingCard",

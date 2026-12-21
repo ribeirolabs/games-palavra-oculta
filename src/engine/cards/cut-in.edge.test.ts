@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -53,7 +53,7 @@ function setup(
 
 // The host presses Continuar on every streak card shown.
 const act = (state: GameState, input: ActionInput, now: number) =>
-  continueStreakCards(reduce(state, { ...input, now, seed: 7 }), now, 7);
+  continueHeldCards(reduce(state, { ...input, now, seed: 7 }), now, 7);
 
 const cutIn = (state: GameState, now = 10000, player = "bruno") =>
   act(state, { type: "playCard", player, card: "cut-in" }, now);

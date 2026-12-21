@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState } from "../fixtures";
-import { continueStreakCards } from "../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
 import { roundBands, tilePoints } from "./roundPoints";
@@ -62,7 +62,7 @@ const run = (state: GameState, ...actions: ActionInput[]) =>
     const now = 1000 + i * 100_000;
     const next = reduce(s, { ...action, now, seed: 1 });
     expect(next, `${i}: ${action.type} was refused`).not.toBe(s);
-    return continueStreakCards(next, now);
+    return continueHeldCards(next, now);
   }, state);
 
 function ended(state: GameState) {

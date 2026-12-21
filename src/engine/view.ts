@@ -282,16 +282,16 @@ export function singleView(state: GameState): HostView {
 }
 
 /**
- * getting-cards.md, Streak: the card waits with room for it in the hand, shown
+ * getting-cards.md: a streak or prize card waits with room for it in the hand, shown
  * until the host continues. Without room it is the full-hand choice.
  */
-export function isHeldStreakCard(
+export function isHeldCard(
   card: { player: PlayerId; source: CardSource },
   players: readonly { id: PlayerId; hand: readonly unknown[] }[],
 ): boolean {
   const owner = players.find((p) => p.id === card.player);
   return (
-    card.source === "streak" &&
+    (card.source === "streak" || card.source === "prize") &&
     owner !== undefined &&
     owner.hand.length < config.handSize
   );

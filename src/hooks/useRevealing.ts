@@ -17,7 +17,7 @@ import { podiumSteps } from "../animations/anim-podium.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { reducedMotion } from "../animations/motion";
 import type { PublicGameEvent, PublicView } from "../engine/types";
-import { isHeldStreakCard } from "../engine/view";
+import { isHeldCard } from "../engine/view";
 
 /**
  * The full-hand choice appears this long before the last scene ends, so the
@@ -42,7 +42,7 @@ export function sceneSeconds(
       // Nothing is drawn for these.
       if (event.source === "shop" || event.source === "start") return 0;
       if (event.source === "lastPlace" && view.lastPlaceCards) return 0;
-      if (event.fullHand && isHeldStreakCard(event, view.players))
+      if (event.fullHand && isHeldCard(event, view.players))
         return reduced ? 0 : HELD_LENGTH;
       if (reduced) return event.fullHand ? 0 : REDUCED_LENGTH;
       // Only the scene knows if the tray is on screen: the longer of the two.

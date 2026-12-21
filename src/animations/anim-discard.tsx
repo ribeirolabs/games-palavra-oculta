@@ -4,7 +4,7 @@ import { IncomingCard } from "../components/IncomingCard/IncomingCard";
 import { waitingOf } from "../components/StageFooter/wells";
 import { HANDOVER } from "../hooks/useRevealing";
 import type { AnimationProps } from ".";
-import { isHeldStreakCard } from "../engine/view";
+import { isHeldCard } from "../engine/view";
 import {
   BOUNCE_DOWN,
   BOUNCE_UP,
@@ -47,7 +47,7 @@ function sceneOf({ event, view, before }: AnimationProps) {
     pending,
     player,
     // Continuar on a streak card: no choice was on screen, only the card.
-    held: isHeldStreakCard(pending, before?.players ?? []),
+    held: isHeldCard(pending, before?.players ?? []),
     discard: event.discard,
     nextRound,
     // The hand after the choice, when the footer shows it

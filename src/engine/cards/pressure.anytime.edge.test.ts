@@ -19,7 +19,7 @@ import type {
   GameState,
   PlayerId,
 } from "../types";
-import { hostView, isHeldStreakCard, publicView } from "../view";
+import { hostView, isHeldCard, publicView } from "../view";
 
 // Pressure on any turn mixed with the other cards, through `reduce` only.
 // Ana's 60 s turn timer started at 0 and plays are at 15000: 45 s left. The
@@ -718,7 +718,7 @@ function moves(s: GameState): ActionInput[] {
   const pending = s.pendingCards[0];
   // A streak card shown with room in the hand only has Continuar.
   const choices = (all: readonly (number | "new")[]) =>
-    pending && isHeldStreakCard(pending, s.players)
+    pending && isHeldCard(pending, s.players)
       ? [player(s, pending.player).hand.length]
       : all;
   if (pending && phase.kind !== "roundEnd")
@@ -845,7 +845,7 @@ function spentBy(before: GameState, action: ActionInput, after: GameState) {
     case "resolveIncomingCard": {
       // Continuar on a streak card shown: it only goes into the hand.
       const card = before.pendingCards.find((p) => p.id === action.pending);
-      return card && isHeldStreakCard(card, before.players) ? 0 : 1;
+      return card && isHeldCard(card, before.players) ? 0 : 1;
     }
     default:
       return hits;

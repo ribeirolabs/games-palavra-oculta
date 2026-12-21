@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRound, makeState } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
 import { cardType, drawCard } from "../deck";
 import type { CardId, GameState, HeldCard, Reveal } from "../types";
@@ -71,7 +71,7 @@ function earned(state: GameState): CardId | undefined {
 
 describe("prizeCard", () => {
   it("revealing the prize position earns a card", () => {
-    const next = prizeCard(withPrize(), reveal, meta);
+    const next = continueHeldCards(prizeCard(withPrize(), reveal, meta));
     const card = earned(next);
     expect(card).toBeDefined();
     expect(
@@ -162,14 +162,16 @@ describe("prizeCard", () => {
 
   it("a rare prize card counts its 3 rounds from now", () => {
     fixed.values = [0.95, 0];
-    const next = prizeCard(withPrize(), reveal, meta);
+    const next = continueHeldCards(prizeCard(withPrize(), reveal, meta));
     expect(player(next, "ana").hand).toEqual([
       expect.objectContaining({ roundsLeft: config.rareExpiryRounds }),
     ]);
   });
 
   it("only the revealing player earns", () => {
-    const next = prizeCard(withPrize(), { ...reveal, player: "bruno" }, meta);
+    const next = continueHeldCards(
+      prizeCard(withPrize(), { ...reveal, player: "bruno" }, meta),
+    );
     expect(player(next, "bruno").hand).toHaveLength(1);
     expect(player(next, "ana").hand).toEqual([]);
   });
@@ -183,7 +185,7 @@ describe("prizeCard", () => {
   it("both cards when the letter also completes a streak", () => {
     const state = setPlayer(withPrize(), "ana", { streak: 3 });
     // The prize card is drawn after Continuar on the streak card.
-    const next = continueStreakCards(afterReveal(state, reveal, meta));
+    const next = continueHeldCards(afterReveal(state, reveal, meta));
     const sources = next.events.flatMap((e) =>
       e.kind === "cardEarned" ? [e.source] : [],
     );
@@ -241,7 +243,7 @@ describe("held-back prize draw", () => {
 
   it("another player's waiting card doesn't hold it back", () => {
     const state = withPrize({ pendingCards: [pending("bruno")] });
-    const next = prizeCard(state, reveal, meta);
+    const next = continueHeldCards(prizeCard(state, reveal, meta));
     expect(earned(next)).toBeDefined();
     expect(player(next, "ana").hand).toHaveLength(1);
     expect(next.heldBack).toBeUndefined();

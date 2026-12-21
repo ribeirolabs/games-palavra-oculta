@@ -336,7 +336,7 @@ const withRoom = () =>
       ],
       lastAction: letterI,
     },
-    "prize",
+    "lastPlace",
   );
 
 /** Every command stays in the window, Desfazer last. */

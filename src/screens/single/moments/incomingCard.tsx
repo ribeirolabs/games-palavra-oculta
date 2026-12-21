@@ -2,7 +2,7 @@ import { HostControls } from "../../../components/HostControls/HostControls";
 import { IncomingCard } from "../../../components/IncomingCard/IncomingCard";
 import { config } from "../../../engine/config";
 import type { PublicPendingCard } from "../../../engine/types";
-import { isHeldStreakCard } from "../../../engine/view";
+import { isHeldCard } from "../../../engine/view";
 import { useRevealing } from "../../../hooks/useRevealing";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
@@ -13,7 +13,7 @@ import { undoAction } from "../undoAction";
 
 /**
  * "Qual carta sai?" over the real stage: a red mark, or Esc to refuse the new
- * card. A held streak card is only shown, until Continuar.
+ * card. A held streak or prize card is only shown, until Continuar.
  */
 function Incoming({
   view,
@@ -32,7 +32,7 @@ function Incoming({
   const resolve = (discard: number | "new") =>
     dispatch({ type: "resolveIncomingCard", pending: pending.id, discard });
   const refuse = () => resolve("new");
-  const shown = isHeldStreakCard(pending, view.players);
+  const shown = isHeldCard(pending, view.players);
   const keep = () => resolve(hand.length);
   const resume = () =>
     dispatch({ type: "setPause", reason: "manual", paused: false });

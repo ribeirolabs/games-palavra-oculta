@@ -5,7 +5,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -23,8 +23,7 @@ import { hostView } from "../view";
 // The host presses Continuar on every streak card shown.
 const at = (state: GameState, now: number, ...inputs: ActionInput[]) =>
   inputs.reduce(
-    (s, input) =>
-      continueStreakCards(reduce(s, { ...input, now, seed: 1 }), now),
+    (s, input) => continueHeldCards(reduce(s, { ...input, now, seed: 1 }), now),
     state,
   );
 const act = (state: GameState, ...inputs: ActionInput[]) =>
@@ -115,7 +114,9 @@ describe("turn cards at any point of the turn", () => {
 
     // The first seed whose prize is a Second Chance.
     const prize = [...Array(200).keys()]
-      .map((seed) => reduce(saved, { ...call("J"), now: 1000, seed }))
+      .map((seed) =>
+        continueHeldCards(reduce(saved, { ...call("J"), now: 1000, seed })),
+      )
       .find((s) => handOf(s, "ana").includes("second-chance"))!;
     const again = act(prize, call("Z"));
     expect(again.phase).toMatchObject({ kind: "afterMiss", player: "ana" });
@@ -188,7 +189,7 @@ describe("turn cards at any point of the turn", () => {
     // The first seed whose streak card is one of these attacks.
     const earned = [...Array(200).keys()]
       .map((seed) =>
-        continueStreakCards(
+        continueHeldCards(
           reduce(two, { ...call("C"), now: 1000, seed }),
           1000,
           seed,

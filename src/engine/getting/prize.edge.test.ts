@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRound, makeState } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import resolveHandlers from "../actions/resolveIncomingCard";
 import xRay from "../cards/x-ray";
 import { config } from "../config";
@@ -127,7 +127,7 @@ describe("prize and streak on the same letter", () => {
         hand: [held("remove-1-letter"), held("curse")],
       });
       const shown = afterReveal(state, reveal, { now: 0, seed });
-      const next = continueStreakCards(shown, 0, seed);
+      const next = continueHeldCards(shown, 0, seed);
       const [streak, prize] = earnedEvents(next);
       expect(streak?.source).toBe("streak");
       expect(prize?.source).toBe("prize");
@@ -147,7 +147,7 @@ describe("prize and streak on the same letter", () => {
         streak: 3,
         hand: [held("second-chance")],
       });
-      const next = continueStreakCards(
+      const next = continueHeldCards(
         afterReveal(state, reveal, { now: 0, seed }),
         0,
         seed,
@@ -283,10 +283,10 @@ describe("held-back prize draws", () => {
       ),
     };
     fixed.values = [0.61, 0];
-    const afterBruno = drawPrize(state, "bruno", meta);
+    const afterBruno = continueHeldCards(drawPrize(state, "bruno", meta));
     expect(prizeEarned(afterBruno)?.card).toBe("double");
     fixed.values = [0.61, 0];
-    const afterAna = drawPrize(afterBruno, "ana", meta);
+    const afterAna = continueHeldCards(drawPrize(afterBruno, "ana", meta));
     expect(hand(afterAna)).toEqual(["double", "x-ray"]);
   });
 });

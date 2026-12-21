@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
-import { continueStreakCards } from "../../fixtures/fix-streak-card-dismiss";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type {
@@ -107,7 +107,7 @@ const held = (card: HeldCard["card"]): HeldCard => ({
 /** The host presses Continuar on every streak card shown. */
 const run = (state: GameState, actions: Action[]) =>
   actions.reduce(
-    (s, a) => continueStreakCards(reduce(s, a), a.now, a.seed),
+    (s, a) => continueHeldCards(reduce(s, a), a.now, a.seed),
     state,
   );
 
@@ -186,7 +186,7 @@ describe("callLetter edge cases: the completing letter", () => {
     expect(next.phase.kind).toBe("roundEnd");
     // Shown until Continuar, then in the hand.
     expect(next.pendingCards).toHaveLength(1);
-    expect(who(continueStreakCards(next), "ana")?.hand).toHaveLength(1);
+    expect(who(continueHeldCards(next), "ana")?.hand).toHaveLength(1);
   });
 
   it("a completing letter with a doubled score doubles it and still ends the round", () => {
@@ -582,7 +582,7 @@ describe("callLetter edge cases: what always holds", () => {
     let state = turn({ ana: { hand: [held("x-ray"), held("shield")] } });
     for (const action of sequence) {
       const before = state;
-      state = continueStreakCards(reduce(state, action), action.now);
+      state = continueHeldCards(reduce(state, action), action.now);
       const caller = before.turn?.player;
       for (const p of state.players) {
         const was = who(before, p.id);

@@ -68,9 +68,9 @@ export const config = {
   // covers the word. They cover the lengths in the animations' timing files.
   pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
   // Scope (rules.md, Turns): seconds the turn timer waits for the scene of a
-  // streak card's Continuar or of a full-hand choice, and `card` more for a
-  // prize card drawn after it. They cover the animations' timing files.
-  choiceWaitSeconds: { keep: 2.27, refuse: 1.75, card: 4.55 },
+  // Continuar on a streak or prize card, or of a full-hand choice. They cover
+  // the animations' timing files.
+  choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
   // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled

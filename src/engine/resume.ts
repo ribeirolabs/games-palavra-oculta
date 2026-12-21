@@ -71,14 +71,10 @@ export function settleIncoming(
   return holdTurnTimer(state, choiceSceneMs(state), meta.now);
 }
 
-/** How long the choice just made and a prize card drawn after it play; 0 without one. */
+/** How long the choice just made plays; 0 without one. */
 function choiceSceneMs(state: GameState): number {
   const made = state.events.find((e) => e.kind === "incomingCardResolved");
   if (!made) return 0;
-  const { keep, refuse, card } = config.choiceWaitSeconds;
-  const drawn = state.events.filter(
-    (e) => e.kind === "cardEarned" && !e.fullHand,
-  ).length;
-  const seconds = (made.discard === "new" ? refuse : keep) + card * drawn;
-  return Math.round(seconds * 1000);
+  const { keep, refuse } = config.choiceWaitSeconds;
+  return Math.round((made.discard === "new" ? refuse : keep) * 1000);
 }

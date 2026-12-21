@@ -1,10 +1,10 @@
 import { IncomingCard } from "../../../components/IncomingCard/IncomingCard";
 import type { PublicView } from "../../../engine/types";
-import { isHeldStreakCard } from "../../../engine/view";
+import { isHeldCard } from "../../../engine/view";
 import { useRevealing } from "../../../hooks/useRevealing";
 import type { Moment } from "../../moment";
 
-/** A held streak card or the full-hand choice, for the room to read: the host chooses in the admin. */
+/** A held streak or prize card or the full-hand choice, for the room to read: the host chooses in the admin. */
 const IncomingCardMoment: Moment<PublicView> = ({ view }) => {
   // Before the return: it must be mounted when the card arrives.
   const revealing = useRevealing(view);
@@ -14,7 +14,7 @@ const IncomingCardMoment: Moment<PublicView> = ({ view }) => {
   return (
     <div className="absolute inset-0 z-10">
       <IncomingCard
-        step={isHeldStreakCard(pending, view.players) ? "reveal" : "choose"}
+        step={isHeldCard(pending, view.players) ? "reveal" : "choose"}
         playerName={player?.name ?? pending.player}
         card={pending.card}
         source={pending.source}
