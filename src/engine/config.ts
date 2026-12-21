@@ -1,4 +1,4 @@
-import type { CardId, Rarity } from "./types";
+import type { CardId, Rarity, Settings } from "./types";
 
 // Tunable numbers of the game, in one place.
 // Labels: "Proposed" = tune in playtesting, "Scope" = stated by the scope,
@@ -58,6 +58,8 @@ export const config = {
   hiddenLimit: 0.5,
   // Scope (technical.md): seconds left when the turn timer warns
   timerWarningSeconds: 15,
+  // Scope (technical.md, Sound): last seconds of a countdown that tick; 0 is off
+  tickSeconds: { default: 10, choices: [0, 5, 10, 15] as readonly number[] },
   // Scope (rules.md): turn seconds a correct letter gives back
   correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
@@ -86,3 +88,7 @@ export const config = {
   // Scope: screens.md (lobby)
   maxPlayers: 8,
 } as const;
+
+/** How many last seconds tick. The one place that reads the setting: older saves have none. */
+export const tickSeconds = (settings: Settings): number =>
+  settings.tickSeconds ?? config.tickSeconds.default;

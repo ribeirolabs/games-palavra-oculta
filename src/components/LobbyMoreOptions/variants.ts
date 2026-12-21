@@ -20,7 +20,7 @@ export const row = tv({
   variants: {
     kind: {
       prices: { base: "items-end @max-[780px]:items-center" },
-      streak: { base: "items-start" },
+      plain: { base: "items-start" },
     },
   },
 });

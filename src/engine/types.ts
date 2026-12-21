@@ -218,6 +218,8 @@ export interface Settings {
   shop: boolean;
   streakLength: number;
   shopPrices: Record<ShopOption, number>;
+  /** Missing in older saves: read it with `tickSeconds` from config. */
+  tickSeconds?: number;
 }
 
 export type RoundEnd =
@@ -598,6 +600,7 @@ export type ActionInput =
   | { type: "playerLeaves"; player: PlayerId }
   | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
+  | { type: "setTickSeconds"; seconds: number }
   | { type: "undo" };
 
 /** Time and randomness come in with every action; the engine never makes them. */

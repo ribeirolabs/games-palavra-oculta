@@ -27,6 +27,7 @@ import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useSounds } from "../../hooks/useSounds";
 import { useNow, useTicker } from "../../hooks/useTicker";
+import { useTicks } from "../../hooks/useTicks";
 import type { Dispatch } from "../../storage/useGame";
 import { handDetails, type Moment, type Panel } from "../moment";
 import { RoundResults } from "../RoundResults";
@@ -48,6 +49,7 @@ const moments = Object.entries(
 export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   const live = useMemo(() => singleView(state), [state]);
   useTicker(live, dispatch);
+  useTicks(live);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
   const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
