@@ -345,6 +345,84 @@ export const MissClosedWithOffer: Story = {
 };
 export const MissClosedWithOfferSingle = single(MissClosedWithOffer);
 
+/** The chip knocks Nina's 4 points of the round off, and only then does the score fall, from 17. */
+const wipes =
+  (
+    from: number,
+    worth: number | null,
+    held?: number,
+  ): NonNullable<Story["play"]> =>
+  async (context) => {
+    const { canvasElement: root } = context;
+    const start = performance.now();
+    const scores = record(() => (old(root) ? stageScore(root) : null));
+    const fell = record(() => {
+      const score = old(root) && stageScore(root);
+      return !!score && score !== "17" ? performance.now() - start : 0;
+    });
+    const values = record(() => (old(root) ? stageWorth(root) : null));
+    await ends(from, worth)(context);
+    const seen = scores.stop().filter((score) => score !== null);
+    await expect(seen).toEqual(["17", "16", "15", "14", "13"]);
+    await expect(fell.stop()[1]).toBeGreaterThan(900);
+    if (held !== undefined) await expect(values.stop()).toContain(String(held));
+  };
+
+/** The word says no, and the bet takes the round's points. */
+export const Wiped: Story = {
+  args: { ...Paid.args!, actions: [wrong] },
+  play: wipes(42, 14),
+};
+export const WipedSingle = single(Wiped);
+
+/** The next hand and Rui's Cut In wait for the wipe and then the Double's drop. */
+export const WipedBesideDouble: Story = {
+  args: { ...PaidBesideDouble.args!, actions: [wrong] },
+  play: wipes(84, 14, 28),
+};
+export const WipedBesideDoubleSingle = single(WipedBesideDouble);
+
+export const WipedBesideTwoDoubles: Story = {
+  args: { ...PaidBesideTwoDoubles.args!, actions: [wrong] },
+  play: wipes(168, 14, 56),
+};
+
+/** The Double stays, and Segunda chance is offered after the wipe. */
+export const WipedBesideDoubleWithOffer: Story = {
+  args: {
+    setup: { betSlot: 1, called: "at", hand: ["second-chance"] },
+    actions: [wrong],
+  },
+  play: async (context) => {
+    await wipes(84, 28)(context);
+    await expect(shown(realPile(context.canvasElement))).toBe(true);
+    await expect(shown(offers(context.canvasElement))).toBe(true);
+  },
+};
+export const WipedBesideDoubleWithOfferSingle = single(
+  WipedBesideDoubleWithOffer,
+);
+
+/** Nina was the last one in: the word never shows early, and the number doesn't count. */
+export const WipedEndsRound: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at", alone: true },
+    actions: [wrong],
+  },
+  play: wipes(42, null),
+};
+export const WipedEndsRoundSingle = single(WipedEndsRound);
+
+/** Eight players and a long name: the row is zoomed. */
+export const WipedCrowd: Story = {
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at", crowd: true },
+    actions: [wrong],
+  },
+  play: wipes(42, 14),
+};
+export const WipedCrowdSingle = single(WipedCrowd);
+
 /** The turn ends without a guess: card and icon drop, and the number counts down. */
 export const UnusedOpen: Story = {
   args: {

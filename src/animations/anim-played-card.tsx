@@ -26,6 +26,8 @@ import {
   PLAYED,
   SECOND,
   TOSS_LANDS,
+  WIPE,
+  WIPED,
 } from "./anim-played-card.timing";
 import { Before } from "./Before";
 import { FlyingIcon } from "./FlyingIcon";
@@ -41,6 +43,9 @@ import {
   panelScore,
   partsRoot,
   reducedMotion,
+  sayNo,
+  shake,
+  SHAKE,
   stageParts,
   timeline,
   tossIcon,
@@ -53,7 +58,7 @@ import {
   type Step,
 } from "./motion";
 
-const { out, io, back } = ease;
+const { out, io, inn, back } = ease;
 
 /** A closed bet waits this far out of its well. */
 const SETTLED = 8;
@@ -247,7 +252,7 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
     if (!before || index < 0 || length === 0) return null;
     const double = view.events.find((e) => e.kind === "doubleEnded");
     const bet = event.kind === "allOrNothingEnded" ? event.outcome : null;
-    return { before, index, length, double, bet };
+    return { before, view, index, length, double, bet };
   });
   const [parts, setParts] = useState<StageParts | null>(null);
 
@@ -261,8 +266,8 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
   useLayoutEffect(() => {
     const layer = root.current;
     if (!layer || !parts || !scene) return;
-    const { play, after, stop } = timeline();
-    const { before, index, length, double, bet } = scene;
+    const { play, after, count, stop } = timeline();
+    const { before, view, index, length, double, bet } = scene;
     // Until the scene unmounts, so nothing shows between it and the next one
     for (const part of [parts.row, parts.infoLine, parts.board, ...parts.early])
       play(part, [{ visibility: "hidden" }, { visibility: "hidden" }], 0, 0);
@@ -284,14 +289,31 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
     };
 
     if (bet === "paid") pays("icon-bet", "waiting-bet", 0);
-    else if (bet) drops("icon-bet", "waiting-bet", 0, betLift);
+    else if (bet === "wiped") {
+      sayNo(play, copy("board"), 0);
+      dropCard(play, copy("waiting-bet"), WIPE.leaves);
+      if (score) {
+        strike(play, copy("icon-bet"), score, layer);
+        count(
+          score.firstChild!,
+          before.players[index]!.score,
+          view.players[index]!.score,
+          WIPE.countAt,
+          WIPE.count,
+        );
+      }
+      for (const el of [layer, realStage(layer)])
+        play(el, shake(7), WIPE.hits, SHAKE);
+    } else if (bet) drops("icon-bet", "waiting-bet", 0, betLift);
     if (double)
       (double.scored ? pays : drops)(
         "icon-waiting",
         "waiting-double",
-        bet === "paid" ? PAYS_NEXT : 0,
+        bet === "paid" ? PAYS_NEXT : bet === "wiped" ? WIPED : 0,
       );
-    else if (bet) closeGap(play, layer, 0);
+    // Only when it really stays, or after a wipe, for a while.
+    if (bet === "wiped" || (bet === "lost" && !double))
+      closeGap(play, layer, bet === "wiped" ? WIPE.leaves : 0);
     // Only a bump: the round end counts the points.
     if (bumps.length > 0)
       track(
@@ -330,6 +352,78 @@ function Ended({ event: liveEvent, view, before, onDone }: AnimationProps) {
       )}
     </div>
   );
+}
+
+/** Shaken with the copies over it. */
+const realStage = (layer: HTMLElement) =>
+  partsRoot(layer)?.querySelector('[data-part="stage"]');
+
+/** The chip pulls back from the number, hits the round's points off the panel, and falls. */
+function strike(
+  play: Play,
+  chip: Element | null,
+  score: HTMLElement,
+  layer: HTMLElement,
+) {
+  if (!(chip instanceof HTMLElement)) return;
+  const [from, to] = [chip, score].map((el) => centre(toLayer(el, layer)));
+  const [x, y] = [to!.x - from!.x, to!.y - from!.y];
+  const { leaves, pull, strikes, strikesAcross, hits, chipFalls, chipFall } =
+    WIPE;
+  // Across and down take their own times, so each is a property of its own.
+  chip.style.position = "relative";
+  const px = (name: "left" | "top", value: number) => ({
+    [name]: `${value}px`,
+  });
+  track(play, chip, px("left", 0), [
+    [leaves, pull, px("left", 34), out],
+    [strikesAcross, hits - strikesAcross, px("left", x), inn],
+    [chipFalls, chipFall, px("left", x - 70), inn],
+  ]);
+  track(play, chip, px("top", 0), [
+    [leaves, pull, px("top", 30), out],
+    [strikes, hits - strikes, px("top", y + 92), inn],
+    [hits, chipFalls - hits, px("top", y + 118), out],
+    [chipFalls, chipFall, px("top", 1140 - from!.y), inn],
+  ]);
+  track(play, chip, { scale: 1, rotate: "0deg" }, [
+    [leaves, pull, { scale: 1.6, rotate: "14deg" }, out],
+    [strikes, hits - strikes, { scale: 2.5, rotate: "-30deg" }, inn],
+    [hits, chipFalls - hits, { scale: 2.5, rotate: "-20deg" }, out],
+    [chipFalls, chipFall, { scale: 2.5, rotate: "-150deg" }, inn],
+  ]);
+  play(chip, [{ opacity: 1 }, { opacity: 0 }], chipFalls + chipFall, 0);
+
+  const red = "var(--color-wrong-245)";
+  const points = score.nextElementSibling;
+  // Over the next player's panel, which they cross.
+  score.closest<HTMLElement>('[data-part="players"] > *')!.style.zIndex = "1";
+  // Red until the scene ends; not before the hit.
+  for (const el of [points, score])
+    if (el)
+      track(play, el, { color: getComputedStyle(el).color }, [
+        [hits, 0, { color: red }],
+      ]);
+  play(
+    points,
+    [
+      { translate: "0 0", rotate: "0deg", easing: out },
+      { translate: "30px -26px", rotate: "19deg", easing: inn, offset: 0.27 },
+      { translate: "110px 200px", rotate: "70deg" },
+    ],
+    hits,
+    WIPE.pointsFall,
+  );
+  play(
+    points,
+    [{ opacity: 1 }, { opacity: 0 }],
+    hits + WIPE.pointsFall - 0.15,
+    0.15,
+  );
+  track(play, score, { scale: 1 }, [
+    [hits, 0, { scale: 1.35 }],
+    [WIPE.scoreRests, BUMP, { scale: 1 }, out],
+  ]);
 }
 
 /** The Double's icon takes the place of a bet's that leaves before it. */

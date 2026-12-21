@@ -269,6 +269,22 @@ export const artOf = ({ x, y, w }: Box): Box => {
   return { x: x + 55 * k, y: y + 51 * k, w: 76 * k, h: 76 * k };
 };
 
+/** The word says no: it shakes its head. */
+export const sayNo = (
+  play: Play,
+  board: Element | null | undefined,
+  at: number,
+) =>
+  play(
+    board,
+    [0, 16, -13, 9, -5, 0].map((x) => ({
+      translate: `${x}px 0`,
+      easing: ease.io,
+    })),
+    at,
+    0.35,
+  );
+
 /** A Double doubles something: its badge swells and comes back. */
 export const popBadge = (
   play: Play,

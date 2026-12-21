@@ -1,4 +1,5 @@
 // Timings of anim-played-card, and of the moves anim-letter shares with it, in seconds.
+import { WIPED_SCENE_MS } from "../engine/cards/all-or-nothing";
 import { DOUBLE_DROP_MS } from "../engine/cards/double";
 import type { PublicGameEvent } from "../engine/types";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
@@ -61,6 +62,27 @@ export const LETTER_LANDS_AT = FIRST_TILE_AT + 1.35;
 /** Then the score counts up: short, to end well before the letter's scene. */
 export const COUNT_UP = 0.5;
 
+/**
+ * A miss wipes the round's points: the word says no, then the chip leaves the
+ * line, pulls back and hits them. The one hard stop is the hit.
+ */
+export const WIPE = {
+  leaves: 0.35,
+  pull: 0.25,
+  strikes: 0.6,
+  /** Across a little later than down. */
+  strikesAcross: 0.68,
+  hits: 0.9,
+  /** The points fly off, and the score counts down. */
+  pointsFall: 0.55,
+  countAt: 0.98,
+  count: 0.4,
+  scoreRests: 1.38,
+  chipFalls: 1.02,
+  chipFall: 0.5,
+} as const;
+export const WIPED = WIPED_SCENE_MS / 1000;
+
 type Ended = Extract<
   PublicGameEvent,
   { kind: "allOrNothingEnded" | "doubleEnded" }
@@ -75,6 +97,8 @@ export function endedSeconds(event: Ended, events: PublicGameEvent[]): number {
   const double = events.find((e) => e.kind === "doubleEnded");
   if (event.kind === "allOrNothingEnded" && event.outcome === "paid")
     return paid + (double ? PAYS_NEXT : 0);
+  if (event.kind === "allOrNothingEnded" && event.outcome === "wiped")
+    return WIPED + (double ? DROP : 0);
   if (
     event.kind === "doubleEnded" &&
     events.some((e) => e.kind === "allOrNothingEnded")

@@ -37,6 +37,7 @@ import {
   placesChange,
   popBadge,
   reducedMotion,
+  sayNo,
   stageParts,
   timeline,
   toLayer,
@@ -529,15 +530,7 @@ export default function LetterAnimation({
     } else {
       if (used) dropCard(play, pile, shows);
       // The word says no
-      play(
-        parts.board,
-        [0, 16, -13, 9, -5, 0].map((x) => ({
-          translate: `${x}px 0`,
-          easing: io,
-        })),
-        0.75,
-        0.35,
-      );
+      sayNo(play, parts.board, 0.75);
       // One chance less
       play(parts.count, [{ scale: 1.7 }, { scale: 1 }], 1.3, 0.35, out);
       flash.play(
