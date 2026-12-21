@@ -271,6 +271,11 @@ export interface RoundState {
 
 export interface TurnState {
   player: PlayerId;
+  /**
+   * Turn time left when the open pick's cancel window started. `null`: the
+   * pick has no window. Missing before the turn's first pick and in older saves.
+   */
+  cancelFromMs?: number | null;
 }
 
 export type LetterState = "unused" | "correct" | "wrong" | "banned" | "removed";

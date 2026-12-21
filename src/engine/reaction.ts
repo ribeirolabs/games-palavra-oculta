@@ -1,3 +1,4 @@
+import { startCancelWindow } from "./cancelWindow";
 import { getCard } from "./cards";
 import { config } from "./config";
 import { defenses } from "./deck";
@@ -75,10 +76,16 @@ export function landAttack(
   };
   const definition = getCard(attack.card);
   if (!definition) return hit;
-  return definition.play(
+  const landed = definition.play(
     hit,
     { player: attack.from, card: attack.card },
     meta,
     { kind: "target", target: attack.target },
   );
+  // A pick opened by a landing (Card Steal) gets its own cancel window after a
+  // countdown or a redirect; straight from the target pick, the play's carries
+  // on (owner decisions 200 and 202). The turn timer runs again by now.
+  return "play" in landed.phase && state.phase.kind !== "choosingTarget"
+    ? startCancelWindow(landed, meta.now)
+    : landed;
 }
