@@ -1018,3 +1018,46 @@ export const AllOrNothingCloses: Story = {
     await expectPage(canvasElement);
   },
 };
+
+/** all-or-nothing-closed: Nina's bet is on, then the letter O opens half of the word. */
+export const BetCloses: Story = {
+  render: function Closes({ dispatch }) {
+    const [state, setState] = useState(() =>
+      betGame("split", { bet: true, hand: [up("x-ray"), down()] }),
+    );
+    return (
+      <AdminScreen
+        state={state}
+        dispatch={(action) => {
+          dispatch(action);
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+        }}
+      />
+    );
+  },
+  args: { dispatch: fn() },
+  globals: at("1440x900"),
+  play: async ({ canvas, canvasElement }) => {
+    const name = t("i18n-cards.all-or-nothing.name");
+    // It left the player's row: only its place in the turn shows it.
+    const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
+    await expect(within(row).queryByRole("button", { name })).toBeNull();
+    await expect(canvas.getAllByRole("button", { name })).toHaveLength(1);
+    await expect(canvas.getByText("Valendo")).toBeVisible();
+    await expect(
+      canvas.getByText("Tudo ou nada vale até o fim da vez"),
+    ).toBeVisible();
+    await expect(canvas.getByText("Vale 42")).toBeVisible();
+
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: t("ui-alphabet.callAdmin", { letter: "O" }),
+      }),
+    );
+    await expect(await canvas.findByText("Vale normal")).toBeVisible();
+    await expect(canvas.queryByText("Valendo")).toBeNull();
+    await expect(canvas.getByText("Metade da palavra já aberta")).toBeVisible();
+    await expect(canvas.getByText("Vale 8")).toBeVisible();
+    await expectPage(canvasElement);
+  },
+};

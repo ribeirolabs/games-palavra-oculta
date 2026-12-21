@@ -738,6 +738,21 @@ const fiveAt = (boxWidth: number, open: boolean): Story => ({
       await expect(inner!.width).toBeLessThanOrEqual(outer!.width);
       await expect(inner!.height).toBeLessThanOrEqual(outer!.height);
     }
+    // The buttons of cards in the same line are level, "Vale normal" on two lines too.
+    const lines = new Map<number, DOMRect[]>();
+    for (const card of cards) {
+      const top = Math.round(card.parentElement!.getBoundingClientRect().top);
+      const button = card.closest(".flex-col")!.children[1]!;
+      lines.set(top, [
+        ...(lines.get(top) ?? []),
+        button.getBoundingClientRect(),
+      ]);
+    }
+    for (const [first, ...rest] of lines.values())
+      for (const box of rest) {
+        await expect(box.top).toBeCloseTo(first!.top, 0);
+        await expect(box.height).toBeCloseTo(first!.height, 0);
+      }
   },
 });
 export const FivePlaces: Story = fiveAt(900, true);
