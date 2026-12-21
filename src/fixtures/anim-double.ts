@@ -276,16 +276,19 @@ export const pointsAre =
     await expect(tilePoints(canvasElement)).toBe(points);
   };
 
-/** The letters on the boards that show, without their points. */
+/** A board's letters, without the points on its closed tiles. */
+export function wordText(board: Element) {
+  const word = board.cloneNode(true) as Element;
+  for (const badge of word.querySelectorAll('[data-part="tile-points"]'))
+    badge.remove();
+  return word.textContent;
+}
+
+/** The letters on the boards that show. */
 export const stageWord = (root: HTMLElement) =>
   [...root.querySelectorAll(`[aria-label="${t("ui-word.board")}"]`)]
     .filter(shown)
-    .map((el) => {
-      const word = el.cloneNode(true) as HTMLElement;
-      for (const badge of word.querySelectorAll('[data-part="tile-points"]'))
-        badge.remove();
-      return word.textContent;
-    })
+    .map(wordText)
     .join("+");
 
 /** Reads the screen on every frame until `stop()`, which returns each new value in order. */
