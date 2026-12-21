@@ -22,6 +22,7 @@ import {
   type IdleSetup,
   type Step,
 } from "../fixtures/idle";
+import { davisPressure } from "../fixtures/card-pressure-anytime";
 import { down, up } from "../fixtures/wire-reaction";
 import { t } from "../i18n";
 import { SingleScreen } from "../screens/single/SingleScreen";
@@ -274,7 +275,8 @@ export const PickingPosition: Story = {
 
 /** With no scene, the new hand and light grow from 0. The same turn drawn again starts nothing. */
 const turnPasses: Story["play"] = async ({ canvasElement: root }) => {
-  await settles(1, 1, 1);
+  // The turn passes at 0 s, in the warning
+  await settles(0, 1, 1);
   await next(root);
   await expect(playing(root)).toBeNull();
   await expect(amount("turn")).toBeLessThan(0.5);
@@ -312,7 +314,146 @@ export const RoundEndsAndStarts: Story = {
   },
 };
 
+// ---------- The timer's warning
+
+const panelOf = (root: Element) =>
+  moving(root, "idle-light")[0]!.closest<HTMLElement>(".idle-shake")!;
+const shakeOf = (root: Element) =>
+  panelOf(root)
+    .getAnimations()
+    .find((a): a is CSSAnimation => a instanceof CSSAnimation);
+
+/**
+ * The light and the small cards settle in 0.6 s, and the panel shakes once for
+ * each number on the disc, at most `px` to the left.
+ */
+const shakes =
+  (px: number, duration: number): Story["play"] =>
+  async ({ canvasElement: root }) => {
+    await settles(0, 1, 1);
+    const panel = panelOf(root);
+    await expect(getComputedStyle(panel).zIndex).toBe("1");
+    const number = () => within(root).getByRole("timer").textContent;
+    const seen: [string | null, string][] = [];
+    const read = () => {
+      const name = shakeOf(root)?.animationName;
+      if (name && seen.at(-1)?.[1] !== name) seen.push([number(), name]);
+      return seen.length;
+    };
+    await soon(() => expect(read()).toBe(2));
+    await expect(Number(seen[0]![0]) - Number(seen[1]![0])).toBe(1);
+
+    const shake = shakeOf(root)!;
+    const timing = shake.effect!.getTiming();
+    await expect(timing).toMatchObject({ duration, iterations: 1 });
+    shake.currentTime = 0.15 * duration;
+    const m = new DOMMatrix(getComputedStyle(panel).transform);
+    await expect(m.m41).toBeCloseTo(-px, 3);
+    await expect((Math.asin(m.m12) * 180) / Math.PI).toBeCloseTo(
+      (0.35 * px) / 5,
+      3,
+    );
+  };
+export const Warning: Story = {
+  args: { setup: { players: 8, seconds: 13.9 } },
+  play: shakes(5, 450),
+};
+export const WarningSingle: Story = {
+  args: { setup: { seconds: 13.9 }, single: true },
+  play: shakes(5, 450),
+};
+/** Twice as hard, and longer. */
+export const LastThree: Story = {
+  args: { setup: { seconds: 2.9 } },
+  play: shakes(10, 650),
+};
+
+/** Under Pressure the turn's 5 s are all in the warning. */
+export const PressureTurn: Story = {
+  args: {
+    setup: { players: 8 },
+    steps: [silently((state, now) => davisPressure(state, now, "nina"))],
+  },
+  play: async (context) => {
+    const { canvasElement: root } = context;
+    await settles(1, 1, 1);
+    await expect(shakeOf(root)).toBeUndefined();
+    await next(root);
+    await expect(settlingTime("row")).toBe(600);
+    await expect(within(root).getByRole("timer")).toHaveTextContent("5");
+    await expect(shakeOf(root)?.effect?.getTiming().duration).toBe(450);
+    await settles(0, 1, 1);
+  },
+};
+
+/** At 0 the panel is still, and the row stays settled. */
+export const TimeUp: Story = {
+  args: { setup: { seconds: 0 } },
+  play: async ({ canvasElement: root }) => {
+    await settles(0, 1, 1);
+    await expect(panelOf(root)).toHaveAttribute("data-hurry", "over");
+    await expect(shakeOf(root)).toBeUndefined();
+  },
+};
+
+/** A pause stops the shake too. On again, only the row stays settled. */
+export const PausedInWarning: Story = {
+  args: {
+    setup: { seconds: 12 },
+    steps: [pause(true), pause(false)],
+  },
+  play: async ({ canvasElement: root }) => {
+    await settles(0, 1, 1);
+    await next(root);
+    await settles(0, 0, 0);
+    await expect(shakeOf(root)).toBeUndefined();
+    await next(root);
+    await settles(0, 1, 1);
+    await expect(shakeOf(root)).toBeDefined();
+  },
+};
+
+/** The round ends in the warning: no panel is left to shake. */
+export const RoundEndsInWarning: Story = {
+  args: { setup: { seconds: 12 }, steps: [guess] },
+  play: async ({ canvasElement: root }) => {
+    await settles(0, 1, 1);
+    await next(root);
+    await expect(root.querySelector("[data-hurry]")).toBeNull();
+    await settles(0, 0, 0);
+  },
+};
+
 // ---------- Scenes
+
+const letter = act({ type: "callLetter", letter: "R" });
+
+/** A letter in the middle of a shake: the scene measures the panel unshifted. */
+export const SceneStartsMidShake: Story = {
+  args: {
+    setup: { seconds: 4.9 },
+    steps: [letter],
+  },
+  play: async ({ canvasElement: root }) => {
+    const shake = shakeOf(root)!;
+    shake.pause();
+    shake.currentTime = 0.15 * 450;
+    const panel = panelOf(root);
+    await expect(getComputedStyle(panel).transform).not.toBe("none");
+    let seen: string | undefined;
+    const watch = new MutationObserver(() => {
+      if (playing(root)) seen ??= getComputedStyle(panel).transform;
+    });
+    watch.observe(root, { childList: true, subtree: true });
+    await next(root);
+    await soon(() => expect(seen).toBeDefined());
+    watch.disconnect();
+    await expect(seen).toBe("none");
+    // The 10 s it gives leave her in the warning, but nothing shakes in the scene
+    await expect(panelOf(root)).toHaveAttribute("data-hurry");
+    await expect(shakeOf(root)).toBeUndefined();
+  },
+};
 
 /** A letter's copies have their originals' pose on their first frame, then all settle, and grow once it is over. */
 const sceneStarts: Story["play"] = async ({ canvasElement: root }) => {
@@ -348,7 +489,6 @@ const sceneStarts: Story["play"] = async ({ canvasElement: root }) => {
   await expect(amount("hand")).toBeLessThan(0.5);
   await settles(1, 1, 1);
 };
-const letter = act({ type: "callLetter", letter: "R" });
 export const SceneStartsAndEnds: Story = {
   args: { steps: [letter] },
   play: sceneStarts,

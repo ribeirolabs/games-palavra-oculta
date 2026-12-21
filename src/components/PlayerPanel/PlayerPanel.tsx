@@ -1,5 +1,7 @@
 import { Children, type ReactNode } from "react";
 
+import { config } from "../../engine/config";
+import { timeLeft } from "../../engine/timer";
 import type { PublicPlayer, PublicTimer } from "../../engine/types";
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
@@ -35,6 +37,9 @@ export interface PlayerPanelProps {
   /** When given, every card in the panel opens its details. A played Double isn't one: it left the hand. */
   onCardClick?: (index: number) => void;
 }
+
+/** From this many seconds left, the panel shakes twice as hard. */
+const LAST_SECONDS = 3;
 
 type Slots = ReturnType<typeof panel>;
 type MarkCard = ReturnType<typeof marksOf>[number];
@@ -78,8 +83,18 @@ export function PlayerPanel({
     </div>
   );
 
+  // As the countdown's disc shows them
+  const seconds =
+    !admin && current && turnTimer && now !== undefined
+      ? Math.ceil(timeLeft(turnTimer, now) / 1000)
+      : Infinity;
+
   return (
-    <div className={s.root()}>
+    <div
+      className={s.root()}
+      data-hurry={hurryOf(seconds)}
+      data-last={seconds <= LAST_SECONDS || undefined}
+    >
       <div className={s.header()}>
         <div className={s.title()}>
           <Marks cards={marks} s={s} />
@@ -164,6 +179,13 @@ export function PlayerRow({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** In the timer's warning, the panel shakes once a second: each new number swaps the animation. */
+function hurryOf(seconds: number) {
+  if (seconds > config.timerWarningSeconds) return undefined;
+  if (seconds === 0) return "over";
+  return seconds % 2 ? "odd" : "even";
 }
 
 function label(

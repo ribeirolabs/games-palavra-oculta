@@ -73,7 +73,8 @@ export const panel = tv({
       layout: "tv",
       current: true,
       class: {
-        root: "h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float",
+        // Above both neighbours while it shakes.
+        root: "idle-shake h-53.5 w-110 texture-wood px-[26px] pt-[18px] font-ui text-cream-145 shadow-float data-hurry:z-1",
         title: "gap-3.5",
         name: "min-w-0 flex-1 text-[50px]/[58px] font-bold",
         points: "gap-3",
