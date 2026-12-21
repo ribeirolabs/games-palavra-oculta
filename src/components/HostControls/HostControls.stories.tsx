@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn } from "storybook/test";
 
+import { expectReason } from "../../fixtures/all-or-nothing-closed";
 import { t } from "../../i18n";
 import { ClosedReason } from "../AdminTurn/ClosedReason";
 import {
@@ -492,8 +493,9 @@ export const ClicksDisabled: Story = {
   },
 };
 
-/** A line under a button that can't be used now: the button stays level with the others. */
-export const NoteUnderAction: Story = {
+/** A narrow bar: the status gives way, and the line beside the button stays whole. */
+export const NoteBesideAction: Story = {
+  parameters: { width: 700 },
   args: {
     status: { text: "Tudo ou nada", detail: "O tempo está parado" },
     actions: [
@@ -501,18 +503,22 @@ export const NoteUnderAction: Story = {
         label: "Jogar",
         tone: "gold",
         disabled: true,
-        note: <ClosedReason reason="half" />,
+        note: <ClosedReason place="beside" reason="half" />,
         onClick: fn(),
       },
       { label: "Fechar", keys: ["Esc"], tone: "neutral", onClick: fn() },
     ],
   },
-  play: async ({ canvas }) => {
-    const [play, close] = ["Jogar", "Fechar"].map((name) =>
-      canvas
-        .getByRole("button", { name: new RegExp(`^${name}`) })
-        .getBoundingClientRect(),
+  play: async ({ canvas, canvasElement }) => {
+    await document.fonts.ready;
+    await expectReason(canvasElement, "half");
+    const status = canvas.getByText("Tudo ou nada");
+    await expect(status.scrollWidth).toBeGreaterThan(status.clientWidth);
+    const bar = canvasElement.querySelector('[data-part="host-controls"]')!;
+    await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+    const reason = canvasElement.querySelector('[data-part="closed-reason"]')!;
+    await expect(reason.getBoundingClientRect().left).toBeGreaterThan(
+      canvas.getByText("O tempo está parado").getBoundingClientRect().right,
     );
-    await expect(play!.top).toBe(close!.top);
   },
 };

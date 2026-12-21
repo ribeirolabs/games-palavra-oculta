@@ -47,11 +47,19 @@ export const turnBody = tv({
 /** Why Tudo ou nada is closed: the texts lie over each other, and one shows at a time. */
 export const closedReason = tv({
   slots: {
-    root: "grid justify-items-center text-center font-ui text-[13px]/4 text-balance text-brass-305",
+    root: "grid font-ui text-brass-305",
     text: "col-start-1 row-start-1 transition-[opacity,visibility] duration-200",
   },
   variants: {
+    place: {
+      under: {
+        root: "justify-items-center text-center text-[13px]/4 text-balance",
+      },
+      beside: {
+        root: "justify-items-end text-right text-lg/5.5 whitespace-nowrap",
+      },
+    },
     shown: { true: {}, false: { text: "invisible opacity-0" } },
   },
-  defaultVariants: { shown: false },
+  defaultVariants: { place: "under", shown: false },
 });

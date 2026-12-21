@@ -21,7 +21,7 @@ export interface HostAction {
   /** `accent` is a text button in gold, as "Chutar a palavra" at zero; `neutral` is framed in grey, as "Não usar". */
   tone?: "plain" | "accent" | "outline" | "neutral" | "gold" | "danger";
   disabled?: boolean;
-  /** For `actions` only: up to two short lines under the button, as why Jogar is greyed. The bar grows below it. */
+  /** One line at the left of the button, as why Jogar is greyed. It is never cut: the status gives way. */
   note?: ReactNode;
   onClick: () => void;
 }
@@ -88,14 +88,9 @@ function ActionButton({
   );
   if (!action.note) return button;
   return (
-    <div className="relative shrink-0">
+    <div className="flex shrink-0 items-center gap-4">
+      <div id={noteId}>{action.note}</div>
       {button}
-      <div
-        id={noteId}
-        className="absolute top-full left-1/2 mt-2 w-27 -translate-x-1/2"
-      >
-        {action.note}
-      </div>
     </div>
   );
 }
@@ -167,7 +162,8 @@ export function HostControls({
     <div className="@container">
       <div
         ref={lineRef}
-        className={styles.line({ tone, noted: actions.some((a) => a.note) })}
+        data-part="host-controls"
+        className={styles.line({ tone })}
       >
         <div className="flex min-w-0 items-center gap-4.5">
           {lead && <ActionButton action={lead} />}

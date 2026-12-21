@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { defenses } from "../../../engine/deck";
@@ -264,7 +265,7 @@ export const EightPlayersLongName: Story = {
   },
 };
 
-/** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason under it. */
+/** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason beside it. */
 const betClosed = (
   setup: BetSetup,
   reason: "half" | "active" | "noPoints",
@@ -283,17 +284,16 @@ const betClosed = (
     await expect(play).toHaveAccessibleDescription(
       t(`all-or-nothing-closed.${reason}`),
     );
-    // 8 px under Jogar, with clear space below, and Jogar level with Fechar.
+    // One line, 16 px left of Jogar and level with it, and nothing on the bar is cut.
     const box = canvasElement
       .querySelector('[data-part="closed-reason"]')!
       .getBoundingClientRect();
     const jogar = play.getBoundingClientRect();
-    await expect(box.top - jogar.bottom).toBeCloseTo(8, 0);
-    await expect(window.innerHeight - box.bottom).toBeGreaterThanOrEqual(16);
-    const close = within(canvasElement).getAllByRole("button", {
-      name: /^Fechar/,
-    })[1]!;
-    await expect(jogar.top).toBe(close.getBoundingClientRect().top);
+    await expect(box.height).toBeCloseTo(22, 0);
+    await expect(jogar.left - box.right).toBeCloseTo(16, 0);
+    await expect(box.top + box.bottom).toBeCloseTo(jogar.top + jogar.bottom, 0);
+    for (const status of canvasElement.querySelectorAll("[data-status]"))
+      await expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
   },
 });
 
@@ -308,6 +308,61 @@ export const BetClosedBoth: Story = betClosed(
   { called: "aeo", roundPoints: 0 },
   "half",
 );
+
+/** The longest reason in a small window. */
+export const BetClosed1024: Story = {
+  ...BetClosedHalf,
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+};
+
+/** It closes with its details open: the bar stays 90 px, and no button moves. */
+export const BetClosesInDetails: Story = {
+  render: function Closes(args) {
+    const hand = { kind: "hand", owner: "nina", index: 0 } as const;
+    const [state, setState] = useState(() => betGame("single"));
+    return (
+      <>
+        <SingleScreen {...args} state={state} />
+        <div className="fixed top-0 left-0 z-50 flex gap-2">
+          <button type="button" onClick={() => setState(show(state, hand))}>
+            Open
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setState(show(betGame("single", { called: "aeo" }), hand))
+            }
+          >
+            Host
+          </button>
+        </div>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxes = () => {
+      const bars = canvasElement.querySelectorAll(
+        '[data-part="host-controls"]',
+      );
+      const bar = bars[bars.length - 1]!;
+      return [bar, ...bar.querySelectorAll("button, [data-status]")].map((el) =>
+        JSON.stringify(el.getBoundingClientRect()),
+      );
+    };
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+    await document.fonts.ready;
+    const play = canvas.getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeEnabled();
+    await expectReason(canvasElement, null);
+    const before = boxes();
+    await expect(JSON.parse(before[0]!)).toMatchObject({ height: 90 });
+    await userEvent.click(canvas.getByRole("button", { name: "Host" }));
+    await expectReason(canvasElement, "half");
+    await expect(play).toBeDisabled();
+    await expect(boxes()).toEqual(before);
+  },
+};
 
 /** The bet already on, opened after half of the word is open: Jogar is grey, and no reason shows. */
 export const PlayedBetClosed: Story = {

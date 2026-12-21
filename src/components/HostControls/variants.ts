@@ -2,17 +2,15 @@ import { tv } from "tailwind-variants";
 
 /** The dark bar under the game; its top edge turns red at zero and gold while guessing. */
 export const line = tv({
-  base: "flex items-center gap-6.5 border-t-3 pr-5 pl-18.75 font-ui @max-[1200px]:pl-10",
+  base: "flex h-22.5 items-center gap-6.5 border-t-3 pr-5 pl-18.75 font-ui @max-[1200px]:pl-10",
   variants: {
     tone: {
       plain: "border-iron-750 bg-iron-940",
       danger: "border-wrong-375 bg-rust-915",
       gold: "border-gold-260 bg-iron-940",
     },
-    /** Taller below, for a note's two lines: the row itself stays where it was. */
-    noted: { true: "h-32.5 pb-10", false: "h-22.5" },
   },
-  defaultVariants: { tone: "plain", noted: false },
+  defaultVariants: { tone: "plain" },
 });
 
 // Quiet commands stack a small keycap under the label; framed buttons keep it beside.

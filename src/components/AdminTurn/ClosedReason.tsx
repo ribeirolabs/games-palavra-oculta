@@ -5,18 +5,21 @@ import { closedReason } from "./variants";
 const reasons = ["half", "active", "noPoints"] as const;
 
 /**
- * Why Tudo ou nada can't be played, under its Jogar. All three texts share one
- * place, so it keeps the tallest one's height and nothing moves when one fades.
+ * Why Tudo ou nada can't be played, by its Jogar. All three texts share one
+ * place, so it keeps the longest one's size and nothing moves when one fades.
  */
 export function ClosedReason({
   reason,
+  place,
   id,
 }: {
   reason: HostView["allOrNothingClosed"];
+  /** Under Jogar on the host panel, or beside it, in one line, on the single screen. */
+  place?: "under" | "beside";
   /** For the button's `aria-describedby`. */
   id?: string;
 }) {
-  const s = closedReason();
+  const s = closedReason({ place });
   return (
     <div id={id} data-part="closed-reason" className={s.root()}>
       {reasons.map((key) => (
