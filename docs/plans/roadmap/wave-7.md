@@ -19,14 +19,6 @@ These share files, so they run one after another:
 
 ## To do
 
-### all-or-nothing-closed
-
-- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden: the reason under the greyed Jogar on the host panel and the single screen, plus the scope text.
-- **Covers:** cards.md (All or Nothing), screens.md (Word value), owner request of 2026-12-20, decision 198, `docs/design/screens/all-or-nothing-closed.html`, design's answer in `inbox/dev/all-or-nothing-closed.md`
-- **Files owned:** `C/AdminTurn/` (the reason only), `C/HostControls/` (a note under an action), `S/cardPlay.ts`, `S/single/moments/cardDetails.tsx`, `S/admin/moments/cardDetails.tsx`, `src/i18n/pt-BR/all-or-nothing-closed.ts` (new), `src/fixtures/all-or-nothing-closed.ts` (new), `docs/scope/screens.md` ("Word value" and a new bullet), `docs/scope/cards.md` (one line after the card list)
-- **Depends on:** engine-bet-view
-- **Done when:** Both screens say why for a card in the hand, with stories.
-
 ### ui-bet-waiting
 
 - **Goal:** Show a played bet lifted in the hand on the TV and the single screen, and in the host's card row as "Valendo"; when the limit closes it drops, goes grey, and "Vale" falls to the normal value (owner decision 198).
@@ -228,3 +220,12 @@ These share files, so they run one after another:
 - **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` (new); also changed `E/winners.ts` and `placesOf` in `C/StageFooter/wells.ts`, with one story each on StageFooter and AdminTurn
 - **Depends on:** nothing. It merges before engine-card-play-time (same files: `E/types.ts`, `E/view.ts`), which rebases on it
 - **Done when:** The selectors and the slot are in, with tests.
+
+### all-or-nothing-closed
+
+- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden: the reason under the greyed Jogar on the host panel and the single screen, plus the scope text.
+- **Covers:** cards.md (All or Nothing), screens.md (Word value), owner request of 2026-12-20, decision 198, `docs/design/screens/all-or-nothing-closed.html`, design's answer in `inbox/dev/all-or-nothing-closed.md`
+- **Files owned:** `C/AdminTurn/` (the reason only), `C/HostControls/` (a note under an action), `S/cardPlay.ts`, `S/single/moments/cardDetails.tsx`, `S/admin/moments/cardDetails.tsx`, `src/i18n/pt-BR/all-or-nothing-closed.ts` (new), `src/fixtures/all-or-nothing-closed.ts` (new), `docs/scope/screens.md` ("Word value" and a new bullet), `docs/scope/cards.md` (one line after the card list)
+- **Also changed:** `S/admin/moments/turn.tsx` (one line) and `AdminScreen.stories.tsx`. The reason sits under Jogar on the host panel and beside it on the single screen.
+- **Depends on:** engine-bet-view
+- **Done when:** Both screens say why for a card in the hand, with stories.
