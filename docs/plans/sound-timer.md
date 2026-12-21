@@ -8,7 +8,7 @@
 
 1. **The host chooses how long it ticks:** off, or the last 5, 10 or 15 seconds. The default is 10. It is set in the lobby and can be changed during a game, in the game menu (owner requests, 2026-12-21). It ticks once as each second appears, down to 1. Zero is silent.
 2. **All four countdowns tick:** the turn, the defense, the pause after a miss and each buyer in the shop. The defense, the pause after a miss and a turn under Pressure are 5 seconds long, so they tick from start to end, unless it is off.
-3. **A change in the menu counts from when the menu closes,** since the countdowns are stopped while it is open. It isn't a game step: undo skips it and never brings the old value back, as with the screen mode.
+3. **A change in the menu counts from when the menu closes,** since the countdowns are stopped while it is open. It isn't a game step: undo skips it and never brings the old value back, as with the screen mode. It carries over to the next game, like every other setting.
 4. **No sound for time running out** (`timer-up`). It stays "To do" in `sounds.md`.
 
 The time left to cancel a played card doesn't tick: it is part of the turn's time, not a countdown of its own.
@@ -25,9 +25,9 @@ The time left to cancel a played card doesn't tick: it is part of the turn's tim
 ### 1. The setting
 
 - `config.ts`: `tickSeconds: { default: 10, choices: [0, 5, 10, 15] }`. 0 is off.
-- `Settings` gets `tickSeconds?: number`, missing in older saves, which then use the default. One helper, `tickSeconds(settings)`, reads it.
-- `defaultSettings` sets it. `updateSettings` refuses a value that isn't one of the choices.
-- A new action, `setTickSeconds`, does the same during a game. It follows `setScreenMode` everywhere: no undo entry (`noHistory`), no undo name, and `restore` keeps the current value.
+- `Settings` gets `tickSeconds?: number`, missing in older saves, which then use the default. One helper, `tickSeconds(settings)`, reads it, and nothing reads the raw field: not the hook, the two controls, `gameMenuProps` nor the actions.
+- `defaultSettings` sets it. `updateSettings` refuses a new value that isn't one of the choices. It checks only a value it was given, so an older save without one can still change its other settings.
+- A new action, `setTickSeconds`, does the same during a game. It follows `setScreenMode` everywhere: `false` in `reduce.ts`'s `refusedWhileHeld`, since the menu's own pause is on, no undo entry (`noHistory`), no undo name, and `restore` keeps the current value.
 
 ### 2. When it ticks
 
@@ -35,7 +35,7 @@ Add `"timer-tick"` to `names` in `cues.ts`, and the pure `ticksFor(timer: Public
 
 - Nothing without a timer, or with `endsAt` null (paused).
 - For each second `n` from `seconds` to 1, a cue `at` `(endsAt - n * 1000 - now) / 1000`, speed 1. That is the moment the screens change to `n`.
-- Left out when `n` is longer than the countdown, when its time comes before `heldUntil`, or when it has passed. The exception is `n` equal to the countdown's whole length: its first tick is due as it starts, a few milliseconds before the screen hears of it. It keeps its negative `at`, and `startIn` already drops a sound over 0.2 s late.
+- Left out when `n` is longer than the countdown's `durationMs`, when its time comes before `heldUntil`, or when it has passed. The exception is `n` equal to the countdown's whole length: its first tick is due as it starts, a few milliseconds before the screen hears of it. It keeps its negative `at`, and `startIn` already drops a sound over 0.2 s late.
 
 A wait at the start needs no code: Pressure, and the pause after a miss, put it in `endsAt`.
 
@@ -72,7 +72,7 @@ The design is in `lobby-responsive-full.html` and `host-panel-responsive-menu.ht
   - "Left out on purpose": the time left to cancel a card is silent, and an undo replays no old sound, but the countdown it brings back ticks as usual.
   - "The game plays only…" gains the timer, and "To decide" loses its second item.
 - `technical.md`, Sound: which countdowns tick, and that the host sets for how long.
-- `screens.md`: the setting in the lobby, its default, and the game menu.
+- `screens.md`: Lobby (the setting and its default of 10), More options (it holds this one too) and a line for the game menu: changing it during a game, that undo skips it, and that it carries over.
 
 ### 6. Check
 
@@ -102,7 +102,8 @@ Engine, with the setting:
 
 - A new lobby has 10. `updateSettings` takes each choice and refuses 7.
 - `setTickSeconds` changes only that setting, in a turn, at a round end and at the podium. It refuses 7, and the same value returns the same state.
-- An older save without the field ticks for 10.
+- Play again and back to the lobby keep the chosen value.
+- An older save without the field ticks for 10, shows "10 s" in the lobby, can change its other settings, and still works after an undo.
 
 ## Stories
 
