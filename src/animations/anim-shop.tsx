@@ -6,6 +6,7 @@ import { shop as shopStyles } from "../components/Shop/variants";
 import type { PublicCard, PublicGameEvent, PublicTimer } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
+import { shopHold, shopSteps } from "./anim-shop.timing";
 import {
   ease,
   reducedMotion,
@@ -96,9 +97,7 @@ function read(event: Bought, view: AnimationProps["view"]) {
   };
 }
 
-/** The result's hold: shorter while the next buyer's 15 s run under the layer. */
-const hold = ({ next, card }: SceneData) =>
-  (next ? 1 : 2.9) + (card.faceDown ? 0.3 : 0);
+const hold = ({ next, card }: SceneData) => shopHold(next, card.faceDown);
 
 function Result({ scene, score }: { scene: SceneData; score: number }) {
   return (
@@ -212,7 +211,6 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     if (resultCard instanceof HTMLElement) resultCard.style.opacity = "0";
 
     // --- Sai (full hand only): the discard lifts, then falls out of its slot
-    const lift = full ? 0.8 : 0;
     if (discarded) {
       // The emptied slot shows the well under the card that leaves.
       discarded.classList.add(...shopStyles().slot().split(" "));
@@ -257,7 +255,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     ]);
 
     // --- The table clears
-    const a = lift + 0.3;
+    const { a, m, z, e, q, end } = shopSteps(full, price, scene.next, defense);
     // No opacity at the start: a faded "fica com" fades from where it is.
     const go = (
       el: Element | null | undefined,
@@ -299,10 +297,6 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     track(play, headerScore, { opacity: 1 }, [[a, 0, { opacity: 0 }, lin]]);
 
     // Vai para a mão, timed from the price
-    const m = a + 0.25;
-    const z = m + 1.15;
-    const e = z + 0.3 + price * 0.13;
-    const q = e + hold(scene);
 
     // The hand drops below the table and comes back for the new card
     held
@@ -449,7 +443,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     };
     frame = requestAnimationFrame(count);
 
-    after(q + 1.1, onDone);
+    after(end, onDone);
     return () => {
       stop();
       cancelAnimationFrame(frame);

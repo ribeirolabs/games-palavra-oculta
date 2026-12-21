@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicGameEvent, PublicView } from "../engine/types";
 import { DROP, endedSeconds } from "./anim-played-card.timing";
+import { shopSteps } from "./anim-shop.timing";
 import {
   CURSE_LEAVES_AT,
   MARK_EXIT,
@@ -48,6 +49,7 @@ function view({
     })),
     turn: turn ? { player: turn } : null,
     turnTimer: timer === null ? null : { id: String(timer) },
+    settings: { shopPrices: { defense: 5, common: 4, uncommon: 6, rare: 8 } },
     events,
   } as unknown as PublicView;
 }
@@ -223,6 +225,55 @@ describe("when a mark leaves a player", () => {
         { players: { ana: {} }, timer: 6 },
       ),
     ).toEqual({ ana: [{ card: "block", start: at(0.25) }] });
+  });
+
+  it("the last shop buy starts the round: the Block waits for the scene", () => {
+    const events = [
+      {
+        id: 1,
+        kind: "shopBought",
+        player: "bia",
+        option: "common",
+        discarded: null,
+        discardedIndex: null,
+      },
+      {
+        id: 2,
+        kind: "cardEarned",
+        player: "bia",
+        source: "shop",
+        card: { faceDown: false, card: "x-ray", roundsLeft: null },
+      },
+    ] as PublicGameEvent[];
+    expect(
+      leave(
+        {
+          players: { ana: { blocked: true }, bia: {} },
+          turn: null,
+          timer: null,
+        },
+        { players: { ana: {}, bia: {} }, turn: "bia", timer: 6, events },
+      ),
+    ).toEqual({
+      ana: [
+        {
+          card: "block",
+          start: at(shopSteps(false, 4, false, false).end + MARK_EXIT.wait),
+        },
+      ],
+    });
+  });
+
+  it("an exit still to come survives a later view in the turn", () => {
+    const turn = { players: { ana: {} } };
+    const leaving: Leaving = { ana: [{ card: "block", start: NOW + 250 }] };
+    expect(leave(turn, turn, { leaving })).toEqual(leaving);
+  });
+
+  it("a finished exit goes during a turn", () => {
+    const turn = { players: { ana: {} } };
+    const leaving: Leaving = { ana: [{ card: "block", start: NOW - 1000 }] };
+    expect(leave(turn, turn, { leaving })).toEqual({});
   });
 
   it("an undo takes a mark off at once", () => {

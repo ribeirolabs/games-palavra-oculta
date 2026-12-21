@@ -3,6 +3,7 @@
 import type { PlayerId, PublicView } from "../engine/types";
 import { showsAt } from "../hooks/useBeforeLetter";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
+import { boughtSeconds } from "./anim-shop.timing";
 
 /**
  * The mark swells, then shrinks and fades; then its space closes. After a
@@ -61,6 +62,10 @@ function delayOf(
   // Every turn start makes a fresh turn timer with the next id; an undo brings back a lower one.
   const id = (v: PublicView) => Number(v.turnTimer?.id ?? -1);
   if (view.turnTimer && id(view) > id(before)) {
+    // The last purchase starts the round: the mark waits for its scene to clear.
+    const bought = view.events.find((e) => e.kind === "shopBought");
+    if (bought?.kind === "shopBought")
+      return boughtSeconds(bought, view) + MARK_EXIT.wait;
     const event = view.events.find(
       (e) => showsAt(e, view.events, false) !== null,
     );
