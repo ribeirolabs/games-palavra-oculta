@@ -311,6 +311,8 @@ function MarkSlot({
   glide?: { transition: string };
 }) {
   const slot = useRef<HTMLSpanElement>(null);
+  const size = useRef<{ start: number; width: string; margin: string }>(null);
+  // Again when its size changes (the panel stops being current), until its space starts closing.
   useLayoutEffect(() => {
     const el = slot.current;
     const art = el?.firstElementChild;
@@ -330,10 +332,17 @@ function MarkSlot({
       { duration: (swell + shrink) * 1000, fill: "both" },
     );
     // Its size and gap now, in its own px: the row's zoom doesn't count.
-    const { width, marginInlineEnd } = getComputedStyle(el);
+    if (
+      size.current?.start !== start ||
+      timelineNow() < start + MARK_CLOSES_AT * 1000
+    ) {
+      const { width, marginInlineEnd } = getComputedStyle(el);
+      size.current = { start, width, margin: marginInlineEnd };
+    }
+    const { width, margin } = size.current;
     const space = el.animate(
       [
-        { width, marginInlineEnd },
+        { width, marginInlineEnd: margin },
         { width: "0px", marginInlineEnd: "0px" },
       ],
       {
@@ -349,7 +358,7 @@ function MarkSlot({
       icon.cancel();
       space.cancel();
     };
-  }, [start]);
+  }, [start, className, artClass]);
   const leaving = start !== null;
   return (
     <span
