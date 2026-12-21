@@ -12,8 +12,8 @@ import {
 } from "./turn-slide.timing";
 
 interface Setup {
-  /** Every player listed plays; `double` waits a Double. */
-  players?: Record<string, { double?: boolean }>;
+  /** Every player listed plays; `double` waits a Double, and `wrong` counts wrong word guesses. */
+  players?: Record<string, { double?: boolean; wrong?: number }>;
   /** The turn player, or null at the round's end or in the shop. */
   turn?: string | null;
   /** The player who held the plate at the round's end. */
@@ -54,8 +54,9 @@ function view({
         : turn
           ? { kind: "turn" }
           : { kind: "roundEnd", lastPlayer },
-    players: Object.entries(players).map(([id, { double }]) => ({
+    players: Object.entries(players).map(([id, { double, wrong = 0 }]) => ({
       id,
+      wrongGuesses: wrong,
       waitingDouble: double ? { slot: 0, times: 1 } : null,
       waitingAllOrNothing: null,
     })),
@@ -126,7 +127,7 @@ describe("when the plate goes to the new player", () => {
     ).toEqual(going({ start: at(WRONG_SHOWS_AT + DROP) }));
   });
 
-  it("a wrong guess that ends a Double slides when the card's end is over", () => {
+  it("an unused Double's end slides when the card's end is over", () => {
     expect(
       slide(
         { players: { ana: { double: true }, bia: {} } },
@@ -138,6 +139,69 @@ describe("when the plate goes to the new player", () => {
         },
       ),
     ).toEqual(going({ start: at(endedSeconds(ended, [ended])) }));
+  });
+
+  const wrong = { ...abc, ana: { wrong: 1 } };
+
+  it("a wrong guess that passes the turn slides after its wait", () => {
+    expect(slide({}, { players: wrong, turn: "bia", timer: 6 })).toEqual(
+      going({ start: at(SLIDE.guess) }),
+    );
+  });
+
+  it("a wrong guess that ends a card slides after the longer of the two", () => {
+    const guess = (...events: PublicGameEvent[]) =>
+      slide(
+        { players: { ...abc, ana: { double: true } } },
+        { players: wrong, turn: "bia", timer: 6, events },
+      )?.start;
+    const wiped = {
+      id: 2,
+      kind: "allOrNothingEnded",
+      player: "ana",
+      outcome: "wiped",
+    } as const;
+    expect(guess(ended)).toBe(at(SLIDE.guess));
+    expect(guess(wiped)).toBe(at(endedSeconds(wiped, [wiped])));
+    expect(guess(wiped, ended)).toBe(at(endedSeconds(wiped, [wiped, ended])));
+    expect(endedSeconds(wiped, [wiped])).toBeGreaterThan(SLIDE.guess);
+  });
+
+  it("a wrong guess that gives the turn back refills the bar after its wait", () => {
+    expect(slide({}, { players: wrong, timer: 6 })).toEqual(
+      going({ to: "ana", start: at(SLIDE.guess) }),
+    );
+  });
+
+  it("a Cut In miss, a pause after a miss and declining it add no wait", () => {
+    expect(slide({}, { players: { ...abc, bia: { wrong: 1 } } })).toBeNull();
+    expect(slide({}, { players: wrong })).toBeNull();
+    expect(
+      slide({ players: wrong }, { players: wrong, turn: "bia", timer: 6 }),
+    ).toEqual(going({}));
+  });
+
+  it("a wrong guess under reduced motion has no motion", () => {
+    expect(
+      slide({}, { players: wrong, turn: "bia", timer: 6 }, { reduced: true }),
+    ).toBeNull();
+  });
+
+  it("an undo before the plate sets off slides nothing, and after it slides back", () => {
+    for (const [players, wait] of [
+      [wrong, SLIDE.guess],
+      [abc, WRONG_SHOWS_AT],
+    ] as const) {
+      const last = going({ start: at(wait) });
+      const back = (now: number) =>
+        slide({ players, turn: "bia", timer: 6 }, { timer: 5 }, { last, now });
+      expect(back(NOW + 100)).toBeNull();
+      expect(back(at(wait) + 100)).toEqual(
+        going({ from: "bia", to: "ana", chained: true }),
+      );
+    }
+    const held = { last: going({}) };
+    expect(slide({ turn: "bia", timer: 6 }, { timer: 5 }, held)).toBeNull();
   });
 
   it("a pass, or a timeout then a pass, is held for the scenes", () => {

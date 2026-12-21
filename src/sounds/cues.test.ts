@@ -629,16 +629,20 @@ test("a waiting Double drops before the turn passes", () => {
   expect(passing(before, next)).toEqual(turnTo(1.2 + DROP));
 });
 
-test("the turn passes at once after a wrong word, or after a Double's end", () => {
-  const guessWrong: ActionInput = { type: "guessWord", guess: "avião" };
+const guessWrong: ActionInput = { type: "guessWord", guess: "avião" };
+
+test("the turn passes after a wrong word's wait, or a longer bet's end", () => {
   const before = round3();
-  expect(passing(before, after(before, guessWrong))).toEqual(turnTo(0));
+  expect(passing(before, after(before, guessWrong))).toEqual(turnTo(0.6));
 
   const doubled = round3({}, { effects: [effect("double", "ana", 0)] });
-  const next = after(doubled, guessWrong);
+  expect(passing(doubled, after(doubled, guessWrong))).toEqual(turnTo(0.6));
+
+  const bet = round3({}, { effects: [effect("all-or-nothing", "ana", 0)] });
+  const next = after(bet, guessWrong);
   const { events } = hostView(next);
-  const ended = events.find((e) => e.kind === "doubleEnded")!;
-  expect(passing(doubled, next)).toEqual(turnTo(endedSeconds(ended, events)));
+  const ended = events.find((e) => e.kind === "allOrNothingEnded")!;
+  expect(passing(bet, next)).toEqual(turnTo(endedSeconds(ended, events)));
 });
 
 test("the turn passes at once when the host passes it", () => {

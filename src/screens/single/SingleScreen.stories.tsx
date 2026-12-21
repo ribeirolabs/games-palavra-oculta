@@ -13,6 +13,7 @@ import {
   RIGHT_SHOWS_AT,
   WRONG_SHOWS_AT,
 } from "../../animations/anim-letter.timing";
+import { SLIDE } from "../../animations/turn-slide.timing";
 import { defaultSettings } from "../../engine/actions/lobby";
 import { reduce } from "../../engine/reduce";
 import { setPauseReason, startTimer } from "../../engine/timer";
@@ -640,6 +641,37 @@ export const RightLetterKeepsTheLine: Story = {
     await expect(line(canvasElement)).toContain(timeUp);
     await wait(900);
     await expect(line(canvasElement)).not.toContain(timeUp);
+  },
+};
+
+/** A wrong word guess: Nina's line stays until the plate leaves her, then Davi's takes over for good. Undone and guessed again, it stays again. */
+export const WrongGuessKeepsTheLine: Story = {
+  args: { state: game({ seconds: -1 }) },
+  render: (args) => <Playing {...args} />,
+  play: async ({ canvasElement }) => {
+    const timeUp = t("ui-host-controls.timeUp", { name: "Nina" });
+    const held = () =>
+      canvasElement.querySelector('[data-part="held-controls"]');
+    const guessWrong = async () => {
+      await typeGuess(canvasElement, "ZZZZ");
+      await userEvent.keyboard("{Enter}");
+      const start = performance.now();
+      await expect(held()).not.toBeNull();
+      await expect(line(canvasElement)).toContain(timeUp);
+      await eventually(() => expect(held()).toBeNull());
+      const seconds = (performance.now() - start) / 1000;
+      await expect(seconds).toBeGreaterThan(SLIDE.guess - 0.1);
+      await expect(line(canvasElement)).not.toContain(timeUp);
+    };
+    await guessWrong();
+    // Past another whole wait: the hold ends only once.
+    const { stop } = record(() => held() !== null);
+    await wait(SLIDE.guess * 1000 + 300);
+    await expect(stop()).toEqual([false]);
+
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(line(canvasElement)).toContain(timeUp);
+    await guessWrong();
   },
 };
 

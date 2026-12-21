@@ -59,6 +59,7 @@ const game =
 const timeUp = game({ timeUp: true });
 const pass: ActionInput = { type: "passTurn" };
 const miss: ActionInput = { type: "callLetter", letter: "Z" };
+const wrongGuess: ActionInput = { type: "guessWord", guess: "avião" };
 
 /** The real stage's row: the first on the page, before any scene's copy. */
 const row = (root: HTMLElement) =>
@@ -229,6 +230,28 @@ export const WrongLetterWithDouble: Story = {
     await expect(after).toBeGreaterThanOrEqual(
       (WRONG_SHOWS_AT + DROP) * 1000 - 50,
     );
+  },
+};
+
+/** vz_erra: a wrong word guess. Nina's guesses left change at once and the plate waits 0.6 s; undone before that, nothing slides. */
+export const WrongGuess: Story = {
+  args: { start: game(), actions: [wrongGuess] },
+  play: async ({ canvasElement: root }) => {
+    const guesses = () =>
+      row(root).children[2]!.querySelector(
+        `[aria-label="${t("ui-player-panel.guesses", { left: 1, max: 2 })}"]`,
+      );
+    await expect(guesses()).toBeNull();
+    await act(root);
+    await expect(guesses()).not.toBeNull();
+    await undo(root);
+    await sleep(SLIDE.guess * 1000 + 200);
+    await expect(plate(root)).toBeNull();
+    await expect(sliding(root)).toBe(false);
+
+    const after = await setsOffAfter(root);
+    await expect(after).toBeGreaterThanOrEqual(SLIDE.guess * 1000 - 50);
+    await expect(after).toBeLessThan(SLIDE.guess * 1000 + 300);
   },
 };
 
