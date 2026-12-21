@@ -11,6 +11,7 @@ import type { GameEvent, PublicGameEvent, PublicView } from "../engine/types";
 import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
+import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
 import { UndoPlay } from "./UndoPlay";
 import { WordValue } from "./WordValue";
@@ -205,7 +206,8 @@ const files: AnimationFiles = Object.fromEntries(
 /**
  * A click-through box holding a 1920-wide canvas, zoomed, centred and as
  * tall as `Stage`'s, so animations line up with the stage under them. Copies
- * reach a wider stage's sides with `-inset-x-(--bleed)`.
+ * reach a wider stage's sides with `-inset-x-(--bleed)`. Above the TV's card
+ * details (z-20).
  */
 export function AnimationLayer({ children }: { children?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -222,7 +224,7 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
     <div
       ref={box}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden"
     >
       <div ref={canvas} className="relative h-[1080px] w-[1920px] shrink-0">
         {fitted && children}
@@ -241,7 +243,9 @@ export function Animations({
 }) {
   return (
     <AnimationLayer>
-      {/* First: the scenes measure the line with the number it puts back. */}
+      {/* First of all: it says where a card played from its details starts. */}
+      <CardDetailsMotion view={view} />
+      {/* Before the scenes: they measure the line with the number it puts back. */}
       <WordValue view={view} />
       <AnimationQueue view={view} files={files} finishing={finishing} />
       <CancelPlay view={view} />

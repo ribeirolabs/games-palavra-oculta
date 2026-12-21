@@ -53,15 +53,14 @@ export function timeline(fill: FillMode = "both") {
       duration: number,
       easing = "linear",
     ) {
-      if (target)
-        running.push(
-          target.animate(keyframes, {
-            delay: at * 1000,
-            duration: duration * 1000,
-            easing,
-            fill,
-          }),
-        );
+      const animation = target?.animate(keyframes, {
+        delay: at * 1000,
+        duration: duration * 1000,
+        easing,
+        fill,
+      });
+      if (animation) running.push(animation);
+      return animation;
     },
     /** Shows `from`, then counts up to `to`. */
     count(text: Node, from: number, to: number, at: number, duration: number) {
