@@ -150,6 +150,24 @@ describe("why All or Nothing can't be played", () => {
     expect(hostView(next).playable).not.toContain("all-or-nothing");
   });
 
+  it("follows the turn player during a Cut In guess", () => {
+    // Bruno, the cutter, has no points this round; ana has 2.
+    const phase = { kind: "cutInGuess", player: "bruno" } as const;
+    expect(closed(turn(CH, undefined, {}, { phase }))).toBeNull();
+    const on = turn(CH, undefined, {}, { phase, effects: [bet(0)] });
+    expect(closed(on)).toBe("active");
+  });
+
+  it("follows the turn player in the pause after a miss", () => {
+    const state = turn(CH, ["all-or-nothing", "second-chance"]);
+    const missed = call(state, "Z");
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(closed(missed)).toBeNull();
+    const on = call(play(state, "all-or-nothing"), "Z");
+    expect(on.phase.kind).toBe("afterMiss");
+    expect(closed(on)).toBe("active");
+  });
+
   it("opens again once the bet is used up and nothing else blocks", () => {
     const state = turn(C, ["all-or-nothing", "second-chance"]);
     const missed = judge(play(state, "all-or-nothing"), false);
@@ -296,6 +314,17 @@ describe("the bet in the views", () => {
 });
 
 describe("the wells of waiting cards", () => {
+  it("the bet's effect stores the well it was played from", () => {
+    const slotOf = (state: GameState) =>
+      play(state, "all-or-nothing").effects.find(
+        (e) => e.card === "all-or-nothing",
+      )?.slot;
+    expect(slotOf(turn(CH, ["x-ray", "all-or-nothing"]))).toBe(1);
+    expect(
+      slotOf(turn(CH, ["all-or-nothing"], {}, { effects: [double(0)] })),
+    ).toBe(1);
+  });
+
   it("a bet played beside a Double in well 0 takes well 1", () => {
     const state = turn(CH, ["all-or-nothing"], {}, { effects: [double(0)] });
     const next = play(state, "all-or-nothing");
