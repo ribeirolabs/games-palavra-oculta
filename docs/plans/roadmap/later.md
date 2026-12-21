@@ -28,6 +28,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing. Implementation waits for all three
 - **Done when:** As its plan says.
 
+### fix-last-active-player
+
+- **Goal:** When a player completes the word, keep showing them as the active player in the player panels while the word is revealed, instead of showing no active player.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing. Note overlaps with anim-word-value, anim-all-or-nothing and anim-idle
+- **Done when:** From the last letter to the round end, the last player stays active on every screen with player panels, with a test or story.
+
 ## Done
 
 ### anim-ban-letter
