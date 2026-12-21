@@ -52,6 +52,30 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
 - **Done when:** As its plan says.
 
+### fix-layer-stories
+
+- **Goal:** The five "Layer …" stories in `src/animations/index.stories.tsx` pass: their mock view lacks `phase`, and `activePlayer` reads it.
+- **Covers:** failing stories found on main, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/animations/index.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The stories pass, also on the retry, and the cause is reported.
+
+### fix-details-stories
+
+- **Goal:** The three admin card details stories pass: `screens/admin/moments` bannedLetter "Details Open", position "Row Card Opens Details", incomingCard "Under Card Details". The details title exists but is not visible when the story checks it.
+- **Covers:** failing stories found on main, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/screens/admin/moments/*.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The stories pass, also on the retry, and the cause is reported.
+
+### fix-flaky-stories
+
+- **Goal:** `components/XRayPick` "Stage Long Name" (measures the card while the idle turn moves it) and `Hooks/useSounds` "Rules" (the sound log has extra round-end sounds) pass every time.
+- **Covers:** failing stories found on main, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/components/XRayPick/XRayPick.stories.tsx`, `src/hooks/useSounds.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The stories pass, also on the retry, and the cause is reported.
+
 ## Done
 
 ### anim-ban-letter
