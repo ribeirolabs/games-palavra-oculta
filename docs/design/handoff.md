@@ -126,6 +126,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 | Cancel window: a number in the label ("Cancelar 3"), or the same control on every screen              | Bar on the host button; ring pill in the stage caption                   | The owner's mix (2026-12-20). A second number beside the turn seconds competed with them; on the single screen the stage is where the player looks, so the control moved there.        |
 | All or Nothing active: "×3" badge on the lifted card, Vale only, or a tab under the player            | Lifted card, no badge                                                    | The owner (2026-12-20): the badge read as playing the card three times; the lift alone says it is on.                                                                                  |
 | All or Nothing closed: limits ticked in the details, or a lock on the card                            | Reason under the grey Jogar                                              | Owner's pick: the reason sits where the player looks.                                                                                                                                  |
+| All or Nothing: five footer places capped at four                                                     | All places narrower (about 112 px)                                       | The owner (2026-12-20): a cap would hide a card the player has. Reasons under Jogar, in order: half open, "Já tem um valendo", no points.                                              |
 
 ## Unfinished or promised
 
