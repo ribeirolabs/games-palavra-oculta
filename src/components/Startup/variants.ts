@@ -9,7 +9,7 @@ export const startup = tv({
       "absolute inset-x-0 bottom-0 border-t-8 border-brass-420 texture-wood [--wood-y:30%]",
     backLeft: "absolute -rotate-8",
     backRight: "absolute rotate-8",
-    backZoom: "",
+    backZoom: "idle-drift",
     hero: "absolute inset-x-0 flex justify-center",
     heroZoom: "",
     action: "absolute inset-x-0 flex justify-center",

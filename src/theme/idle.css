@@ -1,17 +1,19 @@
 /*
  * What moves on the stage while nothing happens, from "Em repouso" in
- * docs/design/animations. The loops animate only `transform` and `opacity`, so
- * the compositor runs them alone. How far they move is on `:root`, from 0 to 1,
- * and changes with a transition, which does restyle the page.
+ * docs/design/animations. The title screen, the podium and the shop reuse those
+ * motions, as the owner chose (2026-12-21). The loops animate only `transform`
+ * and `opacity`, so the compositor runs them alone. How far they move is on
+ * `:root`, from 0 to 1, and changes with a transition, which does restyle the
+ * page.
  */
 
-/* The current panel's light and the other players' small cards. */
+/* The light, on the current panel or a winner, and the other players' small cards. */
 @property --idle-row {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
-/* The stage's hand. */
+/* The stage's hand, or the shop's at the discard step. */
 @property --idle-hand {
   syntax: "<number>";
   inherits: true;
@@ -23,7 +25,7 @@
   inherits: true;
   initial-value: 0;
 }
-/* A card shown on its own. */
+/* A card shown on its own, for sale, or the title's. */
 @property --idle-card {
   syntax: "<number>";
   inherits: true;
@@ -67,9 +69,15 @@
   }
 
   /* It turns on in a pause and with no turn. A scene that moves one sets its own amount. */
-  :root:has(.idle-shown):not(:has([data-playing])) {
+  :root:has(.idle-shown, .idle-title):not(:has([data-playing])) {
     --idle-card: 1;
     --card-time: 0.8s;
+  }
+
+  /* No turn is on in the shop, so its hand floats by this rule alone. */
+  :root:has([data-discarding]):not(:has([data-playing], [data-paused])) {
+    --idle-hand: 1;
+    --hand-time: 0.8s;
   }
 
   /* In the timer's warning only the panel moves in the row, so it settles alone. */
@@ -113,7 +121,8 @@
     animation-duration: 3.6s;
     animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
   }
-  .idle-glow {
+  .idle-glow,
+  .idle-halo {
     animation: idle-glow 3.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
   }
   .idle-mini,
@@ -122,6 +131,13 @@
     animation-name: idle-circle;
     animation-duration: 6s;
     animation-timing-function: linear;
+  }
+  .idle-title {
+    animation: idle-circle 9s linear infinite;
+  }
+  .idle-drift {
+    animation: idle-drift 7s cubic-bezier(0.37, 0, 0.63, 1)
+      calc(-1 * var(--idle-at, 0s)) infinite;
   }
 }
 
@@ -134,9 +150,19 @@
     transparent 58%
   );
 }
+.idle-float {
+  --idle-amount: var(--idle-hand);
+}
+/* By its card's own amount. */
 .idle-glow {
   opacity: 0;
   box-shadow: 0 0 26px 5px rgb(240 212 138 / 0.75);
+}
+/* Behind a winner's pedestal. */
+.idle-halo {
+  --idle-amount: var(--idle-row);
+  opacity: 0;
+  box-shadow: 0 0 90px 24px rgb(240 212 138 / 0.6);
 }
 .idle-mini {
   --idle-amount: var(--idle-row);
@@ -156,6 +182,13 @@
   --idle-amount: var(--idle-card);
   --idle-side: 13deg;
   --idle-up: 8deg;
+}
+/* The title's card is big, so it turns less, and slower. */
+.idle-title {
+  --idle-amount: var(--idle-card);
+  --idle-side: 9deg;
+  --idle-up: 5deg;
+  --idle-depth: 2200px;
 }
 
 @keyframes idle-light {
@@ -213,10 +246,17 @@
 @keyframes idle-glow {
   from,
   to {
-    opacity: calc(var(--idle-hand) * 0.15);
+    opacity: calc(var(--idle-amount) * 0.15);
   }
   50% {
-    opacity: var(--idle-hand);
+    opacity: var(--idle-amount);
+  }
+}
+/* The card backs behind the title's. */
+@keyframes idle-drift {
+  50% {
+    transform: translateY(calc(var(--idle-card) * -10px))
+      rotate(calc(var(--idle-card) * 1.6deg));
   }
 }
 /* A smooth circle: cosine to the sides, sine up and down. Linear steps this short stay within 0.25° of it. */

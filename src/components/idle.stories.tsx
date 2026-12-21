@@ -1,10 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
+import { StartupIntro } from "../animations/anim-startup";
 import { reduce } from "../engine/reduce";
 import { startTimer } from "../engine/timer";
-import type { ActionInput, CardId, HeldCard } from "../engine/types";
+import type {
+  ActionInput,
+  CardId,
+  HeldCard,
+  ShopOption,
+} from "../engine/types";
 import { publicView } from "../engine/view";
 import { fakeReducedMotion, seek } from "../fixtures/anim-attack-open";
 import {
@@ -769,6 +775,179 @@ export const CardLandsCancelled: Story = {
       change.currentTime = 500;
     await expect(amount("card")).toBeLessThan(0.01);
   },
+};
+
+// ---------- The title screen, the podium and the shop
+
+/** The light turns the hand and the word on too, with none on these screens. */
+const lit = (card: number) => settles(1, 1, 1, card);
+
+const jumps = fn();
+/** Still through the intro. A key jumps to its end, and only the next one reaches the screen. */
+export const TitleScreen: Story = {
+  render: () => (
+    <div className="h-225 w-360">
+      <StartupIntro mode="notebook" onPlay={fn()} />
+    </div>
+  ),
+  beforeEach: () => {
+    jumps.mockClear();
+    window.addEventListener("keydown", jumps);
+    return () => window.removeEventListener("keydown", jumps);
+  },
+  play: async ({ canvasElement: root }) => {
+    await expect(playing(root)).not.toBeNull();
+    await settles(0, 0, 0, 0);
+    await userEvent.keyboard("{Enter}");
+    await expect(jumps).not.toHaveBeenCalled();
+    await expect(playing(root)).toBeNull();
+    await lit(1);
+    await userEvent.keyboard("{Enter}");
+    await expect(jumps).toHaveBeenCalledTimes(1);
+
+    await expect(moving(root, "idle-drift")).toHaveLength(2);
+    await expect(moving(root, "idle-light")).toHaveLength(1);
+    const card = moving(root, "idle-title")[0]!;
+    await expect(poseAt(card, 0, anglesOf).side).toBeCloseTo(-9, 1);
+    await expect(poseAt(card, 2.25, anglesOf).up).toBeCloseTo(5, 1);
+  },
+};
+/** The TV has no key: it starts by itself. */
+export const TitleScreenTv: Story = {
+  render: () => (
+    <div className="h-270 w-480">
+      <StartupIntro mode="tv" />
+    </div>
+  ),
+  play: async ({ canvasElement: root }) => {
+    await soon(() => expect(playing(root)).toBeNull());
+    await lit(1);
+  },
+};
+
+const podium =
+  (...scores: number[]): Step =>
+  (state) => ({
+    ...state,
+    turn: null,
+    turnTimer: null,
+    phase: { kind: "podium", winners: [] },
+    players: state.players.map((p, i) => ({ ...p, score: scores[i]! })),
+    events: [],
+  });
+/** Only the winners: the light on the top and the body, and the glow behind. */
+const wins =
+  (winners: number): Story["play"] =>
+  async ({ canvasElement: root }) => {
+    await next(root);
+    await lit(0);
+    const row = moving(root, "idle-halo")[0]!.closest(".isolate")!;
+    await expect(moving(row, "idle-halo")).toHaveLength(winners);
+    await expect(moving(row, "idle-light")).toHaveLength(2 * winners);
+    await expect(loopsOf(row)).toHaveLength(3 * winners);
+  };
+export const PodiumWinner: Story = {
+  args: { steps: [podium(52, 41, 33)] },
+  play: wins(1),
+};
+export const PodiumTie: Story = {
+  args: { steps: [podium(52, 52, 33)] },
+  play: wins(2),
+};
+
+const shopping =
+  (score: number, option: ShopOption | null = null): Step =>
+  (state, now) =>
+    startTimer(
+      {
+        ...state,
+        turn: null,
+        turnTimer: null,
+        phase: { kind: "shop", order: ["nina", "bia"], index: 0, option },
+        players: state.players.map((p) => ({ ...p, score })),
+        events: [],
+      },
+      "countdown",
+      { kind: "shop", owner: null, durationMs: 15_000 },
+      now,
+    );
+const optionsOf = (root: Element) =>
+  (["defense", "common", "uncommon", "rare"] as const).filter((o) =>
+    moving(root, "idle-shown").some((el) =>
+      el.closest(
+        `[aria-label="${t(o === "defense" ? "i18n-cards.faceDown.label" : `ui-card.back.${o}`)}"]`,
+      ),
+    ),
+  );
+// On the single screen: the TV has no shop yet (wire-shop).
+/** Each card for sale turns with its price tag on it, and only Rara glows. */
+export const ShopForSale: Story = {
+  args: {
+    setup: { hand: [up("block")] },
+    steps: [shopping(17)],
+    single: true,
+  },
+  play: async ({ canvasElement: root }) => {
+    await next(root);
+    await settles(0, 0, 0, 1);
+    await expect(optionsOf(root)).toHaveLength(4);
+    await expect(moving(root, "idle-glow")).toHaveLength(1);
+    // The hand is still
+    await expect(moving(root, "idle-shown")).toHaveLength(8);
+    const tags = moving(root, "idle-shown").filter(
+      (el) => el.getAttribute("role") === "img",
+    );
+    await expect(tags).toHaveLength(4);
+    for (const tag of tags) {
+      const card = tag.previousElementSibling as HTMLElement;
+      const face = card.firstElementChild as HTMLElement;
+      await expect(loopOf(tag)).toEqual(loopOf(face));
+      // About the same point, so it never leaves the face
+      const [x, y] = getComputedStyle(tag)
+        .transformOrigin.split(" ")
+        .map(parseFloat);
+      await expect(tag.offsetLeft + x!).toBeCloseTo(card.offsetWidth / 2, 0);
+      await expect(tag.offsetTop + y!).toBeCloseTo(card.offsetHeight / 2, 0);
+    }
+  },
+};
+/** What the buyer can't pay for is still, and a rare back out of reach doesn't glow. */
+export const ShopOutOfReach: Story = {
+  args: {
+    setup: { hand: [up("block")] },
+    steps: [shopping(6)],
+    single: true,
+  },
+  play: async ({ canvasElement: root }) => {
+    await next(root);
+    await settles(0, 0, 0, 1);
+    await expect(optionsOf(root)).toEqual(["defense", "common", "uncommon"]);
+    await expect(moving(root, "idle-glow")).toHaveLength(0);
+  },
+};
+/** The hand floats with its marks while one has to go, and only the card chosen turns. */
+const discards: Story["play"] = async ({ canvasElement: root }) => {
+  await next(root);
+  await settles(0, 0, 0, 1);
+  await next(root);
+  await settles(0, 1, 0, 1);
+  await expect(optionsOf(root)).toEqual(["uncommon"]);
+  const shop = root.querySelector("[data-discarding]")!;
+  const floats = moving(shop, "idle-float");
+  await expect(floats).toHaveLength(6);
+  for (let i = 0; i < 6; i += 2)
+    await expect(loopOf(floats[i + 1]!)).toEqual(
+      loopOf(floats[i]!).filter((loop) => loop.name === "idle-float"),
+    );
+  await next(root);
+  await settles(0, 0, 0, 1);
+};
+export const ShopDiscard: Story = {
+  args: {
+    steps: [shopping(17), shopping(17, "uncommon"), pause(true)],
+    single: true,
+  },
+  play: discards,
 };
 
 // ---------- Never

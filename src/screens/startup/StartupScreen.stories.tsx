@@ -21,7 +21,11 @@ const press = () =>
 /** A key during the intro jumps to its end; the next one opens the lobby. */
 export const SkipIntro: Story = {
   play: async ({ args, canvasElement }) => {
-    const running = () => canvasElement.getAnimations({ subtree: true });
+    // The intro's: the idle loops never end
+    const running = () =>
+      canvasElement
+        .getAnimations({ subtree: true })
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
     const action = canvasElement.querySelector<HTMLElement>(
       '[data-part="action"]',
     );

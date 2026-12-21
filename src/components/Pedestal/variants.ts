@@ -17,7 +17,7 @@ export const pedestal = tv({
     header: "flex max-w-full items-center gap-3.5",
     name: "truncate font-title font-medium",
     cap: "relative z-1 self-stretch rounded-[6px_6px_3px_3px] bg-linear-to-b/srgb shadow-podium-cap",
-    body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b/srgb shadow-podium",
+    body: "relative mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b/srgb shadow-podium",
     gain: `${band} from-gold-145 via-gold-375 via-55% to-gold-510 text-wood-870 shadow-gold-bar text-shadow-embossed`,
     toll: `${band} gap-[0.1875em] from-rust-545 to-rust-690 whitespace-nowrap text-cream-65 shadow-rust-bar text-shadow-drop-2`,
     letters: `${small} gap-3 from-iron-550 to-iron-665 leading-[52px] shadow-iron-bar`,
@@ -29,6 +29,11 @@ export const pedestal = tv({
     doubleIcon: "size-[calc(42em/46)] shrink-0",
     score: "font-ui font-bold whitespace-nowrap",
     place: "mt-auto font-title leading-[1.08] font-bold",
+    light:
+      "pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]",
+    beam: "idle-light absolute inset-y-0 left-0 w-[250%]",
+    // Behind every pedestal of the row, which is their layer.
+    halo: "idle-halo pointer-events-none absolute inset-0 -z-1",
   },
   variants: {
     size: {
