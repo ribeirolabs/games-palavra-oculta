@@ -122,10 +122,12 @@ function StageTile({
       .join(". ");
     return (
       <div role="img" aria-label={label} className={s.root()}>
-        <div className={s.letter()}>
-          {typed ? upper(typed) : <span className={s.caret()} />}
+        <div className={s.face()}>
+          <div className={s.letter()}>
+            {typed ? upper(typed) : <span className={s.caret()} />}
+          </div>
+          <div className={s.tab()}>{number}</div>
         </div>
-        <div className={s.tab()}>{number}</div>
       </div>
     );
   }
@@ -153,34 +155,36 @@ function StageTile({
       {...(!pick && { role: "img", "aria-label": label })}
       className={s.root()}
     >
-      {letter === null ? (
-        <>
-          <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
-            <rect width={100} height={155} rx={50} className={s.ovalBack()} />
-            {prize ? (
-              <polygon
-                points={starPoints}
-                strokeWidth={5}
-                strokeLinejoin="round"
-              />
-            ) : (
-              questionMark
-            )}
-          </svg>
-          <div className={s.tab()}>{number}</div>
-        </>
-      ) : (
-        <>
-          <div className={s.number()}>{number}</div>
-          {prize && !badged && <Star className={s.star()} />}
-          <div className={s.letter()}>{upper(letter)}</div>
-          <div className={s.strip()}>
-            <div aria-hidden="true" className={s.stripLetter()}>
-              {upper(letter)}
+      <div className={s.face()}>
+        {letter === null ? (
+          <>
+            <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
+              <rect width={100} height={155} rx={50} className={s.ovalBack()} />
+              {prize ? (
+                <polygon
+                  points={starPoints}
+                  strokeWidth={5}
+                  strokeLinejoin="round"
+                />
+              ) : (
+                questionMark
+              )}
+            </svg>
+            <div className={s.tab()}>{number}</div>
+          </>
+        ) : (
+          <>
+            <div className={s.number()}>{number}</div>
+            {prize && !badged && <Star className={s.star()} />}
+            <div className={s.letter()}>{upper(letter)}</div>
+            <div className={s.strip()}>
+              <div aria-hidden="true" className={s.stripLetter()}>
+                {upper(letter)}
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 

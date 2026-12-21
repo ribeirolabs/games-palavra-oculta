@@ -6,6 +6,8 @@ import { tv, type VariantProps } from "tailwind-variants";
 export const card = tv({
   slots: {
     root: "relative block shrink-0 text-left font-ui",
+    // All the card draws, and all that moves at rest: scenes move and measure the root.
+    face: "absolute inset-0 rounded-[inherit]",
     frame:
       "absolute inset-0 overflow-hidden bg-linear-to-b/srgb bg-clip-padding",
     content: "absolute",
@@ -63,9 +65,9 @@ export const card = tv({
       },
     },
     rare: {
-      // The gold border is the root's gradient, seen through the frame's transparent border.
+      // The gold border is the face's gradient, seen through the frame's transparent border.
       true: {
-        root: "bg-linear-165/srgb from-rare-frame-from via-rare-frame-via via-45% to-rare-frame-to",
+        face: "bg-linear-165/srgb from-rare-frame-from via-rare-frame-via via-45% to-rare-frame-to",
         frame: "border-transparent",
         label: "text-card-label-rare",
       },

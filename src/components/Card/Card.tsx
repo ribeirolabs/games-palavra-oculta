@@ -87,7 +87,7 @@ export function Card({
   );
 
   const body = (
-    <>
+    <div className={s.face()}>
       <div className={s.frame()}>
         {size === "mini" || size === "row" ? (
           icon
@@ -143,7 +143,7 @@ export function Card({
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 
   const root = s.root({ className });
