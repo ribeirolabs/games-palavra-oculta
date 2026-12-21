@@ -2,6 +2,7 @@ import { waitingOf, type Waiting } from "../components/StageFooter/wells";
 import type { PlayerId, PublicView } from "../engine/types";
 import { t } from "../i18n";
 import { ease, place, toLayer, track, type Box, type Play } from "./motion";
+import { SLIDE } from "./turn-slide.timing";
 import { handOf } from "./undone-play";
 
 // Second Chance and Extra Life are played on the player's own turn with nothing
@@ -21,6 +22,17 @@ export const VD = {
   gone: 0.1,
   pop: [1.5, 0.12, 0.26] as const,
 };
+
+/** The plate dips as it lands, and comes back: as the turn arrives, and as Second Chance keeps it. */
+export const dip = [
+  { translate: "0 0", easing: ease.out },
+  {
+    translate: `0 ${SLIDE.hit.y}px`,
+    offset: SLIDE.hit.down / (SLIDE.hit.down + SLIDE.hit.back),
+    easing: ease.io,
+  },
+  { translate: "0 0" },
+];
 
 export interface SelfPlay {
   before: PublicView;
@@ -90,6 +102,39 @@ export function selfPlay(
   };
 }
 
+/** The player's panel in the stage's row. */
+export const panelOf = (
+  main: HTMLElement,
+  view: PublicView,
+  player: PlayerId,
+) =>
+  main.querySelector<HTMLElement>(
+    `[data-part="players"] > :nth-child(${view.players.findIndex((p) => p.id === player) + 1})`,
+  ) ?? undefined;
+
+/** The guesses left in the player's panel, as `view` counts them. */
+export function counterOf(
+  main: HTMLElement,
+  view: PublicView,
+  player: PlayerId,
+) {
+  const p = view.players.find((p) => p.id === player);
+  if (!p) return undefined;
+  const label = t("ui-player-panel.guesses", {
+    left: guessesLeft(view, player),
+    max: p.maxWrongGuesses,
+  });
+  return [
+    ...(panelOf(main, view, player)?.querySelectorAll('[role="img"]') ?? []),
+  ].find((el) => el.getAttribute("aria-label") === label);
+}
+
+/** The wrong word guesses the player has left, as the panel shows them. */
+export function guessesLeft(view: PublicView, player: PlayerId) {
+  const p = view.players.find((p) => p.id === player);
+  return p ? Math.max(0, p.maxWrongGuesses - p.wrongGuesses) : 0;
+}
+
 /**
  * The box, in `layer`, of a 186 × 252 card at the card's size, centred on the
  * player's name (Second Chance) or guesses counter (Extra Life) in the stage's row.
@@ -101,14 +146,9 @@ export function target(
   player: PlayerId,
   card: SelfPlay["card"],
 ): Box | undefined {
-  const i = view.players.findIndex((p) => p.id === player);
-  const panel = main.querySelector(
-    `[data-part="players"] > :nth-child(${i + 1})`,
-  );
-  if (!panel) return undefined;
   let box: Box | undefined;
   if (card === "second-chance") {
-    const name = panel.querySelector(
+    const name = panelOf(main, view, player)?.querySelector(
       ":scope > :first-child > :first-child > :last-child",
     );
     if (!name) return undefined;
@@ -117,17 +157,14 @@ export function target(
     range.selectNodeContents(name);
     const text = rectIn(range.getBoundingClientRect(), layer);
     const div = toLayer(name, layer);
-    const w = Math.min(text.w, div.w);
-    box = { x: Math.max(text.x, div.x), y: text.y, w, h: text.h };
+    box = {
+      x: Math.max(text.x, div.x),
+      y: text.y,
+      w: Math.min(text.w, div.w),
+      h: text.h,
+    };
   } else {
-    const player = view.players[i]!;
-    const label = t("ui-player-panel.guesses", {
-      left: Math.max(0, player.maxWrongGuesses - player.wrongGuesses),
-      max: player.maxWrongGuesses,
-    });
-    const counter = [...panel.querySelectorAll('[role="img"]')].find(
-      (el) => el.getAttribute("aria-label") === label,
-    );
+    const counter = counterOf(main, view, player);
     if (!counter) return undefined;
     box = toLayer(counter, layer);
   }
@@ -142,12 +179,14 @@ export function target(
 }
 
 /**
- * The card at `el`, measured at `from`, flies to `to` in `fly` seconds and fades
- * over its last `gone`. Its idle turn freezes where it is and flattens in 0.1 s.
+ * The card at `el`, whose box at rest is `rest`, flies from `from` to `to` in
+ * `fly` seconds and fades over its last `gone`. Its idle turn freezes where it
+ * is and flattens in 0.1 s.
  */
 export function flyTo(
   play: Play,
   el: HTMLElement,
+  rest: Box,
   from: Box,
   to: Box,
   fly: number,
@@ -156,15 +195,16 @@ export function flyTo(
   play(
     el,
     [
-      place(from, from.x, from.y, from.w / 186),
-      place(from, to.x, to.y, to.w / 186),
+      place(rest, from.x, from.y, from.w / 186),
+      place(rest, to.x, to.y, to.w / 186),
     ],
     0,
     fly,
     ease.io,
   );
   play(el, [{ opacity: 1 }, { opacity: 0 }], fly - gone, gone);
+  const amount = getComputedStyle(el).getPropertyValue("--idle-card") || "0";
   for (const loop of el.getAnimations())
     if (loop instanceof CSSAnimation) loop.pause();
-  track(play, el, { "--idle-card": 1 }, [[0, 0.1, { "--idle-card": 0 }]]);
+  track(play, el, { "--idle-card": amount }, [[0, 0.1, { "--idle-card": 0 }]]);
 }
