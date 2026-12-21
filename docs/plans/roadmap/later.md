@@ -166,3 +166,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing
 - **Done when:** The story passes repeatedly, and the cause is reported.
 - **Cause:** a stale story, no leak in the game. Since ef1cb67 the copied panel row fades on its own, but the story checked the whole copy's opacity. `WrongLetterKeepsTheSecret` was fixed too.
+
+### anim-card-details
+
+- **Goal:** An opened card flies from its place to the big card's place and back on closing, on the TV and the single screen. Jogar plays the big card itself. The host panel's details fade in.
+- **Covers:** owner request of 2026-12-21, scope screens.md (Card details), `docs/design/animations/index.html` ("Detalhes da carta")
+- **Files owned:** As in its plan, `docs/plans/anim-card-details.md`
+- **Depends on:** anim-all-or-nothing, anim-idle (merged)
+- **Done when:** As its plan says.
