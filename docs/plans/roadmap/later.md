@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** Needs design (inbox)
 - **Done when:** As its plan says.
 
-### sound-word-right
-
-- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess.
-- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
-- **Depends on:** play-sounds, play-flip-sounds (merged)
-- **Done when:** As its plan says.
-
 ### sound-round-end
 
 - **Goal:** Make the round end sound, `round-end`, with the owner and play it as the headline of a won round arrives.
@@ -245,4 +237,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `word-wrong` row), owner request of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-word-wrong.md`
 - **Depends on:** play-sounds, sound-turn-change (merged)
+- **Done when:** As its plan says.
+
+### sound-word-right
+
+- **Goal:** Make the right word sound, `word-right`, with the owner and play it on every right word guess. That guess's letters no longer play `card-turn`, as the owner chose; `points-up` stays.
+- **Covers:** `docs/design/sounds.md` (the `word-right` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
+- **Depends on:** play-sounds, play-flip-sounds (merged)
 - **Done when:** As its plan says.
