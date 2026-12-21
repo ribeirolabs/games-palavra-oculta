@@ -17,6 +17,7 @@ import {
   sampleSettings,
 } from "../../../fixtures";
 import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
+import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
 import { at, expectPage, viewport } from "../pageCheck";
@@ -35,12 +36,13 @@ const down = (card: CardId): HeldCard => ({
 const letter: ActionInput = { type: "callLetter", letter: "B" };
 const wrongGuess: ActionInput = { type: "judgeGuess", correct: false };
 
-/** Nina, holding Second Chance and a face-down Shield, misses with 45 s left; `then` runs after it. */
+/** Nina, holding Second Chance and a face-down Shield, misses with 45 s left; `then` runs after it. Without `miss`, she doesn't. */
 function missed(
   now: number,
-  miss = letter,
+  miss: ActionInput | null = letter,
   then: ActionInput[] = [],
   long = false,
+  hand: HeldCard[] = [up("x-ray"), up("second-chance"), down("shield")],
 ) {
   const turn = startTimer(
     makeState({
@@ -55,7 +57,7 @@ function missed(
               score: 17,
               roundPoints: 4,
               streak: 1,
-              hand: [up("x-ray"), up("second-chance"), down("shield")],
+              hand,
             }),
             makePlayer("davi", { name: "Davi", score: 6, hand: [up("curse")] }),
           ],
@@ -76,14 +78,16 @@ function missed(
     { kind: "turn", owner: "nina", durationMs: 60_000 },
     now - 15_000,
   );
-  return [miss, ...then].reduce<GameState>(
+  return [...(miss ? [miss] : []), ...then].reduce<GameState>(
     (state, action) => reduce(state, { ...action, now, seed: 1 }),
     turn,
   );
 }
 
 interface FreshProps {
-  miss?: ActionInput;
+  miss?: ActionInput | null;
+  /** Nina's hand, instead of X-Ray, Second Chance and a Shield. */
+  hand?: HeldCard[];
   /** After the miss: a pause, an open card. */
   then?: ActionInput[];
   /** Eight players with long names and full hands, and the longest phrase. */
@@ -94,9 +98,9 @@ interface FreshProps {
 }
 
 /** Built at the first render, so the countdown runs from now. */
-function Fresh({ miss, then, long, live, dispatch }: FreshProps) {
+function Fresh({ miss, hand, then, long, live, dispatch }: FreshProps) {
   const [state, setState] = useState(() =>
-    missed(Date.now(), miss, then, long),
+    missed(Date.now(), miss, then, long, hand),
   );
   return (
     <AdminScreen
@@ -224,6 +228,59 @@ export const LockedByPeek: Story = {
 
 /** Runs in the real engine, to play by hand: Usar keeps the turn, Não usar passes it. */
 export const Live: Story = { args: { live: true } };
+
+/** The moment's moves that run, by the property they move. */
+const moving = (el: Element) =>
+  el
+    .getAnimations()
+    .flatMap((move) =>
+      move instanceof CSSTransition && move.playState === "running"
+        ? [move.transitionProperty]
+        : [],
+    );
+
+/** Usar: the prompt goes at once, and the turn's controls rise in. */
+export const UsesSecondChance: Story = {
+  args: { live: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Usar Segunda chance/ }),
+    );
+    await expect(
+      canvas.queryByRole("region", { name: "Pausa depois de um erro" }),
+    ).toBeNull();
+    const turn = canvas
+      .getByRole("heading", { name: /Nina/ })
+      .closest('[class*="col-start-1"]')!;
+    await expect(moving(turn)).toContain("translate");
+  },
+};
+
+/** Extra Life, from the turn: the number in Nina's row goes up and swells. */
+export const PlaysExtraLife: Story = {
+  args: { live: true, miss: null, hand: [up("x-ray"), up("extra-life")] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const number = (left: number) =>
+      [...canvasElement.querySelectorAll('[data-row="nina"] [role="img"]')]
+        .find(
+          (el) =>
+            el.getAttribute("aria-label") ===
+            t("ui-player-panel.guesses", { left, max: left }),
+        )
+        ?.querySelector("span");
+    await expect(number(2)).toBeTruthy();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Jogar Vida extra" }),
+    );
+    const swell = number(3)!.getAnimations()[0];
+    await expect(swell).toBeDefined();
+    await expect(swell!.playState).toBe("running");
+    await swell!.finished;
+    await expect(number(3)!.getAnimations()).toHaveLength(0);
+  },
+};
 
 /** The longest content in a window of this size. */
 const pageAt = (size: Parameters<typeof at>[0]): Story => ({

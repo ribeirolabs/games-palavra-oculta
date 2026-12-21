@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { config } from "../config";
 import {
   makePlayer,
   makeRound,
@@ -30,6 +31,7 @@ const WAIT = 1800;
 const WAIT_WITH_DOUBLE = 2150;
 const PRESSED = 5000;
 const PAUSE = 5000;
+const { wrongLetterSceneMs: SCENE } = config;
 
 const at = (state: GameState, now: number, ...inputs: ActionInput[]) =>
   inputs.reduce((s, input) => reduce(s, { ...input, now, seed: 1 }), state);
@@ -195,7 +197,7 @@ describe("Second Chance around the wait", () => {
 
   it("a wrong letter saved first, then a miss: one end, and the wait comes only with the miss", () => {
     const letter = act(turn(["second-chance"]), bet, call("Z"));
-    expect(letter.countdown?.endsAt).toBe(NOW + PAUSE);
+    expect(letter.countdown?.endsAt).toBe(NOW + SCENE + PAUSE);
     const next = act(letter, saved, miss);
     expect(said(next)).toEqual(["wiped"]);
     expect(next.turnTimer?.endsAt).toBe(NOW + WAIT + TURN);
@@ -636,7 +638,10 @@ function walk(seed: number, seen: Record<string, number>): GameState {
       if (wiped) seen.waited = (seen.waited ?? 0) + 1;
     }
     if (state.phase.kind === "afterMiss" && before.phase.kind === "turn") {
-      expect(state.countdown?.endsAt).toBe(now + (wiped ? WAIT : 0) + PAUSE);
+      const scene = input.type === "callLetter" ? SCENE : 0;
+      expect(state.countdown?.endsAt).toBe(
+        now + Math.max(wiped ? WAIT : 0, scene) + PAUSE,
+      );
       expect(state.turnTimer).toMatchObject({
         endsAt: null,
         remainingMs: timeLeft(before.turnTimer!, now),

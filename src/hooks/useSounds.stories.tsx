@@ -31,7 +31,11 @@ function Listener({
 function Demo() {
   // The next letter gives a card.
   const [state, setState] = useState(() =>
-    doubleGame({ doubles: 0, streak: 2 }, "split", Date.now()),
+    doubleGame(
+      { doubles: 0, streak: 2, hand: ["double", "extra-life"] },
+      "split",
+      Date.now(),
+    ),
   );
   const [saved, setSaved] = useState<{ state: GameState; at: number }[]>([]);
   const [mounted, setMounted] = useState(true);
@@ -69,6 +73,10 @@ function Demo() {
       (letter): [string, () => void] => [letter, () => call(letter)],
     ),
     ["Wrong word", () => act({ type: "guessWord", guess: "avião" })],
+    ...(["double", "extra-life"] as const).map((card): [string, () => void] => [
+      card,
+      () => act({ type: "playCard", player: "nina", card }),
+    ]),
     ["Menu", menu],
     ["Undo", undo],
     // As another read of the saved game
@@ -191,6 +199,23 @@ export const WrongWord: Story = {
     // Undo stops the turn, and the same guess sounds again.
     await click("Undo", ["stop"]);
     await click("Wrong word", asked);
+  },
+};
+
+/** A played card sounds once, whether an event says it (Double) or not (Extra Life). */
+export const PlayedCard: Story = {
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    for (const [card, events, stopped] of [
+      ["double", "doublePlayed", ["stop"]],
+      ["extra-life", "", []],
+    ] as const) {
+      await click(card, ["card-play 0 x1"], events);
+      await click("Again", []);
+      await click("Undo", [...stopped], "");
+      await click(card, ["card-play 0 x1"], events);
+      await click("Undo", [...stopped]);
+    }
   },
 };
 

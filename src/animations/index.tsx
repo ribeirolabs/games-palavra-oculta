@@ -14,6 +14,7 @@ import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
 import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
+import { SelfPlay } from "./SelfPlay";
 import { UndoPlay } from "./UndoPlay";
 import { WordValue } from "./WordValue";
 
@@ -269,6 +270,7 @@ export function Animations({
       />
       <CancelPlay view={view} />
       <UndoPlay view={view} />
+      <SelfPlay view={view} />
     </AnimationLayer>
   );
 }

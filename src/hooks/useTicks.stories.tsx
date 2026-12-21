@@ -145,9 +145,9 @@ export const AttackSentBack: Story = {
     const click = await steps(canvasElement);
     await click("Attack", []);
     // The turn stops, and Davi's 5 seconds to answer start.
-    await click("Davi", ["stop", "5 ticks, end"]);
+    await click("Davi", ["stop", "5 ticks"]);
     // Now Nina has 5 seconds.
-    await click("Reverse", ["stop", "5 ticks, end"]);
+    await click("Reverse", ["stop", "5 ticks"]);
   },
 };
 

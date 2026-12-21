@@ -15,7 +15,7 @@ export const podium = tv({
     title:
       "bg-linear-to-b from-gold-145 from-12% via-gold-260 via-45% to-gold-510 to-88% bg-clip-text font-title font-bold text-balance text-transparent drop-shadow-gold",
     row: "absolute inset-x-0 bottom-0 flex justify-center",
-    pedestals: "flex items-end gap-3.5",
+    pedestals: "isolate flex items-end gap-3.5",
   },
   variants: {
     // More than three winners shrink so every name fits in two lines.

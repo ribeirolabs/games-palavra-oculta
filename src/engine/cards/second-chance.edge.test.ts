@@ -284,7 +284,7 @@ describe("Second Chance edge cases", () => {
     const held = pause(missed, true, 11000);
     expect(play(held, 12000)).toBe(held);
     const resumed = pause(held, false, 20000);
-    expect(resumed.countdown?.endsAt).toBe(24000);
+    expect(resumed.countdown?.endsAt).toBe(25000);
     const saved = play(resumed, 21000);
     expect(saved.turnTimer?.endsAt).toBe(71000);
     expect(saved.pauseReasons).toEqual([]);

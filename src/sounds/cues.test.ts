@@ -5,7 +5,7 @@ import {
   REVERSE_TURN_AT,
 } from "../animations/anim-attack-redirect.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
-import { FLIP_AT } from "../animations/anim-earn-card.timing";
+import { FLIP_AT, HELD_LENGTH } from "../animations/anim-earn-card.timing";
 import { CLOSE } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
 import { DROP, endedSeconds } from "../animations/anim-played-card.timing";
@@ -15,6 +15,7 @@ import {
   shopHold,
   shopSteps,
 } from "../animations/anim-shop.timing";
+import { allCards } from "../engine/cards";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
 import { capTurnTime, holdTurnTimer, startTimer } from "../engine/timer";
@@ -37,6 +38,7 @@ import { restore } from "../storage/history";
 import {
   files,
   roundStartSounds,
+  selfPlaySounds,
   soundsFor,
   startIn,
   ticksFor,
@@ -253,7 +255,7 @@ const continued = (state: GameState, letter: Letter) => {
   );
 };
 
-test("a prize card after the streak's adds no sound", () => {
+test("a prize card after the streak's adds no streak sound", () => {
   const state = game({ streak: 2 }, { prizePosition: 2 });
   const view = call(state, "R");
   // The prize card is drawn after Continuar.
@@ -360,6 +362,15 @@ const turnsOf = (view: PublicView, from: number) => {
   });
   return guessed ? [["word-right", seconds(from), 1], ...turns] : turns;
 };
+/** After its tiles, a guess's headline, its pedestal growing, then the last-place card. */
+const wonOf = (view: PublicView, from: number) => {
+  const { titleAt, risen, freeCardAt } = roundEndOf(view);
+  return [
+    ["round-end", seconds(from + titleAt), 1],
+    ["score-grow", seconds(from + risen + 0.45), 1],
+    ["card-free", seconds(from + freeCardAt), 1],
+  ];
+};
 const flipsOf = (view: PublicView, reduced = false) =>
   allOf(view, reduced).filter(([name]) => name === "card-turn");
 
@@ -387,12 +398,12 @@ test("a right Cut In guess sounds like any other", () => {
   const phase = { kind: "cutInGuess", player: "bruno" } as const;
   const view = guess(game({}, { phase }));
   expect(kinds(view)).toEqual(["roundEnded"]);
-  expect(allOf(view)).toEqual(turnsOf(view, 0));
+  expect(allOf(view)).toEqual([...turnsOf(view, 0), ...wonOf(view, 0)]);
 });
 
-test("a right guess with no letter left to turn plays only its own sound", () => {
+test("a right guess with no letter left to turn plays its own sound, then the headline's", () => {
   const view = roundEndedAs(guess(game({})), (e) => ({ ...e, revealed: [] }));
-  expect(allOf(view)).toEqual([["word-right", 0, 1]]);
+  expect(allOf(view)).toEqual([["word-right", 0, 1], ...wonOf(view, 0)]);
 });
 
 test("only a right guess plays the right word sound", () => {
@@ -400,10 +411,12 @@ test("only a right guess plays the right word sound", () => {
   expect(rightOf(call(game({}, { called: "AEROT" }), "P"))).toEqual([]);
 });
 
-test("with reduced motion a right guess plays its sound and one points sound, at once", () => {
+test("with reduced motion a right guess plays each of its sounds once, at once", () => {
   expect(allOf(guess(game({})), true)).toEqual([
     ["word-right", 0, 1],
     ["points-up", 0, 1],
+    ["round-end", 0, 1],
+    ["card-free", 0, 1],
   ]);
 });
 
@@ -418,11 +431,12 @@ test("each letter a right guess turns shows its points on the same note", () => 
   ]);
 });
 
-test("a guess that scores nothing plays only the right word sound", () => {
+test("a guess that scores nothing has no points sound, and its pedestal doesn't grow", () => {
   const view = roundEndedAs(guess(game({})), (e) =>
     e.end.kind === "guessed" ? { ...e, end: { ...e.end, points: 0 } } : e,
   );
-  expect(allOf(view)).toEqual([["word-right", 0, 1]]);
+  const won = wonOf(view, 0).filter(([name]) => name !== "score-grow");
+  expect(allOf(view)).toEqual([["word-right", 0, 1], ...won]);
 });
 
 /** The last player still in guesses wrong. */
@@ -477,6 +491,116 @@ test("a word completed by its last letter turns only that letter", () => {
   expect(flipsOf(view)).toEqual([["card-turn", 1, 1]]);
 });
 
+const only = (view: PublicView, names: string[], reduced = false) =>
+  allOf(view, reduced).filter(([name]) => names.includes(String(name)));
+/** Its headline, the pedestals passing, and the last-place card. */
+const endOf = (view: PublicView, reduced = false) =>
+  only(
+    view,
+    ["round-end", "score-grow", "turn-slide", "turn-change", "card-free"],
+    reduced,
+  );
+/** Ana's two Rs complete the word and take her from 10 to 12. Bruno has `bruno`. */
+const completed = (bruno: number, ana: Partial<Player> = {}) => {
+  const state = game({ score: 10, ...ana }, { called: "AEPOT" });
+  const players = state.players.map((p) =>
+    p.id === "bruno" ? { ...p, score: bruno } : p,
+  );
+  return call({ ...state, players }, "R");
+};
+
+test("a completed word's headline sounds after its letter", () => {
+  const view = completed(5);
+  const before = letterSteps(2, false).length;
+  expect(kinds(view)).toEqual(["letterRevealed", "roundEnded"]);
+  // Nobody guessed: no pedestal grows, and nobody is overtaken.
+  expect(endOf(view)).toEqual([
+    ["round-end", seconds(before + 0.8), 1],
+    ["card-free", seconds(before + roundEndOf(view).freeCardAt), 1],
+  ]);
+});
+
+test("overtaking at the round end slides, then lands, before the last-place card", () => {
+  const view = completed(11, { streak: 2 });
+  expect(kinds(view)).toEqual(["letterRevealed", "cardEarned", "roundEnded"]);
+  const { titleAt, risen, freeCardAt } = roundEndOf(view);
+  const before = letterSteps(2, false).length + HELD_LENGTH;
+  expect(endOf(view).map(([name]) => name)).toEqual([
+    "round-end",
+    "turn-slide",
+    "turn-change",
+    "card-free",
+  ]);
+  const [end, slide, pop, card] = endOf(view).map(([, at]) => Number(at));
+  expect(slide! - end!).toBeCloseTo(risen + 0.8 - titleAt);
+  expect(pop! - slide!).toBeCloseTo(0.55);
+  expect(card! - end!).toBeCloseTo(freeCardAt - titleAt);
+  expect(end).toBeGreaterThanOrEqual(before);
+  expect(card).toBeGreaterThan(pop!);
+});
+
+test("a tie that keeps the order, or a guess, moves no pedestal", () => {
+  const slides = (view: PublicView) =>
+    only(view, ["turn-slide", "turn-change"]);
+  // Ana comes first, so she is drawn ahead of Bruno before and after.
+  expect(slides(completed(10))).toEqual([]);
+  expect(slides(guess(game({ score: 0 })))).toEqual([]);
+});
+
+test("a guess that Tolls took whole grows no pedestal", () => {
+  const view = roundEndedAs(guess(game({})), (e) =>
+    e.end.kind === "guessed"
+      ? {
+          ...e,
+          end: {
+            ...e.end,
+            tolls: [{ player: "bruno", points: e.end.points! }],
+          },
+        }
+      : e,
+  );
+  const names = endOf(view).map(([name]) => name);
+  expect(names).toContain("round-end");
+  expect(names).not.toContain("score-grow");
+});
+
+test("the last-place card sounds once for tied players, and not without one", () => {
+  const view = guess(game({}));
+  const withLast = (...lastPlace: string[]) =>
+    only({ ...view, afterRound: { lastPlace, podium: false } }, ["card-free"]);
+  expect(withLast("ana", "bruno")).toHaveLength(1);
+  expect(withLast()).toEqual([]);
+});
+
+test("a round nobody won has no headline sound, but its last-place card does", () => {
+  const view = nobody();
+  const card = {
+    ...view,
+    afterRound: { lastPlace: ["bruno"], podium: false },
+  };
+  expect(endOf(card)).toEqual([
+    ["card-free", seconds(roundEndOf(card).freeCardAt), 1],
+  ]);
+});
+
+test("the round that ends the game has its headline sound too", () => {
+  const view = guess(game({}, { roundNumber: 5 }));
+  expect(view.afterRound).toEqual({ lastPlace: [], podium: true });
+  expect(endOf(view).map(([name]) => name)).toEqual([
+    "round-end",
+    "score-grow",
+  ]);
+});
+
+test("with reduced motion no pedestal grows or moves, so neither sounds", () => {
+  const now = [
+    ["round-end", 0, 1],
+    ["card-free", 0, 1],
+  ];
+  expect(endOf(guess(game({})), true)).toEqual(now);
+  expect(endOf(completed(11), true)).toEqual(now);
+});
+
 test("a prize card turns over after its letter, with a full hand too", () => {
   for (const hand of [held(), held("double", "x-ray", "curse")]) {
     const view = call(game({ hand }, { prizePosition: 4 }), "P");
@@ -499,6 +623,7 @@ test("a right guess that fills the streak plays the fanfare after the results", 
   expect(kinds(view)).toEqual(["roundEnded", "cardEarned"]);
   expect(allOf(view)).toEqual([
     ...turnsOf(view, 0),
+    ...wonOf(view, 0),
     ["streak-full", seconds(resultsOf(view) + 0.4), 1],
     ["card-turn", seconds(resultsOf(view) + 1.3), 1],
   ]);
@@ -521,6 +646,7 @@ test("a Double that scores on the guess comes before the results too", () => {
   const before = doubleSeconds + resultsOf(view);
   expect(allOf(view)).toEqual([
     ...turnsOf(view, doubleSeconds),
+    ...wonOf(view, doubleSeconds),
     ["streak-full", seconds(before + 0.4), 1],
     ["card-turn", seconds(before + 1.3), 1],
   ]);
@@ -542,12 +668,87 @@ const earned = (source: Earned["source"], card: Earned["card"]): Earned => ({
   fullHand: false,
 });
 const turn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
+const arrive = (at: number): Cue => ({ name: "card-arrive", at, speed: 1 });
 
-test("a prize, stolen or lone last-place card turns over", () => {
+test("a prize, stolen or lone last-place card arrives, then turns over", () => {
   for (const source of ["prize", "steal", "lastPlace"] as const) {
-    expect(hear(earned(source, faceUp)), source).toEqual([turn(FLIP_AT)]);
-    expect(hear(earned(source, faceUp), null, true), source).toEqual([]);
+    expect(hear(earned(source, faceUp)), source).toEqual([
+      arrive(0.45),
+      turn(FLIP_AT),
+    ]);
+    expect(hear(earned(source, faceUp), null, true), source).toEqual([
+      arrive(0),
+    ]);
   }
+});
+
+const arrivalsOf = (view: PublicView, reduced = false) =>
+  only(view, ["card-arrive"], reduced);
+
+test("a prize card arrives after its letter, with a full hand too", () => {
+  for (const hand of [held(), held("double", "x-ray", "curse")]) {
+    const view = call(game({ hand }, { prizePosition: 4 }), "P");
+    expect(arrivalsOf(view)).toEqual([
+      ["card-arrive", seconds(letterSteps(1, true).length + 0.45), 1],
+    ]);
+    expect(arrivalsOf(view, true)).toEqual([["card-arrive", 0, 1]]);
+  }
+});
+
+test("the prize card arrives after Continuar on the streak's, not before", () => {
+  const state = game({ streak: 2 }, { prizePosition: 2 });
+  expect(arrivalsOf(call(state, "R"))).toEqual([]);
+  expect(arrivalsOf(continued(state, "R"))).toEqual([
+    ["card-arrive", seconds(discardSteps(0).length + 0.45), 1],
+  ]);
+});
+
+test("the last-place cards arrive once, however many", () => {
+  const full = held("double", "x-ray", "curse");
+  for (const last of [
+    [makePlayer("ana")],
+    [makePlayer("ana"), makePlayer("bruno")],
+    [makePlayer("ana", { hand: full }), makePlayer("bruno")],
+  ]) {
+    const ended = makeState({
+      phase: { kind: "roundEnd", end: { kind: "completed" } },
+      turn: null,
+      players: [
+        ...last,
+        makePlayer("carla", { score: 5 }),
+        makePlayer("dora", { score: 9 }),
+      ],
+    });
+    const view = hostView(after(ended, { type: "nextRound" }));
+    expect(kinds(view)).toEqual([
+      ...last.map(() => "cardEarned"),
+      "lastPlaceShown",
+    ]);
+    expect(allOf(view)).toEqual([["card-arrive", 0.45, 1]]);
+    expect(allOf(view, true)).toEqual([["card-arrive", 0, 1]]);
+  }
+});
+
+test("the only last-place card arrives in its own scene when it goes to a full hand", () => {
+  const ended = makeState({
+    phase: { kind: "roundEnd", end: { kind: "completed" } },
+    turn: null,
+    players: [
+      makePlayer("ana", { hand: held("double", "x-ray", "curse") }),
+      makePlayer("dora", { score: 9 }),
+    ],
+  });
+  const view = hostView(after(ended, { type: "nextRound" }));
+  expect(kinds(view)).toEqual(["cardEarned"]);
+  expect(arrivalsOf(view)).toEqual([["card-arrive", 0.45, 1]]);
+});
+
+test("a captured card doesn't arrive, nor a streak's", () => {
+  for (const source of ["capture", "streak"] as const)
+    expect(
+      hear(earned(source, faceUp)).map((cue) => cue.name),
+      source,
+    ).not.toContain("card-arrive");
 });
 
 test("cards that don't turn in their own scene are silent", () => {
@@ -557,13 +758,13 @@ test("cards that don't turn in their own scene are silent", () => {
   expect(soundsFor(earned("lastPlace", faceUp), view, false)).toEqual([]);
 });
 
-test("a face-down defense never turns", () => {
-  expect(hear(earned("lastPlace", faceDown))).toEqual([]);
+test("a face-down defense arrives like any card, but never turns", () => {
+  expect(hear(earned("lastPlace", faceDown))).toEqual([arrive(0.45)]);
   const streak = hear(earned("streak", faceDown));
   expect(streak.map((cue) => cue.name)).toEqual(["streak-full"]);
 });
 
-test("a bought card turns over as it comes forward, but not a defense", () => {
+test("a bought card arrives as it comes forward, then turns over, but not a defense", () => {
   const bought = (
     discardedIndex: number | null,
     card: Earned["card"],
@@ -581,12 +782,17 @@ test("a bought card turns over as it comes forward, but not a defense", () => {
     const view = { ...hostView(makeState()), events };
     return allOf(view, reduced);
   };
-  const { flipAt } = shopSteps(false, 1, false, false);
-  expect(bought(null, faceUp)).toEqual([["card-turn", seconds(flipAt), 1]]);
+  const { m, flipAt } = shopSteps(false, 1, false, false);
+  const sounds = (later: number) => [
+    ["card-arrive", seconds(m + later), 1],
+    ["card-turn", seconds(flipAt + later), 1],
+  ];
+  expect(bought(null, faceUp)).toEqual(sounds(0));
   // The discard leaves first.
-  expect(bought(0, faceUp)).toEqual([["card-turn", seconds(flipAt + 0.8), 1]]);
-  expect(bought(null, faceDown)).toEqual([]);
-  expect(bought(null, faceUp, true)).toEqual([]);
+  expect(bought(0, faceUp)).toEqual(sounds(0.8));
+  expect(bought(null, faceDown)).toEqual([["card-arrive", seconds(m), 1]]);
+  for (const card of [faceUp, faceDown])
+    expect(bought(null, card, true)).toEqual([["card-arrive", 0, 1]]);
 });
 
 test("a Reverse turns just after the clash, and a Deflect doesn't", () => {
@@ -613,13 +819,15 @@ test("reduced motion plays a full streak at once, at its diamond's speed", () =>
   expect(allOf(guess(game({ streak: 2 })), true)).toEqual([
     ["word-right", 0, 1],
     ["points-up", 0, 1],
+    ["round-end", 0, 1],
+    ["card-free", 0, 1],
     ["streak-full", 0, 1],
   ]);
 });
 
 test("other events are silent", () => {
   expect(
-    hear({ id: 1, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 }),
+    hear({ id: 1, kind: "letterBanned", player: "ana", letter: "Z" }),
   ).toEqual([]);
 });
 
@@ -776,6 +984,124 @@ describe("a wrong word guess", () => {
     expect(left.players).toHaveLength(2);
     expect(heard(next, left)).toEqual([]);
     expect(heard(left, undone(next, left))).toEqual([]);
+  });
+});
+
+describe("a card played from a hand", () => {
+  /** What the change plays, apart from the turn passing. */
+  const heard = (before: GameState, next: GameState, reduced = false) => [
+    ...allOf(hostView(next), reduced),
+    ...rounded(selfPlaySounds(hostView(before), hostView(next))),
+  ];
+  const once = [["card-play", 0, 1]];
+  const ids = allCards()
+    .filter((c) => c.timing !== "defense" && c.id !== "cut-in")
+    .map((c) => c.id);
+  /** The state before the card is played, and after. */
+  const played = (card: CardId): [GameState, GameState] => {
+    // All or Nothing needs a point of this round to bet.
+    const start = round3(
+      { hand: held(card), roundPoints: 1 },
+      {},
+      { hand: held("block") },
+    );
+    const before = card === "second-chance" ? after(start, wrong) : start;
+    return [before, after(before, { type: "playCard", player: "ana", card })];
+  };
+  const choices: Partial<Record<CardId, ActionInput>> = {
+    "x-ray": { type: "choosePosition", position: 1 },
+    "banned-letter": { type: "chooseLetter", letter: "Z" },
+    "card-steal": { type: "chooseTarget", target: "bruno" },
+    block: { type: "chooseTarget", target: "bruno" },
+    curse: { type: "chooseTarget", target: "bruno" },
+    toll: { type: "chooseTarget", target: "bruno" },
+    pressure: { type: "chooseTarget", target: "bruno" },
+  };
+  const names = (cues: ReturnType<typeof heard>) => cues.map(([name]) => name);
+
+  test.each(ids)("%s sounds once, at once, and its undo is silent", (card) => {
+    const [before, next] = played(card);
+    expect(next.players[0]!.hand).toEqual([]);
+    expect(heard(before, next)).toEqual(once);
+    expect(heard(before, next, true)).toEqual(once);
+    expect(heard(next, undone(before, next))).toEqual([]);
+    // The menu empties the events, and nothing sounds again.
+    const menu = after(next, {
+      type: "setPause",
+      reason: "menu",
+      paused: true,
+    });
+    expect(heard(next, menu)).toEqual([]);
+  });
+
+  test("doesn't sound again when its choice is made", () => {
+    const choosing = ids.filter((id) =>
+      played(id)[1].phase.kind.startsWith("choosing"),
+    );
+    expect(Object.keys(choices).sort()).toEqual([...choosing].sort());
+    for (const card of choosing) {
+      const [, next] = played(card);
+      const chosen = after(next, choices[card]!);
+      expect(chosen).not.toBe(next);
+      expect(names(heard(next, chosen))).not.toContain("card-play");
+    }
+  });
+
+  test("sounds for a second Double, and for Pressure on another player's turn", () => {
+    const [, one] = played("double");
+    const again: GameState = {
+      ...one,
+      players: one.players.map((p) =>
+        p.id === "ana" ? { ...p, hand: held("double") } : p,
+      ),
+    };
+    const two = after(again, {
+      type: "playCard",
+      player: "ana",
+      card: "double",
+    });
+    expect(heard(again, two)).toEqual(once);
+
+    const turn = round3({}, {}, { hand: held("pressure") });
+    const pressed = after(turn, {
+      type: "playCard",
+      player: "bruno",
+      card: "pressure",
+    });
+    expect(pressed.phase.kind).toBe("choosingTarget");
+    expect(heard(turn, pressed)).toEqual(once);
+  });
+
+  test("undoing a later letter is silent", () => {
+    for (const card of ["extra-life", "second-chance", "double"] as const) {
+      const [, next] = played(card);
+      const letter = after(next, { type: "callLetter", letter: "R" });
+      expect(heard(letter, undone(next, letter))).toEqual([]);
+    }
+  });
+
+  test("Cut In and a defense have their own sounds, so neither makes it", () => {
+    const turn = round3({}, {}, { hand: held("cut-in") });
+    const cutIn = after(turn, {
+      type: "playCard",
+      player: "bruno",
+      card: "cut-in",
+    });
+    expect(cutIn.phase.kind).toBe("cutInGuess");
+    expect(heard(turn, cutIn)).toEqual([]);
+
+    for (const card of ["shield", "capture", "reverse", "deflect"] as const) {
+      const start = round3({ hand: held("block") }, {}, { hand: held(card) });
+      const attack = [
+        { type: "playCard", player: "ana", card: "block" },
+        { type: "chooseTarget", target: "bruno" },
+      ] satisfies ActionInput[];
+      const reaction = attack.reduce(after, start);
+      expect(reaction.phase.kind).toBe("reaction");
+      const defended = after(reaction, { type: "playDefense", card });
+      expect(defended).not.toBe(reaction);
+      expect(names(heard(reaction, defended))).not.toContain("card-play");
+    }
   });
 });
 
@@ -1119,7 +1445,8 @@ describe("timer ticks", () => {
       letter: "Z",
     });
     expect(missedOne.phase.kind).toBe("afterMiss");
-    expect(ticks(missedOne.countdown)).toEqual(each(0, 5));
+    // From when the wrong letter has shown.
+    expect(ticks(missedOne.countdown)).toEqual(each(1.2, 5));
   });
 
   test("each buyer's time in the shop ticks", () => {
@@ -1211,12 +1538,13 @@ describe("timer ticks", () => {
     expect(back.settings.tickSeconds).toBe(5);
   });
 
-  test("the buzzer sounds once as any countdown reaches zero, with the ticks on or off", () => {
+  test("the buzzer sounds once as a turn reaches zero, with the ticks on or off", () => {
     const { turnTimer } = timed(60);
     expect(ends(turnTimer)).toEqual([60]);
     expect(ends(turnTimer, 0)).toEqual([60]);
+    // The other countdowns end with no buzzer.
     expect(ends(reacting({ path: "countdown" }, "split", 0).countdown)).toEqual(
-      [5],
+      [],
     );
     expect(ends(pressed(40).turnTimer)).toEqual([7.9]);
     expect(ends(act(timed(3), letterR).turnTimer)).toEqual([13]);

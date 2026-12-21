@@ -69,6 +69,8 @@ export interface AdminTurnProps {
   onOpenCard: (place: HandPlace) => void;
   /** Combos the caller binds; in v1 only `Space` has a chip. */
   shortcuts?: readonly string[];
+  /** For its `AdminMoment`: `riseIn` as Second Chance keeps the turn. */
+  className?: string;
 }
 
 const s = turnBody();
@@ -117,6 +119,7 @@ export function AdminTurn({
   onPlay,
   onOpenCard,
   shortcuts = [],
+  className,
 }: AdminTurnProps) {
   const reasonId = useId();
   const space = shortcuts.includes("Space");
@@ -139,6 +142,7 @@ export function AdminTurn({
 
   return (
     <AdminMoment
+      className={className}
       timer={turnTimer}
       now={now}
       warnSeconds={config.timerWarningSeconds}

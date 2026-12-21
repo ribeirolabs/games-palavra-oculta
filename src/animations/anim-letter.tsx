@@ -16,6 +16,7 @@ import {
   letterCountsAt,
   letterSteps,
   POINTS_AFTER,
+  pointsLandAt,
   RIGHT_SHOWS_AT,
   STAR_POINTS_AFTER,
   STAR_TURN_AFTER,
@@ -245,6 +246,8 @@ export default function LetterAnimation({
   );
   const [parts, setParts] = useState<Parts | null>(null);
   const [landed, setLanded] = useState(false);
+  /** The old row's countdown shows the time the letter gave. */
+  const [timed, setTimed] = useState(false);
 
   // Measure the real screen first, then draw the copies over it.
   useLayoutEffect(() => {
@@ -274,7 +277,17 @@ export default function LetterAnimation({
       : used || betUsed
         ? shows + DROP
         : shows;
-    const rowShows = hit && !scores ? shows : gone;
+    // The row waits for the points too, to add them as they arrive.
+    const lands =
+      event.kind === "letterRevealed" && points > 0
+        ? pointsLandAt(
+            event.positions.length,
+            event.prize && event.positions.at(-1) === view.prizePosition,
+          )
+        : shows;
+    const rowShows = hit && !scores ? lands : gone;
+    if (rowShows > shows && view.turn?.player === before?.turn?.player)
+      after(shows, () => setTimed(true));
     if (before) {
       const hide = (
         target: Element | null | undefined,
@@ -294,9 +307,12 @@ export default function LetterAnimation({
       hide(part("tray"), rowShows);
       if (!stays) {
         hold(part("before-players"), rowShows);
-        // Once the round is over, only the old line stays.
+        // Once the round is over, only the old line stays. The row has its own time.
         for (const old of part("before")?.children ?? [])
-          if (!over || !old.matches('[data-part="before-info"]'))
+          if (
+            !old.matches('[data-part="before-players"]') &&
+            (!over || !old.matches('[data-part="before-info"]'))
+          )
             hold(old, gone);
       }
     }
@@ -343,11 +359,8 @@ export default function LetterAnimation({
         io,
       );
     }
-    // The score that bumps: the copy's own when the old row stays.
-    const copied = stays
-      ? panelScore(part("before-players"), index)
-      : undefined;
-    const score = copied ?? parts.score;
+    // The score the points fly to, and that bumps: the old row's while it shows.
+    const copied = panelScore(part("before-players"), index);
 
     /** A played card is lost: it drops out of the old hand, with its icon. */
     const drops = (place: "waiting" | "bet", at: number) => {
@@ -596,7 +609,8 @@ export default function LetterAnimation({
           io,
         );
         play(chip, [{ opacity: 1 }, { opacity: 0 }], t + b.gone, 0.06);
-        play(score, [{ scale: 1.35 }, { scale: 1 }], t + b.bump, 0.25, out);
+        for (const score of [copied, parts.score])
+          play(score, [{ scale: 1.35 }, { scale: 1 }], t + b.bump, 0.25, out);
         play(
           parts.gain,
           [{ scale: 1.25 }, { scale: 1 }],
@@ -723,6 +737,7 @@ export default function LetterAnimation({
         <Before
           view={before}
           after={view}
+          turnTimer={timed ? view.turnTimer : undefined}
           parts={oldLine ? parts : { ...parts, info: undefined }}
         />
       )}

@@ -36,7 +36,7 @@ export const shop = tv({
     hand: "absolute top-[calc(100%-292px)] left-[calc(50%-754px)] flex h-63 w-377 items-center gap-4.5",
     held: "relative shrink-0",
     slot: "h-63 w-46.5 shrink-0 rounded-[22px] bg-wood-910 shadow-slot",
-    mark: `absolute -top-3 -right-3 flex size-14 items-center justify-center rounded-full border-4 border-ink bg-wrong-585 ${focus}`,
+    mark: `idle-float absolute -top-3 -right-3 flex size-14 items-center justify-center rounded-full border-4 border-ink bg-wrong-585 ${focus}`,
     note: "ml-11.5 max-w-120 min-w-0 flex-1",
     noteTitle: "text-[46px]/[54px] font-bold text-cream-65",
     noteHint: "mt-2 text-[36px]/[44px] text-cream-300",
@@ -52,6 +52,10 @@ export const shop = tv({
     /** Out of reach, or not the option chosen at the discard step. */
     dimmed: {
       true: { zoom: "brightness-36 saturate-60" },
+      // Turns about the card's center, so it stays on its face.
+      false: {
+        tag: "idle-shown origin-[-32px_119px] [--idle-depth:800px]",
+      },
     },
     /** The other options' "fica com" at the discard step. */
     faded: {
