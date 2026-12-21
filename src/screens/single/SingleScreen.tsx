@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
-import { useGrowOnTurn } from "../../components/idle";
+import { useTurnSlide } from "../../components/idle";
 import {
   LeavingContext,
   leavingOf,
@@ -13,7 +13,13 @@ import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { closedTilePoints } from "../../engine/letterWorth";
-import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
+import type {
+  GameState,
+  HostView,
+  Letter,
+  PlayerId,
+  PublicGameEvent,
+} from "../../engine/types";
 import { activePlayer, singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
 import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
@@ -43,8 +49,8 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(live, dispatch);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
-  const drawn = useMarkExits(useHeldRoundEnd(view), true);
-  useGrowOnTurn(drawn.turn?.player);
+  const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
+  const drawn = useMarkExits(useTurnSlide(useHeldRoundEnd(view), idle), true);
   useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
@@ -55,6 +61,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       className="relative h-dvh w-full"
       data-phase={view.phase.kind}
       data-paused={view.pauseReasons.length > 0 || undefined}
+      data-sliding={drawn.sliding || undefined}
     >
       {moments.map(([path, M]) => (
         <M
@@ -73,6 +80,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
             view={view}
             finishing={finishing}
             typed={view.lastActionType === "guessWord"}
+            onIdle={setIdle}
           />
         </LeavingContext>
       </div>

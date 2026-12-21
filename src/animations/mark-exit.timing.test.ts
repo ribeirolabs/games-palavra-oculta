@@ -9,6 +9,7 @@ import {
   nextLeaving,
   type Leaving,
 } from "./mark-exit.timing";
+import type { TurnSlide } from "./turn-slide.timing";
 
 type Marks = Partial<
   Record<"cursed" | "blocked" | "tolled" | "pressured", boolean>
@@ -21,6 +22,8 @@ interface Setup {
   timer?: number | null;
   events?: PublicGameEvent[];
   podium?: boolean;
+  /** From `useTurnSlide`. */
+  slide?: TurnSlide;
 }
 
 /** Only what `nextLeaving` reads. */
@@ -30,6 +33,7 @@ function view({
   timer = 5,
   events = [],
   podium = false,
+  slide,
 }: Setup): PublicView {
   return {
     phase: podium
@@ -51,6 +55,7 @@ function view({
     turnTimer: timer === null ? null : { id: String(timer) },
     settings: { shopPrices: { defense: 5, common: 4, uncommon: 6, rare: 8 } },
     events,
+    slide,
   } as unknown as PublicView;
 }
 
@@ -139,7 +144,7 @@ describe("when a mark leaves a player", () => {
           events: [missed("ana")],
         },
       ),
-    ).toEqual({ ana: [{ card: "pressure", start: at(1.45) }] });
+    ).toEqual({ ana: [{ card: "pressure", start: at(1.75) }] });
   });
 
   it("a miss that loses the turn player's Double waits for the card's drop", () => {
@@ -164,7 +169,7 @@ describe("when a mark leaves a player", () => {
         { players: { ana: { blocked: true }, bia: {} }, turn: "bia" },
         { players: { ana: {}, bia: {} }, turn: "ana", timer: 6 },
       ),
-    ).toEqual({ ana: [{ card: "block", start: at(0.25) }] });
+    ).toEqual({ ana: [{ card: "block", start: at(0.55) }] });
   });
 
   it("the turn comes back to the same player: still a new turn", () => {
@@ -179,7 +184,7 @@ describe("when a mark leaves a player", () => {
           events: [missed("ana")],
         },
       ),
-    ).toEqual({ bia: [{ card: "block", start: at(1.45) }] });
+    ).toEqual({ bia: [{ card: "block", start: at(1.75) }] });
   });
 
   it("a pass that gives the turn back to the passer", () => {
@@ -188,7 +193,7 @@ describe("when a mark leaves a player", () => {
         { players: { ana: { pressured: true } } },
         { players: { ana: {} }, timer: 6 },
       ),
-    ).toEqual({ ana: [{ card: "pressure", start: at(0.25) }] });
+    ).toEqual({ ana: [{ card: "pressure", start: at(0.55) }] });
   });
 
   it("a wrong guess that ends a Double: Pressure waits for its end", () => {
@@ -224,7 +229,7 @@ describe("when a mark leaves a player", () => {
         { players: { ana: { blocked: true } }, turn: null, timer: null },
         { players: { ana: {} }, timer: 6 },
       ),
-    ).toEqual({ ana: [{ card: "block", start: at(0.25) }] });
+    ).toEqual({ ana: [{ card: "block", start: at(0.55) }] });
   });
 
   it("the last shop buy starts the round: the Block waits for the scene", () => {
@@ -300,7 +305,7 @@ describe("when a mark leaves a player", () => {
         { players: { ana: { tolled: true }, bia: {} }, turn: "bia" },
         { players: { ana: {} }, timer: 6 },
       ),
-    ).toEqual({ ana: [{ card: "toll", start: at(0.25) }] });
+    ).toEqual({ ana: [{ card: "toll", start: at(0.55) }] });
   });
 
   it("Play again from the podium replays no marks", () => {
@@ -339,8 +344,8 @@ describe("when a mark leaves a player", () => {
       ),
     ).toEqual({
       ana: [
-        { card: "block", start: at(0.25) },
-        { card: "pressure", start: at(0.25) },
+        { card: "block", start: at(0.55) },
+        { card: "pressure", start: at(0.55) },
       ],
     });
   });
@@ -367,5 +372,78 @@ describe("when a mark leaves a player", () => {
         { reduced: true },
       ),
     ).toEqual({});
+  });
+
+  it("a pass with a skipped Block: it leaves as the plate lands", () => {
+    const slide: TurnSlide = {
+      from: "ana",
+      to: "cris",
+      start: NOW,
+      bar: 1,
+      seconds: null,
+      chained: false,
+    };
+    expect(
+      leave(
+        { players: { ana: {}, bia: { blocked: true }, cris: {} } },
+        {
+          players: { ana: {}, bia: {}, cris: {} },
+          turn: "cris",
+          timer: 6,
+          slide,
+        },
+      ),
+    ).toEqual({ bia: [{ card: "block", start: at(0.55), withSlide: true }] });
+  });
+
+  it("a new round held by the last-place cards: the Block waits with the plate", () => {
+    const fall: TurnSlide = {
+      from: null,
+      to: "ana",
+      start: null,
+      bar: null,
+      seconds: null,
+      chained: false,
+    };
+    const round = { players: { ana: {} }, timer: 6, slide: fall };
+    const leaving = leave(
+      { players: { ana: { blocked: true } }, turn: null, timer: null },
+      round,
+    );
+    expect(leaving).toEqual({
+      ana: [{ card: "block", start: null, withSlide: true }],
+    });
+    // Later views in the turn keep it.
+    expect(leave(round, round, { leaving, now: NOW + 5000 })).toEqual(leaving);
+    const t = NOW + 6000;
+    expect(
+      leave(
+        round,
+        { ...round, slide: { ...fall, start: t } },
+        { leaving, now: t },
+      ),
+    ).toEqual({ ana: [{ card: "block", start: t + 400, withSlide: true }] });
+  });
+
+  it("the turn coming back to the same player: Pressure at its result, plus the slide's time", () => {
+    const refill: TurnSlide = {
+      from: "ana",
+      to: "ana",
+      start: at(1.2),
+      bar: 1,
+      seconds: null,
+      chained: false,
+    };
+    expect(
+      leave(
+        { players: { ana: { pressured: true } } },
+        {
+          players: { ana: {} },
+          timer: 6,
+          events: [missed("ana")],
+          slide: refill,
+        },
+      ),
+    ).toEqual({ ana: [{ card: "pressure", start: at(1.75) }] });
   });
 });

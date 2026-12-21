@@ -4,10 +4,11 @@ import type { PlayerId, PublicView } from "../engine/types";
 import { showsAt } from "../hooks/useBeforeLetter";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
 import { boughtSeconds } from "./anim-shop.timing";
+import { landsAt, moves, SLIDE, type TurnSlide } from "./turn-slide.timing";
 
 /**
  * The mark swells, then shrinks and fades; then its space closes. After a
- * turn change it waits a little before it starts.
+ * turn change it starts as the plate lands.
  */
 export const MARK_EXIT = {
   swell: 0.16,
@@ -15,7 +16,7 @@ export const MARK_EXIT = {
   shrink: 0.24,
   shrinkTo: 0.3,
   close: 0.25,
-  wait: 0.25,
+  wait: SLIDE.go,
 } as const;
 /** From the start, when the space starts closing, and when it is gone. */
 export const MARK_CLOSES_AT = MARK_EXIT.swell + MARK_EXIT.shrink;
@@ -33,46 +34,63 @@ const flags = [
   ["pressure", "pressured"],
 ] as const;
 
-/** A mark leaving: `start` in document-timeline ms, or `null` while it waits for the next round. */
+/**
+ * A mark leaving: `start` in document-timeline ms, or `null` while it waits
+ * for the next round. `withSlide` when it leaves as the plate lands, and waits
+ * while the plate does.
+ */
 export interface LeavingMark {
   card: MarkCard;
   start: number | null;
+  withSlide?: boolean;
 }
 
 export type Leaving = Record<PlayerId, LeavingMark[]>;
 
+/** The plate's motion on a view from `useTurnSlide`. */
+const slideOf = (v: PublicView) =>
+  (v as PublicView & { slide?: TurnSlide | null }).slide ?? null;
+
 const waits = (v: PublicView) =>
   v.players.some((p) => p.waitingDouble || p.waitingAllOrNothing);
 
-/** Seconds from `now` until a mark that `player` lost between the views leaves; null holds it. */
-function delayOf(
+/** When a mark that `player` lost between the views leaves; a null start holds it. */
+function startOf(
   card: MarkCard,
   player: PlayerId,
   before: PublicView,
   view: PublicView,
+  now: number,
   stage: boolean,
-): number | null {
-  if (!stage) return 0;
+): Omit<LeavingMark, "card"> {
+  const after = (seconds: number) => ({ start: now + seconds * 1000 });
+  if (!stage) return after(0);
   if (
     card === "curse" &&
     view.events.some((e) => e.kind === "letterRevealed" && e.player === player)
   )
-    return CURSE_LEAVES_AT;
-  if (!view.turn) return null;
+    return after(CURSE_LEAVES_AT);
+  if (!view.turn) return { start: null };
   // Every turn start makes a fresh turn timer with the next id; an undo brings back a lower one.
   const id = (v: PublicView) => Number(v.turnTimer?.id ?? -1);
   if (view.turnTimer && id(view) > id(before)) {
+    // It leaves as the plate lands, and waits while the plate does.
+    const slide = slideOf(view);
+    if (slide && moves(slide))
+      return { start: landsAt(slide), withSlide: true };
     // The last purchase starts the round: the mark waits for its scene to clear.
     const bought = view.events.find((e) => e.kind === "shopBought");
     if (bought?.kind === "shopBought")
-      return boughtSeconds(bought, view) + MARK_EXIT.wait;
+      return after(boughtSeconds(bought, view) + MARK_EXIT.wait);
     const event = view.events.find(
       (e) => showsAt(e, view.events, false) !== null,
     );
     const lost = waits(before) && !waits(view);
-    return ((event && showsAt(event, view.events, lost)) ?? 0) + MARK_EXIT.wait;
+    return after(
+      ((event && showsAt(event, view.events, lost)) ?? 0) + MARK_EXIT.wait,
+    );
   }
-  return 0;
+  return after(0);
 }
 
 /**
@@ -90,26 +108,33 @@ export function nextLeaving(
 ): Leaving {
   const done = (m: LeavingMark) =>
     m.start === null || now >= m.start + MARK_GONE_AT * 1000;
+  const slide = slideOf(view);
+  // A mark waiting for the plate starts as it lands, and isn't done meanwhile.
+  const withSlide = (m: LeavingMark): LeavingMark =>
+    m.withSlide && m.start === null && slide && moves(slide)
+      ? { ...m, start: landsAt(slide) }
+      : m;
+  const held = (m: LeavingMark) =>
+    m.withSlide && m.start === null && slide !== null && moves(slide);
   const next: Leaving = {};
   for (const player of view.players) {
     const was = before.players.find((p) => p.id === player.id);
-    const kept = (leaving[player.id] ?? []).filter(
-      (m) =>
-        !player[flags.find(([c]) => c === m.card)![1]] &&
-        !(view.turn && done(m)),
-    );
+    const kept = (leaving[player.id] ?? [])
+      .map(withSlide)
+      .filter(
+        (m) =>
+          !player[flags.find(([c]) => c === m.card)![1]] &&
+          (held(m) || !(view.turn && done(m))),
+      );
     const added =
       reduced || before.phase.kind === "podium" || !was
         ? []
         : flags
             .filter(([, flag]) => was[flag] && !player[flag])
-            .map(([card]): LeavingMark => {
-              const delay = delayOf(card, player.id, before, view, stage);
-              return {
-                card,
-                start: delay === null ? null : now + delay * 1000,
-              };
-            });
+            .map(([card]): LeavingMark => ({
+              card,
+              ...startOf(card, player.id, before, view, now, stage),
+            }));
     const all = [
       ...kept.filter((m) => !added.some((a) => a.card === m.card)),
       ...added,

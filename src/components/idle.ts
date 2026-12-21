@@ -1,7 +1,16 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { ease, reducedMotion } from "../animations/motion";
-import type { PlayerId } from "../engine/types";
+import { reducedMotion } from "../animations/motion";
+import {
+  endsAt,
+  landsAt,
+  moves,
+  nextSlide,
+  release,
+  type TurnSlide,
+} from "../animations/turn-slide.timing";
+import type { PublicGameEvent, PublicView } from "../engine/types";
+import { timelineNow } from "./marks";
 
 // What moves at rest is in `src/theme/idle.css`. Here is what CSS can't do.
 
@@ -20,24 +29,57 @@ export function inStep(el: Element | null) {
     if (loop instanceof CSSAnimation) loop.startTime = 0;
 }
 
+/** A view from `useTurnSlide`: the plate's motion, and whether the row and hand rest for it. */
+export type Slid<V> = V & { slide?: TurnSlide; sliding?: boolean };
+
 /**
- * The hand and the row grow from rest when the turn passes and no scene plays:
- * both change at once then, with nothing to settle them. Each single-screen
- * moment draws the stage anew, so this is called above them.
+ * `view` with the plate's motion on it, until it has dipped. A held slide
+ * starts once the scenes are idle on `view` (`idle`, from `Animations`'
+ * `onIdle`). `sliding` from the slide's creation until it lands, never for a
+ * refill: the row and the hand rest meanwhile, and grow back once it lands.
+ * Like `useMarkExits`, it compares the views while rendering.
  */
-export function useGrowOnTurn(player: PlayerId | undefined) {
-  const last = useRef(player);
-  useLayoutEffect(() => {
-    const passed = last.current !== undefined && last.current !== player;
-    last.current = player;
-    if (!passed || player === undefined || reducedMotion()) return;
-    // By then, a scene that had nothing to play is gone. Still before the paint.
-    queueMicrotask(() => {
-      if (!document.querySelector("[data-playing]"))
-        document.documentElement.animate(
-          { "--idle-turn": [0, 1] },
-          { duration: 800, easing: ease.io },
-        );
-    });
-  }, [player]);
+export function useTurnSlide<V extends PublicView>(
+  view: V,
+  idle: PublicGameEvent[] | null,
+): Slid<V> {
+  const [state, setState] = useState<{ last: V; slide: TurnSlide | null }>({
+    last: view,
+    slide: null,
+  });
+  const [, setTick] = useState(0);
+  const now = timelineNow();
+  let { slide } = state;
+  if (state.last !== view)
+    slide = nextSlide(
+      slide,
+      state.last,
+      view,
+      now,
+      // The timers' clock: the timeline counts from the page's start.
+      performance.timeOrigin + now,
+      reducedMotion(),
+    );
+  slide = release(slide, view, idle, now);
+  if (state.last !== view || slide !== state.slide)
+    setState({ last: view, slide });
+
+  const ends = slide && endsAt(slide);
+  const shown = slide && (ends === null || now < ends) ? slide : null;
+  const lands = shown && moves(shown) ? landsAt(shown) : null;
+  const sliding = !!shown && moves(shown) && (lands === null || now < lands);
+  const next = sliding ? lands : shown ? ends : null;
+  useEffect(() => {
+    if (next === null) return;
+    const timer = setTimeout(
+      () => setTick((t) => t + 1),
+      next - timelineNow() + 1,
+    );
+    return () => clearTimeout(timer);
+  }, [next]);
+
+  return useMemo(
+    () => (shown ? { ...view, slide: shown, sliding } : view),
+    [view, shown, sliding],
+  );
 }

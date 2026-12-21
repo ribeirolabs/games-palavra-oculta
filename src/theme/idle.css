@@ -23,13 +23,6 @@
   inherits: true;
   initial-value: 0;
 }
-/* The hand and the row again, from 0 when a turn passes with no scene: `useGrowOnTurn`. */
-@property --idle-turn {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-
 /* A card shown on its own. */
 @property --idle-card {
   syntax: "<number>";
@@ -56,12 +49,15 @@
   :root:has(.idle-light):not(
       :has([data-playing], [data-paused], .idle-shown, [data-part="round-end"])
     ) {
-    --idle-hand: 1;
-    --hand-time: 0.8s;
+    /* The plate's slide settles them, and they grow back once it lands: `useTurnSlide`. */
+    &:not(:has([data-sliding])) {
+      --idle-hand: 1;
+      --hand-time: 0.8s;
 
-    &:not(:has([data-hurry])) {
-      --idle-row: 1;
-      --row-time: 0.8s;
+      &:not(:has([data-hurry])) {
+        --idle-row: 1;
+        --row-time: 0.8s;
+      }
     }
 
     &:not(:has([data-still])) {
@@ -81,8 +77,8 @@
     --row-time: 0.6s;
   }
 
-  /* Never in a scene, which measures the panel, nor in a pause. */
-  :root:not(:has([data-playing], [data-paused])) .idle-shake {
+  /* Never in a scene, which measures the panel, in a pause, nor while the plate slides. */
+  :root:not(:has([data-playing], [data-paused], [data-sliding])) .idle-shake {
     --shake: 1;
     transform-origin: 50% 0;
     animation-duration: 0.45s;
@@ -130,7 +126,7 @@
 }
 
 .idle-light {
-  opacity: calc(var(--idle-row) * var(--idle-turn));
+  opacity: var(--idle-row);
   background: linear-gradient(
     105deg,
     transparent 42%,
@@ -143,7 +139,7 @@
   box-shadow: 0 0 26px 5px rgb(240 212 138 / 0.75);
 }
 .idle-mini {
-  --idle-amount: calc(var(--idle-row) * var(--idle-turn));
+  --idle-amount: var(--idle-row);
   --idle-side: 20deg;
   --idle-up: 10deg;
   --idle-depth: 260px;
@@ -211,18 +207,16 @@
 /* 10 px of the stage: the card's own zoom is divided out. */
 @keyframes idle-float {
   50% {
-    transform: translateY(
-      calc(var(--idle-hand) * var(--idle-turn) * -10px / var(--card-zoom, 1))
-    );
+    transform: translateY(calc(var(--idle-hand) * -10px / var(--card-zoom, 1)));
   }
 }
 @keyframes idle-glow {
   from,
   to {
-    opacity: calc(var(--idle-hand) * var(--idle-turn) * 0.15);
+    opacity: calc(var(--idle-hand) * 0.15);
   }
   50% {
-    opacity: calc(var(--idle-hand) * var(--idle-turn));
+    opacity: var(--idle-hand);
   }
 }
 /* A smooth circle: cosine to the sides, sine up and down. Linear steps this short stay within 0.25° of it. */

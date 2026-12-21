@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
-import { useGrowOnTurn } from "../../components/idle";
+import { useTurnSlide } from "../../components/idle";
 import {
   LeavingContext,
   leavingOf,
@@ -14,7 +14,11 @@ import { waitingOf } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { closedTilePoints } from "../../engine/letterWorth";
-import type { GameState, PublicView } from "../../engine/types";
+import type {
+  GameState,
+  PublicGameEvent,
+  PublicView,
+} from "../../engine/types";
 import { activePlayer, publicView } from "../../engine/view";
 import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
@@ -55,8 +59,8 @@ function TvStage({ state }: { state: GameState }) {
   const { view: live, finishing } = useOpeningFinish(
     useMemo(() => publicView(state), [state]),
   );
-  const view = useMarkExits(useHeldRoundEnd(live), true);
-  useGrowOnTurn(view.turn?.player);
+  const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
+  const view = useMarkExits(useTurnSlide(useHeldRoundEnd(live), idle), true);
   const now = useNow();
   const current = activePlayer(view);
   const player = view.players.find((p) => p.id === current);
@@ -65,6 +69,7 @@ function TvStage({ state }: { state: GameState }) {
     <main
       className="relative h-dvh w-full"
       data-paused={view.pauseReasons.length > 0 || undefined}
+      data-sliding={view.sliding || undefined}
     >
       <Stage
         players={<StagePlayers view={view} now={now} />}
@@ -98,7 +103,7 @@ function TvStage({ state }: { state: GameState }) {
         }
       />
       <LeavingContext value={leavingOf(view)}>
-        <Animations view={live} finishing={finishing} />
+        <Animations view={live} finishing={finishing} onIdle={setIdle} />
       </LeavingContext>
     </main>
   );

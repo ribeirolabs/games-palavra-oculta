@@ -150,8 +150,11 @@ export function AnimationQueue({
   files,
   finishing,
   typed,
+  onIdle,
 }: Pick<AnimationProps, "view" | "finishing" | "typed"> & {
   files: AnimationFiles;
+  /** Called with `view.events` whenever nothing is left to play. */
+  onIdle?: (events: PublicView["events"]) => void;
 }) {
   const [lastId, setLastId] = useState(() =>
     Math.max(0, ...view.events.map((event) => event.id)),
@@ -175,6 +178,10 @@ export function AnimationQueue({
   const marker = useRef<HTMLSpanElement>(null);
   useHiddenCards(marker, view, id);
   useHiddenResults(marker, view, id);
+  const idle = !event;
+  useLayoutEffect(() => {
+    if (idle) onIdle?.(view.events);
+  }, [idle, view.events, onIdle]);
   if (!event) return null;
   const Animation = files[fileFor[event.kind]]!;
   return (
@@ -240,9 +247,12 @@ export function Animations({
   view,
   finishing,
   typed,
+  onIdle,
 }: Pick<AnimationProps, "view" | "typed"> & {
   /** From `useOpeningFinish`. */
   finishing?: boolean;
+  /** Called with `view.events` whenever no scene is left to play: `useTurnSlide`'s `idle`. */
+  onIdle?: (events: PublicView["events"]) => void;
 }) {
   return (
     <AnimationLayer>
@@ -255,6 +265,7 @@ export function Animations({
         files={files}
         finishing={finishing}
         typed={typed}
+        onIdle={onIdle}
       />
       <CancelPlay view={view} />
       <UndoPlay view={view} />

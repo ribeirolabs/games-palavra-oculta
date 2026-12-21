@@ -114,7 +114,7 @@ export const moving = (root: Element, kind: string) =>
     .map(targetOf)
     .filter((el) => el.classList.contains(kind));
 
-export type Amount = "row" | "hand" | "word" | "card" | "turn";
+export type Amount = "row" | "hand" | "word" | "card";
 
 /** How far a kind moves now, from 0 to 1. */
 export const amount = (kind: Amount) =>

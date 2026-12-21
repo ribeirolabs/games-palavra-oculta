@@ -6,7 +6,7 @@ import { reduce } from "../engine/reduce";
 import { startTimer } from "../engine/timer";
 import type { ActionInput, CardId, HeldCard } from "../engine/types";
 import { publicView } from "../engine/view";
-import { seek } from "../fixtures/anim-attack-open";
+import { fakeReducedMotion, seek } from "../fixtures/anim-attack-open";
 import {
   davi,
   heldCards,
@@ -282,19 +282,26 @@ export const PickingPosition: Story = {
   },
 };
 
-/** With no scene, the new hand and light grow from 0. The same turn drawn again starts nothing. */
+const isSliding = (root: Element) => !!root.querySelector("[data-sliding]");
+
+/**
+ * The row and the hand settle as the plate sets off, and grow back from rest
+ * in 0.8 s once it lands. A pause and back start nothing.
+ */
 const turnPasses: Story["play"] = async ({ canvasElement: root }) => {
-  // The turn passes at 0 s, in the warning
+  // The turn passes once the time is up
   await settles(0, 1, 1);
   await next(root);
   await expect(playing(root)).toBeNull();
-  await expect(amount("turn")).toBeLessThan(0.5);
-  await finishAmounts();
-  await expect(amount("turn")).toBe(1);
+  await soon(() => expect(isSliding(root)).toBe(true));
+  await expect(settlingTime("hand")).toBe(400);
+  await soon(() => expect(isSliding(root)).toBe(false));
+  await expect(settlingTime("hand")).toBe(800);
+  await settles(1, 1, 1);
   await next(root);
-  await expect(amount("turn")).toBe(1);
   await next(root);
-  await expect(amount("turn")).toBe(1);
+  await expect(isSliding(root)).toBe(false);
+  await settles(1, 1, 1);
 };
 /** Bia's turn, then a pause and back: a new moment each time on the single screen. */
 const passes = [passTurn, pause(true), pause(false)];
@@ -307,10 +314,44 @@ export const TurnPassesSingle: Story = {
   play: turnPasses,
 };
 
+/** A miss in the warning: the shake stops as the plate sets off, and the new turn's row grows back. */
+export const WarningTurnPasses: Story = {
+  args: {
+    setup: { seconds: 12 },
+    steps: [silently(act({ type: "callLetter", letter: "Z" }))],
+  },
+  play: async ({ canvasElement: root }) => {
+    await settles(0, 1, 1);
+    await expect(shakeOf(root)).toBeDefined();
+    await next(root);
+    await soon(() => expect(isSliding(root)).toBe(true));
+    await expect(shakeOf(root)).toBeUndefined();
+    await soon(() => expect(isSliding(root)).toBe(false));
+    await settles(1, 1, 1);
+  },
+};
+
+/** Under reduced motion the turn passes in one frame: nothing slides. */
+export const TurnPassesReducedMotion: Story = {
+  args: { setup: { seconds: 0 }, steps: [passTurn] },
+  beforeEach: fakeReducedMotion,
+  play: async ({ canvasElement: root }) => {
+    await next(root);
+    await expect(isSliding(root)).toBe(false);
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(isSliding(root)).toBe(false);
+  },
+};
+
 const guess = silently(act({ type: "guessWord", guess: "aeroporto" }));
-/** With no turn on, all settle. The next round grows from 0. */
+/** With no turn on, all settle. The next round's plate falls, and they grow 0.4 s after it sets off. */
 export const RoundEndsAndStarts: Story = {
-  args: { steps: [guess, (_, now) => idleGame({}, "split", now)] },
+  args: {
+    steps: [
+      guess,
+      (_, now) => ({ ...idleGame({}, "split", now), roundNumber: 4 }),
+    ],
+  },
   play: async ({ canvasElement: root }) => {
     await settles(1, 1, 1);
     await next(root);
@@ -318,7 +359,12 @@ export const RoundEndsAndStarts: Story = {
     await settles(0, 0, 0);
     await next(root);
     await expect(moving(root, "idle-light")).toHaveLength(1);
+    await soon(() => expect(isSliding(root)).toBe(true));
+    const set = performance.now();
     await expect(amount("hand")).toBeLessThan(0.5);
+    await soon(() => expect(isSliding(root)).toBe(false));
+    await expect(performance.now() - set).toBeLessThan(600);
+    await expect(settlingTime("hand")).toBe(800);
     await settles(1, 1, 1);
   },
 };
