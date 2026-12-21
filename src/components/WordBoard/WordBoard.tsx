@@ -1,7 +1,13 @@
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
+import { inStep, TILES_APART } from "../idle";
 import { type Slot, rows, split, stageZoom } from "./rows";
 import { hostTile, raised as raisedLook, shade, tile } from "./variants";
 
@@ -109,6 +115,10 @@ function StageTile({
   pick?: TilePick;
 }) {
   const { letter, number } = slot;
+  // By position, so opening a letter shifts no other tile.
+  const idleAt = {
+    "--idle-at": `${slot.index * TILES_APART}s`,
+  } as CSSProperties;
 
   if (typed || caret) {
     const s = tile({ state: typed ? "typed" : "caret" });
@@ -122,10 +132,12 @@ function StageTile({
       .join(". ");
     return (
       <div role="img" aria-label={label} className={s.root()}>
-        <div className={s.letter()}>
-          {typed ? upper(typed) : <span className={s.caret()} />}
+        <div ref={inStep} className={s.face()} style={idleAt}>
+          <div className={s.letter()}>
+            {typed ? upper(typed) : <span className={s.caret()} />}
+          </div>
+          <div className={s.tab()}>{number}</div>
         </div>
-        <div className={s.tab()}>{number}</div>
       </div>
     );
   }
@@ -153,34 +165,42 @@ function StageTile({
       {...(!pick && { role: "img", "aria-label": label })}
       className={s.root()}
     >
-      {letter === null ? (
-        <>
-          <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
-            <rect width={100} height={155} rx={50} className={s.ovalBack()} />
-            {prize ? (
-              <polygon
-                points={starPoints}
-                strokeWidth={5}
-                strokeLinejoin="round"
-              />
-            ) : (
-              questionMark
-            )}
-          </svg>
-          <div className={s.tab()}>{number}</div>
-        </>
-      ) : (
-        <>
-          <div className={s.number()}>{number}</div>
-          {prize && !badged && <Star className={s.star()} />}
-          <div className={s.letter()}>{upper(letter)}</div>
-          <div className={s.strip()}>
-            <div aria-hidden="true" className={s.stripLetter()}>
-              {upper(letter)}
+      {/* Keyed, so the open letter gets a face with no loop. */}
+      <div
+        key={letter === null ? "closed" : "open"}
+        ref={letter === null ? inStep : undefined}
+        className={s.face()}
+        style={letter === null ? idleAt : undefined}
+      >
+        {letter === null ? (
+          <>
+            <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
+              <rect width={100} height={155} rx={50} className={s.ovalBack()} />
+              {prize ? (
+                <polygon
+                  points={starPoints}
+                  strokeWidth={5}
+                  strokeLinejoin="round"
+                />
+              ) : (
+                questionMark
+              )}
+            </svg>
+            <div className={s.tab()}>{number}</div>
+          </>
+        ) : (
+          <>
+            <div className={s.number()}>{number}</div>
+            {prize && !badged && <Star className={s.star()} />}
+            <div className={s.letter()}>{upper(letter)}</div>
+            <div className={s.strip()}>
+              <div aria-hidden="true" className={s.stripLetter()}>
+                {upper(letter)}
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 
@@ -331,6 +351,8 @@ export function WordBoard(props: WordBoardProps) {
     <div
       role="group"
       aria-label={t("ui-word.board")}
+      // Its closed tiles hold still while they are typed on or picked.
+      data-still={guessing || dimmed || onPick !== undefined || undefined}
       className="flex flex-col items-center gap-y-10"
       style={{ zoom }}
     >
