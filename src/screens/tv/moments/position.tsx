@@ -4,6 +4,7 @@ import type { PublicView } from "../../../engine/types";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 
 /** tv-x-ray-position: the host picks in the admin; the TV shows the word as the stage draws it. */
 const Position: Moment<PublicView> = ({ view }) => {
@@ -19,6 +20,7 @@ const Position: Moment<PublicView> = ({ view }) => {
       }
       turnTimer={view.turnTimer}
       now={now}
+      cancel={{ window: pickCancel(view, now).window }}
       word={
         <WordBoard
           look="stage"
