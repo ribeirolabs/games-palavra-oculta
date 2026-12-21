@@ -1,12 +1,14 @@
-import { config } from "../../engine/config";
+import { config, tickSeconds } from "../../engine/config";
 import type { Settings, ShopOption } from "../../engine/types";
 import { t } from "../../i18n";
+import { TickSeconds } from "../Segmented/TickSeconds";
 import {
   chevron,
   priceLabel,
+  prices,
   row,
   stepButton,
-  stepValue,
+  stepper,
   summary,
 } from "./variants";
 
@@ -27,18 +29,33 @@ export interface LobbyMoreOptionsProps {
   defaultOpen?: boolean;
 }
 
-/** The lobby's closed "Mais opções" section: shop prices, or the streak length without the shop. */
+/** The lobby's closed "Mais opções" section: how long the clock ticks, then shop prices, or the streak length without the shop. */
 export function LobbyMoreOptions({
   settings,
   onChange,
   defaultOpen = false,
 }: LobbyMoreOptionsProps) {
+  const tick = row({ kind: "plain" });
+  const r = row({ kind: settings.shop ? "prices" : "plain" });
   return (
-    <details className="group" open={defaultOpen}>
+    <details
+      className="group"
+      open={defaultOpen}
+      onToggle={(event) => {
+        const details = event.currentTarget;
+        if (details.open)
+          details.lastElementChild?.scrollIntoView({ block: "nearest" });
+      }}
+    >
       <summary className={summary()}>
         {t("ui-lobby-more-options.title")}
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={chevron()}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="size-6 flex-none"
+        >
           <path
+            className={chevron()}
             fill="none"
             stroke="currentColor"
             strokeWidth={2.6}
@@ -48,45 +65,67 @@ export function LobbyMoreOptions({
           />
         </svg>
       </summary>
-      {settings.shop ? (
-        <div className={row({ kind: "prices" })}>
-          <div className="leading-11">{t("ui-lobby-more-options.prices")}</div>
-          {shopOptions.map((option) => {
-            const name = t(`ui-lobby-more-options.${option}`);
-            return (
-              <div key={option} className="flex flex-col items-center gap-1">
-                <div className={priceLabel()}>{name}</div>
-                <Stepper
-                  label={t("ui-lobby-more-options.priceLabel", {
-                    option: name,
-                  })}
-                  value={settings.shopPrices[option]}
-                  min={minPrice}
-                  max={maxPrice}
-                  size="price"
-                  onChange={(value) =>
-                    onChange({
-                      shopPrices: { ...settings.shopPrices, [option]: value },
-                    })
-                  }
-                />
+      {/* --pad is the page's padding, set by the lobby: opening scrolls to it. */}
+      <div className="scroll-mb-(--pad)">
+        <div className={tick.base()}>
+          <div className={tick.label()}>{t("sound-timer.label")}</div>
+          <div className={tick.controls()}>
+            <TickSeconds
+              value={tickSeconds(settings)}
+              size="md"
+              onChange={(seconds) => onChange({ tickSeconds: seconds })}
+            />
+          </div>
+        </div>
+        {settings.shop ? (
+          <div className={r.base()}>
+            <div className={r.label()}>{t("ui-lobby-more-options.prices")}</div>
+            <div className={r.controls()}>
+              <div className={prices()}>
+                {shopOptions.map((option) => {
+                  const name = t(`ui-lobby-more-options.${option}`);
+                  return (
+                    <div key={option}>
+                      <div className={priceLabel()}>{name}</div>
+                      <Stepper
+                        label={t("ui-lobby-more-options.priceLabel", {
+                          option: name,
+                        })}
+                        value={settings.shopPrices[option]}
+                        min={minPrice}
+                        max={maxPrice}
+                        size="price"
+                        onChange={(value) =>
+                          onChange({
+                            shopPrices: {
+                              ...settings.shopPrices,
+                              [option]: value,
+                            },
+                          })
+                        }
+                      />
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className={row({ kind: "streak" })}>
-          <div>{t("ui-lobby-more-options.streak")}</div>
-          <Stepper
-            label={t("ui-lobby-more-options.streak")}
-            value={settings.streakLength}
-            min={minStreakLength}
-            max={config.streakLength.max}
-            size="streak"
-            onChange={(streakLength) => onChange({ streakLength })}
-          />
-        </div>
-      )}
+            </div>
+          </div>
+        ) : (
+          <div className={r.base()}>
+            <div className={r.label()}>{t("ui-lobby-more-options.streak")}</div>
+            <div className={r.controls()}>
+              <Stepper
+                label={t("ui-lobby-more-options.streak")}
+                value={settings.streakLength}
+                min={minStreakLength}
+                max={config.streakLength.max}
+                size="streak"
+                onChange={(streakLength) => onChange({ streakLength })}
+              />
+            </div>
+          </div>
+        )}
+      </div>
     </details>
   );
 }
@@ -107,8 +146,9 @@ function Stepper({
   size: "price" | "streak";
   onChange: (value: number) => void;
 }) {
+  const s = stepper({ size });
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-2">
+    <div role="group" aria-label={label} className={s.base()}>
       <button
         type="button"
         aria-label={t("ui-lobby-more-options.decrease")}
@@ -118,7 +158,7 @@ function Stepper({
       >
         <StepIcon d="M5 12H19" />
       </button>
-      <div className={stepValue({ size })}>{value}</div>
+      <div className={s.value()}>{value}</div>
       <button
         type="button"
         aria-label={t("ui-lobby-more-options.increase")}

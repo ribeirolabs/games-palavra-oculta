@@ -1,19 +1,34 @@
-import type { ReactNode } from "react";
+import { useId } from "react";
 
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
 import type {
   CardId,
+  HostView,
   Letter,
   LetterState,
   PublicCard,
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { AdminMoment, NamedText } from "../AdminMoment/AdminMoment";
+import { adminButton, keyChip } from "../AdminMoment/variants";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
-import { CountdownRing } from "../CountdownRing/CountdownRing";
-import { adminTurn as styles } from "./variants";
+import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import { fadeOff } from "../HostControls/variants";
+import {
+  betCard,
+  placeAt,
+  placesOf,
+  waitingCard,
+  type HandPlace,
+  type Waiting,
+} from "../StageFooter/wells";
+import { BET_TIMES, type ValueIcon } from "../ValueIcons/icons";
+import { ValueIcons } from "../ValueIcons/ValueIcons";
+import { ClosedReason } from "./ClosedReason";
+import { turnBody } from "./variants";
 
 export interface AdminTurnProps {
   playerName: string;
@@ -28,14 +43,22 @@ export interface AdminTurnProps {
   canPass: boolean;
   /** `view.letters`. */
   letters: Record<Letter, LetterState>;
+  /** The letters a card has just removed. */
+  highlight?: readonly Letter[];
   /** False once the player reached the wrong-letter limit. */
   canCallLetters: boolean;
   /** `view.wordValue`, for "Vale 8". */
   wordValue: number;
+  /** `valueIconsOf(view)`: the played cards, at its right. */
+  icons: ValueIcon[];
   /** The current player's hand, masked by the view. */
   hand: PublicCard[];
+  /** Their played cards, until the turn ends. */
+  waiting: Waiting;
   /** `HostView.playable`. */
   playable: CardId[];
+  /** `HostView.allOrNothingClosed`, shown under a held Tudo ou nada. */
+  closedReason?: HostView["allOrNothingClosed"];
   onPause: () => void;
   onPass: () => void;
   onLetter: (letter: Letter) => void;
@@ -43,51 +66,26 @@ export interface AdminTurnProps {
   onWrong: () => void;
   onPlay: (card: CardId) => void;
   /** Open a card's details, which the TV mirrors. */
-  onOpenCard: (handIndex: number) => void;
+  onOpenCard: (place: HandPlace) => void;
   /** Combos the caller binds; in v1 only `Space` has a chip. */
   shortcuts?: readonly string[];
+  /** For its `AdminMoment`: `riseIn` as Second Chance keeps the turn. */
+  className?: string;
 }
 
-const s = styles();
+const s = turnBody();
 
-function Icon({
-  d,
-  size,
-  stroke,
-}: {
-  d: string;
-  size: number;
-  stroke?: boolean;
-}) {
+function Icon({ d, stroke }: { d: string; stroke?: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      width={size}
-      height={size}
       viewBox="0 0 24 24"
-      className="block shrink-0"
       {...(stroke
         ? { fill: "none", stroke: "currentColor", strokeWidth: 4 }
         : { fill: "currentColor" })}
     >
       <path d={d} />
     </svg>
-  );
-}
-
-function Key({ children }: { children: ReactNode }) {
-  return (
-    <span aria-hidden="true" className={s.key()}>
-      {children}
-    </span>
-  );
-}
-
-function SectionHead({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex h-8.5 items-center justify-between gap-4">
-      {children}
-    </div>
   );
 }
 
@@ -105,10 +103,14 @@ export function AdminTurn({
   locked,
   canPass,
   letters,
+  highlight,
   canCallLetters,
   wordValue,
+  icons,
   hand,
+  waiting,
   playable,
+  closedReason = null,
   onPause,
   onPass,
   onLetter,
@@ -117,171 +119,258 @@ export function AdminTurn({
   onPlay,
   onOpenCard,
   shortcuts = [],
+  className,
 }: AdminTurnProps) {
-  const name = { name: playerName };
+  const reasonId = useId();
   const space = shortcuts.includes("Space");
   const late = turnTimer !== null && timeLeft(turnTimer, now) === 0;
+  const named = (key: "turnOf" | "whatDid" | "noCards") => (
+    <NamedText
+      text={t(`ui-admin-turn-controls.${key}`)}
+      name={playerName}
+      oneLine={key !== "turnOf"}
+    />
+  );
+
+  const places = placesOf(hand.length, waiting);
+  const { double, bet } = waiting;
+  const betClosed = !!bet?.closed;
+  /** The waiting cards' last place; -1 with none. */
+  const last = Math.max(double?.slot ?? -1, bet?.slot ?? -1);
+  const anyWaiting = last >= 0;
+  const badge = double && <DoubleBadge times={double.times} size="panel" />;
 
   return (
-    <div className={s.root()}>
-      <div className={s.head()}>
-        {turnTimer && (
-          <CountdownRing
-            timer={turnTimer}
-            now={now}
-            size="xs"
-            warnSeconds={config.timerWarningSeconds}
-          />
-        )}
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div title={playerName} className={s.title()}>
-            {t("ui-admin-turn-controls.turnOf", name)}
-          </div>
-          <div className={s.subtitle({ late })}>
-            {late
-              ? t("ui-admin-turn-controls.timeUp")
-              : t("ui-admin-turn-controls.whatDid", name)}
-          </div>
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-3">
+    <AdminMoment
+      className={className}
+      timer={turnTimer}
+      now={now}
+      warnSeconds={config.timerWarningSeconds}
+      title={named("turnOf")}
+      subtitle={late ? t("ui-admin-turn-controls.timeUp") : named("whatDid")}
+      late={late}
+      actions={
+        <>
           <button
             type="button"
             aria-keyshortcuts={space ? "Space" : undefined}
             onClick={onPause}
-            className={s.button()}
+            className={adminButton()}
           >
             <Icon
-              size={22}
               d={paused ? "M7 4l13 8-13 8z" : "M6 4h4v16H6zM14 4h4v16h-4z"}
             />
             <span>
               {t(`ui-admin-turn-controls.${paused ? "resume" : "pause"}`)}
             </span>
-            {space && <Key>{t("ui-admin-turn-controls.keySpace")}</Key>}
+            {space && (
+              <span aria-hidden="true" className={keyChip}>
+                {t("ui-admin-turn-controls.keySpace")}
+              </span>
+            )}
           </button>
           <button
             type="button"
             disabled={!canPass}
             onClick={onPass}
-            className={s.button({
+            className={adminButton({
               tone: late ? "danger" : "plain",
               disabled: !canPass,
             })}
           >
-            <Icon size={22} d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
+            <Icon d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
             <span>{t("ui-admin-turn-controls.pass")}</span>
           </button>
-        </div>
-      </div>
-
-      <div className="flex justify-between gap-11">
-        <div className="flex flex-col gap-3">
-          <SectionHead>
+        </>
+      }
+    >
+      <div className={s.columns()}>
+        <div>
+          <div className={s.sectionHead()}>
             <div className={s.sectionTitle()}>
               {t("ui-admin-turn-controls.letters")}
             </div>
-            <div className="flex items-center gap-4">
+            {badge && (
+              <div className={s.letterWorth()}>
+                {t("ui-double-waiting.letterWorth")}
+                {badge}
+              </div>
+            )}
+            <div className={s.legend()}>
               {legend.map(([swatch, label]) => (
-                <div key={swatch} className="flex items-center gap-1.75">
-                  <span className={s.legend({ swatch })} />
-                  <span className="text-base/5 whitespace-nowrap text-brass-305">
-                    {t(`ui-admin-turn-controls.${label}`)}
-                  </span>
+                <div key={swatch} className="flex items-center gap-[5px]">
+                  <span className={s.swatch({ swatch })} />
+                  {t(`ui-admin-turn-controls.${label}`)}
                 </div>
               ))}
             </div>
-          </SectionHead>
+          </div>
           <Alphabet
             letters={letters}
             size="admin"
+            highlight={highlight}
             onLetter={canCallLetters && !locked ? onLetter : undefined}
           />
         </div>
 
-        <div className="flex w-94.5 shrink-0 flex-col">
-          <div className="flex flex-col gap-3">
-            <SectionHead>
+        <div className={s.side()}>
+          <div>
+            <div className={s.sectionHead()}>
               <div className={s.sectionTitle()}>
                 {t("ui-admin-turn-controls.guess")}
               </div>
-              <div className="text-[22px]/7 font-bold whitespace-nowrap text-gold-260">
+              <div className={s.worth()}>
                 {t("ui-admin-turn-controls.worth", { n: wordValue })}
+                {icons.length > 0 && (
+                  <ValueIcons icons={icons} size="panel" onClick={onOpenCard} />
+                )}
               </div>
-            </SectionHead>
-            <div className="flex gap-4.5">
+            </div>
+            <div className={s.guess()}>
               {(
                 [
-                  ["correct", "M4 13l5 5L20 6", onCorrect],
-                  ["wrong", "M5 5l14 14M19 5L5 19", onWrong],
+                  ["correct", "correct", "M4 13l5 5L20 6", onCorrect],
+                  ["wrong", "danger", "M5 5l14 14M19 5L5 19", onWrong],
                 ] as const
-              ).map(([tone, d, onClick]) => (
+              ).map(([label, tone, d, onClick]) => (
                 <button
-                  key={tone}
+                  key={label}
                   type="button"
                   disabled={locked}
                   onClick={onClick}
-                  className={s.guessButton({ tone, disabled: locked })}
+                  className={adminButton({
+                    size: "lg",
+                    tone,
+                    disabled: locked,
+                  })}
                 >
-                  <Icon size={29} d={d} stroke />
-                  <span>{t(`ui-admin-turn-controls.${tone}`)}</span>
+                  <Icon d={d} stroke />
+                  <span>{t(`ui-admin-turn-controls.${label}`)}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="mt-5.5 flex flex-col gap-2.5">
-            <SectionHead>
+          <div>
+            <div className={s.sectionHead()}>
               <div className={s.sectionTitle()}>
                 {t("ui-admin-turn-controls.cards")}
               </div>
-            </SectionHead>
-            {hand.length === 0 ? (
-              <div className={s.subtitle()}>
-                {t("ui-admin-turn-controls.noCards", name)}
-              </div>
+            </div>
+            {hand.length === 0 && !anyWaiting ? (
+              <div className={s.noCards()}>{named("noCards")}</div>
             ) : (
               <>
-                <div className="flex gap-3.5">
-                  {hand.map((card, i) => {
+                <div className={s.hand({ raised: anyWaiting, places })}>
+                  {Array.from({ length: places }, (_, i) => {
+                    const place = placeAt(i, waiting);
+                    if (typeof place === "string") {
+                      const closed = place === "bet" && betClosed;
+                      return (
+                        <div key={i} className={s.card()}>
+                          <div className={s.waiting({ closed })}>
+                            <Card
+                              card={place === "bet" ? betCard : waitingCard}
+                              size="panel"
+                              narrow={places > 3}
+                              onClick={() => onOpenCard(place)}
+                            />
+                            {double && place === "waiting" && (
+                              <DoubleBadge
+                                times={double.times}
+                                size="panel"
+                                className={s.badge()}
+                              />
+                            )}
+                            {place === "bet" && !betClosed && (
+                              <DoubleBadge
+                                card="all-or-nothing"
+                                times={BET_TIMES}
+                                size="panel"
+                                className={s.badge()}
+                              />
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            disabled
+                            className={adminButton({
+                              size: "sm",
+                              disabled: true,
+                            })}
+                          >
+                            {closed
+                              ? t("ui-bet-waiting.closed")
+                              : t("ui-double-waiting.waiting")}
+                          </button>
+                        </div>
+                      );
+                    }
+                    const card = hand[place];
+                    // An empty place keeps a waiting card in its own.
+                    if (!card) return i < last ? <div key={i} /> : null;
                     const off =
                       card.faceDown || locked || !playable.includes(card.card);
+                    const isBet =
+                      !card.faceDown && card.card === "all-or-nothing";
                     return (
-                      <div key={i} className={s.cardColumn()}>
+                      <div key={i} className={s.card()}>
                         <Card
                           card={card}
-                          size="hand"
-                          onClick={() => onOpenCard(i)}
-                          className="[zoom:0.62]"
+                          size="panel"
+                          narrow={places > 3}
+                          onClick={() => onOpenCard(place)}
                         />
                         {card.faceDown ? (
-                          <div className={s.playButton({ disabled: true })}>
+                          <div
+                            className={adminButton({
+                              size: "sm",
+                              disabled: true,
+                            })}
+                          >
                             {t("ui-admin-turn-controls.faceDown")}
                           </div>
                         ) : (
                           <button
                             type="button"
                             disabled={off}
+                            aria-describedby={isBet ? reasonId : undefined}
                             aria-label={t("ui-admin-turn-controls.playCard", {
                               card: t(`i18n-cards.${card.card}.name`),
                             })}
                             onClick={() => onPlay(card.card)}
-                            className={s.playButton({ disabled: off })}
+                            className={adminButton({
+                              size: "sm",
+                              disabled: off,
+                              className: fadeOff({ off }),
+                            })}
                           >
-                            <span>{t("ui-admin-turn-controls.play")}</span>
+                            {t("ui-admin-turn-controls.play")}
                           </button>
+                        )}
+                        {isBet && (
+                          <ClosedReason id={reasonId} reason={closedReason} />
                         )}
                       </div>
                     );
                   })}
                 </div>
                 <div className={s.hint()}>
-                  {t("ui-admin-turn-controls.cardsHint")}
+                  {!anyWaiting && t("ui-admin-turn-controls.cardsHint")}
+                  {double && <div>{t("ui-double-waiting.hint")}</div>}
+                  {bet && (
+                    <div>
+                      {betClosed
+                        ? t("all-or-nothing-closed.half")
+                        : t("ui-bet-waiting.hint")}
+                    </div>
+                  )}
                 </div>
               </>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </AdminMoment>
   );
 }

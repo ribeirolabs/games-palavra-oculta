@@ -5,12 +5,26 @@ import type { Player } from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { makePlayer, makeState } from "../../fixtures";
 import { PlayerPanel, PlayerRow } from "../PlayerPanel/PlayerPanel";
+import { SLIDE } from "../../animations/turn-slide.timing";
+import { timelineNow } from "../marks";
 import { CutInTabs, type CutInTabsProps } from "./CutInTab";
-import { afterTurn } from "./order";
 
 // The tv-round sample: Nina to play.
 const five = ["Bia", "Leo", "Nina", "Davi", "Rui"];
-const eight = ["Bia", "Leo", "Nina", "Davi", "Rui", "Ana", "Caio", "Lia"];
+const eight = [
+  "Bia",
+  "Leo",
+  "Maria Clara",
+  "Nina",
+  "Davi",
+  "Rui",
+  "Ana",
+  "Guilherme",
+];
+
+const holders = eight
+  .filter((name) => name !== "Nina")
+  .map((name) => name.toLowerCase());
 
 function players(names: string[]) {
   const list: Player[] = names.map((name) =>
@@ -19,7 +33,7 @@ function players(names: string[]) {
   return publicView(
     makeState({
       players: list,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
     }),
   ).players;
 }
@@ -56,17 +70,17 @@ const meta = {
   args: {
     players: players(five),
     current: "nina",
-    tabs: [{ player: "davi", key: "4" }],
+    cutIn: ["davi"],
     look: "offer",
-    onCutIn: fn(),
+    onPlay: fn(),
   },
 } satisfies Meta<typeof Canvas>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** single-screen: key 4 under Davi, at x 1180, y 192 on the canvas. */
-export const OneTab: Story = {
+/** A lone Cut In, under Davi at x 1180, y 192 on the canvas. */
+export const CutInAlone: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const tab = canvas.getByRole("button", { name: "Davi fura a fila" });
@@ -74,47 +88,66 @@ export const OneTab: Story = {
     const rect = tab.getBoundingClientRect();
     await expect(Math.round(rect.left - box.left)).toBe(1180);
     await expect(Math.round(rect.top - box.top)).toBe(192);
+    await expect(Math.round(rect.height)).toBe(56);
     await userEvent.click(tab);
-    await expect(args.onCutIn).toHaveBeenCalledWith("davi");
+    await expect(args.onPlay).toHaveBeenCalledWith("davi", "cut-in");
   },
 };
 
-/** single-screen-cut-in-two-holders: Davi 4, then Bia 5, in seat order after Nina. */
-export const TwoTabs: Story = {
-  args: {
-    tabs: afterTurn(players(five), "nina", ["bia", "davi"]).map(
-      (player, i) => ({ player, key: String(4 + i) }),
-    ),
+/** A lone Pressure takes the top place. */
+export const PressureAlone: Story = {
+  args: { cutIn: [], pressure: ["davi"] },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const tab = canvas.getByRole("button", { name: "Davi joga Pressão" });
+    const box = canvas.getByTestId("canvas").getBoundingClientRect();
+    const rect = tab.getBoundingClientRect();
+    await expect(Math.round(rect.top - box.top)).toBe(192);
+    await userEvent.click(tab);
+    await expect(args.onPlay).toHaveBeenCalledWith("davi", "pressure");
   },
+};
+
+/** pressure-anytime: Bia has both, Davi only Cut In, Leo only Pressure. The pair ends at 304 px, and only the last tab is round. */
+export const Both: Story = {
+  args: { cutIn: ["bia", "davi"], pressure: ["bia", "leo"] },
   play: async ({ canvasElement }) => {
-    const keys = within(canvasElement)
-      .getAllByRole("button")
-      .map((b) => [
-        b.getAttribute("aria-label"),
-        b.getAttribute("aria-keyshortcuts"),
-      ]);
-    await expect(keys).toEqual([
-      ["Bia fura a fila", "5"],
-      ["Davi fura a fila", "4"],
+    const canvas = within(canvasElement);
+    const box = canvas.getByTestId("canvas").getBoundingClientRect();
+    const tabs = canvas.getAllByRole("button");
+    await expect(tabs.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Bia fura a fila",
+      "Bia joga Pressão",
+      "Leo joga Pressão",
+      "Davi fura a fila",
     ]);
+    await expect(
+      Math.round(tabs[1]!.getBoundingClientRect().bottom - box.top),
+    ).toBe(304);
+    await expect(
+      tabs.map((b) => getComputedStyle(b).borderBottomLeftRadius),
+    ).toEqual(["0px", "14px", "14px", "14px"]);
   },
 };
 
-/** single-screen-cut-in-paused: grey and disabled, the keycap kept. */
+/** Grey and disabled. */
 export const Paused: Story = {
-  args: { look: "paused" },
+  args: { ...Both.args, look: "paused" },
   play: async ({ canvasElement }) => {
-    const tab = within(canvasElement).getByRole("button", {
-      name: "Davi: Fura-fila indisponível na pausa",
-    });
-    await expect(tab).toBeDisabled();
-    await expect(tab).toHaveTextContent("4");
+    const canvas = within(canvasElement);
+    for (const name of [
+      "Bia: Fura-fila indisponível na pausa",
+      "Bia: Pressão indisponível na pausa",
+      "Leo: Pressão indisponível na pausa",
+      "Davi: Fura-fila indisponível na pausa",
+    ])
+      await expect(canvas.getByRole("button", { name })).toBeDisabled();
   },
 };
 
 /** tv-cut-in-guessing: "Está chutando" under Davi. */
 export const Guessing: Story = {
-  args: { look: "guessing", tabs: [{ player: "davi" }] },
+  args: { look: "guessing" },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("status", {
@@ -124,14 +157,50 @@ export const Guessing: Story = {
   },
 };
 
-/** The row zooms with the panels; the seventh holder after Nina gets no key. */
+/** The tabs zoom with the panels. */
 export const EightPlayers: Story = {
   args: {
     players: players(eight),
-    tabs: afterTurn(
-      players(eight),
-      "nina",
-      eight.filter((n) => n !== "Nina").map((n) => n.toLowerCase()),
-    ).map((player, i) => ({ player, key: i < 6 ? String(4 + i) : undefined })),
+    cutIn: holders,
+    pressure: holders,
+  },
+};
+
+/** A long name is only in the label, so the tab keeps its width. */
+export const LongName: Story = {
+  args: {
+    players: players(["Maria Eduarda Albuquerque", "Nina"]),
+    cutIn: ["maria eduarda albuquerque"],
+    pressure: ["maria eduarda albuquerque"],
+  },
+};
+
+/** The slots go with the panels: halfway from Nina to Davi, both are 380 px wide. */
+export const FollowsSlide: Story = {
+  args: { cutIn: ["bia"], current: "davi" },
+  render: (args) => (
+    <Canvas
+      {...args}
+      slide={{
+        from: "nina",
+        to: "davi",
+        start: timelineNow(),
+        bar: 1,
+        seconds: null,
+        chained: false,
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('[data-part="players"]');
+    const tabs = rows[1]!;
+    for (const a of tabs.getAnimations({ subtree: true })) {
+      a.pause();
+      a.currentTime = (SLIDE.go * 1000) / 2;
+    }
+    const widths = [...tabs.children].map((slot) =>
+      Math.round(parseFloat(getComputedStyle(slot).width)),
+    );
+    await expect(widths).toEqual([320, 320, 380, 380, 320]);
   },
 };

@@ -1,0 +1,25 @@
+{
+  "scene": "estrela",
+  "sounds": [
+    {
+      "file": "card-arrive",
+      "label": "New card",
+      "level": 0.5,
+      "names": {
+        "1": "round-end card, as is",
+        "2": "round-end card, lower",
+        "3": "two notes up",
+        "4": "lower, two notes up",
+        "5": "new pop, two notes A",
+        "6": "new pop, two notes B",
+        "7": "slide and kalimba A",
+        "8": "slide and kalimba B"
+      },
+      "at": [3.3]
+    },
+    { "file": "card-turn", "label": "Flip", "level": 0.4, "at": [1.04, 4.15] },
+    { "file": "letter-right", "label": "Key", "level": 0.5, "at": [0.68] },
+    { "file": "points-up", "label": "Points", "level": 0.5, "at": [2.37] },
+    { "file": "streak-step", "label": "Diamond", "level": 0.5, "at": [2.5] }
+  ]
+}

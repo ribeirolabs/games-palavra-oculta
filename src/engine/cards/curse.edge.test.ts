@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { redirectAttack } from "../redirect";
@@ -69,8 +70,13 @@ beforeEach(() => {
 
 // "pão de queijo": p0 ã1 o2 _3 d4 e5 _6 q7 u8 e9 i10 j11 o12
 
+// The host presses Continuar on every streak card shown.
 const act = (state: GameState, input: ActionInput, seed = 1) =>
-  reduce(state, { ...input, now: 1000, seed } as Action);
+  continueHeldCards(
+    reduce(state, { ...input, now: 1000, seed } as Action),
+    1000,
+    seed,
+  );
 const call = (state: GameState, letter: Letter) =>
   act(state, { type: "callLetter", letter });
 const player = (state: GameState, id: string): Player =>
@@ -84,7 +90,7 @@ const cursedIn = (state: GameState) =>
 const turnOf = (state: GameState, id: string): GameState => ({
   ...state,
   phase: { kind: "turn" },
-  turn: { player: id, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+  turn: { player: id },
 });
 const curseOn = (on: string, from = "ana", id = 50): ActiveEffect => ({
   id,
@@ -265,7 +271,9 @@ describe("curse edge cases", () => {
     const state = aim(game({}, ["carla"]), "carla");
     const ended = act(state, { type: "judgeGuess", correct: true });
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(player(started, "carla").out).toBe(false);
     expect(cursedIn(started)).toEqual(["carla"]);
     const letter = fold(started.round!.word).replace(
@@ -436,6 +444,7 @@ describe("curse edge cases", () => {
       { type: "callLetter", letter: "O" },
       { type: "judgeGuess", correct: true },
       { type: "nextRound" },
+      { type: "closeLastPlaceCards" },
     ];
     const run = () =>
       actions.reduce(

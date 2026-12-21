@@ -66,8 +66,8 @@ function turn(overrides: Partial<GameState> = {}): GameState {
   );
 }
 
-/** ana's Q at 10000: a streak card waits; with the star on Q a prize is held back. */
-const calledQ = (overrides: Partial<GameState> = {}, now = 10000) =>
+/** ana's Q at 20000, so 50 s left with the 10 s it gives back: a streak card waits; with the star on Q a prize is held back. */
+const calledQ = (overrides: Partial<GameState> = {}, now = 20000) =>
   act(turn(overrides), { type: "callLetter", letter: "Q" }, now);
 
 /** Round 1 over: `last` have 0 points and a full hand, everyone else 5. */
@@ -144,7 +144,9 @@ describe("two players with waiting cards at once", () => {
 
     const done = choose(carlaChose, "new", 40000);
     expect(done.pauseReasons).toEqual([]);
-    expect(done.turnTimer?.endsAt).toBe(90000);
+    expect(done.turnTimer?.endsAt).toBe(
+      90000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(done.turn?.player).toBe("ana");
   });
 
@@ -195,7 +197,8 @@ describe("the last-place card while the shop is held back", () => {
         makePlayer("carla", { score: 5 }),
       ],
     });
-    const held = act(state, { type: "nextRound" }, 30000);
+    const shown = act(state, { type: "nextRound" }, 30000);
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     expect(held.phase.kind).toBe("roundEnd");
     expect(held.countdown).toBeNull();
     expect(handOf(held, "bruno")).toHaveLength(2);
@@ -234,7 +237,8 @@ describe("a choice settled by a player leaving", () => {
       },
       ["ana", "bruno"],
     );
-    const held = act(state, { type: "nextRound" }, 30000);
+    const shown = act(state, { type: "nextRound" }, 30000);
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     expect(held.pendingCards).toHaveLength(2);
 
     const left = act(held, { type: "playerLeaves", player: "bruno" }, 40000);
@@ -274,7 +278,9 @@ describe("a choice settled by a player leaving", () => {
     expect(left.pauseReasons).toEqual(["incomingCard"]);
 
     const after = choose(left, "new", 30000);
-    expect(after.turnTimer?.endsAt).toBe(90000);
+    expect(after.turnTimer?.endsAt).toBe(
+      90000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(after.pauseReasons).toEqual([]);
   });
 
@@ -337,11 +343,12 @@ describe("a choice settled by a player leaving, with other rules in play", () =>
   });
 
   it("a player who leaves and comes back as a new one while the round start is held plays the next round, with no last-place card", () => {
-    const held = act(
+    const shown = act(
       roundEnd({}, ["ana", "bruno"]),
       { type: "nextRound" },
       30000,
     );
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     const left = act(held, { type: "playerLeaves", player: "bruno" }, 31000);
     const back = act(left, { type: "playerJoins", name: "bruno" }, 32000);
     const newcomer = back.players[2]?.id ?? "";
@@ -363,9 +370,9 @@ describe("the host's pause on top of the full-hand pause", () => {
     const paused = act(
       held,
       { type: "setPause", reason: "manual", paused: true },
-      15000,
+      21000,
     );
-    expect(choose(paused, "new", 20000)).toBe(paused);
+    expect(choose(paused, "new", 22000)).toBe(paused);
     const unpaused = act(
       paused,
       { type: "setPause", reason: "manual", paused: false },
@@ -377,7 +384,9 @@ describe("the host's pause on top of the full-hand pause", () => {
       remainingMs: 50000,
     });
     const after = choose(unpaused, "new", 40000);
-    expect(after.turnTimer?.endsAt).toBe(90000);
+    expect(after.turnTimer?.endsAt).toBe(
+      90000 + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("a held round start that runs under the menu starts held, with its full time once the menu closes", () => {
@@ -409,9 +418,9 @@ describe("card details on top of the full-hand pause", () => {
     const open = act(
       held,
       { type: "openCardDetails", details: { owner: "ana", index: 0 } },
-      15000,
+      21000,
     );
-    expect(choose(open, "new", 16000)).toBe(open);
+    expect(choose(open, "new", 22000)).toBe(open);
     const closed = act(open, { type: "closeCardDetails" }, 25000);
     expect(closed.pauseReasons).toEqual(["incomingCard"]);
     expect(closed.turnTimer).toMatchObject({
@@ -419,7 +428,9 @@ describe("card details on top of the full-hand pause", () => {
       remainingMs: 50000,
     });
     const after = choose(closed, "new", 30000);
-    expect(after.turnTimer?.endsAt).toBe(80000);
+    expect(after.turnTimer?.endsAt).toBe(
+      80000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(after.pauseReasons).toEqual([]);
   });
 });
@@ -462,14 +473,16 @@ describe("a countdown running when the choice opens", () => {
 });
 
 describe("the turn timer's last millisecond", () => {
-  it("a choice opened with 1 ms left keeps that 1 ms: the host can pass only once it runs out", () => {
+  it("a choice opened by a letter with 1 ms left keeps that 1 ms and the letter's 10 s: the host can pass only once they run out", () => {
     const held = calledQ({}, 59999);
-    expect(held.turnTimer).toMatchObject({ endsAt: null, remainingMs: 1 });
+    expect(held.turnTimer).toMatchObject({ endsAt: null, remainingMs: 10001 });
     expect(act(held, { type: "passTurn" }, 1_000_000)).toBe(held);
 
     const after = choose(held, "new", 100000);
-    expect(after.turnTimer?.endsAt).toBe(100001);
-    expect(act(after, { type: "passTurn" }, 100000)).toBe(after);
+    expect(after.turnTimer?.endsAt).toBe(
+      110001 + config.choiceWaitSeconds.refuse * 1000,
+    );
+    expect(act(after, { type: "passTurn" }, 110000)).toBe(after);
     const passed = act(
       after,
       { type: "passTurn" },
@@ -529,7 +542,9 @@ describe("replays", () => {
     };
     const first = run();
     expect(first).toEqual(run());
-    expect(first.turnTimer?.endsAt).toBe(9_000_000_000_000 + 50000);
+    expect(first.turnTimer?.endsAt).toBe(
+      9_000_000_000_000 + 50000 + config.choiceWaitSeconds.refuse * 1000,
+    );
     expect(first.pauseReasons).toEqual([]);
     expectValidHands(first);
   });

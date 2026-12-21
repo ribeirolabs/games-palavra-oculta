@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type {
@@ -15,8 +16,8 @@ import type {
 } from "../types";
 
 // Real cards, real getting and the real after-miss window, plus fake cards a
-// test can add. The real Double and Curse run first and use up their effects,
-// so a fake of either changes nothing.
+// test can add. The real Curse runs first and uses up its effect, so a fake of
+// it changes nothing.
 const { extra } = vi.hoisted(() => ({ extra: [] as CardDefinition[] }));
 vi.mock("../cards", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../cards")>();
@@ -41,20 +42,6 @@ function fake(hooks: Partial<CardDefinition>): CardDefinition {
     ...hooks,
   };
 }
-
-/** Double: the next letter scores double, and any letter uses it up. */
-const double = fake({
-  scoreLetter(state, player, points) {
-    const effect = state.effects.find(
-      (e) => e.card === "double" && e.on === player,
-    );
-    if (!effect) return { state, points };
-    return {
-      state: { ...state, effects: state.effects.filter((e) => e !== effect) },
-      points: points * 2,
-    };
-  },
-});
 
 /** Curse: the next correct letter scores nothing; wrong letters keep it. */
 const curse = fake({
@@ -117,8 +104,12 @@ const held = (card: HeldCard["card"]): HeldCard => ({
   roundsLeft: null,
 });
 
+/** The host presses Continuar on every streak card shown. */
 const run = (state: GameState, actions: Action[]) =>
-  actions.reduce((s, a) => reduce(s, a), state);
+  actions.reduce(
+    (s, a) => continueHeldCards(reduce(s, a), a.now, a.seed),
+    state,
+  );
 
 /** Every letter of "pão de queijo" but J. */
 const allButJ = [0, 1, 2, 4, 5, 7, 8, 9, 10, 12];
@@ -162,6 +153,7 @@ describe("callLetter edge cases: accents and repeated letters", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed", by: "ana" },
+      lastPlayer: "ana",
     });
   });
 
@@ -177,6 +169,7 @@ describe("callLetter edge cases: accents and repeated letters", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed", by: "ana" },
+      lastPlayer: "ana",
     });
   });
 });
@@ -187,15 +180,16 @@ describe("callLetter edge cases: the completing letter", () => {
       turn({ ana: { streak: 2 } }, { revealed: allButJ }),
       call("J"),
     );
-    expect(who(next, "ana")?.hand).toHaveLength(1);
     expect(who(next, "ana")?.streak).toBe(0);
     const kinds = next.events.map((e) => e.kind);
     expect(kinds).toEqual(["letterRevealed", "cardEarned", "roundEnded"]);
     expect(next.phase.kind).toBe("roundEnd");
+    // Shown until Continuar, then in the hand.
+    expect(next.pendingCards).toHaveLength(1);
+    expect(who(continueHeldCards(next), "ana")?.hand).toHaveLength(1);
   });
 
   it("a completing letter with a doubled score doubles it and still ends the round", () => {
-    extra.push(double);
     const next = reduce(
       turn(
         {},
@@ -264,22 +258,9 @@ describe("callLetter edge cases: letters already used", () => {
 });
 
 describe("callLetter edge cases: banned letters", () => {
-  it("the banner can call their own banned letter, and it scores when right", () => {
-    const next = reduce(
-      turn({}, { banned: [{ letter: "E", by: "ana" }] }),
-      call("E"),
-    );
-    expect(who(next, "ana")?.score).toBe(2);
-    expect(next.round?.revealed).toEqual([5, 9]);
-  });
-
-  it("the banner calling their own banned letter wrong passes the turn", () => {
-    const next = reduce(
-      turn({}, { banned: [{ letter: "Z", by: "ana" }] }),
-      call("Z"),
-    );
-    expect(next.turn?.player).toBe("bruno");
-    expect(who(next, "ana")?.wrongLetters).toBe(1);
+  it("the banner calling a banned letter that is not in the word is refused, not a miss", () => {
+    const state = turn({}, { banned: [{ letter: "Z", by: "ana" }] });
+    expect(reduce(state, call("Z"))).toBe(state);
   });
 
   it("another player can't call a banned letter even when it is in the word", () => {
@@ -294,22 +275,48 @@ describe("callLetter edge cases: banned letters", () => {
     );
     expect(next.round?.revealed).toEqual([5, 9]);
   });
+
+  it("the banner still can't call her banned letter after Second Chance saves her turn", () => {
+    const missed = reduce(
+      turn(
+        { ana: { hand: [held("second-chance")] } },
+        { banned: [{ letter: "E", by: "ana" }] },
+      ),
+      call("Z"),
+    );
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(reduce(missed, call("E"))).toBe(missed);
+    const saved = reduce(
+      missed,
+      act({ type: "playCard", player: "ana", card: "second-chance" }),
+    );
+    expect(saved.phase.kind).toBe("turn");
+    expect(saved.turn?.player).toBe("ana");
+    expect(reduce(saved, call("E"))).toBe(saved);
+    expect(reduce(saved, call("D")).round?.revealed).toEqual([4]);
+  });
+
+  it("with only her own banned letter hidden, the banner can't call it but can guess the word", () => {
+    const state = turn(
+      {},
+      {
+        revealed: [0, 1, 2, 4, 7, 8, 10, 11, 12],
+        called: ["P", "A", "O", "D", "Q", "U", "I", "J"],
+        banned: [{ letter: "E", by: "ana" }],
+      },
+    );
+    expect(reduce(state, call("E"))).toBe(state);
+    const won = reduce(
+      state,
+      act({ type: "guessWord", guess: "pao de queijo" }),
+    );
+    expect(won.phase.kind).toBe("roundEnd");
+    expect(who(won, "ana")?.score).toBe(4);
+  });
 });
 
 describe("callLetter edge cases: Double and Curse", () => {
-  it("Double doubles a correct letter and is used up by it", () => {
-    extra.push(double);
-    const next = reduce(
-      turn({}, {}, { effects: [effectOn("double", "ana")] }),
-      call("E"),
-    );
-    expect(who(next, "ana")?.score).toBe(4);
-    expect(next.effects).toEqual([]);
-    expect(who(reduce(next, call("D")), "ana")?.score).toBe(5);
-  });
-
-  it("a wrong letter uses Double up, so the player's next correct letter scores plain", () => {
-    extra.push(double);
+  it("a wrong letter that ends the turn loses Double, so the player's next correct letter scores plain", () => {
     const next = run(turn({}, {}, { effects: [effectOn("double", "ana")] }), [
       call("Z"),
       call("Y"),
@@ -422,7 +429,7 @@ describe("callLetter edge cases: the last player in", () => {
     );
     const next = reduce(state, call("Z"));
     expect(next.phase.kind).toBe("turn");
-    expect(next.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
+    expect(next.turn).toMatchObject({ player: "ana" });
     expect(who(next, "ana")).toMatchObject({ streak: 0, out: false });
     expect(next.turnTimer?.id).not.toBe(state.turnTimer?.id);
   });
@@ -575,7 +582,7 @@ describe("callLetter edge cases: what always holds", () => {
     let state = turn({ ana: { hand: [held("x-ray"), held("shield")] } });
     for (const action of sequence) {
       const before = state;
-      state = reduce(state, action);
+      state = continueHeldCards(reduce(state, action), action.now);
       const caller = before.turn?.player;
       for (const p of state.players) {
         const was = who(before, p.id);

@@ -1,33 +1,36 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { slideOf } from "../../../animations/turn-slide.timing";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
-import { afterTurn } from "../../../components/CutInTab/order";
-import { HostControls } from "../../../components/HostControls/HostControls";
-import { fillGuess } from "../../../components/WordGuessInput/fillGuess";
-import { WordGuessInput } from "../../../components/WordGuessInput/WordGuessInput";
 import { heldByHost } from "../../../engine/reduce";
-import type { HostView, Letter, PlayerId } from "../../../engine/types";
+import type { HostView, PlayerId } from "../../../engine/types";
 import { useFit } from "../../../hooks/useFit";
-import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
+import { playClick } from "../../../sounds/click";
 import type { Dispatch } from "../../../storage/useGame";
 import type { Moment, MomentProps } from "../../moment";
-import { canUndo, undoAria, undoDetail, undoKeys } from "../../undo";
+import { canUndo, undoKeys } from "../../undo";
 import { isCovered } from "../covered";
+import { useGuessLine } from "../guessLine";
 import { SingleStage } from "../SingleScreen";
 
-const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("") as Letter[];
-/** Q10: 4 to 9 in turn order; 1 to 3 are the hand cards. A seventh holder is click-only. */
-const keys = ["4", "5", "6", "7", "8", "9"];
-
 /** Over the stage, laid out like SingleScreen's Animations layer and fitted like Stage. Only the tabs take clicks. */
-function TabLayer({ children }: { children: ReactNode }) {
+function TabLayer({
+  inert,
+  children,
+}: {
+  inert?: boolean;
+  children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   useFit(box, canvas, 1920, 1080, "both");
   return (
     <div
       ref={box}
+      // anim-letter hides it until the letter's result shows.
+      data-part="cut-in"
+      inert={inert}
       className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-10 flex items-center justify-center overflow-hidden"
     >
       <div ref={canvas} className="relative h-[1080px] w-[1920px] shrink-0">
@@ -37,7 +40,7 @@ function TabLayer({ children }: { children: ReactNode }) {
   );
 }
 
-/** single-screen "Começo da vez, com Fura-fila": a tab under each holder, greyed while paused (Q5). The turn draws it. */
+/** pressure-anytime: Cut In and Pressure tabs under their holders, greyed while paused (Q5). Clicks only. The turn draws them. */
 export function CutInOffer({
   view,
   dispatch,
@@ -45,31 +48,28 @@ export function CutInOffer({
   view: HostView;
   dispatch: Dispatch;
 }) {
-  const covered = isCovered(view);
+  // The engine offers nothing while a card is open: the tabs from just before
+  // stay under it.
+  const [before, setBefore] = useState(view);
+  const open = view.cardDetails !== null;
+  if (!open && before !== view) setBefore(view);
+  const { cutIn, pressure } = open ? before : view;
+  if (
+    isCovered({ ...view, cardDetails: null }) ||
+    cutIn.length + pressure.length === 0
+  )
+    return null;
   const paused = view.pauseReasons.some((r) => heldByHost.includes(r));
-  const holders =
-    view.phase.kind === "turn" && view.turn && !covered
-      ? afterTurn(view.players, view.turn.player, view.cutIn)
-      : [];
-  const cutIn = (player: PlayerId) =>
-    dispatch({ type: "playCard", player, card: "cut-in" });
-
-  const shortcuts: Shortcuts = {};
-  if (!paused)
-    holders.forEach((player, i) => {
-      if (keys[i]) shortcuts[keys[i]] = () => cutIn(player);
-    });
-  useShortcuts(shortcuts);
-
-  if (holders.length === 0) return null;
   return (
-    <TabLayer>
+    <TabLayer inert={open}>
       <CutInTabs
         players={view.players}
         current={view.turn?.player ?? null}
-        tabs={holders.map((player, i) => ({ player, key: keys[i] }))}
+        slide={slideOf(view)}
+        cutIn={cutIn}
+        pressure={pressure}
         look={paused ? "paused" : "offer"}
-        onCutIn={cutIn}
+        onPlay={(player, card) => dispatch({ type: "playCard", player, card })}
       />
     </TabLayer>
   );
@@ -85,8 +85,6 @@ const CutIn: Moment = (props) => {
 
 export default CutIn;
 
-// ponytail: repeats about 40 lines of turn.tsx's guess branch and its Desfazer
-// action. Extract a shared guess line once one task owns both files.
 function Guess({
   view,
   dispatch,
@@ -96,29 +94,16 @@ function Guess({
   const [guess, setGuess] = useState("");
   const name = view.players.find((p) => p.id === player)?.name ?? "";
   const covered = isCovered(view);
-  const hidden = view.tiles.filter((tile) => tile === null).length;
-  const left = hidden - guess.length;
+  const line = useGuessLine({
+    view,
+    dispatch,
+    guess,
+    setGuess,
+    text: t("wire-cut-in.isGuessing", { name }),
+    onCheck: (filledGuess) =>
+      dispatch({ type: "guessWord", guess: filledGuess, by: player }),
+  });
 
-  const submit = () => {
-    if (guess.length !== hidden) return;
-    dispatch({
-      type: "guessWord",
-      guess: fillGuess(view.tiles, guess),
-      by: player,
-    });
-  };
-  const guessBox = useRef<HTMLDivElement>(null);
-  const erase = () => {
-    setGuess((g) => g.slice(0, -1));
-    // Back to the input, so Enter checks the guess instead of pressing Apagar.
-    guessBox.current?.querySelector("input")?.focus();
-  };
-  const undo = () => {
-    dispatch({ type: "undo" });
-    // A focused Desfazer would take the next Enter as another undo.
-    if (document.activeElement instanceof HTMLButtonElement)
-      document.activeElement.blur();
-  };
   // The undo moment skips keys typed in an input, so the guess input's Ctrl Z
   // is caught here. Off the input, the undo moment takes it.
   const undoInInput = (e: KeyboardEvent) => {
@@ -136,74 +121,9 @@ function Guess({
     )
       return;
     e.preventDefault();
+    playClick();
     dispatch({ type: "undo" });
   };
-
-  const shortcuts: Shortcuts = {};
-  if (!covered) {
-    // For when a click on Apagar took the focus from the guess input.
-    for (const letter of alphabet) {
-      shortcuts[letter] = () =>
-        setGuess((g) => (g.length < hidden ? g + letter : g));
-    }
-    shortcuts.Backspace = erase;
-    shortcuts.Enter = submit;
-  }
-  useShortcuts(shortcuts);
-
-  const what = undoDetail(view);
-  const controls = (
-    <HostControls
-      tone="gold"
-      status={{
-        text: t("wire-cut-in.isGuessing", { name }),
-        detail:
-          left === 0
-            ? t("ui-host-controls.ready")
-            : left === 1
-              ? t("ui-host-controls.oneLetterLeft")
-              : t("ui-host-controls.lettersLeft", { n: left }),
-        detailTone: left === 0 ? "gold" : "plain",
-      }}
-      actions={[
-        {
-          label: t("ui-host-controls.check"),
-          keys: [t("ui-host-controls.keyEnter")],
-          shortcut: "Enter",
-          tone: left === 0 ? "gold" : "outline",
-          disabled: left !== 0,
-          onClick: submit,
-        },
-        {
-          label: t("ui-host-controls.erase"),
-          keys: [t("ui-host-controls.keyErase")],
-          shortcut: "Backspace",
-          onClick: erase,
-        },
-        {
-          label: what ? t("wire-undo.undoWhat", { what }) : t("wire-undo.undo"),
-          shortLabel: what ? t("wire-undo.undo") : undefined,
-          keys: [t("ui-host-controls.keyUndo")],
-          shortcut: undoAria,
-          icon: (
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-              <path
-                d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-              />
-            </svg>
-          ),
-          disabled: !canUndo(view),
-          onClick: undo,
-        },
-      ]}
-      onMenu={() =>
-        dispatch({ type: "setPause", reason: "menu", paused: true })
-      }
-    />
-  );
 
   return (
     <>
@@ -211,27 +131,18 @@ function Guess({
         view={view}
         onCardClick={onCardClick}
         inert={covered}
-        word={
-          <div ref={guessBox} onKeyDownCapture={undoInInput}>
-            <WordGuessInput
-              tiles={view.tiles}
-              prizePosition={view.prizePosition}
-              value={guess}
-              onChange={setGuess}
-              onSubmit={submit}
-              onCancel={() => {}}
-            />
-          </div>
-        }
+        word={<div onKeyDownCapture={undoInInput}>{line.word}</div>}
         dimFooter
-        controls={controls}
+        onLetter={line.addLetter}
+        controls={line.controls}
       />
       <TabLayer>
         <CutInTabs
           look="guessing"
           players={view.players}
           current={view.turn?.player ?? null}
-          tabs={[{ player }]}
+          slide={slideOf(view)}
+          cutIn={[player]}
         />
       </TabLayer>
     </>

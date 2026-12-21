@@ -2,7 +2,7 @@ import { tv } from "tailwind-variants";
 
 /**
  * The target's hand, right of the `tv-attack` split (stage) or of the Card Steal
- * card (admin). The backdrop, headlines, card and Cancelar come from `TargetPicker`.
+ * card (admin). The stage's backdrop, headlines, card and Cancelar come from `TargetPicker`.
  */
 export const steal = tv({
   slots: {
@@ -32,13 +32,14 @@ export const steal = tv({
         nothing:
           "text-center font-ui text-[40px] leading-[52px] font-bold text-balance text-cream-95",
       },
-      // In `admin().tiles`, as tall as the target tiles, from the left like them.
+      // Beside the lead card, in an `AdminMoment`'s body.
       admin: {
-        area: "h-[404px] w-full items-start justify-start gap-6",
-        hand: "gap-6",
-        slot: "gap-3.5",
-        label: "h-11 text-[18px] leading-[22px]",
-        nothing: "text-[20px] leading-[25px] text-brass-305",
+        area: "min-w-0 flex-1 gap-4",
+        hand: "flex-wrap gap-4",
+        slot: "gap-2.5",
+        card: "[zoom:0.72]",
+        label: "text-sm/[18px]",
+        nothing: "text-base/5 text-brass-305",
       },
     },
     /** Stage only: how many cards the hand has. */

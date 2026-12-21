@@ -1,27 +1,45 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { pedestalHeights } from "../components/RoundEnd/heights";
 import { RoundEnd } from "../components/RoundEnd/RoundEnd";
-import {
-  LETTER_POINTS,
-  stageZoom,
-  TILE_HEIGHT,
-  wraps,
-} from "../components/WordBoard/rows";
+import { stageZoom, TILE_HEIGHT, wraps } from "../components/WordBoard/rows";
 import { raised } from "../components/WordBoard/variants";
+import {
+  roundBands,
+  tilePoints,
+  tollTotal,
+  type RoundBands,
+} from "../engine/roundPoints";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { POINTS_POP, POINTS_POP_AT } from "./anim-round-end.timing";
-import { ease, extraHeight, reducedMotion, timeline, toLayer } from "./motion";
+import {
+  BAR,
+  DOUBLE_AFTER,
+  DOUBLE_OPEN,
+  GROW,
+  GROW_AT,
+  PASS_SLIDE,
+  PASS_SLIDE_AT,
+  POINTS_POP,
+  POINTS_POP_AT,
+  roundEndSteps,
+  rowBefore,
+  TOLL_HOLD,
+  TOLL_MOVE,
+  TURN_AT,
+} from "./anim-round-end.timing";
+import {
+  curve,
+  ease,
+  extraHeight,
+  reducedMotion,
+  timeline,
+  toLayer,
+  track,
+  type Step,
+} from "./motion";
 
 const { out, io, inn, back } = ease;
-
-// The design's easings as functions, for the moves drawn frame by frame.
-const curve = {
-  out: (p: number) => 1 - (1 - p) ** 3,
-  io: (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2),
-  inn: (p: number) => p ** 3,
-  back: (p: number) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2,
-};
 
 const GLOW = "var(--shadow-glow-gold)";
 const NO_GLOW = "0 0 24px 3px transparent";
@@ -43,9 +61,10 @@ const come = (dy: number): Keyframe[] => [
 
 /**
  * The round end arriving: the hidden tiles turn over on the stage, the word
- * travels up, the headline lands, the pedestals rise, the guesser's grows,
- * then the rank arrows and the last-place card. Scenes "Acertou a palavra",
- * "Palavra completa" and "Ninguém acertou" of the design's animations.
+ * travels up, the headline lands, the pedestals rise, the guesser's grows, a
+ * Toll's part moves to the player who takes it, then the rank arrows and the
+ * last-place card. Scenes "Acertou a palavra", "Palavra completa" and "Ninguém
+ * acertou" of the design's animations.
  */
 export default function RoundEndAnimation({
   event,
@@ -63,12 +82,15 @@ export default function RoundEndAnimation({
         round: view.roundNumber,
         end: event.end,
         prizePosition: view.prizePosition,
-        players: view.players.map(({ id, name, score, roundPoints }) => ({
-          id,
-          name,
-          score,
-          roundPoints,
-        })),
+        players: view.players.map(
+          ({ id, name, score, roundPoints, doublePoints }) => ({
+            id,
+            name,
+            score,
+            roundPoints,
+            doublePoints,
+          }),
+        ),
         lastPlace: view.afterRound?.lastPlace ?? [],
         podium: view.afterRound?.podium ?? false,
       },
@@ -91,7 +113,7 @@ export default function RoundEndAnimation({
     }
     const { revealed, props } = scene;
     const { end, players } = props;
-    const { play, after, stop } = timeline();
+    const { play, after, count, stop } = timeline();
     const cleanups: (() => void)[] = [];
 
     // ---------- measure first: every play() moves its target at once
@@ -155,19 +177,32 @@ export default function RoundEndAnimation({
     const lightOpacity = light ? getComputedStyle(light).opacity : "1";
     // The stage tile's height over the copy's: the word's travel scale.
     const tileH = tileImgs[0] && toLayer(tileImgs[0], el).h;
-    // Two rows have no room under a tile: the points sit inside it.
-    const wrapped = wraps(scene.tiles);
 
     // ---------- "A palavra vira": the tiles still hidden turn over
-    const n = revealed.length;
-    const turning = end.kind !== "completed" && n > 0;
     const guessed = end.kind === "guessed";
-    const d = guessed ? 0.5 : 0.65;
-    const gap = guessed ? Math.min(0.4, 1.6 / (n - 1)) : 0.14;
-    const L = turning ? 0.3 + gap * (n - 1) + d + (guessed ? 0.7 : 1.03) : 0;
+    const {
+      turning,
+      turnFor: d,
+      turnGap: gap,
+      turned: L,
+      titleAt: b,
+      riseAt: rise,
+      riseGap,
+      riseFor,
+      risen: c,
+      passAt: z,
+      freeCardAt: e,
+      barAt,
+      length,
+    } = roundEndSteps({
+      end,
+      revealed: revealed.length,
+      players: players.length,
+      freeCard: props.lastPlace.length > 0,
+    });
     if (turning)
       revealed.forEach((pos, j) => {
-        const at = 0.3 + gap * j;
+        const at = TURN_AT + gap * j;
         const img = tileAt(pos);
         const part = img?.parentElement;
         after(at + d / 2, () =>
@@ -208,40 +243,33 @@ export default function RoundEndAnimation({
           d / 2,
           out,
         );
-        // "+2" pops in under the tile, or in place inside it on two rows
-        const chip = document.createElement("div");
-        chip.className = wrapped ? raised().badge() : raised().chip();
-        chip.textContent = `+${LETTER_POINTS}`;
-        part.append(chip);
+        // "+2", or what the letter paid, pops in place inside the tile
+        const badge = document.createElement("div");
+        badge.className = raised().badge();
+        badge.textContent = `+${tilePoints(end, revealed.length)}`;
+        part.append(badge);
         cleanups.push(() => {
-          chip.remove();
+          badge.remove();
           Object.assign(part.style, { position, borderRadius });
         });
-        if (wrapped) {
-          // No fade: hidden until the pop, then it grows in place
-          const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
-          play(
-            chip,
-            [
-              { opacity: 0, scale: "0.6" },
-              { offset: lead, opacity: 0, scale: "0.6" },
-              { offset: lead, opacity: 1, scale: "0.6", easing: back },
-              { opacity: 1, scale: "1" },
-            ],
-            at,
-            POINTS_POP_AT + POINTS_POP,
-          );
-        } else
-          play(
-            chip,
-            [
-              { translate: "0 -26px", scale: "0.6", opacity: 0 },
-              { translate: "0 0", scale: "1", opacity: 1 },
-            ],
-            at + POINTS_POP_AT,
-            POINTS_POP,
-            back,
-          );
+        // No fade: hidden until the pop, then it grows in place
+        const lead = POINTS_POP_AT / (POINTS_POP_AT + POINTS_POP);
+        play(
+          badge,
+          [
+            { opacity: 0, scale: "0.6" },
+            { offset: lead, opacity: 0, scale: "0.6" },
+            { offset: lead, opacity: 1, scale: "0.6", easing: back },
+            { opacity: 1, scale: "1" },
+          ],
+          at,
+          POINTS_POP_AT + POINTS_POP,
+        );
+        // It takes the prize star's place, the only svg on an open tile
+        after(at + POINTS_POP_AT, () => {
+          const star = img.querySelector("svg");
+          if (star) star.style.visibility = "hidden";
+        });
       });
 
     // ---------- "Fim da rodada": the word travels up, the screen arrives
@@ -266,7 +294,6 @@ export default function RoundEndAnimation({
     play(light, [{ opacity: 0 }, { opacity: lightOpacity }], L + 0.45, 0.6);
     play(diamonds, [{ opacity: 0 }, { opacity: 1 }], L + 0.45, 0.6);
 
-    const b = L + 0.8;
     if (end.kind === "guessed") {
       const origin = "50% 35%";
       play(
@@ -287,38 +314,79 @@ export default function RoundEndAnimation({
       play(detail, come(10), b + 0.4, 0.4, out);
     }
 
+    // ---------- the pedestals at each moment: before the guess, with the word
+    // without Double in, with Double's part of it in, and after any Toll. They
+    // differ only after a guess.
+    const topScore = Math.max(...players.map((p) => p.score));
+    const taken = tollTotal(end);
+    const times = (end.kind === "guessed" && end.doubleTimes) || 1;
+    const wordDouble = (end.kind === "guessed" && end.doublePoints) || 0;
+    const finalRow = columns.map(({ player }) => ({
+      score: player.score,
+      bands: roundBands(player, end),
+    }));
+    /** The guesser's word before any Toll, Double's part included. */
+    const wholeOf = (word: number) => word + taken + wordDouble;
+    type Row = { score: number; bands: RoundBands }[];
+    const startRow: Row = finalRow.map(
+      ({ score, bands: { word, toll = 0, letters, double = 0 } }) =>
+        word
+          ? {
+              score: score - word - wordDouble,
+              bands: { letters, double: double - wordDouble },
+            }
+          : { score: score - toll, bands: { letters, double } },
+    );
+    const landedRow: Row = startRow.map((start, i) => {
+      const { word } = finalRow[i]!.bands;
+      if (!word) return start;
+      const plain = wholeOf(word) / times;
+      return {
+        score: start.score + plain,
+        bands: { ...start.bands, word: plain },
+      };
+    });
+    const doubledRow: Row = landedRow.map((landed, i) => {
+      const { word } = finalRow[i]!.bands;
+      if (!word || times === 1) return landed;
+      const { word: plain = 0, double = 0 } = landed.bands;
+      const whole = wholeOf(word);
+      return {
+        score: startRow[i]!.score + whole,
+        bands: { ...landed.bands, double: double + whole - plain },
+      };
+    });
+    const startHeights = pedestalHeights(startRow, topScore);
+    // Over the top score it goes 24 px higher, or no higher under two rows
+    const cap = wraps(scene.tiles) ? 284 : 308;
+    const landedHeights = pedestalHeights(landedRow, topScore, cap);
+    const doubledHeights = pedestalHeights(doubledRow, topScore, cap);
+    const finalHeights = pedestalHeights(finalRow, topScore);
+
     // ---------- "Pedestais": they rise, last in the row first
-    const [rise, riseGap, riseFor] =
-      end.kind === "guessed"
-        ? [b + 0.5, 0.1, 0.6]
-        : end.kind === "completed"
-          ? [b + 0.8, 0.08, 0.7]
-          : [b + 0.95, 0, 0.8];
     // A completed word shows the row as it was, then "Bia passa Nina"
     const before =
       end.kind === "completed"
-        ? [...columns].sort(
-            (a, b) =>
-              b.player.score -
-              b.player.roundPoints -
-              (a.player.score - a.player.roundPoints),
+        ? rowBefore(row).flatMap(
+            (p) => columns.find((col) => col.player === p) ?? [],
           )
         : columns;
-    const c = rise + riseGap * (columns.length - 1) + riseFor;
-    const z = c + 0.6;
     [...before].reverse().forEach((col, i) => {
       const { column, box, zoom } = col;
       const start = rise + riseGap * i;
-      const below: Keyframe = {
-        translate: `0 ${(1080 + extraHeight(el) - box.y) / zoom}px`,
-      };
       const was = before.indexOf(col);
       const now = columns.indexOf(col);
+      // `box` has the final height; one that starts taller goes further down
+      const taller = Math.max(startHeights[now]! - finalHeights[now]!, 0);
+      const below: Keyframe = {
+        translate: `0 ${(1080 + extraHeight(el) - box.y) / zoom + taller}px`,
+      };
       // From its old place to its new one, in its own px
       const dx = (columns[was]!.box.x - box.x) / zoom;
       const from = { transform: `translateX(${dx}px)` };
       const home = { transform: "translateX(0)" };
-      if (was > now) play(column, [from, home], z + 0.2, 0.55, io);
+      if (was > now)
+        play(column, [from, home], z + PASS_SLIDE_AT, PASS_SLIDE, io);
       if (was < now) {
         play(column, [from, home], z + 0.5, 0);
         // Rise, then drop out of the way and come back up in the new place
@@ -345,94 +413,136 @@ export default function RoundEndAnimation({
       play(column, [below, { translate: "0 0" }], start, riseFor, out);
     });
 
-    // ---------- "O pedestal cresce": the guesser's grows by the points won
-    let frame = 0;
-    const grower =
-      end.kind === "guessed"
-        ? columns.find((col) => col.player.id === end.by)
-        : undefined;
-    if (grower) {
-      const f = c + 0.45;
-      const grow = 1.1;
-      const { player, name } = grower;
-      const pedestal = name.parentElement!.parentElement!;
-      const body = pedestal.children[2];
-      const band = body?.children[0];
-      const score = body?.children[1]?.firstChild;
-      const topScore = Math.max(...players.map((p) => p.score));
-      // Pedestal's own formula
-      const height = (s: number) =>
-        74 + 210 * (topScore > 0 ? Math.min(s / topScore, 1) : 0);
-      const from = player.score - player.roundPoints;
-      const other = columns.find((col) => col !== grower)?.name;
-      if (other)
-        play(
-          name,
-          [
-            { color: getComputedStyle(other).color },
-            { color: getComputedStyle(name).color },
-          ],
-          f,
-          0.3,
-        );
-      play(
+    // ---------- "O pedestal cresce": the guesser's grows by the points won,
+    // and any other that has to keep its place in the order
+    const growAt = c + GROW_AT;
+    // "O Dobro entra": only after a doubled word
+    const doubleAt = growAt + GROW + DOUBLE_AFTER;
+    const grown = times > 1 ? doubleAt + DOUBLE_OPEN : growAt + GROW;
+    const moveAt = grown + TOLL_HOLD;
+    const movedAt = moveAt + TOLL_MOVE;
+    const partsOf = ({ name }: (typeof columns)[number]) => {
+      const body = name.parentElement!.parentElement!.children[2];
+      const part = (name: string) =>
+        body?.querySelector(`:scope > [data-part="${name}"]`);
+      return {
         body,
+        word: part("word"),
+        toll: part("toll"),
+        double: part("double"),
+        score: part("score"),
+      };
+    };
+    /** The band opens under the name and pushes the score down, its content growing. */
+    const open = (
+      band: Element | null | undefined,
+      at: number,
+      duration: number,
+    ) => {
+      if (!band) return;
+      const { height: tall, fontSize } = getComputedStyle(band);
+      play(
+        band,
         [
-          { height: `${height(from)}px` },
-          { height: `${height(player.score)}px` },
+          { height: "0px", fontSize: "0px" },
+          { height: tall, fontSize },
         ],
-        f,
-        grow,
+        at,
+        duration,
         io,
       );
-      // The band opens under the name and pushes the score down, "+n" growing
-      if (band instanceof HTMLElement) {
-        const { height: tall, fontSize } = getComputedStyle(band);
-        play(
-          band,
-          [
-            { height: "0px", fontSize: "0px" },
-            { height: tall, fontSize },
-          ],
-          f,
-          grow,
-          io,
-        );
-      }
+    };
+    const pop = (score: Element | null | undefined, at: number) =>
       play(
-        body?.children[1],
+        score,
         [
           { scale: "1", easing: out },
           { offset: 0.1 / 0.32, scale: "1.16", easing: io },
           { scale: "1" },
         ],
-        f + grow,
+        at,
         0.32,
       );
-      if (score) {
-        // The score counts up with the growth
-        score.nodeValue = String(from);
-        after(f, () => {
-          const start = performance.now();
-          const count = (now: number) => {
-            const p = Math.min(Math.max(now - start, 0) / 1000 / grow, 1);
-            score.nodeValue = String(
-              Math.round(from + player.roundPoints * curve.io(p)),
-            );
-            if (p < 1) frame = requestAnimationFrame(count);
-          };
-          count(start);
-        });
-        cleanups.push(() => (score.nodeValue = String(player.score)));
+    /** A number on a pedestal: the last text, after a band's icon and "+". */
+    const numberOf = (el: Element | null | undefined, final: number) => {
+      const text = el?.lastChild;
+      if (text) cleanups.push(() => (text.nodeValue = String(final)));
+      return text;
+    };
+    columns.forEach((col, i) => {
+      const height = (heights: number[]) => ({ height: `${heights[i]}px` });
+      const from = startHeights[i];
+      const top = landedHeights[i];
+      if (from === top && top === finalHeights[i]) return;
+      const steps: Step[] = [[growAt, GROW, height(landedHeights), io]];
+      if (times > 1)
+        steps.push([doubleAt, DOUBLE_OPEN, height(doubledHeights), io]);
+      if (taken > 0) steps.push([moveAt, TOLL_MOVE, height(finalHeights), io]);
+      track(play, partsOf(col).body, height(startHeights), steps);
+    });
+    columns.forEach((col, i) => {
+      const { word, toll, double: doubleFinal } = finalRow[i]!.bands;
+      const from = startRow[i]!.score;
+      const final = col.player.score;
+      const parts = partsOf(col);
+      const { score } = parts;
+      if (word) {
+        const band = parts.word;
+        // The word without Double, then with it, before the Toll took its part
+        const landed = landedRow[i]!.score;
+        const peak = doubledRow[i]!.score;
+        const full = landedRow[i]!.bands.word!;
+        const other = columns.find((column) => column !== col)?.name;
+        if (other)
+          play(
+            col.name,
+            [
+              { color: getComputedStyle(other).color },
+              { color: getComputedStyle(col.name).color },
+            ],
+            growAt,
+            0.3,
+          );
+        open(band, growAt, GROW);
+        pop(score, taken > 0 ? movedAt : grown);
+        const total = numberOf(score, final);
+        const gain = numberOf(band, word);
+        // Both count up with the growth, then down with the Toll
+        if (total) count(total, from, landed, growAt, GROW);
+        if (gain) count(gain, 0, full, growAt, GROW);
+        // Each `count` writes its first value at once, so these wait.
+        // Double's band opens, or counts on from its letters' part.
+        if (times > 1) {
+          const { double: wasDouble = 0 } = startRow[i]!.bands;
+          const peakDouble = doubledRow[i]!.bands.double!;
+          const dbl = numberOf(parts.double, doubleFinal!);
+          if (!wasDouble) open(parts.double, doubleAt, DOUBLE_OPEN);
+          if (dbl) dbl.nodeValue = String(wasDouble);
+          after(doubleAt, () => {
+            if (total) count(total, landed, peak, 0, DOUBLE_OPEN);
+            if (dbl) count(dbl, wasDouble, peakDouble, 0, DOUBLE_OPEN);
+          });
+          if (taken > 0)
+            after(moveAt, () => {
+              if (dbl) count(dbl, peakDouble, doubleFinal!, 0, TOLL_MOVE);
+            });
+        }
+        if (taken > 0)
+          after(moveAt, () => {
+            if (total) count(total, peak, final, 0, TOLL_MOVE);
+            if (gain) count(gain, full, word, 0, TOLL_MOVE);
+          });
+      } else if (toll) {
+        // "Pedágio": each player who tolled the guess takes their part
+        const band = parts.toll;
+        open(band, moveAt, TOLL_MOVE);
+        pop(score, movedAt);
+        const total = numberOf(score, final);
+        const share = numberOf(band, toll);
+        if (total) count(total, from, final, moveAt, TOLL_MOVE);
+        if (share) count(share, 0, toll, moveAt, TOLL_MOVE);
       }
-    }
-
-    const e =
-      end.kind === "guessed"
-        ? c + 0.45 + 1.1 + 0.8
-        : end.kind === "completed"
-          ? c + 2.55
-          : c + 0.7;
+    });
 
     // ---------- the rank arrows, then "Carta para o último"
     const arrowsAt = end.kind === "completed" ? e - 1.07 : e - 0.6;
@@ -493,13 +603,11 @@ export default function RoundEndAnimation({
     });
 
     // ---------- the bar, then the hold
-    const barAt = freeCards.length > 0 ? e + 1.5 : e;
-    play(bar, come(14), barAt, 0.35, out);
-    after(barAt + 0.35 + 2.2, onDone);
+    play(bar, come(14), barAt, BAR, out);
+    after(length, onDone);
 
     return () => {
       stop();
-      cancelAnimationFrame(frame);
       cleanups.forEach((fn) => fn());
     };
   }, [scene, onDone]);

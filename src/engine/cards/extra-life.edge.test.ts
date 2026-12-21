@@ -100,7 +100,7 @@ describe("extra-life edge cases", () => {
     const s = turn(
       { out: true, wrongGuesses: 2 },
       {
-        turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "bruno" },
       },
     );
     expect(play(s)).toBe(s);
@@ -126,7 +126,9 @@ describe("extra-life edge cases", () => {
     expect(ended.effects.some((e) => e.card === "extra-life")).toBe(false);
     expect(shown(ended, "ana").maxWrongGuesses).toBe(2);
 
-    const next = act(ended, { type: "nextRound" });
+    const next = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(next.phase.kind).toBe("turn");
     expect(next.roundNumber).toBe(2);
     expect(maxWrongGuessesOf(next, "ana")).toBe(2);
@@ -171,9 +173,9 @@ describe("extra-life edge cases", () => {
     expect(get(missed, "ana")).toMatchObject({ wrongGuesses: 2, out: false });
   });
 
-  it("can be played between correct letters", () => {
+  it("can be played after a correct letter", () => {
     const s = act(turn(), { type: "callLetter", letter: "A" });
-    expect(s.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(s.turn).toMatchObject({ player: "ana" });
     expect(hostView(s).playable).toContain("extra-life");
     expect(maxWrongGuessesOf(play(s), "ana")).toBe(3);
   });

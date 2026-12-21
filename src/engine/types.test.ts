@@ -93,18 +93,18 @@ describe("types", () => {
     expectTypeOf<"incomingCard">().toExtend<PauseReason>();
   });
 
-  it("points card details at a hand, a waiting card or the attack card", () => {
+  it("points card details at a hand, a waiting card, the attack card or a waiting Double", () => {
     expectTypeOf<CardDetails["kind"]>().toEqualTypeOf<
-      "hand" | "pending" | "attack" | undefined
+      "hand" | "pending" | "attack" | "waiting" | undefined
     >();
     expectTypeOf<
       Extract<CardDetails, { kind: "pending" }>["id"]
     >().toEqualTypeOf<number>();
   });
 
-  it("holds back a prize draw or the rest of the next round", () => {
+  it("holds back a prize draw, the last-place cards or the rest of the next round", () => {
     expectTypeOf<HeldBack["kind"]>().toEqualTypeOf<
-      "prizeDraw" | "shopOrRoundStart"
+      "prizeDraw" | "shopOrRoundStart" | "lastPlaceCards"
     >();
     expectTypeOf<GameState["heldBack"]>().toEqualTypeOf<
       HeldBack[] | undefined
@@ -148,11 +148,13 @@ describe("types", () => {
     >().toEqualTypeOf<ShopOption | null>();
   });
 
-  it("lets a card mark a player cursed or blocked", () => {
+  it("lets a card mark a player cursed, blocked, tolled or pressured", () => {
     expectTypeOf<
       ReturnType<NonNullable<CardDefinition["mark"]>>
-    >().toEqualTypeOf<"cursed" | "blocked" | null>();
+    >().toEqualTypeOf<"cursed" | "blocked" | "tolled" | "pressured" | null>();
     expectTypeOf<PublicPlayer["cursed"]>().toEqualTypeOf<boolean>();
     expectTypeOf<PublicPlayer["blocked"]>().toEqualTypeOf<boolean>();
+    expectTypeOf<PublicPlayer["tolled"]>().toEqualTypeOf<boolean>();
+    expectTypeOf<PublicPlayer["pressured"]>().toEqualTypeOf<boolean>();
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeState } from "../../fixtures";
 import { config } from "../config";
+import { isDefense } from "../deck";
 import { countDownRareCards } from "../expiry";
 import { openShop } from "../getting/shop";
 import { reduce } from "../reduce";
@@ -113,22 +114,28 @@ describe("shop purchase: what is left to draw", () => {
     }
   });
 
-  it("holding three defenses, the defense option gives the fourth face down", () => {
+  it("holding three defenses, the defense option still follows rarity and may give a copy, face down", () => {
     const hand = [
       held("shield", { faceUp: false }),
       held("deflect", { faceUp: false }),
       held("reverse", { faceUp: false }),
     ];
+    const seen = new Set<CardId>();
     for (let seed = 1; seed <= 60; seed++) {
       const state = reduce(shop({ ana: { hand } }), choose("defense"));
       const next = reduce(state, buy(1, seed));
-      expect(bought(next)).toBe("capture");
+      const card = bought(next)!;
+      seen.add(card);
+      expect(isDefense(card)).toBe(true);
       expect(player(next, "ana").hand).toEqual([
         held("shield", { faceUp: false }),
         held("reverse", { faceUp: false }),
-        held("capture", { faceUp: false }),
+        held(card, { faceUp: false }),
       ]);
     }
+    expect(seen).toContain("capture");
+    // Still in the hand after the discard, so the new one is a copy.
+    expect(seen.has("shield") || seen.has("reverse")).toBe(true);
   });
 
   it("holding three of the four common non-defenses gives the last, never a defense", () => {

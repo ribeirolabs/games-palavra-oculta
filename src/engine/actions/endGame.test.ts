@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GameState, Player, Timer } from "../types";
+import { hostView } from "../view";
 import handlers from "./endGame";
 
 const endGame = handlers.endGame;
@@ -36,7 +37,7 @@ function game(overrides: Partial<GameState> = {}): GameState {
     players: [player("A", 9), player("B", 14)],
     round: null,
     roundNumber: 2,
-    turn: { player: "A", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "A" },
     effects: [],
     pendingCards: [],
     cardDetails: null,
@@ -69,6 +70,14 @@ describe("endGame", () => {
     const next = endGame(state);
     expect(next.phase).toEqual({ kind: "podium", winners: ["B"] });
     expect(next.players).toEqual(state.players);
+  });
+
+  it("ending mid-turn leaves nobody playing now or next", () => {
+    const state = game();
+    expect(hostView(state).nextPlayer).toBe("B");
+    const view = hostView(endGame(state));
+    expect(view.turn).toBeNull();
+    expect(view.nextPlayer).toBeNull();
   });
 
   it("ending early with a tie for first shares the win", () => {

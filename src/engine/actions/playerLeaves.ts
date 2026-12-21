@@ -11,6 +11,7 @@ import { hostView } from "../view";
 import type {
   ActionHandlers,
   ActionMeta,
+  CardPlay,
   GameState,
   HeldCard,
   PlayerId,
@@ -50,10 +51,29 @@ function endStep(state: GameState, now: number): GameState {
   );
 }
 
+/** Ends an attack or its pick with the card back in its player's hand. */
+function giveBack(
+  state: GameState,
+  { player, card, roundsLeft }: CardPlay,
+  now: number,
+): GameState {
+  const back: HeldCard = { card, faceUp: true, roundsLeft: roundsLeft ?? null };
+  return endStep(
+    {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === player ? { ...p, hand: [...p.hand, back] } : p,
+      ),
+    },
+    now,
+  );
+}
+
 /**
  * Ends whatever waits on the leaver. An attack on them goes back to the
- * player who played it (always the turn player); one they sent or deflected
- * is discarded (owner decision 31).
+ * player who played it; one they played, sent or deflected is discarded
+ * (owner decision 31). Someone else's Pressure goes back to its player when
+ * the turn player leaves (owner's answer, 2026-12-20).
  */
 function endWaiting(
   state: GameState,
@@ -64,30 +84,21 @@ function endWaiting(
   const turnPlayer = state.turn?.player;
   if (phase.kind === "reaction" || phase.kind === "choosingRedirectTarget") {
     const { attack } = phase;
-    if (player === turnPlayer || player === attack.from) {
+    // Without `caster`, a save from when only the turn player could attack.
+    const caster = attack.caster ?? turnPlayer ?? attack.from;
+    const back = () => giveBack(state, { ...attack, player: caster }, now);
+    if (player === caster || player === attack.from) return endStep(state, now);
+    if (player === attack.target) return back();
+    if (attack.chain.some((link) => link.by === player))
       return endStep(state, now);
-    }
-    if (player === attack.target) {
-      const back: HeldCard = {
-        card: attack.card,
-        faceUp: true,
-        roundsLeft: attack.roundsLeft ?? null,
-      };
-      return endStep(
-        {
-          ...state,
-          players: state.players.map((p) =>
-            p.id === turnPlayer ? { ...p, hand: [...p.hand, back] } : p,
-          ),
-        },
-        now,
-      );
-    }
-    if (attack.chain.some((link) => link.by === player)) {
-      return endStep(state, now);
-    }
-    return state;
+    return player === turnPlayer ? back() : state;
   }
+  if (
+    phase.kind === "choosingTarget" &&
+    player === turnPlayer &&
+    player !== phase.play.player
+  )
+    return giveBack(state, phase.play, now);
   if (phase.kind === "choosingSteal" && player === stealVictim(state)) {
     // Like an attack on the leaver: the Card Steal goes back to the thief,
     // who after a Reverse or Deflect is the redirector, even when the leaver
@@ -202,7 +213,14 @@ export default {
     const end = roundOver(removed);
     if (end) return closeRound(removed, end);
     if (state.turn?.player === player) {
-      return startTurnFrom(removed, after, now);
+      // Hooks read who played last: the seat before the leaver stands in, so
+      // the walk starts where the leaver sat (owner decision 46).
+      const before = players[(i - 1 + players.length) % players.length]?.id;
+      const turn = removed.turn && {
+        ...removed.turn,
+        player: before ?? removed.turn.player,
+      };
+      return startTurnFrom({ ...removed, turn }, after, now);
     }
     return removed;
   },

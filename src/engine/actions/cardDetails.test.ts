@@ -3,6 +3,7 @@ import { makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { setPauseReason, startTimer } from "../timer";
 import type { CardDetails, CardId, GameState, TimerKind } from "../types";
+import { publicView } from "../view";
 import handlers from "./cardDetails";
 
 const open = (state: GameState, owner: string, index: number, now = 0) =>
@@ -165,6 +166,71 @@ describe("card details", () => {
     });
   });
 
+  // Decision 111.
+  describe("during the X-Ray pick", () => {
+    // X-Ray already left carla's hand.
+    const picking = (overrides?: Partial<GameState>) =>
+      game({
+        players: [
+          makePlayer("ana", { hand: hand("block", "double") }),
+          makePlayer("bruno", { hand: [toHeldCard("shield")] }),
+          makePlayer("carla", { hand: hand("curse") }),
+        ],
+        phase: {
+          kind: "choosingPosition",
+          play: { player: "carla", card: "x-ray" },
+        },
+        ...overrides,
+      });
+
+    it("card details don't open", () => {
+      const state = picking();
+      const next = open(state, "ana", 0);
+      expect(next).toBe(state);
+      expect(next.cardDetails).toBeNull();
+      expect(next.pauseReasons).toEqual([]);
+    });
+
+    it("not the picking player's own hand either", () => {
+      const state = picking();
+      expect(open(state, "carla", 0)).toBe(state);
+    });
+
+    it("not the card being played", () => {
+      const state = picking();
+      expect(openAt(state, { kind: "attack" })).toBe(state);
+    });
+
+    it("details still open in the turn", () => {
+      const next = open(picking({ phase: { kind: "turn" } }), "ana", 0);
+      expect(next.cardDetails).toEqual({
+        kind: "hand",
+        owner: "ana",
+        index: 0,
+      });
+    });
+  });
+
+  // Decision 111 is only about X-Ray: screens.md opens any other card.
+  it.each([
+    ["choosingTarget", "block"],
+    ["choosingLetter", "banned-letter"],
+    ["choosingSteal", "card-steal"],
+  ] as const)("a hand card still opens during %s", (kind, card) => {
+    const state = withTimers(
+      game({ phase: { kind, play: { player: "ana", card } } }),
+      "shop",
+    );
+    const next = open(state, "bruno", 0, 5000);
+    expect(next.cardDetails).toEqual({
+      kind: "hand",
+      owner: "bruno",
+      index: 0,
+    });
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 55000 });
+    expect(close(next, 9000).turnTimer?.endsAt).toBe(64000);
+  });
+
   it("no attack card outside an attack", () => {
     const turn = game();
     expect(openAt(turn, { kind: "attack" })).toBe(turn);
@@ -242,5 +308,36 @@ describe("card details", () => {
     const next = open(state, "ana", 1);
     expect(next.cardDetails).toEqual({ kind: "hand", owner: "ana", index: 1 });
     expect(next.pauseReasons).toEqual(["cardDetails"]);
+  });
+
+  it("a waiting Double opens as a face-up card", () => {
+    const state = game({
+      effects: [
+        {
+          id: 1,
+          card: "double",
+          from: "ana",
+          on: "ana",
+          sinceRound: 1,
+          spent: false,
+          slot: 1,
+        },
+      ],
+    });
+    const at: CardDetails = { kind: "waiting", owner: "ana" };
+    const next = openAt(state, at);
+    expect(next.pauseReasons).toEqual(["cardDetails"]);
+    expect(publicView(next).cardDetails).toEqual({
+      at,
+      owner: "ana",
+      card: { faceDown: false, card: "double", roundsLeft: null },
+    });
+    expect(openAt(next, at)).toBe(next);
+    expect(openAt(state, { kind: "waiting", owner: "bruno" })).toBe(state);
+  });
+
+  it("a waiting Double can't open when none waits", () => {
+    const state = game();
+    expect(openAt(state, { kind: "waiting", owner: "ana" })).toBe(state);
   });
 });

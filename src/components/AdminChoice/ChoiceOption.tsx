@@ -10,8 +10,6 @@ export interface ChoiceOptionProps {
   label: string;
   detail?: string;
   disabled?: boolean;
-  /** A crowded row: smaller label and padding. */
-  cramped?: boolean;
   onClick: () => void;
 }
 
@@ -22,10 +20,9 @@ export function ChoiceOption({
   label,
   detail,
   disabled = false,
-  cramped = false,
   onClick,
 }: ChoiceOptionProps) {
-  const s = choice({ tone, disabled, cramped });
+  const s = choice({ tone, disabled });
   return (
     <button
       type="button"
@@ -33,23 +30,24 @@ export function ChoiceOption({
       onClick={onClick}
       className={s.option()}
     >
-      <span aria-hidden="true">{art}</span>
-      <span className="flex flex-col items-center">
-        <span className={s.label()}>{label}</span>
-        {detail && <span className={s.detail()}>{detail}</span>}
+      <span aria-hidden="true" className="contents">
+        {art}
       </span>
-      {/* Where host-panel draws the key chip, so the label stays in place. */}
-      <span aria-hidden="true" className="h-6" />
+      <span className={s.label()}>{label}</span>
+      {detail && <span className={s.detail()}>{detail}</span>}
     </button>
   );
 }
 
 /** The skip icon of Não usar, Deixar passar and Recusar, in the card's place. */
-export function SkipArt({ cramped = false }: { cramped?: boolean }) {
+export function SkipArt() {
   return (
-    <span className={choice({ cramped }).skipArt()}>
-      <svg aria-hidden="true" width="92" height="92" viewBox="0 0 24 24">
-        <path d="M4 4l10 8-10 8zM16 4h4v16h-4z" className="fill-brass-305" />
+    <span className={choice().skipArt()}>
+      <svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24">
+        <path
+          d="M4 4l10 8-10 8zM16 4h4v16h-4z"
+          className="fill-brass-305 group-disabled:fill-iron-440"
+        />
       </svg>
     </span>
   );

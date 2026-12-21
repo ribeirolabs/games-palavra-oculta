@@ -13,12 +13,17 @@ const meta = {
   component: LobbyMoreOptions,
   args: { settings: shopOn, onChange: fn() },
   decorators: [
-    // A strip of the settings panel: 796px wide with 32px sides (lobby.html),
-    // the section under the brass rule LobbySettings draws.
-    (Story) => (
-      <div className="w-[796px] texture-panel px-8 py-4">
-        <div className="mt-1 border-t-2 border-brass-470">
-          <Story />
+    // A strip of the settings panel, 796px in a 1440px window: a container
+    // with its sides, and the section under the brass rule LobbySettings draws.
+    (Story, { parameters }) => (
+      <div
+        className="@container texture-panel"
+        style={{ width: (parameters.width as number) ?? 796 }}
+      >
+        <div className="px-[clamp(16px,5cqi,32px)] py-4">
+          <div className="mt-1 border-t-2 border-brass-470">
+            <Story />
+          </div>
         </div>
       </div>
     ),
@@ -36,6 +41,26 @@ export const OpenShopOff: Story = {
   args: { defaultOpen: true, settings: { ...sampleSettings, shop: false } },
 };
 
+const ticking = (tickSeconds: number): Story => ({
+  args: { defaultOpen: true, settings: { ...shopOn, tickSeconds } },
+});
+export const TicksOff: Story = ticking(0);
+export const Ticks5: Story = ticking(5);
+export const Ticks15: Story = ticking(15);
+
+/** A lobby saved before the setting. */
+export const OlderSave: Story = {
+  args: {
+    defaultOpen: true,
+    settings: { ...shopOn, tickSeconds: undefined },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: "10 s" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
 export const StreakAtFive: Story = {
   args: {
     defaultOpen: true,
@@ -51,6 +76,17 @@ export const PricesAtTheBounds: Story = {
       shopPrices: { ...shopOn.shopPrices, defense: 1, rare: 20 },
     },
   },
+};
+
+/** The panel in a 960px window: the prices go two by two. */
+export const NarrowPrices: Story = {
+  parameters: { width: 531 },
+  args: { defaultOpen: true },
+};
+
+export const NarrowStreak: Story = {
+  parameters: { width: 531 },
+  args: { defaultOpen: true, settings: { ...sampleSettings, shop: false } },
 };
 
 export const Playground: Story = {
@@ -79,7 +115,7 @@ export const Playground: Story = {
       </div>
     );
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText("Mais opções"));
     const streak = canvas.getByRole("group", {
@@ -90,6 +126,11 @@ export const Playground: Story = {
     await userEvent.click(plus);
     await expect(streak).toHaveTextContent("5");
     await expect(plus).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Desligado" }));
+    await expect(args.onChange).toHaveBeenLastCalledWith({ tickSeconds: 0 });
+    await expect(
+      canvas.getByRole("button", { name: "Desligado" }),
+    ).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(canvas.getByRole("checkbox"));
     await expect(canvas.getByText("Preços da loja")).toBeVisible();
   },

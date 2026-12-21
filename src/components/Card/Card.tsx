@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { config } from "../../engine/config";
 import { cardType, defenses } from "../../engine/deck";
 import type {
@@ -9,6 +11,7 @@ import type {
 } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt, CardBackArt, CardHatch, RareFrame } from "../CardArt/CardArt";
+import { inStep } from "../idle";
 import { card as styles, type CardVariants } from "./variants";
 
 export type CardFace =
@@ -18,8 +21,15 @@ export type CardFace =
 
 export interface CardProps {
   card: CardFace;
-  size?: "mini" | "hand" | "detail";
+  /** The admin's: "row" in the player rows, and "panel", as wide as its place, in the turn's hand. */
+  size?: "mini" | "hand" | "detail" | "row" | "panel";
+  /** "hand" and "panel" only: one of four places, so its name changes size to stay readable. */
+  narrow?: boolean;
   disabled?: boolean;
+  /** How it moves while nothing happens: in the hand, small in another player's panel, or shown on its own or for sale. */
+  idle?: "float" | "mini" | "shown";
+  /** How far ahead of the page its loop is, in seconds: from its place alone, so a face-down card tells nothing. */
+  idleAt?: number;
   /** When given, the card is a button (open the card details). */
   onClick?: () => void;
   className?: string;
@@ -52,7 +62,10 @@ function lookOf(id: CardId): CardType | "defense" {
 export function Card({
   card,
   size = "hand",
+  narrow = false,
   disabled = false,
+  idle,
+  idleAt = 0,
   onClick,
   className,
 }: CardProps) {
@@ -62,7 +75,7 @@ export function Card({
   const look = back ? backLook[back] : faceLook!;
   const rarity = id ? rarityOf[id] : null;
   const rare = back ? back === "rare" : rarity === "rare";
-  const s = styles({ look, rare, size, disabled });
+  const s = styles({ look, rare, size, narrow, disabled, idle });
 
   const name = id
     ? t(`i18n-cards.${id}.name`)
@@ -83,24 +96,35 @@ export function Card({
   );
 
   const body = (
-    <>
+    // Keyed, so a new loop starts in step.
+    <div
+      key={idle}
+      ref={idle && inStep}
+      className={s.face()}
+      style={idle && ({ "--idle-at": `${idleAt}s` } as CSSProperties)}
+    >
       <div className={s.frame()}>
-        {size === "mini" ? (
+        {size === "mini" || size === "row" ? (
           icon
         ) : (
           <div className={s.content()}>
-            {back && back !== "rare" && <CardHatch className={s.hatch()} />}
+            {back && back !== "rare" && size !== "panel" && (
+              <CardHatch className={s.hatch()} />
+            )}
             {rare && (
               <>
-                <RareFrame className={s.ornament()} />
+                {/* Under 180 px high the thin inner frame would be a blur. */}
+                {size !== "panel" && <RareFrame className={s.ornament()} />}
                 <div aria-hidden="true" className={s.rays()}>
                   <div className={s.beams()} />
                 </div>
               </>
             )}
             <div className={s.medallion()}>{icon}</div>
-            {(size === "hand" || !back) && (
-              <div className={s.label()}>{name}</div>
+            {(size !== "detail" || !back) && (
+              <div data-part="card-name" className={s.label()}>
+                {name}
+              </div>
             )}
             {size === "detail" && id && rarity && faceLook && (
               <>
@@ -134,7 +158,11 @@ export function Card({
           ))}
         </div>
       )}
-    </>
+      {/* A shop option says what it is; any other back never tells. */}
+      {rare && ((idle === "float" && id) || (idle === "shown" && back)) && (
+        <div ref={inStep} aria-hidden="true" className={s.glow()} />
+      )}
+    </div>
   );
 
   const root = s.root({ className });

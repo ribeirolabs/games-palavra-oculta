@@ -1,13 +1,18 @@
+import { timeLeft } from "../../engine/timer";
 import type {
   CardId,
   PlayerId,
   PublicCard,
   PublicPlayer,
+  PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { LeadCard } from "../AdminMoment/LeadCard";
+import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
+import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
-import { admin, stage } from "../TargetPicker/variants";
+import { stage } from "../TargetPicker/variants";
 import { steal } from "./variants";
 
 export interface StealPickerProps {
@@ -19,13 +24,22 @@ export interface StealPickerProps {
   players: PublicPlayer[];
   /** Face-up cards the thief can take. Absent on the TV: nothing is clickable or labelled. */
   pickable?: CardId[];
+  /** Left out with `pickable` given: paused, so every card is dimmed and the reasons stay. */
   onPick?: (card: CardId) => void;
-  /** Cancelar, as in `TargetPicker`. Absent on the TV. */
+  /** Stage only: Cancelar, as in `TargetPicker`. Absent on the TV. */
   onCancel?: () => void;
+  /** Stage only: draws Cancelar as a ring pill, which reads the window itself. Without it, a text button. */
+  cancelWindow?: PublicTimer | null;
+  /** The window has just started: the pill grows in. */
+  enter?: boolean;
+  /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
   layout?: "stage" | "admin";
   /** Stage only: the word band. */
   tiles?: (string | null)[];
   prizePosition?: number | null;
+  /** Stage only: the turn clock, as in `TargetPicker`. Absent on the TV. */
+  turnTimer?: PublicTimer | null;
+  now?: number;
 }
 
 // Copied from `TargetPicker`, which doesn't export it.
@@ -56,9 +70,13 @@ export function StealPicker({
   pickable,
   onPick,
   onCancel,
+  cancelWindow = null,
+  enter,
   layout = "stage",
   tiles = [],
   prizePosition = null,
+  turnTimer = null,
+  now = 0,
 }: StealPickerProps) {
   const nameOf = (id: PlayerId) => players.find((p) => p.id === id)?.name ?? id;
   const thiefName = nameOf(thief);
@@ -84,7 +102,11 @@ export function StealPicker({
           ? t("ui-steal-picker.faceDown")
           : t("ui-steal-picker.held", { name: thiefName });
     const drawn = (
-      <Card card={card} disabled={reason !== null} className={s.card()} />
+      <Card
+        card={card}
+        disabled={reason !== null || (canTake && !onPick)}
+        className={s.card()}
+      />
     );
     if (!canTake || id === null) {
       return (
@@ -97,14 +119,14 @@ export function StealPicker({
     // Pickable cards are keyed in hand order, so key `n` takes the n-th of them.
     // The admin binds no keys, so it draws no chips.
     const key = hand.slice(0, i + 1).filter(takeable).length;
-    const keyed = layout === "stage";
+    const keyed = layout === "stage" && onPick !== undefined;
     const chip = keyed ? (
       <span aria-hidden="true" className={s.chip()}>
         {key}
       </span>
     ) : (
-      // The admin tile's room for the chip, as in `TargetPicker`.
-      <span aria-hidden="true" className="h-6" />
+      // The chip's room, so nothing moves without it.
+      layout === "stage" && <span aria-hidden="true" className="h-16" />
     );
     return onPick ? (
       <button
@@ -140,31 +162,25 @@ export function StealPicker({
   );
 
   if (layout === "admin") {
-    const a = admin();
     return (
       <div
         role="region"
         aria-label={t("ui-steal-picker.region")}
-        className={a.root()}
+        className={pick}
       >
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={a.cancel()}>
-            <CancelIcon size={22} />
-            <span>{t("ui-target-picker.cancel")}</span>
-          </button>
-        )}
-        <div className={a.card()}>
-          <Card card={stealCard} />
-          <div className={a.owner()}>
-            {t("ui-target-picker.cardOf", { name: thiefName })}
-          </div>
-        </div>
-        <div className={a.tiles()}>{choice}</div>
+        <LeadCard card={stealCard}>
+          {t("ui-target-picker.cardOf", { name: thiefName })}
+        </LeadCard>
+        {choice}
       </div>
     );
   }
 
   const st = stage();
+  const turnSeconds = turnTimer
+    ? Math.ceil(timeLeft(turnTimer, now) / 1000)
+    : null;
+  const paused = turnTimer?.endsAt === null;
   // The text around the name, so only the name is cut.
   const [whichBefore = "", whichAfter = ""] = t("ui-steal-picker.which", {
     name: "\u0000",
@@ -204,15 +220,48 @@ export function StealPicker({
         </span>
       </div>
 
-      <div className={st.tilt()}>
-        <Card card={stealCard} className={st.zoom()} />
+      <div data-part="picker-card" className={st.tilt()}>
+        <Card card={stealCard} idle="shown" className={st.zoom()} />
       </div>
       <div className={st.caption()}>{t("i18n-cards.card-steal.short")}</div>
 
       <div className={st.rows()}>{choice}</div>
 
       <AttackBand tiles={tiles} prizePosition={prizePosition}>
-        {onCancel && (
+        {turnSeconds !== null && (
+          <div className={st.timer()}>
+            {paused && (
+              <svg
+                aria-hidden="true"
+                width={48}
+                height={48}
+                viewBox="0 0 40 40"
+                className="block flex-none fill-gold-260"
+              >
+                <path d="M8 5h9v30H8zM23 5h9v30h-9z" />
+              </svg>
+            )}
+            <span className={st.seconds()}>{turnSeconds}</span>
+            <span className={st.unit()}>
+              {t(
+                paused
+                  ? "ui-target-picker.turnPaused"
+                  : "ui-target-picker.seconds",
+              )}
+            </span>
+          </div>
+        )}
+        {cancelWindow && (
+          <div className={st.pill()}>
+            <CancelPill
+              window={cancelWindow}
+              now={now}
+              onCancel={onCancel}
+              enter={enter}
+            />
+          </div>
+        )}
+        {!cancelWindow && onCancel && (
           <button
             type="button"
             aria-keyshortcuts="Escape"

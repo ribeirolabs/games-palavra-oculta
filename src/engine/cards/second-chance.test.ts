@@ -13,21 +13,10 @@ import type {
 } from "../types";
 import secondChance from "./second-chance";
 
-// Only the real Second Chance plus a fake Banned Letter, so these tests don't
-// depend on the other wave-5 cards.
-const { bannedLetter } = vi.hoisted(() => ({
-  bannedLetter: {
-    id: "banned-letter",
-    type: "advantage",
-    timing: "afterMiss",
-    needs: "letter",
-    canPlay: () => true,
-    play: (state: GameState) => state,
-  } as CardDefinition,
-}));
+// Only the real Second Chance, so these tests don't depend on the other cards.
 vi.mock("./index", async () => {
   const { default: real } = await import("./second-chance");
-  const cards: CardDefinition[] = [real, bannedLetter];
+  const cards: CardDefinition[] = [real];
   return {
     getCard: (id: CardId) => cards.find((card) => card.id === id),
     allCards: () => cards,
@@ -40,12 +29,11 @@ const { getCard } = await import("./index");
 function game(
   ana: Partial<Player> = {},
   over: Partial<GameState> = {},
-  cards: CardId[] = ["second-chance"],
 ): GameState {
   return startTimer(
     makeState({
       players: [
-        makePlayer("ana", { hand: cards.map(toHeldCard), ...ana }),
+        makePlayer("ana", { hand: [toHeldCard("second-chance")], ...ana }),
         makePlayer("bruno"),
         makePlayer("carla"),
       ],
@@ -63,8 +51,8 @@ const miss = (state: GameState) =>
   act(state, { type: "callLetter", letter: "Z" }, 10000);
 const wrongGuess = (state: GameState) =>
   act(state, { type: "judgeGuess", correct: false }, 10000);
-const play = (state: GameState, card: CardId = "second-chance", now = 12000) =>
-  act(state, { type: "playCard", player: "ana", card }, now);
+const play = (state: GameState) =>
+  act(state, { type: "playCard", player: "ana", card: "second-chance" }, 12000);
 
 const ana = (state: GameState) => state.players.find((p) => p.id === "ana")!;
 const hand = (state: GameState, id: PlayerId = "ana") =>
@@ -78,6 +66,12 @@ describe("Second Chance", () => {
       timing: "afterMiss",
       needs: "nothing",
     });
+  });
+
+  it("counts the pause only once its prompt shows", () => {
+    // A wrong letter's scene hides the prompt first; a wrong guess has none.
+    expect(miss(game()).countdown?.endsAt).toBe(16200);
+    expect(wrongGuess(game()).countdown?.endsAt).toBe(15000);
   });
 
   it("keeps the turn after a wrong letter", () => {
@@ -107,7 +101,6 @@ describe("Second Chance", () => {
     const next = play(missed);
     expect(next.turn?.player).toBe("ana");
     expect(ana(next).wrongGuesses).toBe(1);
-    expect(next.turn?.guesses).toBe(1);
   });
 
   it("is refused after a miss that puts the player out", () => {
@@ -140,17 +133,6 @@ describe("Second Chance", () => {
   it("can't be played on a normal turn", () => {
     const state = game();
     expect(play(state)).toBe(state);
-  });
-
-  it("holding both, the player picks one", () => {
-    const missed = miss(game({}, {}, ["second-chance", "banned-letter"]));
-    expect(missed.phase).toMatchObject({
-      cards: ["second-chance", "banned-letter"],
-    });
-    const next = play(missed);
-    expect(next.turn?.player).toBe("ana");
-    expect(hand(next)).toEqual(["banned-letter"]);
-    expect(play(next, "banned-letter", 12500)).toBe(next);
   });
 
   it("a second miss in the same turn passes it", () => {

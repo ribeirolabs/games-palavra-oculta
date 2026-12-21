@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { config } from "./config";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
@@ -73,29 +74,21 @@ const handOf = (state: GameState, id: PlayerId) =>
 
 describe("the full-hand pause", () => {
   it("a waiting card pauses the turn", () => {
-    const after = act(turn(), { type: "callLetter", letter: "Q" }, 10000);
+    const after = act(turn(), { type: "callLetter", letter: "Q" }, 20000);
     expect(after.pendingCards).toHaveLength(1);
     expect(after.pauseReasons).toEqual(["incomingCard"]);
+    // 40 s left, and 10 s back for the letter
     expect(after.turnTimer).toMatchObject({ endsAt: null, remainingMs: 50000 });
   });
 
   it("the turn resumes with its time left once the choice is made", () => {
-    const held = act(turn(), { type: "callLetter", letter: "Q" }, 10000);
-    const after = choose(held, "new", 20000);
+    const held = act(turn(), { type: "callLetter", letter: "Q" }, 20000);
+    const after = choose(held, "new", 30000);
     expect(after.pauseReasons).toEqual([]);
-    expect(after.turnTimer?.endsAt).toBe(70000);
-    expect(after.turn?.player).toBe("ana");
-  });
-
-  it("a card that fits pauses nothing", () => {
-    const after = act(
-      turn({}, ["double", "x-ray"]),
-      { type: "callLetter", letter: "Q" },
-      10000,
+    expect(after.turnTimer?.endsAt).toBe(
+      80000 + config.choiceWaitSeconds.refuse * 1000,
     );
-    expect(after.pendingCards).toEqual([]);
-    expect(handOf(after, "ana")).toHaveLength(3);
-    expect(after.pauseReasons).toEqual([]);
+    expect(after.turn?.player).toBe("ana");
   });
 
   it("nothing else happens while the card waits", () => {
@@ -188,7 +181,9 @@ describe("carrying on after the choice", () => {
     expect(after.roundNumber).toBe(2);
     expect(after.heldBack).toEqual([]);
     expect(after.pauseReasons).toEqual([]);
-    expect(after.turnTimer?.endsAt).toBe(100000);
+    expect(after.turnTimer?.endsAt).toBe(
+      100000 + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("with the shop on it holds back the shop", () => {
@@ -202,11 +197,12 @@ describe("carrying on after the choice", () => {
   });
 
   it("two waiting cards resume only after both", () => {
-    const held = act(
+    const shown = act(
       roundEnd({}, ["ana", "bruno"]),
       { type: "nextRound" },
       30000,
     );
+    const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     expect(held.pendingCards).toHaveLength(2);
     const one = choose(held, "new", 40000);
     expect(one.phase.kind).toBe("roundEnd");

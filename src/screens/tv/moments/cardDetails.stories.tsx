@@ -33,7 +33,7 @@ function open(details: CardDetails, state?: Partial<GameState>): GameState {
       revealed: [0, 1, 2, 4, 5, 9, 12],
       called: ["P", "A", "O", "D", "E", "S"],
     }),
-    turn: { player: "davi", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "davi" },
     ...state,
   });
   const now = Date.now();

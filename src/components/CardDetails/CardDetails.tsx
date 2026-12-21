@@ -4,7 +4,7 @@ import type { PublicCard } from "../../engine/types";
 import { t } from "../../i18n";
 import { CardArt } from "../CardArt/CardArt";
 import { Card } from "../Card/Card";
-import { key } from "../HostControls/variants";
+import { adminButton, keyChip } from "../AdminMoment/variants";
 import { cardDetails } from "./variants";
 
 export interface CardDetailsProps {
@@ -28,21 +28,29 @@ export interface CardDetailsProps {
 export function CardDetailsClose({
   layout,
   onClose,
+  showEsc = true,
 }: {
   layout: "stage" | "admin";
   onClose: () => void;
+  /** False while Esc isn't bound, as under the menu. */
+  showEsc?: boolean;
 }) {
-  const s = cardDetails({ layout });
+  const s = cardDetails({ layout: "stage" });
   const stage = layout === "stage";
   return (
     <button
       type="button"
-      aria-keyshortcuts="Escape"
+      data-part={stage ? "details-close" : undefined}
+      aria-keyshortcuts={showEsc ? "Escape" : undefined}
       aria-label={stage ? t("wire-card-details.close") : undefined}
       onClick={onClose}
-      className={s.close()}
+      className={stage ? s.close() : adminButton({ tone: "gold" })}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className={s.closeIcon()}>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        className={stage ? s.closeIcon() : undefined}
+      >
         <path
           d="M5 5l14 14M19 5L5 19"
           fill="none"
@@ -53,9 +61,11 @@ export function CardDetailsClose({
       {!stage && (
         <>
           <span>{t("ui-card-details.close")}</span>
-          <span aria-hidden="true" className={key()}>
-            {t("ui-host-controls.keyEsc")}
-          </span>
+          {showEsc && (
+            <span aria-hidden="true" className={keyChip}>
+              {t("ui-host-controls.keyEsc")}
+            </span>
+          )}
         </>
       )}
     </button>
@@ -197,14 +207,19 @@ export function CardDetails({
       aria-label={t("ui-card-details.dialog")}
       className={s.root()}
     >
-      <div aria-hidden="true" className={s.backdrop()} />
-      <div className={s.band()}>
+      {/* CardDetailsMotion moves these parts. */}
+      <div
+        data-part="details-veil"
+        aria-hidden="true"
+        className={s.backdrop()}
+      />
+      <div data-part="details-band" className={s.band()}>
         <div className={s.text()}>
           <Info card={card} owner={owner} layout={layout} />
         </div>
       </div>
-      <div className={s.cardSlot()}>
-        <Card card={big} size="detail" className={s.card()} />
+      <div data-part="details-card" className={s.cardSlot()}>
+        <Card card={big} size="detail" idle="shown" className={s.card()} />
       </div>
       {onClose && <CardDetailsClose layout="stage" onClose={onClose} />}
     </div>

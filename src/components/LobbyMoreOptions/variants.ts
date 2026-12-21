@@ -3,33 +3,47 @@ import { tv } from "tailwind-variants";
 // Sizes from the "Mais opções" boards in docs/design/screens/lobby.html.
 
 export const summary = tv({
-  base: "flex h-14 cursor-pointer list-none items-center justify-between font-ui text-[22px] font-bold text-gold-260 [&::-webkit-details-marker]:hidden",
+  base: "flex h-14 cursor-pointer list-none items-center justify-between font-ui text-[22px] font-bold text-gold-260 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260 [&::-webkit-details-marker]:hidden",
 });
 
+// On the path, not the svg: a turning box sticks out of the panel's row.
 export const chevron = tv({
-  base: "size-6 flex-none transition-transform group-open:rotate-180",
+  base: "origin-center transition-transform group-open:rotate-180",
 });
 
 export const row = tv({
-  base: "flex justify-between font-ui text-[22px] whitespace-nowrap text-cream-145",
+  slots: {
+    base: "flex gap-4 py-1.5 font-ui text-[22px] text-cream-145",
+    label: "flex min-h-12 items-center leading-6.5",
+    controls: "flex min-h-12 min-w-min flex-1 items-center justify-end",
+  },
   variants: {
     kind: {
-      prices: "items-end pb-2",
-      streak: "h-15 items-center",
+      prices: { base: "items-end @max-[780px]:items-center" },
+      plain: { base: "items-start" },
     },
   },
 });
 
-export const priceLabel = tv({
-  base: "text-[19px] text-cream-300",
+/** Four in a row, or two by two: never three and one. */
+// The 780px switch, here and in row, needs an ancestor @container: the panel.
+export const prices = tv({
+  base: "grid grid-cols-[repeat(4,auto)] gap-x-3.5 gap-y-2 @max-[780px]:grid-cols-[repeat(2,auto)]",
 });
 
-export const stepValue = tv({
-  base: "text-center text-[26px] leading-11 font-bold text-cream-100",
+export const priceLabel = tv({
+  base: "text-center text-[19px]/[26px] text-cream-300",
+});
+
+export const stepper = tv({
+  slots: {
+    base: "flex items-center",
+    value: "text-center text-[26px] leading-11 font-bold text-cream-100",
+  },
   variants: {
     size: {
-      price: "min-w-9",
-      streak: "min-w-20",
+      price: { base: "gap-1", value: "min-w-9" },
+      streak: { base: "gap-2", value: "min-w-20" },
     },
   },
 });

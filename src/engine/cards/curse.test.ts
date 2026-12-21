@@ -151,7 +151,9 @@ describe("curse", () => {
 
   it("carries into the next round", () => {
     const ended = act(cursed(), { type: "judgeGuess", correct: true });
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(started.phase.kind).toBe("turn");
     expect(curses(started)).toEqual([expect.objectContaining({ on: "bruno" })]);
 
@@ -199,7 +201,7 @@ describe("curse", () => {
 
   it("needs two correct letters when stacked twice", () => {
     const state = makeState({
-      turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "bruno" },
       effects: [curseOn("bruno", 50), curseOn("bruno", 51)],
     });
     const first = call(state, "E");

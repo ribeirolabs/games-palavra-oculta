@@ -3,9 +3,9 @@ import { expect } from "storybook/test";
 /**
  * For viewport stories: checks the first zoomed element under `root` (the
  * board `useFit` sizes) against its parent (the area). `bands` says where
- * stone may show: nowhere, left and right, or above and below. 1 px of slack.
+ * stone may show: nowhere, or left and right. 1 px of slack.
  */
-export async function expectFit(root: Element, bands: "none" | "x" | "y") {
+export async function expectFit(root: Element, bands: "none" | "x") {
   const board = root.querySelector('[style*="zoom"]');
   const area = board?.parentElement;
   await expect(area).toBeTruthy();
@@ -25,8 +25,6 @@ export async function expectFit(root: Element, bands: "none" | "x" | "y") {
     await expect([sameWidth, sameHeight]).toEqual([true, true]);
   if (bands === "x")
     await expect([sameWidth, sameHeight]).toEqual([false, true]);
-  if (bands === "y")
-    await expect([sameWidth, sameHeight]).toEqual([true, false]);
   for (const child of board!.children)
     await expect(inside(child.getBoundingClientRect(), b)).toBe(true);
 }

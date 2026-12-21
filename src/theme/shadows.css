@@ -42,6 +42,7 @@
   --shadow-drawer: -24px 0 50px rgb(0 0 0 / 0.7);
 
   /* Keys, tiles and buttons */
+  --shadow-drop-2: 0 2px 0 #0c0d0d;
   --shadow-drop-3: 0 3px 0 #0c0d0d;
   --shadow-drop-4: 0 4px 0 #0c0d0d;
   --shadow-drop-5: 0 5px 0 #0c0d0d;
@@ -62,17 +63,20 @@
     0 0 0 2px #0c0d0d, inset 0 3px 0 rgb(255 255 255 / 0.35),
     0 8px 12px rgb(0 0 0 / 0.5);
   --shadow-gold-bar: inset 0 -4px 0 #7d6130;
+  --shadow-rust-bar: inset 0 -4px 0 #4a302a;
+  --shadow-iron-bar: inset 0 -4px 0 #333c3a;
+  --shadow-brass-bar: inset 0 -4px 0 var(--color-advantage-to);
 
   /* Text */
   --text-shadow-title: 0 4px 0 rgb(0 0 0 / 0.55), 0 10px 26px rgb(0 0 0 / 0.6);
   --text-shadow-engraved:
     0 -2px 0 rgb(0 0 0 / 0.65), 0 2px 0 rgb(255 255 255 / 0.14);
   --text-shadow-embossed: 0 2px 0 rgb(255 255 255 / 0.4);
+  --text-shadow-drop-2: 0 2px 0 rgb(0 0 0 / 0.45);
   --text-shadow-drop-3: 0 3px 0 rgb(0 0 0 / 0.5);
   --text-shadow-drop-4: 0 4px 0 rgb(0 0 0 / 0.5);
   --text-shadow-drop-5: 0 5px 0 rgb(0 0 0 / 0.6);
   --text-shadow-drop-5-soft: 0 5px 0 rgb(0 0 0 / 0.55);
-  --text-shadow-gold: 0 3px 0 #2a2010;
 }
 
 /* inline: Tailwind wraps a static drop shadow in one drop-shadow(var(...)), which breaks multi-layer values. */

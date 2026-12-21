@@ -1,20 +1,29 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
+import { drawnCurrent, slideOf } from "../../animations/turn-slide.timing";
+import { useTurnSlide } from "../../components/idle";
 import {
-  PlayerPanel,
-  PlayerRow,
-} from "../../components/PlayerPanel/PlayerPanel";
-import { RoundInfo } from "../../components/RoundInfo/RoundInfo";
+  LeavingContext,
+  leavingOf,
+  useMarkExits,
+} from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
-import { StreakTray } from "../../components/StreakTray/StreakTray";
+import { waitingOf } from "../../components/StageFooter/wells";
+import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
-import type { GameState, MessageKey, PublicView } from "../../engine/types";
-import { publicView } from "../../engine/view";
+import { closedTilePoints } from "../../engine/letterWorth";
+import type {
+  GameState,
+  PublicGameEvent,
+  PublicView,
+} from "../../engine/types";
+import { activePlayer, publicView } from "../../engine/view";
+import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
+import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
-import { t } from "../../i18n";
 import { useTvHeartbeat } from "../../tv/presence";
 import type { Moment } from "../moment";
 
@@ -48,67 +57,43 @@ export function TvScreen({ state }: TvScreenProps) {
 }
 
 function TvStage({ state }: { state: GameState }) {
-  const view = useMemo(() => publicView(state), [state]);
+  const { view: live, finishing } = useOpeningFinish(
+    useMemo(() => publicView(state), [state]),
+  );
+  const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
+  const view = useMarkExits(useTurnSlide(useHeldRoundEnd(live), idle), true);
   const now = useNow();
-  const current = view.turn?.player ?? null;
-  const hand = view.players.find((p) => p.id === current)?.hand ?? [];
+  const slide = slideOf(view);
+  const current = drawnCurrent(activePlayer(view), slide);
+  const player = view.players.find((p) => p.id === current);
+  const old = view.players.find((p) => p.id === slide?.from);
 
   return (
-    <main className="relative h-dvh w-full">
+    <main
+      className="relative h-dvh w-full"
+      data-paused={view.pauseReasons.length > 0 || undefined}
+      data-sliding={view.sliding || undefined}
+    >
       <Stage
-        players={
-          <PlayerRow>
-            {view.players.map((player) => {
-              const isCurrent = player.id === current;
-              return (
-                <PlayerPanel
-                  key={player.id}
-                  player={player}
-                  layout="tv"
-                  role={
-                    isCurrent
-                      ? "current"
-                      : player.id === view.nextPlayer
-                        ? "next"
-                        : undefined
-                  }
-                  maxWrongLetters={view.settings.maxWrongLetters}
-                  turnTimer={isCurrent ? view.turnTimer : undefined}
-                  now={isCurrent ? now : undefined}
-                  streak={
-                    isCurrent &&
-                    player.streak !== null && (
-                      <StreakTray
-                        streak={player.streak}
-                        length={view.settings.streakLength}
-                      />
-                    )
-                  }
-                />
-              );
-            })}
-          </PlayerRow>
-        }
+        players={<StagePlayers view={view} now={now} />}
         word={
           <WordBoard
             look="stage"
             tiles={view.tiles}
             prizePosition={view.prizePosition}
+            points={closedTilePoints(view)}
           />
         }
-        info={
-          <RoundInfo
-            hint={
-              view.category === null
-                ? null
-                : t(`categories.${view.category}` as MessageKey)
-            }
-            round={view.roundNumber}
-            gameEnd={view.settings.gameEnd}
-            worth={view.wordValue}
+        info={<StageInfo view={view} />}
+        footer={
+          <StageFooter
+            letters={view.letters}
+            hand={player?.hand ?? []}
+            waiting={waitingOf(player)}
+            slide={slide}
+            was={old && { hand: old.hand, waiting: waitingOf(old) }}
           />
         }
-        footer={<StageFooter letters={view.letters} hand={hand} />}
         overlay={
           moments.length > 0 &&
           moments.map((Moment, i) => (
@@ -122,7 +107,9 @@ function TvStage({ state }: { state: GameState }) {
           ))
         }
       />
-      <Animations view={view} />
+      <LeavingContext value={leavingOf(view)}>
+        <Animations view={live} finishing={finishing} onIdle={setIdle} />
+      </LeavingContext>
     </main>
   );
 }

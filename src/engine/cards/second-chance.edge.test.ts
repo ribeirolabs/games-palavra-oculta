@@ -13,7 +13,7 @@ import type {
 } from "../types";
 
 // The real Second Chance plus fakes that follow cards.md for the cards it
-// meets: Banned Letter, Cut In, Double and Curse.
+// meets, Cut In and Curse, and the real Double.
 const { fakes } = vi.hoisted(() => {
   const base = {
     type: "advantage",
@@ -29,7 +29,6 @@ const { fakes } = vi.hoisted(() => {
   });
   return {
     fakes: [
-      { ...base, id: "banned-letter", timing: "afterMiss", needs: "letter" },
       {
         ...base,
         id: "cut-in",
@@ -38,22 +37,6 @@ const { fakes } = vi.hoisted(() => {
           ...state,
           phase: { kind: "cutInGuess", player: play.player },
         }),
-      },
-      {
-        // cards.md, Double: a wrong letter or guess uses it up too.
-        ...base,
-        id: "double",
-        timing: "turn",
-        scoreLetter: (state, player, points) => {
-          const e = effectOn(state, "double", player);
-          return e
-            ? { state: drop(state, e.id), points: points * 2 }
-            : { state, points };
-        },
-        guessMissed: (state, player) => {
-          const e = effectOn(state, "double", player);
-          return e ? drop(state, e.id) : state;
-        },
       },
       {
         // cards.md, Curse: the next correct letter scores nothing; wrong
@@ -74,7 +57,8 @@ const { fakes } = vi.hoisted(() => {
 });
 vi.mock("./index", async () => {
   const { default: real } = await import("./second-chance");
-  const cards: CardDefinition[] = [real, ...fakes];
+  const { default: double } = await import("./double");
+  const cards: CardDefinition[] = [real, double, ...fakes];
   return {
     getCard: (id: CardId) => cards.find((card) => card.id === id),
     allCards: () => cards,
@@ -136,7 +120,7 @@ describe("Second Chance edge cases", () => {
     const missed = miss(game());
     expect(missed.phase).toMatchObject({ kind: "afterMiss", missed: "Z" });
     const saved = play(missed);
-    expect(saved.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(saved.turn).toMatchObject({ player: "ana" });
     const next = letter(saved, "E", 13000);
     expect(who(next, "ana").roundPoints).toBe(2);
     expect(next.turn?.player).toBe("ana");
@@ -155,18 +139,13 @@ describe("Second Chance edge cases", () => {
     expect(who(saved, "ana").wrongGuesses).toBe(1);
   });
 
-  it("a saved wrong guess still counts: the next wrong guess puts the player out and offers nothing, even holding Banned Letter", () => {
-    const state = game({
-      ana: {
-        hand: (["second-chance", "banned-letter"] as CardId[]).map(toHeldCard),
-      },
-    });
-    const saved = play(wrongGuess(state));
+  it("a saved wrong guess still counts: the next wrong guess puts the player out and offers nothing", () => {
+    const saved = play(wrongGuess(game()));
     const out = wrongGuess(saved, 13000);
     expect(who(out, "ana").out).toBe(true);
     expect(out.phase.kind).not.toBe("afterMiss");
     expect(out.turn?.player).toBe("bruno");
-    expect(hand(out)).toEqual(["banned-letter"]);
+    expect(hand(out)).toEqual([]);
   });
 
   it("the guess that puts the player out offers nothing, and the card can't be played at zero or by the host later", () => {
@@ -220,24 +199,27 @@ describe("Second Chance edge cases", () => {
     expect(play(missed, 7000)).toBe(missed);
   });
 
-  it("after a saved wrong letter Cut In is closed, because a letter was called", () => {
+  it("after a saved wrong letter Cut In is open", () => {
     const saved = play(miss(game({ bruno: { hand: [toHeldCard("cut-in")] } })));
-    expect(play(saved, 13000, "bruno", "cut-in")).toBe(saved);
+    expect(play(saved, 13000, "bruno", "cut-in").phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
-  it("Double is used up by the saved wrong letter: the next correct letter scores single", () => {
+  it("Double lasts through a saved wrong letter: the next correct letter scores double", () => {
     const state = game({}, { effects: [effect("double", "ana")] });
     const saved = play(miss(state));
-    expect(saved.effects).toEqual([]);
+    expect(saved.effects).toEqual(state.effects);
     const next = letter(saved, "E", 13000);
-    expect(who(next, "ana").roundPoints).toBe(2);
+    expect(who(next, "ana").roundPoints).toBe(4);
   });
 
-  it("Double is used up by a saved wrong guess too", () => {
+  it("Double lasts through a saved wrong guess too", () => {
     const state = game({}, { effects: [effect("double", "ana")] });
     const saved = play(wrongGuess(state));
-    expect(saved.effects).toEqual([]);
-    expect(who(letter(saved, "E", 13000), "ana").roundPoints).toBe(2);
+    expect(saved.effects).toEqual(state.effects);
+    expect(who(letter(saved, "E", 13000), "ana").roundPoints).toBe(4);
   });
 
   it("a cursed player stays cursed through a saved wrong letter: the next correct letter scores nothing but keeps the streak", () => {
@@ -302,7 +284,7 @@ describe("Second Chance edge cases", () => {
     const held = pause(missed, true, 11000);
     expect(play(held, 12000)).toBe(held);
     const resumed = pause(held, false, 20000);
-    expect(resumed.countdown?.endsAt).toBe(24000);
+    expect(resumed.countdown?.endsAt).toBe(25000);
     const saved = play(resumed, 21000);
     expect(saved.turnTimer?.endsAt).toBe(71000);
     expect(saved.pauseReasons).toEqual([]);

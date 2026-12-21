@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import type { GameEndMode } from "../../engine/types";
 import { t } from "../../i18n";
@@ -10,6 +10,8 @@ interface RoundInfoProps {
   gameEnd: GameEndMode;
   /** Points for guessing the word now: `PublicView.wordValue`. */
   worth: number;
+  /** The played cards that change it, to its right. */
+  worthIcons?: ReactNode;
 }
 
 interface Item {
@@ -17,10 +19,17 @@ interface Item {
   value: string | number;
   suffix?: string;
   color: string;
+  icons?: ReactNode;
 }
 
 /** The line under the word: hint, round, target and what the word is worth. */
-export function RoundInfo({ hint, round, gameEnd, worth }: RoundInfoProps) {
+export function RoundInfo({
+  hint,
+  round,
+  gameEnd,
+  worth,
+  worthIcons = null,
+}: RoundInfoProps) {
   const items: Item[] = [];
   if (hint !== null)
     items.push({
@@ -48,10 +57,14 @@ export function RoundInfo({ hint, round, gameEnd, worth }: RoundInfoProps) {
     label: t("ui-round-info.worth"),
     value: worth,
     color: "text-gold-260",
+    icons: worthIcons,
   });
 
   return (
-    <p className="flex items-baseline justify-center gap-7.5 font-ui text-[28px] font-bold whitespace-nowrap">
+    <p
+      data-part="info"
+      className="flex items-baseline justify-center gap-7.5 font-ui text-[28px] font-bold whitespace-nowrap"
+    >
       {items.map((item, i) => (
         <Fragment key={item.label}>
           {i > 0 && <span className="sr-only">, </span>}
@@ -65,7 +78,24 @@ export function RoundInfo({ hint, round, gameEnd, worth }: RoundInfoProps) {
             </svg>
           )}
           <span className={item.color}>
-            {item.label} <span className="text-[44px]">{item.value}</span>
+            {item.label}{" "}
+            {item.icons === undefined ? (
+              <span className="text-[44px]">{item.value}</span>
+            ) : (
+              // `--grow`, set by WordValue, is the number's size: the icons
+              // take no width in the line and hang from its right edge.
+              <span data-part="worth" className="relative inline-block">
+                <span
+                  data-part="worth-number"
+                  className="inline-block origin-left [scale:var(--grow,1)] text-[44px]"
+                >
+                  {item.value}
+                </span>
+                <span className="absolute top-1/2 left-[calc(100%*var(--grow,1)+14px)] -translate-y-1/2">
+                  {item.icons}
+                </span>
+              </span>
+            )}
             {item.suffix && ` ${item.suffix}`}
           </span>
         </Fragment>

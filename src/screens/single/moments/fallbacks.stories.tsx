@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type {
   CardId,
@@ -18,8 +18,6 @@ import type { Moment } from "../../moment";
 import afterMiss from "./afterMiss";
 import cardDetails from "./cardDetails";
 import incomingCard from "./incomingCard";
-import menu from "./menu";
-import podium from "./podium";
 import shop from "./shop";
 
 interface ShowProps {
@@ -64,11 +62,10 @@ const down = (card: CardId): HeldCard => ({
 });
 
 const names = ["Nina", "Leo", "Bia", "Davi", "Rui", "Ana", "Caio", "Lia"];
-const players = (count: number, nina?: Partial<Player>, scores?: number[]) =>
+const players = (count: number, nina?: Partial<Player>) =>
   names.slice(0, count).map((name, i) =>
     makePlayer(name.toLowerCase(), {
       name,
-      score: scores?.[i] ?? 0,
       ...(i === 0 ? nina : {}),
     }),
   );
@@ -84,7 +81,7 @@ function countdown(kind: Timer["kind"], left: number, total: number): Timer {
   };
 }
 
-const turn = { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 };
+const turn = { player: "nina" };
 
 const missed = (overrides?: Partial<GameState>) =>
   makeState({
@@ -116,21 +113,6 @@ const shopping = (hand: HeldCard[]) =>
     countdown: countdown("shop", 12, 15),
   });
 
-const menuOpen = (count: number, overrides?: Partial<GameState>) =>
-  makeState({
-    players: players(count),
-    turn,
-    pauseReasons: ["menu"],
-    ...overrides,
-  });
-
-const ended = (scores: number[]) =>
-  makeState({
-    players: players(scores.length, {}, scores),
-    turn: null,
-    phase: { kind: "podium", winners: [] },
-  });
-
 const meta = {
   title: "Screens/Single/Fallbacks",
   component: Show,
@@ -144,6 +126,16 @@ type Story = StoryObj<typeof meta>;
 const sent = (type: string, extra?: object) =>
   expect.objectContaining({ type, ...extra });
 
+/**
+ * Presses Escape until the moment answers. A built Storybook starts `play` just
+ * before React adds the key listener, so a press right away can get lost.
+ */
+const pressEscape = (dispatch: Dispatch) =>
+  waitFor(async () => {
+    await userEvent.keyboard("{Escape}");
+    await expect(dispatch).toHaveBeenCalled();
+  });
+
 export const AfterMissSecondChance: Story = {
   args: { moments: [afterMiss], state: missed() },
   play: async ({ args, canvasElement }) => {
@@ -155,23 +147,6 @@ export const AfterMissSecondChance: Story = {
       2,
       sent("declineAfterMiss"),
     );
-  },
-};
-
-export const AfterMissBoth: Story = {
-  args: {
-    moments: [afterMiss],
-    state: missed({
-      players: players(3, {
-        hand: [up("second-chance"), up("banned-letter")],
-      }),
-      phase: {
-        kind: "afterMiss",
-        player: "nina",
-        cards: ["second-chance", "banned-letter"],
-        missed: "B",
-      },
-    }),
   },
 };
 
@@ -198,7 +173,7 @@ export const AfterMissUnderDetails: Story = {
     }),
   },
   play: async ({ args }) => {
-    await userEvent.keyboard("{Escape}");
+    await pressEscape(args.dispatch);
     await expect(args.dispatch).toHaveBeenCalledOnce();
     await expect(args.dispatch).toHaveBeenCalledWith(sent("closeCardDetails"));
   },
@@ -269,7 +244,7 @@ const details = (held: HeldCard) =>
 export const CardDetailsRare: Story = {
   args: { moments: [cardDetails], state: details(up("toll", 2)) },
   play: async ({ args }) => {
-    await userEvent.keyboard("{Escape}");
+    await pressEscape(args.dispatch);
     await expect(args.dispatch).toHaveBeenCalledWith(sent("closeCardDetails"));
   },
 };
@@ -311,109 +286,4 @@ export const ShopFullHand: Story = {
     );
     await expect(args.dispatch).toHaveBeenCalledWith(sent("shopSkip"));
   },
-};
-
-export const Menu: Story = {
-  args: { moments: [menu], state: menuOpen(5) },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Adicionar jogador" }),
-    ).toBeDisabled();
-    await expect(canvas.getByText("Só no fim da rodada")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Jogar com notebook e TV" }),
-    ).toBeDisabled();
-    await expect(
-      canvas.getByText("Troca de tela no meio da partida chega em breve"),
-    ).toBeVisible();
-
-    await userEvent.click(canvas.getByRole("button", { name: /Fechar/ }));
-    await expect(args.dispatch).toHaveBeenLastCalledWith(
-      sent("setPause", { reason: "menu", paused: false }),
-    );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Encerrar jogo e ver o pódio" }),
-    );
-    await userEvent.click(canvas.getByRole("button", { name: "Encerrar" }));
-    await expect(args.dispatch).toHaveBeenCalledTimes(2);
-    await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "endGame" });
-  },
-};
-
-export const MenuTwoPlayers: Story = {
-  args: { moments: [menu], state: menuOpen(2) },
-  play: async ({ canvasElement }) => {
-    for (const button of within(canvasElement).getAllByRole("button", {
-      name: /^Tirar /,
-    }))
-      await expect(button).toBeDisabled();
-  },
-};
-
-export const MenuAtRoundEnd: Story = {
-  args: {
-    moments: [menu],
-    state: menuOpen(5, {
-      turn: null,
-      phase: { kind: "roundEnd", end: { kind: "nobody" } },
-    }),
-  },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Adicionar jogador" }),
-    );
-    const field = canvas.getByRole("textbox", { name: "Nome do jogador" });
-    // An unfocused tab fires no focus event for autoFocus, and user-event needs
-    // one to track the field, or React never sees the typing.
-    await fireEvent.focus(field);
-    await userEvent.type(field, "Caio{Enter}");
-    await expect(args.dispatch).toHaveBeenCalledWith({
-      type: "playerJoins",
-      name: "Caio",
-    });
-  },
-};
-
-export const MenuEightPlayers: Story = {
-  args: { moments: [menu], state: menuOpen(8) },
-};
-
-const podiumButtons: Story["play"] = async ({ args, canvasElement }) => {
-  const canvas = within(canvasElement);
-  await userEvent.click(canvas.getByRole("button", { name: /Jogar de novo/ }));
-  await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "playAgain" });
-  await userEvent.click(
-    canvas.getByRole("button", { name: "Voltar ao lobby" }),
-  );
-  await expect(args.dispatch).toHaveBeenLastCalledWith({
-    type: "backToLobby",
-  });
-  // Enter on the focused Voltar ao lobby presses it, not Jogar de novo.
-  await userEvent.keyboard("{Enter}");
-  await expect(args.dispatch).toHaveBeenCalledTimes(3);
-  await expect(args.dispatch).toHaveBeenCalledWith({ type: "backToLobby" });
-  // With nothing focused, Enter plays again.
-  (document.activeElement as HTMLElement).blur();
-  await userEvent.keyboard("{Enter}");
-  await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "playAgain" });
-};
-
-export const PodiumOneWinner: Story = {
-  args: { moments: [podium], state: ended([31, 24, 18, 9]) },
-  play: podiumButtons,
-};
-
-export const PodiumTie: Story = {
-  args: { moments: [podium], state: ended([24, 31, 31, 12]) },
-  play: podiumButtons,
-};
-
-export const PodiumEightPlayers: Story = {
-  args: {
-    moments: [podium],
-    state: ended([12, 40, 27, 33, 8, 19, 40, 22]),
-  },
-  play: podiumButtons,
 };

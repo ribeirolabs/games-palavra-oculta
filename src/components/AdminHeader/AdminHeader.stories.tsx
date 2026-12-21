@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { AdminHeader } from "./AdminHeader";
 
@@ -43,3 +43,49 @@ export const Narrow: Story = {
   args: NotConnected.args,
   parameters: { boxWidth: 1024 },
 };
+
+/** Too narrow for one line: it wraps. */
+export const Wraps: Story = {
+  args: NotConnected.args,
+  parameters: { boxWidth: 360 },
+};
+
+/** Before round 1, on the words page: the game's length, and no Partida. */
+export const BeforeRoundOne: Story = {
+  args: {
+    roundNumber: 0,
+    gameEnd: { kind: "rounds", rounds: 10 },
+    onOpenMenu: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("10 rodadas")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: /Partida/ }),
+    ).toBeDisabled();
+  },
+};
+
+export const BeforeOneRound: Story = {
+  args: { ...BeforeRoundOne.args, gameEnd: { kind: "rounds", rounds: 1 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("1 rodada")).toBeInTheDocument();
+  },
+};
+
+export const BeforeRoundOnePoints: Story = {
+  args: { ...BeforeRoundOne.args, gameEnd: { kind: "points", target: 50 } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Meta: 50 pontos")).toBeInTheDocument();
+    await expect(canvas.queryByText(/Rodada/)).toBeNull();
+  },
+};
+
+export const BeforeRoundOneEndless: Story = {
+  args: { ...BeforeRoundOne.args, gameEnd: { kind: "endless" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/Rodada|rodada|Meta/)).toBeNull();
+  },
+};
+
+/** Past 1440 px the content stays centered, over the page under it. */
+export const Wide: Story = { parameters: { boxWidth: 2560 } };

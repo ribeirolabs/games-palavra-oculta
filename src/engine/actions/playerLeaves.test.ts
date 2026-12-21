@@ -95,10 +95,10 @@ describe("playerLeaves during a turn or at round end", () => {
 
   it("if it was their turn, it passes to the next player", () => {
     const state = timed({
-      turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "ana" },
     });
     const next = run(state, leave("ana"));
-    expect(next.turn).toMatchObject({ player: "bruno", lettersCalled: 0 });
+    expect(next.turn).toMatchObject({ player: "bruno" });
     expect(next.turnTimer).toMatchObject({
       owner: "bruno",
       endsAt: 1000 + 60000,

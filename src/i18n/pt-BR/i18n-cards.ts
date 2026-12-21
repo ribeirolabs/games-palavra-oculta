@@ -63,23 +63,25 @@ export default {
   "toll.limits": "",
 
   "banned-letter.name": "Letra proibida",
-  "banned-letter.short": "No fim da sua vez, proíba uma letra por uma volta.",
-  "banned-letter.when": "No fim da sua vez, depois de um erro.",
+  "banned-letter.short": "Proíba uma letra por uma volta.",
+  "banned-letter.when": "",
   "banned-letter.effect":
-    "Escolha uma letra que ninguém pediu ainda. Ninguém mais pode pedi-la até quando seria a sua próxima vez, ou até a rodada acabar.",
+    "Escolha uma letra que ninguém pediu ainda. Ninguém pede a letra por uma volta.",
   "banned-letter.ifMiss": "",
   "banned-letter.points": "",
   "banned-letter.limits":
     "Defesas não a impedem, porque ela não tem um alvo só.",
 
   "pressure.name": "Pressão",
-  "pressure.short": "O próximo jogador tem 5 segundos para jogar.",
-  "pressure.when": "",
+  "pressure.short": "O alvo tem no máximo 5 segundos para jogar.",
+  "pressure.when":
+    "Na sua vez ou na de outro jogador, mesmo depois de letras e cartas.",
   "pressure.effect":
-    "O próximo jogador tem 5 segundos para jogar a vez dele. Depois, o tempo volta ao normal.",
+    "Escolha outro jogador. Se for a vez dele, ele fica com no máximo 5 segundos, na hora. Se não, ele tem 5 segundos na próxima vez.",
   "pressure.ifMiss": "",
   "pressure.points": "",
-  "pressure.limits": "",
+  "pressure.limits":
+    "Não vale em quem já está sob Pressão. Letras certas só devolvem tempo até 5 segundos.",
 
   "card-steal.name": "Roubo de carta",
   "card-steal.short": "Pegue uma carta aberta de outro jogador.",
@@ -89,7 +91,7 @@ export default {
   "card-steal.ifMiss": "",
   "card-steal.points": "",
   "card-steal.limits":
-    "Não vale uma carta que você já tem, nem uma defesa virada para baixo.",
+    "Não vale uma carta que você já tem, a não ser uma defesa revelada. Defesas viradas para baixo não valem.",
 
   "curse.name": "Maldição",
   "curse.short": "A próxima letra certa do alvo não vale pontos.",
@@ -103,8 +105,8 @@ export default {
     "Letras erradas não acabam com ela. Dura até uma letra certa, mesmo na próxima rodada.",
 
   "cut-in.name": "Fura-fila",
-  "cut-in.short": "Chute a palavra no começo da vez de outro jogador.",
-  "cut-in.when": "Na vez de outro jogador, antes da primeira letra.",
+  "cut-in.short": "Chute a palavra na vez de outro jogador.",
+  "cut-in.when": "Na vez de outro jogador, mesmo depois de letras e cartas.",
   "cut-in.effect": "Você chuta a palavra.",
   "cut-in.ifMiss":
     "Conta como um chute errado seu. A vez do outro jogador continua.",
@@ -135,7 +137,7 @@ export default {
   "deflect.ifMiss": "",
   "deflect.points": "",
   "deflect.limits":
-    "Não pode ser quem atacou. Quem recebe o ataque pode usar uma defesa também.",
+    "Pode ser quem atacou. Quem recebe o ataque pode usar uma defesa também.",
 
   "capture.name": "Captura",
   "capture.short": "Cancele o ataque e fique com a carta.",
@@ -146,13 +148,14 @@ export default {
   "capture.limits": "",
 
   "double.name": "Dobro",
-  "double.short": "Sua próxima letra ou palavra vale o dobro.",
+  "double.short": "Até o fim da vez, seus pontos valem o dobro.",
   "double.when": "",
-  "double.effect": "Sua próxima letra ou palavra vale o dobro.",
-  "double.ifMiss": "Letra ou chute errado também gasta o Dobro.",
-  "double.points": "",
+  "double.effect": "Até o fim da vez, seus pontos valem o dobro.",
+  "double.ifMiss": "Se a Segunda chance salvar a sua vez, o Dobro continua.",
+  "double.points":
+    "Vale para letras, palavra e Raio-X. Os pontos de antes da carta não mudam.",
   "double.limits":
-    "Se a vez acabar antes, o Dobro é perdido. Dois Dobros juntos valem ×4. Um Raio-X que pontua também gasta.",
+    "Acaba quando a vez ou a rodada acaba. Dois Dobros ativos valem ×4.",
 
   "x-ray.name": "Raio-X",
   "x-ray.short":
@@ -202,8 +205,7 @@ export default {
   "remove-1-letter.effect": "Mostra uma letra que não está na palavra.",
   "remove-1-letter.ifMiss": "",
   "remove-1-letter.points": "",
-  "remove-1-letter.limits":
-    "Só enquanto mais da metade da palavra está escondida.",
+  "remove-1-letter.limits": "",
 
   "remove-3-letters.name": "Eliminar 3 letras",
   "remove-3-letters.short": "Mostra três letras que não estão na palavra.",
@@ -211,6 +213,5 @@ export default {
   "remove-3-letters.effect": "Mostra três letras que não estão na palavra.",
   "remove-3-letters.ifMiss": "",
   "remove-3-letters.points": "",
-  "remove-3-letters.limits":
-    "Só enquanto mais da metade da palavra está escondida.",
+  "remove-3-letters.limits": "",
 } satisfies Messages["i18n-cards"];

@@ -1,5 +1,5 @@
 const messages = {
-  pick: "Escolher a posição {n}",
+  pick: "Posição {n}",
 };
 
 declare module "../../engine/types" {

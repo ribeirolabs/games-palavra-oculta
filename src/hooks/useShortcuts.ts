@@ -1,7 +1,14 @@
 import { useEffect, useEffectEvent } from "react";
 
-/** Handlers keyed by combo, such as `A`, `Space`, `Ctrl+Z` or `Shift+ArrowRight`. */
-export type Shortcuts = Partial<Record<string, (event: KeyboardEvent) => void>>;
+import { playClick } from "../sounds/click";
+
+/**
+ * Handlers keyed by combo, such as `A`, `Space`, `Ctrl+Z` or `Shift+ArrowRight`.
+ * One that returns `false` makes no click: it ignored the key or must be silent.
+ */
+export type Shortcuts = Partial<
+  Record<string, (event: KeyboardEvent) => unknown>
+>;
 
 function comboOf(event: KeyboardEvent): string {
   const key =
@@ -61,7 +68,7 @@ export function useShortcuts(
     const handler = shortcuts[combo];
     if (!handler) return;
     event.preventDefault();
-    handler(event);
+    if (handler(event) !== false) playClick();
   });
 
   useEffect(() => {

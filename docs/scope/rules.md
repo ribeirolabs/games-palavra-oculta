@@ -9,15 +9,17 @@ Every word belongs to a category, such as animal or food, and the category is sh
 - **Hints:** a lobby option shows or hides the category for the whole game. It is on by default.
 - **No difficulty levels:** words are not marked easy or hard.
 - **Categories:** animals, food, places, objects, jobs, sports, movies and TV, and Brazilian expressions.
-- **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs.
+- **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs. The host can also type a word on the words page ([screens.md](screens.md)).
 - **Characters:** a word holds only letters (accents and ç included), spaces and hyphens. No apostrophes, digits or other symbols.
 - **Phrases:** the list has single words and phrases, such as "pão de queijo". Spaces and hyphens are shown from the start and don't count as letters, so that phrase has 11.
 
 ## Turns
 
 - A correct letter keeps the turn, with no limit on letters in a row. A player who reads the word well can win the round in one turn, and that is intended. A wrong letter or a wrong word guess passes it to the next player.
+- Each correct letter gives 10 seconds back to the turn timer, once per letter called, however many times it appears. The timer never goes past the time the turn started with, or past 5 seconds once the player is under Pressure, even if it hit them mid-turn (owner decisions 123 and 163).
 - When the turn timer reaches zero, nothing happens by itself: the host passes the turn. That resets the streak but doesn't count as a wrong letter.
 - The turn timer pauses while the host looks at the word, has the game menu open or presses pause. So does every other countdown: the defense countdown, the pause after a miss and the shop timer.
+- When a letter earns a streak or prize card, the turn timer also pauses until the host continues, or, with a full hand, makes the discard choice. Then it waits for the card's animation ([cards.md](cards.md), Hand rules). A turn that starts right after a choice waits for it too.
 - A new game, from the lobby or Play Again, starts paused: the first turn's timer waits until the host resumes, so nobody loses time before everyone is at the table.
 - While the host's pause, the game menu or the word peek is on, the game refuses letters, word guesses, cards, defenses and shop choices until the host resumes.
 - On their turn, a player can guess the whole word instead of asking for a letter. Guessing outside the turn requires the Cut In card.
@@ -50,7 +52,20 @@ The host picks one of three modes in the lobby. The highest score wins in all of
 
 The host can end any game early. Ending it always shows the podium with the final scores.
 
-The end of each round shows the revealed word and one pedestal per player, as tall as their score. The podium uses the same pedestals with each player's place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
+The end of each round shows the revealed word and one pedestal per player. A pedestal is at least as tall as the player's score calls for, and taller when its content needs the room. A higher score never has a shorter pedestal than a lower one, and equal scores have equal heights.
+
+Each pedestal also shows where the player's points of the round came from. A source with no points isn't shown. Word and Letters show their points without Double, and Double shows the rest, so the sources add up to the round's points.
+
+- **Word:** the guesser's word points, after All or Nothing and any Toll.
+- **Toll:** all the points the player took with Toll. None of them count as Double's, for either player.
+- **Letters:** the player's letter points, X-Ray's included, after Curse.
+- **Double:** what the player would not have had without it: their doubled letter points minus the normal ones, and the word points they kept minus those they would have kept without Double, after the same Tolls.
+
+If All or Nothing wiped the round's points, only those earned later count, Double's included.
+
+After a correct guess, each letter it turned over shows its part of the word points before any Toll, Double's included. So the tiles add up to the word band plus the word's part of Double and any Toll.
+
+The podium uses the same pedestals, as tall as each player's score, with their place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
 
 Players who tie for first share the win.
 

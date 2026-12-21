@@ -23,8 +23,8 @@ export function drawPrize(
 }
 
 /**
- * Revealing the starred position earns a prize card, unless X-Ray reveals it
- * or has already cost it this round. While a card waits for the player's
+ * Calling the starred position's letter earns a prize card; X-Ray or a word
+ * guess revealing it earns none, and X-Ray also costs it for the round. While a card waits for the player's
  * full-hand choice, the draw is held back, so it leaves out the hand as it is
  * after that choice; engine-resume-after-choice then calls `drawPrize`.
  */
@@ -34,7 +34,7 @@ export const prizeCard: GiveCardsOnReveal = (state, reveal, meta) => {
     !round ||
     round.prizePosition === null ||
     round.prizeLost ||
-    reveal.source === "x-ray" ||
+    reveal.source !== "letter" ||
     !reveal.positions.includes(round.prizePosition)
   )
     return state;

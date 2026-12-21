@@ -1,15 +1,20 @@
-import { timeLeft } from "../../engine/timer";
+import { useRef } from "react";
+
+import { isPaused } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
+import { useDrain } from "../../hooks/useDrain";
 import { t } from "../../i18n";
-import { geometry, ring, ringTone, type RingSize } from "./variants";
+import { geometry, msLeft, ring, ringTone, type RingSize } from "./variants";
 
 interface CountdownRingProps {
   timer: PublicTimer;
   now: number;
-  /** lg 416 (defense), md 250 (after a miss), sm 120 (shop), xs 92 (admin). */
+  /** lg 416 (defense), md 250 (after a miss), sm 120 (shop), xs 66 (admin), or what `--ring` says. */
   size: RingSize;
   /** Red at this many seconds or fewer. Default 4. */
   warnSeconds?: number;
+  /** xs only: a brass number, for a clock that waits on someone else's move. */
+  quiet?: boolean;
   className?: string;
 }
 
@@ -18,17 +23,22 @@ export function CountdownRing({
   now,
   size,
   warnSeconds = 4,
+  quiet = false,
   className,
 }: CountdownRingProps) {
-  const ms = timeLeft(timer, now);
+  const arc = useRef<SVGCircleElement>(null);
+  const ms = msLeft(timer, now);
   const seconds = Math.ceil(ms / 1000);
-  const paused = timer.endsAt === null;
-  const slots = ring({ tone: ringTone(timer, now, warnSeconds), size });
+  const paused = isPaused(timer, now);
+  const slots = ring({ tone: ringTone(timer, now, warnSeconds), size, quiet });
 
   const g = geometry[size];
-  const box = g.outer * 2;
   const circumference = 2 * Math.PI * g.ring;
-  const fraction = timer.durationMs > 0 ? ms / timer.durationMs : 0;
+  const perMs = timer.durationMs > 0 ? circumference / timer.durationMs : 0;
+
+  useDrain(arc, ms, paused, (left) => ({
+    strokeDasharray: `${left * perMs} ${circumference}`,
+  }));
 
   return (
     <div
@@ -43,15 +53,12 @@ export function CountdownRing({
             : "ui-countdown-ring.label",
         { n: seconds },
       )}
-      className={`relative shrink-0 ${className ?? ""}`}
-      style={{ width: box, height: box }}
+      className={`${slots.root()} ${className ?? ""}`}
     >
       <svg
         aria-hidden="true"
-        width={box}
-        height={box}
-        viewBox={`${-g.outer} ${-g.outer} ${box} ${box}`}
-        className="block"
+        viewBox={`${-g.box / 2} ${-g.box / 2} ${g.box} ${g.box}`}
+        className="block size-full overflow-visible"
       >
         <circle r={g.outer} className={slots.outer()} />
         <circle
@@ -61,10 +68,11 @@ export function CountdownRing({
           className={slots.track()}
         />
         <circle
+          ref={arc}
           r={g.ring}
           fill="none"
           strokeWidth={g.width}
-          strokeDasharray={`${fraction * circumference} ${circumference}`}
+          strokeDasharray={`${ms * perMs} ${circumference}`}
           transform="rotate(-90)"
           className={slots.arc()}
         />

@@ -79,8 +79,9 @@ describe("typed guesses against the word", () => {
     const next = reduce(game({}, {}, "maçã"), typed("MACA"));
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 8 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(player(next, "ana")?.score).toBe(8);
   });
@@ -159,8 +160,9 @@ describe("a guess with one tile hidden", () => {
     ]);
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 2 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
   });
 
@@ -197,7 +199,7 @@ describe("a guess that uncovers the prize star", () => {
     );
   });
 
-  it("a Cut In guess that uncovers the star earns it for the Cut In player", () => {
+  it("a Cut In guess that uncovers the star passes the Cut In player to getting", () => {
     const state = cutIn();
     const withStar = { ...state, round: { ...state.round!, prizePosition: 4 } };
     reduce(withStar, judge(true));
@@ -304,7 +306,7 @@ describe("a wrong guess by the last player in", () => {
       judge(false),
     );
     expect(next.phase).toEqual({ kind: "turn" });
-    expect(next.turn).toMatchObject({ player: "ana", guesses: 0 });
+    expect(next.turn).toMatchObject({ player: "ana" });
     expect(player(next, "ana")).toMatchObject({
       wrongGuesses: 1,
       out: false,
@@ -455,8 +457,9 @@ describe("the Cut In guess", () => {
     );
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "bruno" },
+      end: { kind: "guessed", by: "bruno", points: 12 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(player(next, "bruno")).toMatchObject({
       score: 12,
@@ -492,8 +495,9 @@ describe("the Cut In guess", () => {
     const next = reduce(missed, judge(true));
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 12 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
     expect(player(next, "ana")?.score).toBe(12);
     expect(player(next, "bruno")?.score).toBe(0);
@@ -533,8 +537,9 @@ describe("scores and streaks after a guess", () => {
     const next = reduce(missed, judge(true));
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "bruno" },
+      end: { kind: "guessed", by: "bruno", points: 12 },
       revealed: expect.any(Array),
+      lastPlayer: "bruno",
     });
     expect(next.players.map((p) => [p.score, p.streak])).toEqual([
       [0, 0],
@@ -575,8 +580,9 @@ describe("the end screen's turned positions on phrases", () => {
     const revealed = [0, 3, 6, 7, 8, 10, 11];
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 14 },
       revealed,
+      lastPlayer: "ana",
     });
     expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", revealed });
     expect(player(next, "ana")?.score).toBe(14);
@@ -594,8 +600,9 @@ describe("the end screen's turned positions on phrases", () => {
     );
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "bruno" },
+      end: { kind: "guessed", by: "bruno", points: 22 },
       revealed: [0, 1, 2, 4, 5, 7, 8, 9, 10, 11, 12],
+      lastPlayer: "ana",
     });
   });
 

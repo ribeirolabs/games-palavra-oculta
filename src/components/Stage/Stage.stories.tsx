@@ -118,16 +118,41 @@ export const Overlay: Story = {
   },
 };
 
+/** Only its overlay and controls, over whatever is behind. */
+export const Clear: Story = {
+  args: {
+    ...Overlay.args,
+    clear: true,
+    players: null,
+    word: null,
+    info: null,
+    footer: null,
+    controls,
+  },
+  render: (args) => (
+    <Box width={1440} height={900}>
+      <div className="relative size-full">
+        <div className="absolute inset-0">
+          <Stage {...slots} controls={controls} />
+        </div>
+        <div className="absolute inset-0">
+          <Stage {...args} />
+        </div>
+      </div>
+    </Box>
+  ),
+};
+
 /** A screen passing `null` or `false` gets no overlay layer and no controls line. */
 export const EmptySlots: Story = {
   args: { overlay: null, controls: false },
 };
 
-/** The stage in a window of another shape: it grows up to 2.4:1 and 4:3. */
+/** The stage in a window of another shape: it grows up to 2.4:1, and as tall as it gets. */
 const fit = (
   width: number,
   height: number,
-  bands: "none" | "x" | "y",
+  bands: "none" | "x",
   args: Partial<StageProps> = {},
 ): Story => ({
   args,
@@ -158,5 +183,7 @@ export const Fit2560x1080Overlay: Story = fit(2560, 1080, "none", {
 });
 /** Past 2.4:1: stone bands left and right. */
 export const Fit1920x600: Story = fit(1920, 600, "x");
-/** Past 4:3: stone bands above and below. */
-export const Fit1280x1024: Story = fit(1280, 1024, "y");
+/** Taller than 4:3: the players stay at the top, the footer at the bottom. */
+export const Fit1280x1024: Story = fit(1280, 1024, "none");
+/** A square window: the stage grows 1920 tall. */
+export const Fit1000x1000: Story = fit(1000, 1000, "none");

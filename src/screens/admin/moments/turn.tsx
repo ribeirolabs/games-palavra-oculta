@@ -1,15 +1,33 @@
+import { useState } from "react";
+
+import { selfPlay } from "../../../animations/self-play";
+import { useUndone } from "../../../animations/undone-play";
+import { riseIn } from "../../../components/AdminMoment/variants";
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
-import { getCard } from "../../../engine/cards";
+import { waitingOf } from "../../../components/StageFooter/wells";
+import { valueIconsOf } from "../../../components/ValueIcons/icons";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
-import type { Moment } from "../../moment";
-import { AdminCenter } from "../AdminScreen";
+import { handDetails, type Moment } from "../../moment";
 import { adminKeys } from "../shortcuts";
 
 /** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
 const Turn: Moment = ({ view, dispatch }) => {
   const now = useNow();
+  // The letters a card has just removed. As in AnimationQueue, events seen on
+  // mount are done, and an empty list (after an undo) resets the ids seen.
+  const [seen, setSeen] = useState(() =>
+    Math.max(0, ...view.events.map((event) => event.id)),
+  );
+  if (view.events.length === 0 && seen !== 0) setSeen(0);
+  const highlight = view.events.flatMap((event) =>
+    event.kind === "lettersRemoved" && event.id > seen ? event.letters : [],
+  );
+  // The controls rise in as Second Chance keeps the turn, not on an undo.
+  const { scene } = useUndone(view, selfPlay);
+  const kept = scene?.card === "second-chance";
+
   const { turn, turnTimer, pauseReasons } = view;
   const player = view.players.find((p) => p.id === turn?.player);
   if (
@@ -30,41 +48,39 @@ const Turn: Moment = ({ view, dispatch }) => {
     !turnTimer || timeLeft(turnTimer, now) === 0 || !canCallLetters;
 
   return (
-    <AdminCenter>
-      <AdminTurn
-        playerName={player.name}
-        turnTimer={turnTimer}
-        now={now}
-        paused={paused}
-        locked={pauseReasons.some((r) => heldByHost.includes(r))}
-        canPass={canPass}
-        letters={view.letters}
-        canCallLetters={canCallLetters}
-        wordValue={view.wordValue}
-        hand={player.hand}
-        // Cards that need a choice get Jogar with their wire-* task.
-        playable={view.playable.filter(
-          (card) => getCard(card)?.needs === "nothing",
-        )}
-        shortcuts={adminKeys(view)}
-        onPause={() =>
-          dispatch({ type: "setPause", reason: "manual", paused: !paused })
-        }
-        onPass={() => dispatch({ type: "passTurn" })}
-        onLetter={(letter) => dispatch({ type: "callLetter", letter })}
-        onCorrect={() => dispatch({ type: "judgeGuess", correct: true })}
-        onWrong={() => dispatch({ type: "judgeGuess", correct: false })}
-        onPlay={(card) =>
-          dispatch({ type: "playCard", player: player.id, card })
-        }
-        onOpenCard={(index) =>
-          dispatch({
-            type: "openCardDetails",
-            details: { kind: "hand", owner: player.id, index },
-          })
-        }
-      />
-    </AdminCenter>
+    <AdminTurn
+      className={kept ? riseIn : undefined}
+      playerName={player.name}
+      turnTimer={turnTimer}
+      now={now}
+      paused={paused}
+      locked={pauseReasons.some((r) => heldByHost.includes(r))}
+      canPass={canPass}
+      letters={view.letters}
+      highlight={highlight}
+      canCallLetters={canCallLetters}
+      wordValue={view.wordValue}
+      icons={valueIconsOf(view)}
+      hand={player.hand}
+      waiting={waitingOf(player)}
+      playable={view.playable}
+      closedReason={view.allOrNothingClosed}
+      shortcuts={adminKeys(view)}
+      onPause={() =>
+        dispatch({ type: "setPause", reason: "manual", paused: !paused })
+      }
+      onPass={() => dispatch({ type: "passTurn" })}
+      onLetter={(letter) => dispatch({ type: "callLetter", letter })}
+      onCorrect={() => dispatch({ type: "judgeGuess", correct: true })}
+      onWrong={() => dispatch({ type: "judgeGuess", correct: false })}
+      onPlay={(card) => dispatch({ type: "playCard", player: player.id, card })}
+      onOpenCard={(place) =>
+        dispatch({
+          type: "openCardDetails",
+          details: handDetails(player.id, place),
+        })
+      }
+    />
   );
 };
 

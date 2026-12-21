@@ -1,5 +1,7 @@
 // Every shape the game shares. Changing one later is its own small task.
 
+import type { WordEntry } from "../words";
+
 // --- Ids and cards ---
 
 export type PlayerId = string;
@@ -68,11 +70,12 @@ export interface HeldCard {
 }
 
 /**
- * When a card can be played: `turn` before a letter or guess, `afterMiss`
- * (Second Chance, Banned Letter), `defense`, `outOfTurn` (Cut In).
- * Banned Letter's after-miss pause is pending G12.
+ * When a card can be played: `turn` at any point of your own turn, `afterMiss`
+ * (Second Chance), `defense`, `outOfTurn` at any point of another player's
+ * turn (Cut In), `anyTurn` at any point of any player's turn (Pressure).
  */
-export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
+export type CardTiming =
+  "turn" | "afterMiss" | "defense" | "outOfTurn" | "anyTurn";
 
 /**
  * Which choosing step opens after `playCard`. Card Steal uses `target` and
@@ -91,6 +94,8 @@ export interface CardPlay {
   card: CardId;
   /** The played card's count, `null` for a card that doesn't expire. */
   roundsLeft?: number | null;
+  /** The hand index it was played from; only for a card that needs nothing. */
+  index?: number;
 }
 
 /**
@@ -139,7 +144,10 @@ export interface CardDefinition {
   maxWrongGuesses?(state: GameState, player: PlayerId, base: number): number;
   roundEnd?(state: GameState): GameState;
   /** The label a player's panel shows while this card's effect is on them. */
-  mark?(state: GameState, player: PlayerId): "cursed" | "blocked" | null;
+  mark?(
+    state: GameState,
+    player: PlayerId,
+  ): "cursed" | "blocked" | "tolled" | "pressured" | null;
 }
 
 /**
@@ -154,6 +162,8 @@ export interface ActiveEffect {
   on: PlayerId;
   sinceRound: number;
   spent: boolean;
+  /** The hand well a waiting Double or All or Nothing sits in. Missing in older saves: counts as 0. */
+  slot?: number;
 }
 
 export type CardSource =
@@ -183,6 +193,8 @@ export interface Player {
   streakFrozen: boolean;
   /** Points this round, for All or Nothing and "points this time". */
   roundPoints: number;
+  /** Double's part of the round's letter and X-Ray points. Missing when 0 and in older saves. */
+  doublePoints?: number;
   wrongGuesses: number;
   wrongLetters: number;
   out: boolean;
@@ -206,10 +218,29 @@ export interface Settings {
   shop: boolean;
   streakLength: number;
   shopPrices: Record<ShopOption, number>;
+  /** Missing in older saves: read it with `tickSeconds` from config. */
+  tickSeconds?: number;
 }
 
 export type RoundEnd =
-  | { kind: "guessed"; by: PlayerId }
+  | {
+      kind: "guessed";
+      by: PlayerId;
+      /** What the guess scored before any Toll. Missing only in older saves. */
+      points?: number;
+      /**
+       * What Tolls took from the guess: one entry per player, their Tolls added
+       * up, only above 0. Missing when nothing was taken and in older saves.
+       */
+      tolls?: { player: PlayerId; points: number }[];
+      /**
+       * Double's part of the word points the guesser kept after any Toll, and
+       * `2^n` for their `n` Doubles. Set together, only when that part is above
+       * 0; missing otherwise and in older saves.
+       */
+      doublePoints?: number;
+      doubleTimes?: number;
+    }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }
   | { kind: "nobody" };
@@ -242,9 +273,11 @@ export interface RoundState {
 
 export interface TurnState {
   player: PlayerId;
-  lettersCalled: number;
-  guesses: number;
-  cardsPlayed: number;
+  /**
+   * Turn time left when the open pick's cancel window started. `null`: the
+   * pick has no window. Missing before the turn's first pick and in older saves.
+   */
+  cancelFromMs?: number | null;
 }
 
 export type LetterState = "unused" | "correct" | "wrong" | "banned" | "removed";
@@ -261,6 +294,8 @@ export interface Timer {
   durationMs: number;
   /** `null` while paused. */
   endsAt: number | null;
+  /** Running, but the count only starts then: a streak card's or a full-hand choice's scene plays first. */
+  heldUntil?: number;
   remainingMs: number;
   /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */
   onExpire?: ActionInput;
@@ -289,13 +324,16 @@ export interface Attack {
   from: PlayerId;
   target: PlayerId;
   chain: ChainLink[];
+  /** Who played the card, through every redirect. Missing in older saves: the turn player. */
+  caster?: PlayerId;
   /** The attack card's count, `null` for a card that doesn't expire. */
   roundsLeft?: number | null;
 }
 
 /** No startup kind: with no game record the app shows the startup screen. */
 export type Phase =
-  | { kind: "lobby" }
+  /** `checking` while the words page is open. The list stays out of here: the TV sees the phase. */
+  | { kind: "lobby"; checking?: true }
   | { kind: "turn" }
   | { kind: "choosingTarget"; play: CardPlay }
   | { kind: "choosingPosition"; play: CardPlay }
@@ -321,6 +359,8 @@ export type Phase =
        * shown.
        */
       revealed?: number[];
+      /** Whose turn it was, still shown as the current player while the word is revealed. Missing on "nobody" and in older saves. */
+      lastPlayer?: PlayerId;
     }
   | {
       kind: "shop";
@@ -336,13 +376,17 @@ export type CardDetails =
   /** A card waiting for a full-hand choice: `PendingCard.id`. */
   | { kind: "pending"; id: number }
   /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
-  | { kind: "attack" };
+  | { kind: "attack" }
+  /** A Double or All or Nothing the player already played, active until their turn ends. No `card` is a Double, as in older saves. */
+  | { kind: "waiting"; owner: PlayerId; card?: "all-or-nothing" };
 
 /** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
 export type HeldBack =
   | { kind: "prizeDraw"; player: PlayerId }
   /** The rest of the next-round sequence after the last-place card: the shop, or the round start. */
-  | { kind: "shopOrRoundStart" };
+  | { kind: "shopOrRoundStart" }
+  /** The last-place cards stay on screen, for these players, until the host continues. */
+  | { kind: "lastPlaceCards"; players: PlayerId[] };
 
 /** Ids increase, so an animation replays only on a new event. */
 export type GameEvent = { id: number } & (
@@ -391,6 +435,44 @@ export type GameEvent = { id: number } & (
       revealed: number[];
     }
   | { kind: "podium"; winners: PlayerId[] }
+  /** A card left the hand and opened its choice. A card with nothing to choose sends none. */
+  | {
+      kind: "cardPlayed";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+    }
+  | { kind: "letterBanned"; player: PlayerId; letter: Letter }
+  /** Remove 1 Letter or Remove 3 Letters acted. */
+  | {
+      kind: "lettersRemoved";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+      /** The letters this play removed, in the order drawn. */
+      letters: Letter[];
+    }
+  | { kind: "doublePlayed"; player: PlayerId }
+  /**
+   * Every active Double of the player ended: `scored` on a right word guess,
+   * not when the turn or the round ends without one. None when a letter, an
+   * X-Ray, a Cut In guess or a leaving player ends it.
+   */
+  | { kind: "doubleEnded"; player: PlayerId; scored: boolean }
+  | { kind: "allOrNothingPlayed"; player: PlayerId }
+  /**
+   * The bet ended: `paid` tripled a right word guess, `wiped` took the round's
+   * points on a miss, `lost` did neither, because half or less was hidden at
+   * the guess or the turn ended without one. None when a letter, an X-Ray, a
+   * Cut In guess or a leaving player ends it.
+   */
+  | {
+      kind: "allOrNothingEnded";
+      player: PlayerId;
+      outcome: "paid" | "wiped" | "lost";
+    }
   | {
       kind: "shopBought";
       player: PlayerId;
@@ -408,6 +490,20 @@ export type GameEvent = { id: number } & (
   | { kind: "shopSkipped"; player: PlayerId; reason?: "broke" }
   /** Nobody could afford the cheapest option, so the shopping round never opened. */
   | { kind: "shopSkipped"; player: null; reason: "nobodyCanBuy" }
+  /** The last-place cards come up together and wait for the host. */
+  | { kind: "lastPlaceShown" }
+  /** The host continued: they go away. */
+  | { kind: "lastPlaceClosed" }
+  /**
+   * The full-hand choice was made, as in the action. It names no card, since
+   * one may be a face-down defense: the view before the action has them.
+   */
+  | {
+      kind: "incomingCardResolved";
+      /** The waiting card's id. */
+      pending: number;
+      discard: number | "new";
+    }
 );
 
 // --- Game state ---
@@ -432,8 +528,10 @@ export interface GameState {
   lastAction: ActionInput | null;
   /** Deterministic ids for timers, events and effects. */
   nextId: number;
-  /** Words already used in this game, so none repeats. Reset by a new game. */
+  /** Words played since the lobby, so none repeats, not even on play again. */
   usedWords: string[];
+  /** The checked words still to be played, in order. Missing without the words page and in older saves. */
+  words?: WordEntry[];
   /** Missing or empty: nothing held back. */
   heldBack?: HeldBack[];
 }
@@ -450,9 +548,24 @@ export type ActionInput =
   | { type: "renamePlayer"; player: PlayerId; name: string }
   | { type: "updateSettings"; settings: Partial<Settings> }
   | { type: "createGame" }
+  // Words page
+  /** Opens it, from the lobby or the podium. */
+  | { type: "openWords" }
+  /** Draws another word for the row. */
+  | { type: "swapWord"; index: number }
+  | {
+      type: "editWord";
+      index: number;
+      word: string;
+      category: WordEntry["category"];
+    }
+  /** Not in Rounds games, which list one word per round. */
+  | { type: "moreWords" }
   // Rounds
   | { type: "startRound" }
   | { type: "nextRound" }
+  /** Continuar on the last-place cards. */
+  | { type: "closeLastPlaceCards" }
   | { type: "endGame" }
   | { type: "playAgain" }
   | { type: "backToLobby" }
@@ -487,6 +600,7 @@ export type ActionInput =
   | { type: "playerLeaves"; player: PlayerId }
   | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
+  | { type: "setTickSeconds"; seconds: number }
   | { type: "undo" };
 
 /** Time and randomness come in with every action; the engine never makes them. */
@@ -524,6 +638,12 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   /** From the cards' `mark` hooks, so the view runs no card rule. */
   cursed: boolean;
   blocked: boolean;
+  tolled: boolean;
+  pressured: boolean;
+  /** `slot` is the first active Double's; `times` is 2 for one, 4 for two, 8 for three. */
+  waitingDouble: { slot: number; times: number } | null;
+  /** A played All or Nothing's well; `closed` once half or less of the word is hidden, so the guess counts as normal. */
+  waitingAllOrNothing: { slot: number; closed: boolean } | null;
 };
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
@@ -547,6 +667,13 @@ export interface PublicCardDetails {
   card: PublicCard;
 }
 
+/** A last-place card on screen; `at` opens its details. */
+export interface LastPlaceCard {
+  player: PlayerId;
+  card: PublicCard;
+  at: CardDetails;
+}
+
 /** For the TV. Face-down defenses are masked everywhere. */
 export interface PublicView {
   phase: Phase;
@@ -559,21 +686,31 @@ export interface PublicView {
   category: string | null;
   prizePosition: number | null;
   letters: Record<Letter, LetterState>;
-  /** Whose turn it is and what they did, e.g. `lettersCalled` for Cut In. */
+  /** Whose turn it is and what they did. */
   turn: TurnState | null;
   /** Computed by engine-public-view, so components never run rules. */
   nextPlayer: PlayerId | null;
   effects: ActiveEffect[];
+  /** Empty while the last-place cards are shown: the choice comes after them. */
   pendingCards: PublicPendingCard[];
+  /** The last-place cards waiting for the host to continue, in turn order. */
+  lastPlaceCards: LastPlaceCard[] | null;
   cardDetails: PublicCardDetails | null;
   /** Events of the last action. */
   events: PublicGameEvent[];
   turnTimer: PublicTimer | null;
   countdown: PublicTimer | null;
+  /** How long Cancelar still works on the open pick, or `null` for a pick with no limit and outside a pick. */
+  cancelWindow: PublicTimer | null;
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
-  /** What a correct guess scores now: double the hidden letters. Computed by engine-public-view. */
+  /** The card just played, when the last action was `playCard`; never a defense. */
+  lastCard: CardId | null;
+  /**
+   * What a correct guess scores now: double the hidden letters, with the
+   * guesser's active Doubles and All or Nothing counted, and Toll not.
+   */
   wordValue: number;
   /**
    * At a round end: who gets the last-place card and whether the podium comes
@@ -594,6 +731,14 @@ export type HostView = PublicView & {
   targets: PlayerId[];
   /** Computed by engine-public-view: players who can play Cut In now. */
   cutIn: PlayerId[];
+  /** Players who can play Pressure now, out of turn: never the turn player. */
+  pressure: PlayerId[];
+  /**
+   * Why the turn player's All or Nothing can't be played, one at a time:
+   * half or less of the word hidden, a bet already on, no round points.
+   * `null` when nothing blocks it, or with no round or turn.
+   */
+  allOrNothingClosed: "half" | "active" | "noPoints" | null;
 };
 
 // --- Translations ---

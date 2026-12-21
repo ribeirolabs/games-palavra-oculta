@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { config } from "../../engine/config";
 import type {
   PublicCard,
@@ -8,6 +10,7 @@ import type {
 import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
+import { HAND_APART, inStep } from "../idle";
 import { bought, shop } from "./variants";
 
 export interface ShopProps {
@@ -44,6 +47,10 @@ function cardName(card: PublicCard) {
     : t(`i18n-cards.${card.card}.name`);
 }
 
+/** A price tag or a mark moves with the `i`th card, which it lies on. */
+const withCard = (i: number) =>
+  ({ "--idle-at": `${i * HAND_APART}s` }) as CSSProperties;
+
 /** The shopping round over a dark backdrop, for `Stage`'s overlay slot. */
 export function Shop({
   player,
@@ -64,7 +71,7 @@ export function Shop({
   const [before, after] = t("ui-shop.ask").split("{name}");
 
   return (
-    <div className={s.root()}>
+    <div data-discarding={discarding || undefined} className={s.root()}>
       <div aria-hidden="true" className={s.backdrop()} />
       <div className={s.floor()} />
 
@@ -90,19 +97,27 @@ export function Shop({
       )}
 
       <div className={s.options()}>
-        {options.map((o) => {
+        {options.map((o, i) => {
           const price = prices[o];
           const affordable = price <= player.score;
           const other = option !== null && option !== o;
+          const dimmed = !affordable || other;
           const v = shop({
             rare: o === "rare",
-            dimmed: !affordable || other,
+            dimmed,
             faded: other,
           });
           const back = (
             <div className={v.zoom()}>
-              <Card card={{ faceDown: true, back: o }} />
+              <Card
+                card={{ faceDown: true, back: o }}
+                idle={dimmed ? undefined : "shown"}
+                idleAt={i * HAND_APART}
+              />
               <div
+                key={String(dimmed)}
+                ref={dimmed ? undefined : inStep}
+                style={withCard(i)}
                 role="img"
                 aria-label={
                   price === 1
@@ -153,10 +168,17 @@ export function Shop({
       <div className={s.hand()}>
         {player.hand.map((card, i) => (
           <div key={i} className={s.held()}>
-            <Card card={card} onClick={onOpenCard && (() => onOpenCard(i))} />
+            <Card
+              card={card}
+              idle={discarding ? "float" : undefined}
+              idleAt={i * HAND_APART}
+              onClick={onOpenCard && (() => onOpenCard(i))}
+            />
             {discarding &&
               (onDiscard ? (
                 <button
+                  ref={inStep}
+                  style={withCard(i)}
                   type="button"
                   aria-label={t("ui-shop.discard", { card: cardName(card) })}
                   onClick={() => onDiscard(i)}
@@ -165,7 +187,12 @@ export function Shop({
                   <Cross />
                 </button>
               ) : (
-                <div aria-hidden="true" className={s.mark()}>
+                <div
+                  ref={inStep}
+                  style={withCard(i)}
+                  aria-hidden="true"
+                  className={s.mark()}
+                >
                   <Cross />
                 </div>
               ))}

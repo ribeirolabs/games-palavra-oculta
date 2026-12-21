@@ -253,12 +253,18 @@ describe("resolveIncomingCard edge cases", () => {
     expect(resolve(state, 1, 4)).toBe(state);
   });
 
-  it("adds no event, so a swapped-out face-down defense isn't named", () => {
+  it("tells what was chosen without naming a card, which may be a face-down defense", () => {
     const state = game(
       [player("p1", ["reverse", "double", "x-ray"])],
-      [waiting(1, "curse")],
+      [waiting(1, "shield")],
     );
-    expect(resolve(state, 1, 0).events).toEqual([]);
+    for (const discard of [0, "new"] as const) {
+      const next = resolve(state, 1, discard);
+      expect(next.events).toEqual([
+        { id: 10, kind: "incomingCardResolved", pending: 1, discard },
+      ]);
+      expect(next.nextId).toBe(11);
+    }
   });
 
   it("leaves the state it was given untouched", () => {
@@ -272,6 +278,26 @@ describe("resolveIncomingCard edge cases", () => {
     resolve(state, 2, 1);
     expect(state).toEqual(before);
   });
+
+  it("keeps a second copy of a held defense in place of the discard", () => {
+    const state = game(
+      [player("p1", ["shield", "double", "x-ray"])],
+      [waiting(1, "shield")],
+    );
+    const next = resolve(state, 1, 1);
+    expect(next.players[0]?.hand).toEqual(
+      (["shield", "shield", "x-ray"] as const).map(toHeldCard),
+    );
+    expect(next.pendingCards).toEqual([]);
+  });
+
+  it("keeps a defense copy in an empty slot", () => {
+    const state = game([player("p1", ["reverse"])], [waiting(1, "reverse")]);
+    const next = resolve(state, 1, 1);
+    expect(handOf(next)).toEqual(["reverse", "reverse"]);
+    expect(next.pendingCards).toEqual([]);
+  });
+
   it("never puts a second copy of a held card into the hand", () => {
     const state = game(
       [player("p1", ["block", "curse", "x-ray"])],

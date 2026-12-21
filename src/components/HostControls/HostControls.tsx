@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { t } from "../../i18n";
 import * as styles from "./variants";
@@ -12,9 +18,11 @@ export interface HostAction {
   /** The real combos for `aria-keyshortcuts`, as `useShortcuts` names them: "Shift+ArrowRight". */
   shortcut?: string;
   icon?: ReactNode;
-  /** `accent` is a text button in gold, as "Chutar a palavra" at zero. */
-  tone?: "plain" | "accent" | "outline" | "gold" | "danger";
+  /** `accent` is a text button in gold, as "Chutar a palavra" at zero; `neutral` is framed in grey, as "Não usar". */
+  tone?: "plain" | "accent" | "outline" | "neutral" | "gold" | "danger";
   disabled?: boolean;
+  /** One line at the left of the button, as why Jogar is greyed. It is never cut: the status gives way. */
+  note?: ReactNode;
   onClick: () => void;
 }
 
@@ -28,7 +36,9 @@ export interface HostControlsProps {
     text: string;
     detail?: string;
     tone?: "quiet" | "plain" | "danger";
-    detailTone?: "plain" | "gold";
+    detailTone?: "plain" | "gold" | "prize";
+    /** The button right after the text, as "Continuar" under the host's pause. */
+    action?: HostAction;
   };
   /** Right-aligned, in order. */
   actions: HostAction[];
@@ -46,14 +56,20 @@ function ActionButton({
     tone: action.tone,
     disabled: action.disabled ?? false,
   });
-  return (
+  const noteId = useId();
+  const button = (
     <button
       type="button"
       disabled={action.disabled}
+      aria-describedby={action.note ? noteId : undefined}
       aria-keyshortcuts={action.shortcut}
       onClick={action.onClick}
       data-short={action.shortLabel ? "" : undefined}
-      className={s.base()}
+      className={s.base({
+        className: action.note
+          ? styles.fadeOff({ off: action.disabled ?? false })
+          : undefined,
+      })}
     >
       <span className={s.row()}>
         {action.icon}
@@ -69,6 +85,13 @@ function ActionButton({
         </span>
       )}
     </button>
+  );
+  if (!action.note) return button;
+  return (
+    <div className="flex shrink-0 items-center gap-4">
+      <div id={noteId}>{action.note}</div>
+      {button}
+    </div>
   );
 }
 
@@ -97,7 +120,7 @@ export function HostControls({
     if (!line || !key) return;
     const statuses = [...line.querySelectorAll("[data-status]")];
     const fit = () => {
-      // Widths measured in the fallback font would be wrong; fonts.ready runs this again.
+      // Widths measured in the fallback font would be wrong; loadingdone runs this again.
       if (document.fonts.status !== "loaded") return;
       const [left, right] = [line.firstElementChild!, line.lastElementChild!];
       const width = [...right.querySelectorAll("[data-short]")].reduce(
@@ -121,21 +144,27 @@ export function HostControls({
       if (!cut && spare >= fullWidth.current - width + 2) setShortFor(null);
     };
     fit();
-    let live = true;
-    void document.fonts.ready.then(() => live && fit());
+    // On a cold load the fonts are asked for only after the first measurement, so it may have used
+    // the fallback font: start again from the full labels, whose stored width would be wrong too.
+    const refit = () => (short ? setShortFor(null) : fit());
+    document.fonts.addEventListener("loadingdone", refit);
     const observer = new ResizeObserver(fit);
     observer.observe(line);
     statuses.forEach((el) => observer.observe(el));
     return () => {
-      live = false;
+      document.fonts.removeEventListener("loadingdone", refit);
       observer.disconnect();
     };
-  }, [key, short, lead?.label]);
+  }, [key, short, lead?.label, status?.action?.label]);
 
   // The line tightens by its own width, so a story can set it.
   return (
     <div className="@container">
-      <div ref={lineRef} className={styles.line({ tone })}>
+      <div
+        ref={lineRef}
+        data-part="host-controls"
+        className={styles.line({ tone })}
+      >
         <div className="flex min-w-0 items-center gap-4.5">
           {lead && <ActionButton action={lead} />}
           {status && (
@@ -151,6 +180,7 @@ export function HostControls({
                   {status.detail}
                 </div>
               )}
+              {status.action && <ActionButton action={status.action} />}
             </>
           )}
         </div>

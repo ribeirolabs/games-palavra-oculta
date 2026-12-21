@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Podium } from "../components/Podium/Podium";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
+import { placeOf, podiumSteps, WINNERS } from "./anim-podium.timing";
 import {
   ease,
   extraHeight,
@@ -14,15 +15,6 @@ import {
 } from "./motion";
 
 const { out, io } = ease;
-
-/** The reference's (start, duration) for each group below first, worst first. */
-const SLOTS: [number, number][] = [
-  [0.9, 0.8],
-  [2, 0.85],
-  [3.15, 0.9],
-  [4.5, 1.05],
-];
-const WINNERS = 1.7;
 
 /**
  * The pedestals rise from last place up, counting their scores, and the
@@ -49,23 +41,12 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
         (node) => node.textContent === text,
       );
 
-    // As Podium: 1 + the number of players with more points
+    const scores = players.map((p) => p.score);
     const placed = players.map((p) => ({
       ...p,
-      place: 1 + players.filter((q) => q.score > p.score).length,
+      place: placeOf(p.score, scores),
     }));
-    const places = [...new Set(placed.map((p) => p.place))]
-      .filter((place) => place > 1)
-      .sort((a, b) => b - a);
-    // Past four groups, the worst share the first slot, 0.1 s apart.
-    const extra = Math.max(places.length - SLOTS.length, 0);
-    const slot = (k: number): [number, number] => {
-      const [start, duration] = SLOTS[Math.max(k - extra, 0)]!;
-      return [start + Math.min(k, extra) * 0.1, duration];
-    };
-    const last = places.length ? slot(places.length - 1) : null;
-    const w = last ? last[0] + last[1] + 0.7 : 0.9;
-    const h = w + WINNERS + 0.3;
+    const { rise, winnersAt: w, titleAt: h, length } = podiumSteps(scores);
 
     const counts: {
       score: HTMLElement;
@@ -89,9 +70,7 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
       )?.parentElement;
 
       const winner = player.place === 1;
-      const [start, duration] = winner
-        ? [w, WINNERS]
-        : slot(places.indexOf(player.place));
+      const [start, duration] = winner ? [w, WINNERS] : rise(player.place);
       const end = start + duration;
 
       // Below the frame, in the row's zoomed px
@@ -161,7 +140,7 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
       0.32,
       out,
     );
-    after(h + 2.8, onDone);
+    after(length, onDone);
 
     // Each score follows its column's eased rise, as the reference's tween.
     let frame = 0;
@@ -179,6 +158,8 @@ export default function PodiumAnimation({ view, onDone }: AnimationProps) {
     return () => {
       stop();
       cancelAnimationFrame(frame);
+      // A second run, as in StrictMode, finds each score by its text.
+      for (const { score, to } of counts) score.textContent = String(to);
     };
   }, [players, onDone]);
 

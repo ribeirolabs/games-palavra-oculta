@@ -16,7 +16,6 @@ function setup(
     hands?: Partial<Record<string, CardId[]>>;
     players?: Partial<Record<string, Partial<Player>>>;
     phase?: Phase;
-    lettersCalled?: number;
   } = {},
 ): GameState {
   const hands = options.hands ?? { bruno: ["cut-in"] };
@@ -29,9 +28,6 @@ function setup(
     ),
     turn: {
       player: "ana",
-      lettersCalled: options.lettersCalled ?? 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     ...(options.phase && { phase: options.phase }),
   });
@@ -141,14 +137,21 @@ describe("cut-in", () => {
     expect(next.turnTimer).toMatchObject({ endsAt: 80000 });
   });
 
-  it("is refused after a letter", () => {
+  it("is accepted after a letter", () => {
     const called = act(setup(), { type: "callLetter", letter: "E" }, 5000);
-    expect(cutIn(called)).toBe(called);
+    expect(cutIn(called).phase).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
-  it("is refused after a wrong letter kept by Second Chance", () => {
-    const state = setup({ lettersCalled: 1 });
-    expect(cutIn(state)).toBe(state);
+  it("is accepted after a wrong letter kept by Second Chance", () => {
+    expect(
+      cutIn(setup({ players: { ana: { wrongLetters: 1 } } })).phase,
+    ).toEqual({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
   it("is refused on your own turn", () => {
@@ -189,7 +192,7 @@ describe("cut-in", () => {
     });
     expect(hostView(state).cutIn).toEqual(["bruno"]);
     const called = act(state, { type: "callLetter", letter: "E" }, 5000);
-    expect(hostView(called).cutIn).toEqual([]);
+    expect(hostView(called).cutIn).toEqual(["bruno"]);
     expect(hostView(cutIn(state)).cutIn).toEqual([]);
   });
 

@@ -1,0 +1,104 @@
+import {
+  HostControls,
+  type HostAction,
+} from "../../components/HostControls/HostControls";
+import type { HostView } from "../../engine/types";
+import { t } from "../../i18n";
+import type { Dispatch } from "../../storage/useGame";
+import { PausedLine } from "./PausedLine";
+import { togglePause, turnState } from "./turnState";
+import { undoAction } from "./undoAction";
+
+/** The turn's control line. */
+export function TurnControls({
+  view,
+  now,
+  dispatch,
+  onGuess,
+  onCards,
+}: {
+  view: HostView;
+  now: number;
+  dispatch: Dispatch;
+  onGuess: () => void;
+  onCards: () => void;
+}) {
+  const { locked, paused, atZero, limited, canPass } = turnState(view, now);
+  const player = view.players.find((p) => p.id === view.turn?.player);
+  const name = player?.name ?? "";
+  const passTurn = () => dispatch({ type: "passTurn" });
+  const onMenu = () =>
+    dispatch({ type: "setPause", reason: "menu", paused: true });
+
+  const guessAction = (tone: HostAction["tone"]): HostAction => ({
+    label: t("ui-host-controls.guessWord"),
+    keys: [t("ui-host-controls.keyEnter")],
+    shortcut: "Enter",
+    tone,
+    disabled: locked,
+    onClick: onGuess,
+  });
+  const passAction = (tone?: HostAction["tone"]): HostAction => ({
+    label: t("ui-host-controls.passTurn"),
+    keys: [t("ui-host-controls.keyPass")],
+    shortcut: "Shift+ArrowRight",
+    tone,
+    disabled: !canPass,
+    onClick: passTurn,
+  });
+  // Greyed out, not hidden, while no card can be played: the player still has them.
+  const cards: HostAction[] = player?.hand.length
+    ? [
+        {
+          label: t("ui-host-controls.cards"),
+          disabled: locked || view.playable.length === 0,
+          onClick: onCards,
+        },
+      ]
+    : [];
+  const undo = undoAction(view, dispatch);
+  const running: HostAction[] = [
+    ...cards,
+    {
+      label: t("ui-host-controls.pause"),
+      keys: [t("ui-host-controls.keySpace")],
+      shortcut: "Space",
+      onClick: () => togglePause(view, dispatch),
+    },
+    passAction(),
+    undo,
+  ];
+
+  if (paused) {
+    return <PausedLine view={view} dispatch={dispatch} />;
+  } else if (atZero) {
+    return (
+      <HostControls
+        tone="danger"
+        status={{
+          text: t("ui-host-controls.timeUp", { name }),
+          tone: "danger",
+        }}
+        actions={[guessAction("accent"), passAction("danger"), undo]}
+        onMenu={onMenu}
+      />
+    );
+  } else if (limited) {
+    return (
+      <HostControls
+        // The stage lights the player's panel, so the line names no one.
+        status={{ text: t("ui-host-controls.noLetters") }}
+        actions={[guessAction("outline"), ...running]}
+        onMenu={onMenu}
+      />
+    );
+  } else {
+    return (
+      <HostControls
+        lead={guessAction("outline")}
+        actions={running}
+        onMenu={onMenu}
+      />
+    );
+  }
+}

@@ -1,8 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { canPlayCard } from "./actions/playCard";
+import allOrNothing from "./cards/all-or-nothing";
+import double from "./cards/double";
+import secondChance from "./cards/second-chance";
+import toll from "./cards/toll";
+import { reduce } from "./reduce";
+import { closeRound } from "./round";
 import type {
+  ActionInput,
+  ActiveEffect,
   CardDefinition,
   CardId,
   GameState,
@@ -39,6 +47,13 @@ function fake(id: CardId, hooks: Partial<CardDefinition>): CardDefinition {
 }
 
 const serialized = (value: unknown) => JSON.stringify(value);
+
+function freeze(value: unknown): void {
+  if (value && typeof value === "object") {
+    Object.values(value).forEach(freeze);
+    Object.freeze(value);
+  }
+}
 
 const roundEnd: GameState["phase"] = {
   kind: "roundEnd",
@@ -128,6 +143,132 @@ describe("the word", () => {
     );
     expect(view.lastActionType).toBe("guessWord");
     expect(serialized(view)).not.toContain("queixo");
+  });
+});
+
+describe("the word's value", () => {
+  // The real cards: the value must follow their own scoring.
+  beforeEach(() => {
+    for (const card of [double, allOrNothing, toll, secondChance])
+      cards[card.id] = card;
+  });
+
+  const on = (player: string, ...ids: CardId[]): ActiveEffect[] =>
+    ids.map((card, i) => ({
+      id: 100 + i,
+      card,
+      from: player,
+      on: player,
+      sinceRound: 1,
+      spent: false,
+    }));
+  const value = (state: GameState) => publicView(state).wordValue;
+  const act = (state: GameState, input: ActionInput) =>
+    reduce(state, { ...input, now: 1000, seed: 1 });
+  const cutIn: GameState["phase"] = { kind: "cutInGuess", player: "bruno" };
+  // J0 A1 B2 U3 T4 I5 C6 A7 B8 A9
+  const aboveHalf = makeRound({ word: "jabuticaba", revealed: [0, 2, 6, 8] });
+  const atHalf = makeRound({ word: "jabuticaba", revealed: [1, 2, 7, 8, 9] });
+
+  const scored: [string, number, Partial<GameState>][] = [
+    ["no card", 22, {}],
+    ["one Double", 44, { effects: on("ana", "double") }],
+    ["two Doubles", 88, { effects: on("ana", "double", "double") }],
+    ["All or Nothing", 66, { effects: on("ana", "all-or-nothing") }],
+    [
+      "a Double and All or Nothing",
+      132,
+      { effects: on("ana", "double", "all-or-nothing") },
+    ],
+    [
+      "All or Nothing above half hidden",
+      36,
+      { round: aboveHalf, effects: on("ana", "all-or-nothing") },
+    ],
+    [
+      "All or Nothing at half hidden",
+      10,
+      { round: atHalf, effects: on("ana", "all-or-nothing") },
+    ],
+    [
+      "a Double and All or Nothing at half hidden",
+      20,
+      { round: atHalf, effects: on("ana", "double", "all-or-nothing") },
+    ],
+    ["another player's Double", 22, { effects: on("bruno", "double") }],
+    [
+      "a Cut In over the turn player's cards",
+      22,
+      { phase: cutIn, effects: on("ana", "double", "all-or-nothing") },
+    ],
+    [
+      "a Cut In by a player with a Double",
+      44,
+      { phase: cutIn, effects: on("bruno", "double") },
+    ],
+  ];
+
+  it.each(scored)("%s: %i, and the guess scores it", (_, points, over) => {
+    const state = makeState(over);
+    expect(value(state)).toBe(points);
+    const guesser = state.phase.kind === "cutInGuess" ? "bruno" : "ana";
+    const next = act(state, { type: "judgeGuess", correct: true });
+    expect(next.players.find((p) => p.id === guesser)?.score).toBe(points);
+  });
+
+  it("a wrong guess leaves the Double in the value, and so does Second Chance", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana", { hand: [toHeldCard("second-chance")] }),
+        makePlayer("bruno"),
+      ],
+      effects: on("ana", "double"),
+    });
+    const missed = act(state, { type: "judgeGuess", correct: false });
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(value(missed)).toBe(44);
+    const saved = act(missed, {
+      type: "playCard",
+      player: "ana",
+      card: "second-chance",
+    });
+    expect(saved.phase.kind).toBe("turn");
+    expect(saved.turn?.player).toBe("ana");
+    expect(value(saved)).toBe(44);
+  });
+
+  it("Toll doesn't lower the value", () => {
+    const tolled = on("ana", "toll").map((e) => ({ ...e, from: "bruno" }));
+    expect(value(makeState({ effects: tolled }))).toBe(22);
+    const both = [...tolled, ...on("ana", "double")];
+    expect(value(makeState({ effects: both }))).toBe(44);
+  });
+
+  it("no round is worth nothing, even with a Double", () => {
+    const effects = on("ana", "double");
+    expect(value(makeState({ round: null, effects }))).toBe(0);
+  });
+
+  it("with no turn, a leftover Double doesn't count", () => {
+    const effects = on("ana", "double");
+    expect(value(makeState({ turn: null, effects }))).toBe(22);
+  });
+
+  it("a round nobody won shows the plain value, a guessed one 0", () => {
+    const state = makeState({ effects: on("ana", "double") });
+    expect(value(closeRound(state, { kind: "nobody" }))).toBe(22);
+    expect(value(act(state, { type: "judgeGuess", correct: true }))).toBe(0);
+  });
+
+  it("showing the value uses no card up", () => {
+    const state = makeState({ effects: on("ana", "double", "all-or-nothing") });
+    freeze(state);
+    const view = hostView(state);
+    expect(view.wordValue).toBe(132);
+    expect(view.effects.map((e) => e.card)).toEqual([
+      "double",
+      "all-or-nothing",
+    ]);
   });
 });
 
@@ -270,6 +411,16 @@ describe("hidden defenses", () => {
   it("other events are passed as they are", () => {
     const events: GameState["events"] = [
       { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
+      { id: 2, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 },
+      { id: 3, kind: "letterBanned", player: "ana", letter: "B" },
+      {
+        id: 4,
+        kind: "lettersRemoved",
+        player: "ana",
+        card: "remove-3-letters",
+        index: 0,
+        letters: ["Z", "B", "F"],
+      },
     ];
     expect(publicView(makeState({ events })).events).toEqual(events);
   });
@@ -441,15 +592,6 @@ describe("playable cards", () => {
     expect(hostView(holding({}, ...anaHand)).playable).toEqual(["double"]);
   });
 
-  it("cards stay playable between correct letters", () => {
-    withCards();
-    const state = holding(
-      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
-      ...anaHand,
-    );
-    expect(hostView(state).playable).toEqual(["double"]);
-  });
-
   it("the view agrees with the action", () => {
     withCards();
     const states = [
@@ -578,7 +720,7 @@ describe("targets", () => {
     expect(hostView(makeState({ phase: choosing })).targets).toEqual(["bruno"]);
   });
 
-  it("a redirected attack skips the attacker and the player redirecting", () => {
+  it("a redirected attack can go to anyone but the player redirecting, the attacker included", () => {
     const state = makeState({
       phase: {
         kind: "choosingRedirectTarget",
@@ -586,7 +728,7 @@ describe("targets", () => {
       },
       players: ["ana", "bruno", "carla", "dani"].map((id) => makePlayer(id)),
     });
-    expect(hostView(state).targets).toEqual(["carla", "dani"]);
+    expect(hostView(state).targets).toEqual(["ana", "carla", "dani"]);
   });
 
   it("no targets outside a choosing step", () => {
@@ -631,12 +773,6 @@ describe("next player", () => {
       },
     });
     const state = structuredClone(makeState());
-    const freeze = (value: unknown): void => {
-      if (value && typeof value === "object") {
-        Object.values(value).forEach(freeze);
-        Object.freeze(value);
-      }
-    };
     freeze(state);
     const view = hostView(state);
     expect(seen).toEqual(["bruno"]);
@@ -788,6 +924,43 @@ describe("cursed and blocked marks", () => {
       cursed: true,
       blocked: true,
     });
+  });
+});
+
+describe("the waiting Double", () => {
+  const double = (id: number, slot?: number): ActiveEffect => ({
+    id,
+    card: "double",
+    from: "ana",
+    on: "ana",
+    sinceRound: 1,
+    spent: false,
+    ...(slot !== undefined && { slot }),
+  });
+  const waiting = (...effects: ActiveEffect[]) =>
+    publicView(makeState({ effects })).players.map((p) => p.waitingDouble);
+
+  it("only its owner has a waiting Double, with its slot and ×2", () => {
+    expect(waiting(double(50, 1))).toEqual([{ slot: 1, times: 2 }, null, null]);
+  });
+
+  it("two waiting Doubles are ×4 and three ×8, in the first one's slot", () => {
+    expect(waiting(double(50, 2), double(51, 0))[0]).toEqual({
+      slot: 2,
+      times: 4,
+    });
+    expect(waiting(double(50, 2), double(51, 0), double(52, 1))[0]).toEqual({
+      slot: 2,
+      times: 8,
+    });
+  });
+
+  it("nobody has a waiting Double when none was played", () => {
+    expect(waiting()).toEqual([null, null, null]);
+  });
+
+  it("a Double saved without its slot counts as slot 0", () => {
+    expect(waiting(double(50))[0]).toEqual({ slot: 0, times: 2 });
   });
 });
 

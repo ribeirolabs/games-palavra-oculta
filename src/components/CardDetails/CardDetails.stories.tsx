@@ -116,9 +116,12 @@ export const CloseButtons: Story = {
   ),
 };
 
-/** The admin's center column is 1000 px wide. */
-const inAdmin: Story["render"] = (args) => (
-  <div className="w-250 texture-stone p-6">
+/** The admin's center, under the moment's head. */
+const inAdmin: Story["render"] = (args, { parameters }) => (
+  <div
+    className="@container texture-stone p-5"
+    style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+  >
     <CardDetails {...args} />
   </div>
 );
@@ -149,4 +152,15 @@ export const AdminFaceDown: Story = {
     layout: "admin",
   },
   render: inAdmin,
+};
+
+export const AdminLongestText640: Story = {
+  ...AdminLongestText,
+  parameters: { boxWidth: 640 },
+};
+
+/** The text goes under the card. */
+export const AdminFaceDown460: Story = {
+  ...AdminFaceDown,
+  parameters: { boxWidth: 460 },
 };

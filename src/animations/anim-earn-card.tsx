@@ -2,24 +2,41 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
 import { IncomingCard } from "../components/IncomingCard/IncomingCard";
-import { footer } from "../components/StageFooter/variants";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
 import type { CardId, PublicView, Rarity } from "../engine/types";
+import { activePlayer, isHeldCard } from "../engine/view";
+import { HANDOVER } from "../hooks/useRevealing";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
+  CHOOSE_AT,
+  CHOOSE_HOLD,
+  DIAMONDS_LIGHT_AT,
+  FLIP_AT,
+  HAND_LENGTH,
+  HELD_LENGTH,
+  REDUCED_LENGTH,
+  TRAY_CHOOSE_AT,
+  TRAY_FLIP_AT,
+  TRAY_HAND_LENGTH,
+} from "./anim-earn-card.timing";
+import {
   ease,
-  extraHeight,
+  GLIDE,
+  handWell,
   home,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
+  sizeName,
   timeline,
   toLayer,
   track,
-  type Box,
   type Step,
 } from "./motion";
 
@@ -65,6 +82,8 @@ function byLabel(parts: Element, mine: Element, role: string, label: string) {
 function sceneOf(event: AnimationProps["event"], view: PublicView) {
   if (event.kind !== "cardEarned") return null;
   if (event.source === "shop" || event.source === "start") return null;
+  // anim-last-place shows these together.
+  if (event.source === "lastPlace" && view.lastPlaceCards) return null;
   const player = view.players.find((p) => p.id === event.player);
   if (!player) return null;
   // Cards earned later in the same action were appended after this one.
@@ -76,17 +95,28 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       !e.fullHand,
   ).length;
   const length = view.settings.streakLength;
+  // Shown until Continuar: the moment takes over, then anim-discard flies it.
+  const held = event.fullHand && isHeldCard(event, view.players);
   return {
+    held,
     card: event.card,
     source: event.source,
-    fullHand: event.fullHand,
+    fullHand: event.fullHand && !held,
+    // The choice comes up under the last scene; any other leads to a scene.
+    last: view.events.at(-1)?.id === event.id,
     player,
     length,
     trayLabel: t("ui-streak-tray.label", {
       count: Math.min(player.streak ?? 0, length),
       length,
     }),
-    inTurn: view.turn?.player === event.player && view.phase.kind === "turn",
+    // Their hand is in the footer, after the round's last letter too, until
+    // the results cover it.
+    inTurn:
+      activePlayer(view) === event.player &&
+      (view.phase.kind === "turn" ||
+        view.events.some((e) => e.kind === "roundEnded" && e.id > event.id)),
+    // The card's place in the hand.
     index: player.hand.length - 1 - later,
     tiles: view.tiles,
     prizePosition: view.prizePosition,
@@ -110,7 +140,6 @@ export default function EarnCardAnimation({
   const card = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
   const star = useRef<HTMLDivElement>(null);
-  const well = useRef<HTMLDivElement>(null);
   const [scene] = useState(() => sceneOf(event, view));
 
   useLayoutEffect(() => {
@@ -121,9 +150,9 @@ export default function EarnCardAnimation({
       return;
     }
     if (reducedMotion()) {
-      // The choose step is already on the screen under the layer.
-      if (scene.fullHand) onDone();
-      else tl.after(1.5, onDone);
+      // The choose step, or the held card, is already under the layer.
+      if (scene.fullHand || scene.held) onDone();
+      else tl.after(REDUCED_LENGTH, onDone);
       return tl.stop;
     }
     const parts = partsRoot(el) ?? el;
@@ -137,7 +166,7 @@ export default function EarnCardAnimation({
     let start: Frame[];
     // The flying card's opacity, as one track
     let shown: Frame[];
-    let flipAt = 1.3;
+    let flipAt = FLIP_AT;
     let streak = false;
     const realTray =
       scene.source === "streak"
@@ -146,7 +175,7 @@ export default function EarnCardAnimation({
     if (realTray && tray.current) {
       // Times of `ganha()` minus 0.45 s: its first beat played in anim-letter.
       streak = true;
-      flipAt = 1.5;
+      flipAt = TRAY_FLIP_AT;
       const at = toLayer(realTray, el);
       const copy = tray.current.firstElementChild as HTMLElement;
       tray.current.style.left = `${at.x}px`;
@@ -161,17 +190,18 @@ export default function EarnCardAnimation({
           [1.55, { opacity: 0 }],
         ]),
       );
-      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) =>
+      copy.querySelectorAll('[data-part="diamond"]').forEach((diamond, i) => {
+        const at = DIAMONDS_LIGHT_AT + 0.1 * i;
         track(
           tl.play,
           diamond,
           ...steps([
-            [0.4 + 0.1 * i, { scale: 1 }, out],
-            [0.52 + 0.1 * i, { scale: 1.35 }, io],
-            [0.68 + 0.1 * i, { scale: 1 }],
+            [at, { scale: 1 }, out],
+            [at + 0.12, { scale: 1.35 }, io],
+            [at + 0.28, { scale: 1 }],
           ]),
-        ),
-      );
+        );
+      });
       // Without its card slot, the card leaves from the tray's center
       const slot = copy.querySelector('[data-part="card-slot"]');
       const s = toLayer(slot ?? copy, el);
@@ -258,6 +288,19 @@ export default function EarnCardAnimation({
         ]),
       );
 
+    // Facing us, it turns slowly until it leaves. A full hand's waits for the choice.
+    if (!scene.fullHand)
+      track(
+        tl.play,
+        flying,
+        ...steps([
+          [flipAt + 0.55, { "--idle-card": 0 }, io],
+          [flipAt + 1.35, { "--idle-card": 1 }],
+          [3.15, { "--idle-card": 1 }, io],
+          [3.7, { "--idle-card": 0 }],
+        ]),
+      );
+
     // The reveal frame: veil, then caption; its own card is the flying one
     const veilAt = streak ? 0.8 : 0;
     const captionAt = streak ? 2.05 : 1.85;
@@ -267,7 +310,7 @@ export default function EarnCardAnimation({
     const caption = reveal?.querySelector('[data-part="caption"]');
 
     if (scene.fullHand) {
-      const T = streak ? 2.85 : 2.65;
+      const T = streak ? TRAY_CHOOSE_AT : CHOOSE_AT;
       track(tl.play, flying, ...steps([[0, big], ...start, [T, big]]));
       track(
         tl.play,
@@ -304,13 +347,26 @@ export default function EarnCardAnimation({
           ]),
         );
       const section = choose.current;
-      // The veil darkens from the reveal's 0.82 to the choose step's 0.93
+      const end = T + CHOOSE_HOLD;
+      // Without its tray, a streak card ends sooner than the choice counts on.
+      const under =
+        scene.source === "streak" && !streak
+          ? HANDOVER - (TRAY_CHOOSE_AT - CHOOSE_AT)
+          : HANDOVER;
+      // The veil darkens from the reveal's 0.82 to the choose step's 0.93, then
+      // fades over the choice's own, so the stage behind doesn't blink.
       track(
         tl.play,
         section?.querySelector('[data-part="veil"]'),
         ...steps([
           [T, { opacity: 0.82 / 0.93 }],
           [T + 0.3, { opacity: 1 }],
+          ...(scene.last
+            ? ([
+                [end - under, { opacity: 1 }],
+                [end, { opacity: 0 }],
+              ] satisfies Frame[])
+            : []),
         ]),
       );
       const hand = section?.querySelectorAll('[data-part="hand-card"]') ?? [];
@@ -358,7 +414,32 @@ export default function EarnCardAnimation({
           [T + 0.65, { translate: "0 0", opacity: 1 }],
         ]),
       );
-      tl.after(T + 1.2, onDone);
+      tl.after(end, onDone);
+      return tl.stop;
+    }
+
+    if (scene.held) {
+      track(tl.play, flying, ...steps([[0, big], ...start]));
+      track(tl.play, flying, ...steps(shown));
+      track(
+        tl.play,
+        veil,
+        ...steps([
+          [veilAt, { opacity: 0 }],
+          [veilAt + 0.4, { opacity: 1 }],
+          // Stays to the end: the moment's own veil is under it, and a fade
+          // here would stack the two and make the stage blink dark.
+        ]),
+      );
+      track(
+        tl.play,
+        caption,
+        ...steps([
+          [captionAt, { opacity: 0 }],
+          [captionAt + 0.3, { opacity: 1 }],
+        ]),
+      );
+      tl.after(HELD_LENGTH, onDone);
       return tl.stop;
     }
 
@@ -385,35 +466,40 @@ export default function EarnCardAnimation({
     );
     const path: Frame[] = [[0, big], ...start, [3.15, big, io]];
     let fade: Frame[] = [[3.7, { opacity: 1 }]];
-    const slot = scene.inTurn
-      ? byLabel(parts, el, "group", t("ui-stage-footer.hand"))?.children[
-          scene.index
-        ]
-      : undefined;
-    if (scene.inTurn) {
-      const x = 1235 + 201 * scene.index;
-      // The hand slot is on the footer, pinned to the bottom
-      const y = 816 + extraHeight(el);
+    const { index, player } = scene;
+    const waiting = waitingOf(player);
+    const held =
+      scene.inTurn && parts instanceof HTMLElement
+        ? handWell(parts, index, waiting)?.firstElementChild
+        : undefined;
+    if (held && parts instanceof HTMLElement) {
+      const { x, y, w } = toLayer(held, el);
+      const s = w / 186;
       path.push(
-        [3.7, P(x, y, 0.95), out],
-        [3.8, P(x, y - 4, 0.98), io],
-        [3.92, P(x, y, 0.95)],
+        [3.7, P(x, y, s), out],
+        [3.8, P(x, y - 4, s + 0.03), io],
+        [3.92, P(x, y, s)],
       );
-      // An empty well covers the slot, which already shows the new card
-      if (slot && well.current) {
-        const at: Box = toLayer(slot, el);
-        well.current.style.left = `${at.x}px`;
-        well.current.style.top = `${at.y}px`;
-        track(
-          tl.play,
-          well.current,
-          ...steps([
-            [0, { opacity: 1 }],
-            [3.7, { opacity: 1 }],
-            [3.7, { opacity: 0 }],
-          ]),
-        );
-      }
+      // The place already has the card: empty until it lands
+      track(
+        tl.play,
+        held,
+        ...steps([
+          [0, { opacity: 0 }],
+          [3.7, { opacity: 0 }],
+          [3.7, { opacity: 1 }],
+        ]),
+      );
+      const hand = {
+        index,
+        change: "in",
+        held: player.hand.length,
+        waiting,
+      } as const;
+      sizeName(tl.play, flying, hand, 3.15, 0.55, io);
+      // A letter opened the new place already, in anim-letter.
+      if (placesChange(hand) && scene.source === "steal")
+        moveHand(tl.play, parts, el, hand, 0, GLIDE);
     } else {
       const name = [...parts.querySelectorAll("*")].find(
         (e) =>
@@ -440,7 +526,7 @@ export default function EarnCardAnimation({
     }
     track(tl.play, flying, ...steps(path));
     track(tl.play, flying, ...steps([...shown, ...fade]));
-    tl.after(streak ? 4.45 : 4.55, onDone);
+    tl.after(streak ? TRAY_HAND_LENGTH : HAND_LENGTH, onDone);
     return tl.stop;
   }, [scene, onDone]);
 
@@ -456,15 +542,9 @@ export default function EarnCardAnimation({
   return (
     <div ref={root} className="absolute inset-0">
       {scene.source === "streak" && (
-        <div ref={tray} className="absolute opacity-0">
+        <div ref={tray} className="absolute flex opacity-0">
           <StreakTray streak={length} length={length} />
         </div>
-      )}
-      {scene.inTurn && !scene.fullHand && (
-        <div
-          ref={well}
-          className={footer().well({ className: "absolute opacity-0" })}
-        />
       )}
       <div ref={frame} className="absolute -inset-x-(--bleed) inset-y-0">
         <IncomingCard {...frameProps} step="reveal" />
@@ -502,7 +582,11 @@ export default function EarnCardAnimation({
         className="absolute top-0 left-0 h-[252px] w-[186px] opacity-0"
       >
         <div className="size-full transform-3d">
-          <Card card={earned} className="absolute inset-0 backface-hidden" />
+          <Card
+            card={earned}
+            idle="shown"
+            className="absolute inset-0 backface-hidden"
+          />
           {!earned.faceDown && (
             <Card
               card={{ faceDown: true, back: rarityOf(earned.card) }}

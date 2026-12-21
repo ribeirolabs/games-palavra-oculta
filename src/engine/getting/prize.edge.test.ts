@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeRound, makeState } from "../../fixtures";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import resolveHandlers from "../actions/resolveIncomingCard";
 import xRay from "../cards/x-ray";
 import { config } from "../config";
@@ -80,7 +81,7 @@ const resolve = (
   )(state, { pending, discard });
 
 describe("prize: how the star is revealed", () => {
-  it("an X-Ray on the star loses the prize, so a later word guess earns nothing", () => {
+  it("an X-Ray on the star loses the prize, so a later reveal of it earns nothing", () => {
     const afterXRay = xRay.play(
       withPrize(),
       { player: "ana", card: "x-ray" },
@@ -88,12 +89,12 @@ describe("prize: how the star is revealed", () => {
       { kind: "position", position: 4 },
     );
     expect(afterXRay.round?.prizeLost).toBe(true);
-    const guess: Reveal = {
+    const later: Reveal = {
       player: "bruno",
-      positions: [0, 1, 2, 5, 7, 8, 9, 10, 11, 12],
-      source: "guess",
+      positions: [4],
+      source: "letter",
     };
-    expect(prizeCard(afterXRay, guess, meta)).toBe(afterXRay);
+    expect(prizeCard(afterXRay, later, meta)).toBe(afterXRay);
   });
 
   it("a lost prize still lets the streak card through on the same letter", () => {
@@ -105,34 +106,30 @@ describe("prize: how the star is revealed", () => {
     expect(earnedEvents(next).map((e) => e.source)).toEqual(["streak"]);
   });
 
-  it("a word guess that reveals the star earns the prize even with a full hand", () => {
-    const state = setAna(withPrize(), {
-      hand: [held("shield"), held("block"), held("toll")],
-    });
+  it("a word guess that reveals the star and completes a streak earns only the streak card", () => {
+    const state = setAna(withPrize(), { streak: 3 });
     const guess: Reveal = {
       player: "ana",
       positions: [0, 1, 2, 4, 5],
       source: "guess",
     };
-    const next = prizeCard(state, guess, meta);
-    expect(next.pendingCards).toEqual([
-      expect.objectContaining({ player: "ana", source: "prize" }),
-    ]);
-    expect(prizeEarned(next)?.fullHand).toBe(true);
+    const next = afterReveal(state, guess, meta);
+    expect(earnedEvents(next).map((e) => e.source)).toEqual(["streak"]);
+    expect(next.heldBack ?? []).toEqual([]);
   });
 });
 
 describe("prize and streak on the same letter", () => {
-  it("with two cards in hand the streak card fills it and the prize waits, never the same card", () => {
+  it("with two cards in hand the streak card fills it after Continuar and the prize waits, never the same card", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const state = setAna(withPrize(), {
         streak: 3,
         hand: [held("remove-1-letter"), held("curse")],
       });
-      const next = afterReveal(state, reveal, { now: 0, seed });
+      const shown = afterReveal(state, reveal, { now: 0, seed });
+      const next = continueHeldCards(shown, 0, seed);
       const [streak, prize] = earnedEvents(next);
       expect(streak?.source).toBe("streak");
-      expect(streak?.fullHand).toBe(false);
       expect(prize?.source).toBe("prize");
       expect(prize?.fullHand).toBe(true);
       expect(hand(next)).toHaveLength(3);
@@ -140,7 +137,7 @@ describe("prize and streak on the same letter", () => {
       expect(next.pendingCards).toEqual([
         expect.objectContaining({ player: "ana", source: "prize" }),
       ]);
-      expect(next.heldBack).toBeUndefined();
+      expect(next.heldBack ?? []).toEqual([]);
     }
   });
 
@@ -150,7 +147,11 @@ describe("prize and streak on the same letter", () => {
         streak: 3,
         hand: [held("second-chance")],
       });
-      const next = afterReveal(state, reveal, { now: 0, seed });
+      const next = continueHeldCards(
+        afterReveal(state, reveal, { now: 0, seed }),
+        0,
+        seed,
+      );
       expect(earnedEvents(next).map((e) => e.source)).toEqual([
         "streak",
         "prize",
@@ -282,10 +283,10 @@ describe("held-back prize draws", () => {
       ),
     };
     fixed.values = [0.61, 0];
-    const afterBruno = drawPrize(state, "bruno", meta);
+    const afterBruno = continueHeldCards(drawPrize(state, "bruno", meta));
     expect(prizeEarned(afterBruno)?.card).toBe("double");
     fixed.values = [0.61, 0];
-    const afterAna = drawPrize(afterBruno, "ana", meta);
+    const afterAna = continueHeldCards(drawPrize(afterBruno, "ana", meta));
     expect(hand(afterAna)).toEqual(["double", "x-ray"]);
   });
 });

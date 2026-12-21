@@ -63,7 +63,7 @@ const effects = (state: GameState) =>
 const anaAgain = (state: GameState): GameState => ({
   ...state,
   phase: { kind: "turn" },
-  turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+  turn: { player: "ana" },
 });
 
 describe("all-or-nothing", () => {
@@ -80,8 +80,9 @@ describe("all-or-nothing", () => {
     expect(player(next, "ana")).toMatchObject({ score: 66, roundPoints: 40 });
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 36 },
       revealed: expect.any(Array),
+      lastPlayer: "ana",
     });
   });
 

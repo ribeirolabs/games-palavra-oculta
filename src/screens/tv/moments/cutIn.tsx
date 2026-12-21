@@ -1,3 +1,4 @@
+import { slideOf } from "../../../animations/turn-slide.timing";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
 import type { PublicView } from "../../../engine/types";
 import type { Moment } from "../../moment";
@@ -11,7 +12,8 @@ const CutIn: Moment<PublicView> = ({ view }) => {
       look="guessing"
       players={view.players}
       current={view.turn?.player ?? null}
-      tabs={[{ player: phase.player }]}
+      slide={slideOf(view)}
+      cutIn={[phase.player]}
     />
   );
 };

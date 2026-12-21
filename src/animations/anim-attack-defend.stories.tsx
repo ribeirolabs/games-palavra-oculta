@@ -132,7 +132,8 @@ interface Setup {
 
 /**
  * The view after the event, with the event put in by hand: the attack cards
- * that emit them are other tasks. A hit's mark is set on the target the same way.
+ * that emit them are other tasks. A hit's mark is set on the target the same way,
+ * and Pressure on Nina, who plays, leaves her 5 seconds.
  */
 function after({
   attack: partial,
@@ -150,6 +151,7 @@ function after({
     chain: [],
     ...partial,
   };
+  const cut = attack.card === "pressure" && attack.target === "nina";
   const view = publicView(
     makeState({
       players: ids.map((id) =>
@@ -164,14 +166,14 @@ function after({
         revealed: [0, 3],
         prizePosition: 5,
       }),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
       turnTimer: {
         id: "turn",
         kind: "turn",
         owner: "nina",
-        durationMs: 60000,
+        durationMs: cut ? 5000 : 60000,
         endsAt: null,
-        remainingMs: 45000,
+        remainingMs: cut ? 5000 : 45000,
       },
     }),
   );
@@ -189,6 +191,8 @@ function after({
               ...p,
               blocked: attack.card === "block",
               cursed: attack.card === "curse",
+              tolled: attack.card === "toll",
+              pressured: attack.card === "pressure",
             }
           : p,
       ),
@@ -285,11 +289,53 @@ export const Capture: Story = {
   }),
 };
 
-/** Davi held Reverse and let it through: the Block mark pops. */
+/** Davi held Reverse and let it through: the card lands on the Block mark, which pops. */
 export const HitAfterCountdown: Story = {
   args: after({
     lastAction: "letAttackThrough",
     hands: { davi: [up("reverse")] },
+  }),
+};
+
+/** The same with a Curse: the card lands on its mark. */
+export const CurseAfterCountdown: Story = {
+  args: after({
+    attack: { card: "curse" },
+    lastAction: "letAttackThrough",
+    hands: { davi: [up("reverse")] },
+  }),
+};
+
+/** Bia's Pressure on Nina, who held Reverse and let it through: 5 seconds show from the start. */
+export const PressureAfterCountdown: Story = {
+  args: after({
+    attack: { card: "pressure", from: "bia", target: "nina" },
+    lastAction: "letAttackThrough",
+    hands: { nina: [up("reverse")] },
+  }),
+};
+
+/** Davi's Pressure on Bia, out of turn: no duel, the card lands on the mark, which pops. */
+export const PressureNoCountdown: Story = {
+  args: after({
+    attack: { card: "pressure", from: "davi", target: "bia" },
+    lastAction: "chooseTarget",
+  }),
+};
+
+/** Toll on Bia, who holds no defense: the card lands on the Toll mark, which pops. */
+export const TollNoCountdown: Story = {
+  args: after({
+    attack: { card: "toll", target: "bia", roundsLeft: 2 },
+    lastAction: "playCard",
+  }),
+};
+
+/** Card Steal leaves no mark: the card lands on the name. */
+export const HitWithoutMark: Story = {
+  args: after({
+    attack: { card: "card-steal", target: "bia" },
+    lastAction: "playCard",
   }),
 };
 
@@ -300,7 +346,7 @@ export const HitTwoDefenses: Story = {
   }),
 };
 
-/** Curse on Bia, who holds no defense: no duel, the curse mark pops. */
+/** Curse on Bia, who holds no defense: no duel, the card lands on the Curse mark, which pops. */
 export const HitNoCountdown: Story = {
   args: after({
     attack: { card: "curse", target: "bia" },
@@ -319,14 +365,25 @@ export const HitAfterReverse: Story = {
   }),
 };
 
-/** Davi deflected it to Bia, who had no defense: it falls back in from the top. */
+/** Davi's Deflect fell back on Nina, who had no defense: the card starts on the right. */
 export const HitAfterDeflect: Story = {
   args: after({
     attack: {
-      target: "bia",
-      chain: [{ by: "davi", defense: "deflect", to: "bia" }],
+      target: "nina",
+      chain: [{ by: "davi", defense: "deflect", to: "nina" }],
     },
     lastAction: "playDefense",
+  }),
+};
+
+/** Davi picked Nina, who attacked and had no defense: the card leaves the target list, on the left. */
+export const HitAfterDeflectPick: Story = {
+  args: after({
+    attack: {
+      target: "nina",
+      chain: [{ by: "davi", defense: "deflect", to: "nina" }],
+    },
+    lastAction: "chooseRedirectTarget",
   }),
 };
 

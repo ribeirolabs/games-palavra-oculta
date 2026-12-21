@@ -19,6 +19,7 @@ export const defaultSettings: Settings = {
   hints: true,
   streakLength: config.streakLength.default,
   shopPrices: config.shopPrices,
+  tickSeconds: config.tickSeconds.default,
 };
 
 /**
@@ -138,7 +139,10 @@ const handlers: ActionHandlers = {
     if (
       !Number.isInteger(next.streakLength) ||
       next.streakLength < minStreakLength ||
-      next.streakLength > config.streakLength.max
+      next.streakLength > config.streakLength.max ||
+      // Only a value it was given: older saves have none.
+      (settings.tickSeconds !== undefined &&
+        !config.tickSeconds.choices.includes(settings.tickSeconds))
     ) {
       return state;
     }

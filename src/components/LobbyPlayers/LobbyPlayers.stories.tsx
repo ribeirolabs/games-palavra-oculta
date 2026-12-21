@@ -18,9 +18,12 @@ const meta = {
     onMove: fn(),
     onRename: fn(),
   },
-  // The column from lobby.html: 500 x 700.
-  decorators: (Story) => (
-    <div className="h-175 w-125">
+  // The column in a 1440 x 900 window: 498 x 696. A grid, as in the lobby, so the panel fills it.
+  decorators: (Story, { parameters }) => (
+    <div
+      className="grid h-174"
+      style={{ width: (parameters.width as number) ?? 498 }}
+    >
       <Story />
     </div>
   ),
@@ -58,6 +61,12 @@ export const LongNames: Story = {
       "Rui",
     ),
   },
+};
+
+/** The column in a 960px window: the rows tighten and the names are cut. */
+export const NarrowLongNames: Story = {
+  parameters: { width: 332 },
+  args: LongNames.args,
 };
 
 export const InvalidNames: Story = {

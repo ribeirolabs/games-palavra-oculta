@@ -44,9 +44,10 @@ describe("startingHand", () => {
     }
   });
 
-  it("no two copies in one hand", () => {
+  it("no two copies of a card that isn't a defense in one hand", () => {
     for (const hand of hands(sweep())) {
-      expect(new Set(hand).size).toBe(hand.length);
+      const others = hand.filter((card) => !isIn(defenses, card));
+      expect(new Set(others).size).toBe(others.length);
     }
   });
 
@@ -95,14 +96,16 @@ describe("startingHand", () => {
       meta,
     );
     expect(next.players.flatMap((p) => p.hand)).toHaveLength(16);
-    for (const p of next.players) {
-      expect(new Set(p.hand.map((h) => h.card)).size).toBe(2);
+    for (const hand of hands([next])) {
+      expect(hand).toHaveLength(2);
+      const others = hand.filter((card) => !isIn(defenses, card));
+      expect(new Set(others).size).toBe(others.length);
     }
   });
 });
 
 describe("startingHand edge cases", () => {
-  it("two players may open with the same card, but never one player twice", () => {
+  it("two players may open with the same card", () => {
     const shared = sweep().some((s) => {
       const [a, b] = s.players.map((p) => p.hand.map((h) => h.card));
       return a!.some((card) => b!.includes(card));

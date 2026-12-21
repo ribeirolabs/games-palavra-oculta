@@ -1,4 +1,5 @@
 import { settleIncoming } from "./resume";
+import { releaseTurnTimer } from "./timer";
 import type { Action, ActionHandlers, GameState, PauseReason } from "./types";
 
 /**
@@ -13,8 +14,13 @@ const refusedWhileHeld: Record<Action["type"], boolean> = {
   renamePlayer: false,
   updateSettings: false,
   createGame: false,
+  openWords: false,
+  swapWord: false,
+  editWord: false,
+  moreWords: false,
   startRound: false,
   nextRound: false,
+  closeLastPlaceCards: false,
   endGame: false,
   playAgain: false,
   backToLobby: false,
@@ -42,6 +48,7 @@ const refusedWhileHeld: Record<Action["type"], boolean> = {
   playerLeaves: false,
   playerJoins: false,
   setScreenMode: false,
+  setTickSeconds: false,
   undo: false,
 };
 
@@ -91,7 +98,7 @@ export function reduceWith(
   const handler = handlers[action.type] as
     ((state: GameState, action: Action) => GameState) | undefined;
   if (!handler) return state;
-  const given = { ...state, events: [] };
+  const given = { ...releaseTurnTimer(state, action.now), events: [] };
   const next = handler(given, action);
   if (next === given) return state;
   return { ...settleIncoming(state, next, action), lastAction: action };

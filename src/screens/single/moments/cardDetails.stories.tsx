@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { defenses } from "../../../engine/deck";
@@ -16,6 +17,12 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import {
+  betGame,
+  expectReason,
+  type BetSetup,
+} from "../../../fixtures/all-or-nothing-closed";
+import { expectResultsBehind } from "../../../fixtures/round-end-behind";
 import { t } from "../../../i18n";
 import { SingleScreen } from "../SingleScreen";
 
@@ -57,7 +64,7 @@ function open(
       revealed: [0, 1, 2, 4, 5, 9, 12],
       called: ["P", "A", "O", "D", "E", "S"],
     }),
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     nextId: 100,
     ...state,
   });
@@ -68,13 +75,16 @@ function open(
     { kind: "turn", owner: "nina", durationMs: 60_000 },
     now - 15_000,
   );
-  return reduce(timed, {
+  return show(timed, details);
+}
+
+const show = (state: GameState, details: CardDetails) =>
+  reduce(state, {
     type: "openCardDetails",
     details,
-    now,
+    now: Date.now(),
     seed: 0,
   });
-}
 
 const sent = (type: string, rest: object = {}) =>
   expect.objectContaining({ type, ...rest });
@@ -153,6 +163,47 @@ export const WaitingCard: Story = {
   },
 };
 
+/** The new card opened from a full-hand choice after the round: the results stay behind. */
+export const AtRoundEnd: Story = {
+  args: {
+    state: open(
+      { kind: "pending", id: 7 },
+      {
+        hands: {
+          nina: { hand: [up("block"), up("x-ray"), up("double")] },
+        },
+        state: {
+          phase: { kind: "roundEnd", end: { kind: "guessed", by: "leo" } },
+          turn: null,
+          pendingCards: [
+            { id: 7, player: "nina", card: "toll", source: "lastPlace" },
+          ],
+          pauseReasons: ["incomingCard"],
+        },
+      },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const choice = within(canvasElement).getByLabelText(
+      t("ui-incoming-card.region"),
+    );
+    await expectResultsBehind(choice);
+    const dialog = within(canvasElement).getByRole("dialog", {
+      name: t("ui-card-details.dialog"),
+    });
+    await expect(dialog).toBeVisible();
+    // Over the results, with no stone between them.
+    const { x, y, width, height } = canvasElement
+      .querySelector('[data-part="round-end"]')!
+      .getBoundingClientRect();
+    await expect(
+      dialog.contains(document.elementFromPoint(x + width / 2, y + height / 2)),
+    ).toBe(true);
+    const area = dialog.closest('[data-part="stage"]')!.parentElement!;
+    await expect(getComputedStyle(area).backgroundImage).toBe("none");
+  },
+};
+
 /** Leo's Block on Nina, opened from the countdown once wire-reaction lands. */
 export const AttackCard: Story = {
   args: {
@@ -224,5 +275,121 @@ export const EightPlayersLongName: Story = {
         hands: { maria: { hand: [up("cut-in", 3)] } },
       },
     ),
+  },
+};
+
+/** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason beside it. */
+const betClosed = (
+  setup: BetSetup,
+  reason: "half" | "active" | "noPoints",
+): Story => ({
+  args: {
+    state: show(betGame("single", setup), {
+      kind: "hand",
+      owner: "nina",
+      index: 0,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const play = within(canvasElement).getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeDisabled();
+    await expectReason(canvasElement, reason);
+    await expect(play).toHaveAccessibleDescription(
+      t(`all-or-nothing-closed.${reason}`),
+    );
+    // One line, 16 px left of Jogar and level with it, and nothing on the bar is cut.
+    const box = canvasElement
+      .querySelector('[data-part="closed-reason"]')!
+      .getBoundingClientRect();
+    const jogar = play.getBoundingClientRect();
+    await expect(box.height).toBeCloseTo(22, 0);
+    await expect(jogar.left - box.right).toBeCloseTo(16, 0);
+    await expect(box.top + box.bottom).toBeCloseTo(jogar.top + jogar.bottom, 0);
+    for (const status of canvasElement.querySelectorAll("[data-status]"))
+      await expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
+  },
+});
+
+export const BetClosedHalf: Story = betClosed({ called: "aeo" }, "half");
+export const BetClosedActive: Story = betClosed({ bet: true }, "active");
+export const BetClosedNoPoints: Story = betClosed(
+  { roundPoints: 0 },
+  "noPoints",
+);
+/** Half open and no points: the half-open one shows. */
+export const BetClosedBoth: Story = betClosed(
+  { called: "aeo", roundPoints: 0 },
+  "half",
+);
+
+/** The longest reason in a small window. */
+export const BetClosed1024: Story = {
+  ...BetClosedHalf,
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+};
+
+/** It closes with its details open: the bar stays 90 px, and no button moves. */
+export const BetClosesInDetails: Story = {
+  render: function Closes(args) {
+    const hand = { kind: "hand", owner: "nina", index: 0 } as const;
+    const [state, setState] = useState(() => betGame("single"));
+    return (
+      <>
+        <SingleScreen {...args} state={state} />
+        <div className="fixed top-0 left-0 z-50 flex gap-2">
+          <button type="button" onClick={() => setState(show(state, hand))}>
+            Open
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setState(show(betGame("single", { called: "aeo" }), hand))
+            }
+          >
+            Host
+          </button>
+        </div>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxes = () => {
+      const bars = canvasElement.querySelectorAll(
+        '[data-part="host-controls"]',
+      );
+      const bar = bars[bars.length - 1]!;
+      return [bar, ...bar.querySelectorAll("button, [data-status]")].map((el) =>
+        JSON.stringify(el.getBoundingClientRect()),
+      );
+    };
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+    await document.fonts.ready;
+    const play = canvas.getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeEnabled();
+    await expectReason(canvasElement, null);
+    const before = boxes();
+    await expect(JSON.parse(before[0]!)).toMatchObject({ height: 90 });
+    await userEvent.click(canvas.getByRole("button", { name: "Host" }));
+    await expectReason(canvasElement, "half");
+    await expect(play).toBeDisabled();
+    await expect(boxes()).toEqual(before);
+  },
+};
+
+/** The bet already on, opened after half of the word is open: Jogar is grey, and no reason shows. */
+export const PlayedBetClosed: Story = {
+  args: {
+    state: show(betGame("single", { called: "aeo", bet: true, hand: [] }), {
+      kind: "waiting",
+      owner: "nina",
+      card: "all-or-nothing",
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeDisabled();
+    await expectReason(canvasElement, null);
   },
 };

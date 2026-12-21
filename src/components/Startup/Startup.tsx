@@ -18,7 +18,8 @@ export function Startup({ mode, onPlay }: StartupProps) {
   const s = startup({ mode });
 
   const { width, height } = frameSize[mode];
-  useFit(rootRef, frameRef, width, height);
+  // Grows sideways so wide windows get no stone bands; backs shift by --bleed
+  useFit(rootRef, frameRef, width, height, "width");
 
   return (
     <div ref={rootRef} className={s.root()}>
@@ -30,14 +31,14 @@ export function Startup({ mode, onPlay }: StartupProps) {
           </div>
         </div>
         <div data-part="back-right" className={s.backRight()}>
-          <div className={s.backZoom()}>
+          <div className={s.backZoom({ class: "[--idle-at:2.6s]" })}>
             <CardBack />
           </div>
         </div>
         <div data-part="hero" className={s.hero({ class: "transform-3d" })}>
           <div className={s.heroZoom({ class: "transform-3d" })}>
             {/* The back only shows while the intro turns the card over */}
-            <div className="relative transform-3d">
+            <div className="idle-title relative transform-3d">
               <div className="backface-hidden">
                 <HeroCard />
               </div>
@@ -144,7 +145,7 @@ function HeroCard() {
     <div
       role="img"
       aria-label={t("ui-startup.name")}
-      className="h-[740px] w-[520px] rounded-[44px] bg-linear-165 from-gold-145 via-gold-260 via-35% to-gold-510 p-4 shadow-hero outline-4 outline-ink"
+      className="relative h-[740px] w-[520px] rounded-[44px] bg-linear-165 from-gold-145 via-gold-260 via-35% to-gold-510 p-4 shadow-hero outline-4 outline-ink"
     >
       <div className="relative flex h-full flex-col items-center rounded-[28px] bg-linear-to-b from-iron-730 to-iron-910 to-88%">
         <svg
@@ -197,6 +198,9 @@ function HeroCard() {
             part="name-letter"
           />
         </div>
+      </div>
+      <div className="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <div className="idle-light absolute inset-y-0 left-0 w-[250%]" />
       </div>
     </div>
   );

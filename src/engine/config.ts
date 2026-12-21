@@ -1,4 +1,4 @@
-import type { CardId, Rarity } from "./types";
+import type { CardId, Rarity, Settings } from "./types";
 
 // Tunable numbers of the game, in one place.
 // Labels: "Proposed" = tune in playtesting, "Scope" = stated by the scope,
@@ -58,14 +58,37 @@ export const config = {
   hiddenLimit: 0.5,
   // Scope (technical.md): seconds left when the turn timer warns
   timerWarningSeconds: 15,
+  // Scope (technical.md, Sound): last seconds of a countdown that tick; 0 is off
+  tickSeconds: { default: 10, choices: [0, 5, 10, 15] as readonly number[] },
+  // Scope (rules.md): turn seconds a correct letter gives back
+  correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
   pressureSeconds: 5,
+  // Scope (owner's answer, 2026-12-20): seconds those 5 wait while a scene
+  // covers the word. They cover the lengths in the animations' timing files.
+  pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
+  // Scope (rules.md, Turns): seconds the turn timer waits for the scene of a
+  // Continuar on a streak or prize card, or of a full-hand choice. They cover
+  // the animations' timing files.
+  choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
+  // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled
+  cancelWindowSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
   afterMissSeconds: 5,
+  /** A wrong letter's scene, which the pause's prompt stays hidden under. */
+  wrongLetterSceneMs: 1200,
+  // Scope: screens.md (words page): its first words, and each "10 more"
+  wordsPerPage: 10,
+  // Scope: screens.md (words page): characters in a typed word
+  maxWordLength: 23,
   // Scope: screens.md (lobby)
   minPlayers: 2,
   // Scope: screens.md (lobby)
   maxPlayers: 8,
 } as const;
+
+/** How many last seconds tick. The one place that reads the setting: older saves have none. */
+export const tickSeconds = (settings: Settings): number =>
+  settings.tickSeconds ?? config.tickSeconds.default;

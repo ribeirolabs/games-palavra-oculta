@@ -33,7 +33,7 @@ function table(
 ): GameState {
   return makeState({
     players: ids.map((id) => makePlayer(id, { hand: hands[id] ?? [] })),
-    turn: { player: ids[0]!, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: ids[0]! },
     ...overrides,
   });
 }
@@ -143,7 +143,9 @@ describe("block edge cases", () => {
     const carla = pass(s);
     expect(carla.turn?.player).toBe("carla");
     const ended = act(carla, { type: "judgeGuess", correct: true });
-    const next = act(ended, { type: "nextRound" });
+    const next = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(next.turn?.player).toBe("carla");
     const choosing = act(next, {
       type: "playCard",
@@ -217,7 +219,7 @@ describe("block edge cases", () => {
       },
     );
     expect(act(s, { type: "chooseRedirectTarget", target: "carla" })).toBe(s);
-    expect(hostView(s).targets).toEqual(["dani"]);
+    expect(hostView(s).targets).toEqual(["ana", "dani"]);
   });
 
   it("two players blocked at once both lose their turns, then both play", () => {
@@ -255,9 +257,6 @@ describe("block edge cases", () => {
     const back = pass(s);
     expect(back.turn).toEqual({
       player: "ana",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     });
     expect(back.turnTimer?.owner).toBe("ana");
     expect(blocks(back).every((e) => e.spent)).toBe(true);

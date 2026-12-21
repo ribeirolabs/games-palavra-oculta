@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
 
 import { AttackCountdown } from "../components/AttackCountdown/AttackCountdown";
+import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
 import { Stage } from "../components/Stage/Stage";
 import { TargetPicker } from "../components/TargetPicker/TargetPicker";
 import { startAttack } from "../engine/reaction";
@@ -10,6 +11,7 @@ import { defenses } from "../engine/deck";
 import { reduce } from "../engine/reduce";
 import type {
   ActionInput,
+  ActiveEffect,
   Attack,
   CardId,
   DefenseCardId,
@@ -21,6 +23,7 @@ import { publicView } from "../engine/view";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { t } from "../i18n";
 import { AnimationLayer } from ".";
+import AttackDefendAnimation from "./anim-attack-defend";
 import AttackRedirectAnimation from "./anim-attack-redirect";
 
 // Developer text, not game text.
@@ -41,22 +44,31 @@ const meta0 = { now: 0, seed: 1 };
 interface Setup {
   hands: Partial<Record<"nina" | "davi" | "bia", HeldCard[]>>;
   names?: Partial<Record<"nina" | "davi" | "bia", string>>;
+  /** Who is in the game; all three by default. */
+  players?: ("nina" | "davi" | "bia")[];
+  effects?: ActiveEffect[];
   /** Actions after Nina's Block on Davi, through the real engine. */
   actions: ActionInput[];
 }
 
 /** The view after the last action, whose events end in the redirect. */
-function viewAfter({ hands, names = {}, actions }: Setup): PublicView {
-  const ids = ["nina", "davi", "bia"] as const;
+function viewAfter({
+  hands,
+  names = {},
+  players = ["nina", "davi", "bia"],
+  effects = [],
+  actions,
+}: Setup): PublicView {
   const start = makeState({
-    players: ids.map((id) =>
+    players: players.map((id) =>
       makePlayer(id, {
         name: names[id] ?? id[0]!.toUpperCase() + id.slice(1),
         hand: hands[id] ?? [],
       }),
     ),
     round: makeRound({ word: "abacaxi", revealed: [0, 3], prizePosition: 5 }),
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+    turn: { player: "nina" },
+    effects,
   });
   const attack: Attack = {
     card: "block",
@@ -109,17 +121,31 @@ interface Size {
   height?: number;
 }
 
-function Replay({ width = 1920, height = 1080, ...setup }: Setup & Size) {
+interface Frame extends Size {
+  /** Play the hit that follows too, on the players row it flies to. */
+  thenHit?: boolean;
+}
+
+function Replay({
+  width = 1920,
+  height = 1080,
+  thenHit = false,
+  ...setup
+}: Setup & Frame) {
   const [view] = useState(() => viewAfter(setup));
   const [run, setRun] = useState(0);
-  const [done, setDone] = useState(false);
+  const [redirected, setRedirected] = useState(false);
+  const [landed, setLanded] = useState(false);
+  const done = redirected && (landed || !thenHit);
   const event = view.events.find((e) => e.kind === "attackRedirected");
+  const hit = view.events.find((e) => e.kind === "attackHit");
   return (
     <div>
       <button
         type="button"
         onClick={() => {
-          setDone(false);
+          setRedirected(false);
+          setLanded(false);
           setRun(run + 1);
         }}
       >
@@ -128,19 +154,39 @@ function Replay({ width = 1920, height = 1080, ...setup }: Setup & Size) {
       {done && "done"}
       <main className="relative" style={{ width, height }}>
         <Stage
-          players={null}
+          players={
+            thenHit && (
+              <PlayerRow>
+                {view.players.map((player) => (
+                  <PlayerPanel
+                    key={player.id}
+                    player={player}
+                    layout="tv"
+                    maxWrongLetters={null}
+                  />
+                ))}
+              </PlayerRow>
+            )
+          }
           word={null}
           info={null}
           footer={null}
-          overlay={<After view={view} />}
+          overlay={!thenHit && <After view={view} />}
         />
         <AnimationLayer>
-          {event && !done && (
+          {event && !redirected && (
             <AttackRedirectAnimation
               key={run}
               event={event}
               view={view}
-              onDone={() => setDone(true)}
+              onDone={() => setRedirected(true)}
+            />
+          )}
+          {hit && redirected && !done && (
+            <AttackDefendAnimation
+              event={hit}
+              view={view}
+              onDone={() => setLanded(true)}
             />
           )}
         </AnimationLayer>
@@ -167,6 +213,36 @@ async function expectCopyOrder(canvas: HTMLElement, ids: DefenseCardId[]) {
   await expect(shown.slice(-ids.length)).toEqual(
     ids.map((id) => t(`i18n-cards.${id}.name`)),
   );
+}
+
+/**
+ * Where the copy leaves the attack and the Deflect is where the countdown
+ * under it draws them. Finishes the animations in one go, before `onDone`.
+ */
+async function expectLanding(canvas: HTMLElement) {
+  const boxes = await waitFor(() => {
+    const regions = [...canvas.querySelectorAll('[role="region"]')];
+    expect(regions).toHaveLength(2);
+    const [under, copy] = regions;
+    copy!
+      .closest('[aria-hidden="true"]')!
+      .getAnimations({ subtree: true })
+      // An idle loop never ends.
+      .filter((animation) => !(animation instanceof CSSAnimation))
+      .forEach((animation) => animation.finish());
+    return (["block", "deflect"] as const).map((id) =>
+      [under, copy].map((region) =>
+        region!
+          .querySelector(
+            `[role="group"][aria-label="${t(`i18n-cards.${id}.name`)}"]`,
+          )!
+          .getBoundingClientRect(),
+      ),
+    );
+  });
+  for (const [under, copy] of boxes)
+    for (const side of ["left", "top", "right", "bottom"] as const)
+      await expect(Math.abs(copy![side] - under![side])).toBeLessThan(2);
 }
 
 const meta = {
@@ -316,6 +392,94 @@ export const DeflectLongNames: Story = {
     },
     actions: [{ type: "playDefense", card: "deflect" }],
   },
+};
+
+/** Nina and Davi only: the deflected Block falls back on Nina, who holds Shield. */
+export const DeflectFallback: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: { nina: [down("shield")], davi: [up("deflect")] },
+    actions: [{ type: "playDefense", card: "deflect" }],
+  },
+  play: ({ canvasElement }) => expectLanding(canvasElement),
+};
+
+/** Nina holds no defense: the attack falls back in, then flies to her name. */
+export const DeflectFallbackIntoHit: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: { davi: [up("deflect")] },
+    actions: [{ type: "playDefense", card: "deflect" }],
+    thenHit: true,
+  },
+  play: ({ canvasElement }) =>
+    waitFor(() => expect(canvasElement.textContent).toContain("done"), {
+      timeout: 5000,
+    }),
+};
+
+/** Davi reverses, Nina deflects, and Davi holds nothing more: it hits him. */
+export const DeflectFallbackInAChainIntoHit: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: { nina: [down("deflect")], davi: [up("reverse")] },
+    actions: [
+      { type: "playDefense", card: "reverse" },
+      { type: "playDefense", card: "deflect" },
+    ],
+    thenHit: true,
+  },
+  play: ({ canvasElement }) =>
+    waitFor(() => expect(canvasElement.textContent).toContain("done"), {
+      timeout: 5000,
+    }),
+};
+
+/** Davi's Shield fades before the attack lands where it was. */
+export const DeflectFallbackTwoDefenses: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: { nina: [down("shield")], davi: [up("deflect"), up("shield")] },
+    actions: [{ type: "playDefense", card: "deflect" }],
+  },
+};
+
+/**
+ * Davi reverses, Nina deflects it and it falls back on Davi, who holds Shield:
+ * the used Reverse is gone before the attack comes back in.
+ */
+export const DeflectFallbackInAChain: Story = {
+  args: {
+    players: ["nina", "davi"],
+    hands: {
+      nina: [down("deflect")],
+      davi: [up("reverse"), down("shield")],
+    },
+    actions: [
+      { type: "playDefense", card: "reverse" },
+      { type: "playDefense", card: "deflect" },
+    ],
+  },
+  play: ({ canvasElement }) => expectLanding(canvasElement),
+};
+
+/** Bia is already blocked, so only Nina can take it. */
+export const DeflectFallbackThreePlayers: Story = {
+  args: {
+    hands: { nina: [down("shield")], davi: [up("deflect")] },
+    effects: [
+      {
+        id: 0,
+        card: "block",
+        from: "nina",
+        on: "bia",
+        sinceRound: 1,
+        spent: false,
+      },
+    ],
+    actions: [{ type: "playDefense", card: "deflect" }],
+  },
+  play: ({ canvasElement }) => expectLanding(canvasElement),
 };
 
 /** A 21:9 window: the stage widens; the copies must reach its sides. */

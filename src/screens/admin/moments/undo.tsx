@@ -1,16 +1,17 @@
 import { tv } from "tailwind-variants";
 
-import { key } from "../../../components/HostControls/variants";
+import { keyChip } from "../../../components/AdminMoment/variants";
+import { UndoIcon } from "../../../components/HostControls/UndoIcon";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
 import { canUndo, undoAria, undoDetail, undoKeys } from "../../undo";
 
 const button = tv({
-  base: "flex h-14 w-[330px] items-center justify-center gap-2.5 rounded-[10px] border-2 px-3.5 font-ui text-lg/[1.1] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+  base: "flex min-h-10 w-full flex-none items-center justify-center gap-2 rounded-lg border-2 px-2.5 py-1 font-ui text-[15px]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
   variants: {
     disabled: {
-      false: "cursor-pointer border-iron-685 text-cream-300",
+      false: "cursor-pointer border-iron-685 text-brass-305",
       true: "cursor-default border-iron-800 bg-iron-910 text-iron-440",
     },
   },
@@ -33,49 +34,25 @@ const Undo: Moment = ({ view, dispatch }) => {
   const detail = undoDetail(view);
 
   return (
-    <div className="absolute bottom-5 left-5 flex h-16 w-[332px] items-end">
-      <button
-        type="button"
-        disabled={!enabled}
-        aria-keyshortcuts={undoAria}
-        onClick={click}
-        className={button({ disabled: !enabled })}
-      >
-        <svg
-          aria-hidden="true"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          className="flex-none"
-        >
-          <path
-            d="M9 3L3 9l6 6M4 9h10a6 6 0 0 1 0 12H8"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-          />
-        </svg>
-        <span>
+    <button
+      type="button"
+      disabled={!enabled}
+      aria-keyshortcuts={undoAria}
+      onClick={click}
+      className={button({ disabled: !enabled })}
+    >
+      <UndoIcon width="16" height="16" className="flex-none" />
+      {/* A long action takes a second line: it is never cut. */}
+      <span className="min-w-0">
+        <b className={enabled ? "text-cream-145" : undefined}>
           {t("wire-undo.undo")}
-          {/* The space outside the span, so the button's name keeps it too. */}
-          {detail && (
-            <>
-              {" "}
-              <span
-                className={
-                  enabled ? "font-normal text-brass-305" : "font-normal"
-                }
-              >
-                {`· ${detail}`}
-              </span>
-            </>
-          )}
-        </span>
-        <span aria-hidden="true" className={key()}>
-          {t("ui-host-controls.keyUndo")}
-        </span>
-      </button>
-    </div>
+        </b>
+        {detail && <> {`· ${detail}`}</>}
+      </span>
+      <span aria-hidden="true" className={keyChip}>
+        {t("ui-host-controls.keyUndo")}
+      </span>
+    </button>
   );
 };
 

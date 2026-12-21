@@ -1,0 +1,18 @@
+{
+  "scene": "rep_tempo",
+  "sounds": [
+    {
+      "file": "timer-tick",
+      "label": "Tick",
+      "level": 0.4,
+      "at": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "last": [5, 10]
+    },
+    {
+      "file": "timer-up",
+      "label": "Time's up",
+      "level": 0.5,
+      "at": [17]
+    }
+  ]
+}

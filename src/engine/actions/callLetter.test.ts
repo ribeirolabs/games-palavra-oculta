@@ -7,7 +7,7 @@ import {
 } from "../../fixtures";
 import type { OfferAfterMiss } from "../afterMiss";
 import { reduce } from "../reduce";
-import { startTimer } from "../timer";
+import { startTimer, timeLeft } from "../timer";
 import { publicView } from "../view";
 import type {
   Action,
@@ -104,8 +104,9 @@ describe("callLetter: a correct letter", () => {
     );
     const next = reduce(timed, call("E"));
     expect(next.phase.kind).toBe("turn");
-    expect(next.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
-    expect(next.turnTimer).toBe(timed.turnTimer);
+    expect(next.turn).toMatchObject({ player: "ana" });
+    // The same timer: a letter never starts a new one.
+    expect(next.turnTimer?.id).toBe(timed.turnTimer?.id);
   });
 
   it("each correct letter adds 1 to the streak", () => {
@@ -252,9 +253,9 @@ describe("callLetter: a correct letter", () => {
     expect(reduce(state, call("E"))).toBe(state);
   });
 
-  it("the player who banned a letter can call it", () => {
+  it("the player who banned a letter can't call it either", () => {
     const state = turn({}, { banned: [{ letter: "E", by: "ana" }] });
-    expect(reduce(state, call("E")).round?.revealed).toEqual([5, 9]);
+    expect(reduce(state, call("E"))).toBe(state);
   });
 
   it("the completing letter ends the round with its points kept", () => {
@@ -263,6 +264,7 @@ describe("callLetter: a correct letter", () => {
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end: { kind: "completed", by: "ana" },
+      lastPlayer: "ana",
     });
     expect(next.events.map((e) => e.kind)).toEqual([
       "letterRevealed",
@@ -323,6 +325,46 @@ describe("callLetter: a correct letter", () => {
   });
 });
 
+describe("callLetter: a correct letter gives 10 seconds back", () => {
+  const timed = (seconds: number, state = turn()) =>
+    startTimer(
+      state,
+      "turnTimer",
+      { kind: "turn", owner: "ana", durationMs: seconds * 1000 },
+      0,
+    );
+  const at = (state: GameState, letter: Letter, now: number) =>
+    reduce(state, { type: "callLetter", letter, now, seed: 1 });
+
+  it("a correct letter gives 10 seconds back, once per letter called", () => {
+    // O shows twice in "pão de queijo"
+    const next = at(timed(60), "O", 30000);
+    expect(timeLeft(next.turnTimer!, 30000)).toBe(40000);
+  });
+
+  it("the time never goes past the turn's starting time", () => {
+    const next = at(timed(60), "O", 4000);
+    expect(timeLeft(next.turnTimer!, 4000)).toBe(60000);
+  });
+
+  it("a turn under Pressure stays at 5 seconds", () => {
+    const next = at(timed(5), "O", 2000);
+    expect(timeLeft(next.turnTimer!, 2000)).toBe(5000);
+  });
+
+  it("a wrong letter gives no time back", () => {
+    offerAfterMiss.mockImplementation((state) => state);
+    const state = timed(60);
+    expect(at(state, "Z", 30000).turnTimer).toEqual(state.turnTimer);
+  });
+
+  it("getting sees the time already given back", () => {
+    at(timed(60), "O", 30000);
+    const seen = afterReveal.mock.calls[0]![0];
+    expect(timeLeft(seen.turnTimer!, 30000)).toBe(40000);
+  });
+});
+
 describe("callLetter: a wrong letter", () => {
   it("a wrong letter passes the turn", () => {
     const next = reduce(turn({ streak: 3 }), call("Z"));
@@ -380,12 +422,6 @@ describe("callLetter: a wrong letter", () => {
     expect(ana(given)?.wrongLetters).toBe(1);
     expect(player).toBe("ana");
     expect(meta).toEqual({ now: 1000, seed: 1 });
-  });
-
-  it("a wrong letter counts as calling a letter", () => {
-    reduce(turn(), call("Z"));
-    const [given] = offerAfterMiss.mock.calls[0] as unknown as [GameState];
-    expect(given.turn?.lettersCalled).toBe(1);
   });
 
   it("reaching the wrong-letter limit keeps the player in", () => {

@@ -69,14 +69,12 @@ describe("x-ray edge cases", () => {
     expect(doubled.round?.revealed).toEqual([1, 3, 5]);
   });
 
-  it("a cursed player with Double scores double, uses Double and stays cursed", () => {
+  it("a cursed player with Double scores double and keeps both effects", () => {
     const curse = effect("curse", "ana");
-    const next = xray(
-      makeState({ effects: [curse, { ...effect("double", "ana"), id: 51 }] }),
-      2,
-    );
+    const double = { ...effect("double", "ana"), id: 51 };
+    const next = xray(makeState({ effects: [curse, double] }), 2);
     expect(ana(next).score).toBe(4);
-    expect(next.effects).toEqual([curse]);
+    expect(next.effects).toEqual([curse, double]);
   });
 
   it("a cursed player X-Raying a single letter scores nothing and stays cursed", () => {

@@ -89,6 +89,7 @@ describe("chooseTarget", () => {
         from: "ana",
         target: "bruno",
         chain: [],
+        caster: "ana",
         roundsLeft: null,
       },
     });

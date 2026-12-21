@@ -11,17 +11,25 @@ export function toPodium(state: GameState): GameState {
   const ids = winners(state.players);
   return {
     ...state,
+    // Double and All or Nothing last only for their turn and Toll for its
+    // round, which end here too.
+    effects: state.effects.filter(
+      (e) =>
+        e.card !== "double" && e.card !== "all-or-nothing" && e.card !== "toll",
+    ),
     phase: { kind: "podium", winners: ids },
     events: [
       ...state.events,
       { id: state.nextId, kind: "podium", winners: ids },
     ],
     nextId: state.nextId + 1,
+    turn: null,
     turnTimer: null,
     countdown: null,
     pauseReasons: [],
     cardDetails: null,
     pendingCards: [],
+    heldBack: [],
   };
 }
 

@@ -3,6 +3,7 @@
 @import "./theme/colors.css";
 @import "./theme/shadows.css";
 @import "./theme/textures.css";
+@import "./theme/idle.css";
 
 @theme static {
   --font-*: initial;
@@ -14,9 +15,32 @@
   /* The TV boards' small lines: round, details, bars. */
   --text-stage-line: 36px;
   --text-stage-line--line-height: 40px;
+
+  /* A key a card has just removed, on the host's panel. Alphabet sets how long it holds and fades. */
+  --animate-removed-key: removed-key cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  @keyframes removed-key {
+    from {
+      border-color: var(--color-wrong-375);
+      background-color: var(--color-wrong-585);
+      color: white;
+    }
+  }
 }
 
 @layer base {
+  /* A scene holds a number at its old value without touching React's text: `data-held`. */
+  [data-held] {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+  }
+  [data-held]::after {
+    content: attr(data-held);
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    -webkit-text-fill-color: currentColor;
+  }
+
   body {
     font-family: var(--font-ui);
     color: var(--color-cream-300);

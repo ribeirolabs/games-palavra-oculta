@@ -1,3 +1,5 @@
+import { waitingAllOrNothing } from "../cards/all-or-nothing";
+import { waitingDouble } from "../cards/double";
 import { toHeldCard } from "../hand";
 import { setPauseReason } from "../timer";
 import type {
@@ -39,6 +41,22 @@ export function detailsCard(
     }
     return null;
   }
+  if (details.kind === "waiting") {
+    const bet = details.card === "all-or-nothing";
+    const waiting = bet
+      ? waitingAllOrNothing(state, details.owner)
+      : waitingDouble(state, details.owner);
+    return waiting
+      ? {
+          owner: details.owner,
+          // Played, so it no longer expires as a held rare card does.
+          card: {
+            ...toHeldCard(bet ? "all-or-nothing" : "double"),
+            roundsLeft: null,
+          },
+        }
+      : null;
+  }
   const { owner, index } = details;
   const card = Number.isInteger(index)
     ? state.players.find((p) => p.id === owner)?.hand[index]
@@ -50,6 +68,8 @@ export function detailsCard(
 function detailsKey(details: CardDetails): string {
   if (details.kind === "pending") return `pending:${details.id}`;
   if (details.kind === "attack") return "attack";
+  if (details.kind === "waiting")
+    return `waiting:${details.owner}:${details.card ?? "double"}`;
   return `hand:${details.owner}:${details.index}`;
 }
 
@@ -61,11 +81,15 @@ function detailsKey(details: CardDetails): string {
  */
 export default {
   openCardDetails(state, { details, now }) {
+    // Decision 111: no card opens while X-Ray's position is picked.
+    if (state.phase.kind === "choosingPosition") return state;
     if (!detailsCard(state, details)) return state;
     const open = state.cardDetails;
     if (open && detailsKey(open) === detailsKey(details)) return state;
     const stored: CardDetails =
-      details.kind === "pending" || details.kind === "attack"
+      details.kind === "pending" ||
+      details.kind === "attack" ||
+      details.kind === "waiting"
         ? details
         : { kind: "hand", owner: details.owner, index: details.index };
     return setPauseReason(

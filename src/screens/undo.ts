@@ -10,8 +10,14 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   renamePlayer: null,
   updateSettings: null,
   createGame: null,
+  openWords: null,
+  swapWord: null,
+  editWord: null,
+  moreWords: null,
   startRound: "wire-undo.startRound",
   nextRound: "wire-undo.nextRound",
+  // The round starts with it.
+  closeLastPlaceCards: "wire-undo.nextRound",
   endGame: "wire-undo.endGame",
   playAgain: null,
   backToLobby: null,
@@ -40,6 +46,7 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   playerLeaves: "wire-undo.playerLeaves",
   playerJoins: "wire-undo.playerJoins",
   setScreenMode: null,
+  setTickSeconds: null,
   undo: null,
 };
 
@@ -57,6 +64,9 @@ export function canUndo(view: PublicView): boolean {
 /** What Desfazer would undo, by kind: "letra", "Bloqueio". The one place labels gain detail. */
 export function undoDetail(view: PublicView): string | null {
   const { phase, lastActionType: type } = view;
+  // "Ver o pódio" sends nextRound, but no round started.
+  if (phase.kind === "podium" && type === "nextRound")
+    return t("wire-undo.podium");
   if (phase.kind === "cutInGuess" && type === "playCard")
     return t("i18n-cards.cut-in.name");
   if (type === "playCard" || type === "chooseTarget") {
@@ -65,7 +75,8 @@ export function undoDetail(view: PublicView): string | null {
         ? phase.play.card
         : phase.kind === "reaction"
           ? phase.attack.card
-          : null;
+          : // It resolved at once.
+            view.lastCard;
     if (card) return t(`i18n-cards.${card}.name`);
   }
   const key = type && what[type];

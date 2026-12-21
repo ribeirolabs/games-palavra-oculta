@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import type { CardId, HeldCard, Player } from "../../engine/types";
+import type { CardId, HeldCard, Player, PublicTimer } from "../../engine/types";
 import { publicView } from "../../engine/view";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { StealPicker, type StealPickerProps } from "./StealPicker";
@@ -92,6 +92,55 @@ export const AlreadyHeld: Story = {
   },
 };
 
+const turn = (paused: boolean): PublicTimer => ({
+  id: "turn",
+  kind: "turn",
+  owner: "nina",
+  durationMs: 60_000,
+  endsAt: paused ? null : 38_000,
+  remainingMs: 38_000,
+});
+
+/** The single screen's turn clock, in the word band. */
+export const TurnClock: Story = {
+  args: {
+    ...setup(),
+    ...host,
+    pickable: ["block", "x-ray"],
+    turnTimer: turn(false),
+    now: 0,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("38")).toBeVisible();
+    await expect(canvas.getByText("segundos")).toBeVisible();
+  },
+};
+
+export const TurnClockPaused: Story = {
+  args: { ...TurnClock.args, turnTimer: turn(true) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("38")).toBeVisible();
+    await expect(canvas.getByText("vez em pausa")).toBeVisible();
+  },
+};
+
+/** `pickable` without `onPick`: all dimmed, the reasons kept, no chips or buttons. */
+export const PausedPick: Story = {
+  args: {
+    ...setup(ninaHoldsXRay),
+    pickable: ["block"],
+    turnTimer: turn(true),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Nina já tem")).toBeVisible();
+    await expect(canvas.getByText("Virada")).toBeVisible();
+    await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};
+
 /** A rare card keeps its rounds left, shown as pips. */
 export const RareCard: Story = {
   args: {
@@ -157,10 +206,16 @@ export const Clicks: Story = {
   },
 };
 
-/** The 1000×636 center of the admin panel, under the moment's header. */
+/** The admin's center, under the moment's head. */
 const adminMeta = {
-  render: (args: StealPickerProps) => (
-    <div className="inline-block texture-stone p-6">
+  render: (
+    args: StealPickerProps,
+    { parameters }: { parameters: Record<string, unknown> },
+  ) => (
+    <div
+      className="@container texture-stone p-5"
+      style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+    >
       <StealPicker {...args} />
     </div>
   ),
@@ -188,4 +243,34 @@ export const AdminAlreadyHeld: Story = {
 export const AdminEmptyChoice: Story = {
   ...adminMeta,
   args: { ...setup(nothingToTake), ...host, layout: "admin", pickable: [] },
+};
+
+/** A long thief name wraps inside the card's 134 px column. */
+export const AdminLongNames: Story = {
+  ...adminMeta,
+  args: {
+    ...setup(longNames),
+    ...host,
+    layout: "admin",
+    pickable: ["cut-in"],
+  },
+  play: async ({ canvasElement }) => {
+    const owner = within(canvasElement).getByText(
+      "Carta de Maria Eduarda Albuquerque",
+    );
+    await expect(owner.offsetWidth).toBe(134);
+    await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
+  },
+};
+
+export const AdminNarrow640: Story = {
+  ...AdminLongNames,
+  parameters: { boxWidth: 640 },
+  play: undefined,
+};
+
+export const AdminNarrow460: Story = {
+  ...AdminLongNames,
+  parameters: { boxWidth: 460 },
+  play: undefined,
 };

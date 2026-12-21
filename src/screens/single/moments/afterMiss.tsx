@@ -1,87 +1,105 @@
 import { AfterMissPrompt } from "../../../components/AfterMissPrompt/AfterMissPrompt";
-import { HostControls } from "../../../components/HostControls/HostControls";
-import { Stage } from "../../../components/Stage/Stage";
-import type { Phase } from "../../../engine/types";
-import { useShortcuts } from "../../../hooks/useShortcuts";
+import {
+  HostControls,
+  type HostAction,
+} from "../../../components/HostControls/HostControls";
+import type { CardId, Phase } from "../../../engine/types";
+import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
-import type { Moment, MomentProps } from "../../moment";
+import type { MomentProps } from "../../moment";
+import { isCovered } from "../covered";
+import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 type AfterMissPhase = Extract<Phase, { kind: "afterMiss" }>;
 
-/** Plain fallback until `wire-after-miss`: the pause can only be declined. */
+/** single-screen, "Pausa depois de um erro": the host uses the card or moves on, also after zero. */
 function AfterMiss({
   view,
   dispatch,
+  onCardClick,
   phase,
 }: MomentProps & { phase: AfterMissPhase }) {
   const now = useNow();
   const player = view.players.find((p) => p.id === phase.player);
-  // The layers above take the keys and the clicks.
-  const covered =
-    view.pendingCards.length > 0 ||
-    view.cardDetails !== null ||
-    view.pauseReasons.includes("menu");
+  const covered = isCovered(view);
+  const playCard = (card: CardId) =>
+    dispatch({ type: "playCard", player: phase.player, card });
   const decline = () => dispatch({ type: "declineAfterMiss" });
-  useShortcuts(covered ? {} : { Escape: decline }, { capture: true });
+
+  const shortcuts: Shortcuts = {};
+  if (!covered) {
+    phase.cards.forEach((card, i) => {
+      shortcuts[String(i + 1)] = () => playCard(card);
+    });
+    shortcuts.Escape = decline;
+  }
+  useShortcuts(shortcuts, { capture: true });
 
   return (
-    <div className="fixed inset-0" inert={covered}>
-      <Stage
-        players={null}
-        word={null}
-        info={null}
-        footer={null}
-        overlay={
-          view.countdown && (
-            <AfterMissPrompt
-              layout="stage"
-              playerName={player?.name ?? phase.player}
-              cards={phase.cards}
-              miss={
-                phase.missed
-                  ? { kind: "letter", letter: phase.missed }
-                  : { kind: "guess" }
-              }
-              countdown={view.countdown}
-              now={now}
-              onOpenCard={(card) => {
-                const index =
-                  player?.hand.findIndex(
-                    (held) => !held.faceDown && held.card === card,
-                  ) ?? -1;
-                if (index >= 0)
-                  dispatch({
-                    type: "openCardDetails",
-                    details: { owner: phase.player, index },
-                  });
-              }}
-            />
-          )
-        }
-        controls={
-          <HostControls
-            actions={[
-              {
-                label: t("ui-after-miss-prompt.decline"),
-                keys: [t("ui-host-controls.keyEsc")],
-                shortcut: "Escape",
-                onClick: decline,
-              },
-            ]}
-            onMenu={() =>
-              dispatch({ type: "setPause", reason: "menu", paused: true })
+    <SingleStage
+      view={view}
+      onCardClick={onCardClick}
+      inert={covered}
+      overlay={
+        view.countdown && (
+          <AfterMissPrompt
+            layout="stage"
+            playerName={player?.name ?? phase.player}
+            cards={phase.cards}
+            miss={
+              phase.missed
+                ? { kind: "letter", letter: phase.missed }
+                : { kind: "guess" }
             }
+            countdown={view.countdown}
+            now={now}
+            onOpenCard={(card) => {
+              const index =
+                player?.hand.findIndex(
+                  (held) => !held.faceDown && held.card === card,
+                ) ?? -1;
+              if (index >= 0) onCardClick?.(phase.player, index);
+            }}
           />
-        }
-      />
-    </div>
+        )
+      }
+      controls={
+        <HostControls
+          tone="gold"
+          lead={undoAction(view, dispatch)}
+          actions={[
+            ...phase.cards.map((card, i): HostAction => ({
+              label: t("wire-after-miss.use"),
+              keys: [String(i + 1)],
+              shortcut: String(i + 1),
+              tone: "gold",
+              onClick: () => playCard(card),
+            })),
+            {
+              label: t("ui-after-miss-prompt.decline"),
+              keys: [t("ui-host-controls.keyEsc")],
+              shortcut: "Escape",
+              tone: "neutral",
+              onClick: decline,
+            },
+          ]}
+          onMenu={() =>
+            dispatch({ type: "setPause", reason: "menu", paused: true })
+          }
+        />
+      }
+    />
   );
 }
 
-const AfterMissMoment: Moment = (props) =>
-  props.view.phase.kind === "afterMiss" ? (
+/**
+ * A function declaration: `fallbacks.stories.tsx` imports this file before
+ * `SingleScreen`, whose eager glob then reads the export mid-cycle.
+ */
+export default function AfterMissMoment(props: MomentProps) {
+  return props.view.phase.kind === "afterMiss" ? (
     <AfterMiss {...props} phase={props.view.phase} />
   ) : null;
-
-export default AfterMissMoment;
+}

@@ -6,6 +6,7 @@ import {
   sampleSettings,
 } from "../../fixtures";
 import { words } from "../../words";
+import { isDefense } from "../deck";
 import { reduce } from "../reduce";
 import type { Action, ActionInput, GameState, HeldCard, Phase } from "../types";
 
@@ -186,7 +187,8 @@ describe("playAgain and backToLobby, edge cases", () => {
     const next = playAgain(podium({ settings: { ...settings, shop: false } }));
     for (const p of next.players) {
       expect(p.hand).toHaveLength(2);
-      expect(p.hand[0]?.card).not.toBe(p.hand[1]?.card);
+      const others = p.hand.map((h) => h.card).filter((c) => !isDefense(c));
+      expect(new Set(others).size).toBe(others.length);
     }
   });
 

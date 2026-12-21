@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
+import { config } from "../config";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -57,8 +59,13 @@ function table(
 
 const play = (s: GameState, card: CardId, player: PlayerId, now = 1000) =>
   act(s, { type: "playCard", player, card }, now);
-const pressure = (s: GameState, player: PlayerId = "ana", now = 1000) =>
-  play(s, "pressure", player, now);
+const pressure = (
+  s: GameState,
+  target: PlayerId = "bruno",
+  player: PlayerId = "ana",
+  now = 1000,
+) =>
+  act(play(s, "pressure", player, now), { type: "chooseTarget", target }, now);
 const defend = (s: GameState, card: CardId, now = 2000) =>
   act(s, { type: "playDefense", card } as ActionInput, now);
 
@@ -98,16 +105,16 @@ describe("pressure edge cases", () => {
     ]);
   });
 
-  it("Pressure on a blocked next player goes to the player who plays next", () => {
+  it("Pressure on a blocked player waits through the turn they lose", () => {
     const state = table({ effects: [waiting("block", "carla", "bruno", 90)] });
     const hit = pressure(state);
     expect(pressures(hit)).toEqual([
-      { from: "ana", on: "carla", spent: false },
+      { from: "ana", on: "bruno", spent: false },
     ]);
     expect(passes(hit, 3).turns).toEqual([
-      ["carla", 5000],
+      ["carla", 60000],
       ["ana", 60000],
-      ["bruno", 60000],
+      ["bruno", 5000],
     ]);
   });
 
@@ -125,36 +132,36 @@ describe("pressure edge cases", () => {
     ]);
   });
 
-  it("a Pressure reversed by bruno lands on ana, whose current turn keeps its time, and her next turn has 5 s", () => {
+  it("a Pressure reversed by bruno drops ana to 5 s now, counting after the scene, and her next turn is normal", () => {
     const state = table({
       hands: { ana: [up("pressure")], bruno: [toHeldCard("reverse")] },
     });
     const reversed = defend(pressure(state), "reverse");
     expect(reversed.phase.kind).toBe("turn");
     expect(pressures(reversed)).toEqual([
-      { from: "bruno", on: "ana", spent: false },
+      { from: "bruno", on: "ana", spent: true },
     ]);
-    // 59 s were left at 1000, the reaction stopped the clock until 2000.
     expect(reversed.turnTimer).toMatchObject({
-      durationMs: 60000,
-      endsAt: 61000,
+      durationMs: 5000,
+      endsAt: 2000 + 2400 + 5000,
     });
     expect(passes(reversed, 3).turns).toEqual([
       ["bruno", 60000],
       ["carla", 60000],
-      ["ana", 5000],
+      ["ana", 60000],
     ]);
   });
 
-  it("with two players, a reversed Pressure gives the attacker 5 s on her next turn", () => {
+  it("with two players, a reversed Pressure gives the attacker 5 s now and a normal next turn", () => {
     const state = table({
       players: ["ana", "bruno"],
       hands: { ana: [up("pressure")], bruno: [toHeldCard("reverse")] },
     });
     const reversed = defend(pressure(state), "reverse");
+    expect(turnOf(reversed)).toEqual(["ana", 5000]);
     expect(passes(reversed, 3).turns).toEqual([
       ["bruno", 60000],
-      ["ana", 5000],
+      ["ana", 60000],
       ["bruno", 60000],
     ]);
   });
@@ -219,11 +226,12 @@ describe("pressure edge cases", () => {
       ["dora", 60000],
       ["ana", 60000],
     ]);
-    const started = act(
+    const shown = act(
       act(lap.last, { type: "judgeGuess", correct: true }, 200000),
       { type: "nextRound" },
       201000,
     );
+    const started = act(shown, { type: "closeLastPlaceCards" }, 201000);
     expect(turnOf(started)).toEqual(["bruno", 60000]);
     expect(turnOf(pass(started))).toEqual(["carla", 5000]);
   });
@@ -256,7 +264,7 @@ describe("pressure edge cases", () => {
     expect(pressures(lap.last)).toEqual([]);
   });
 
-  it("a Pressure reversed onto bruno during his 5 s turn gives him 5 s again on his next turn", () => {
+  it("a Pressure bruno plays during his own 5 s turn can't be reversed onto him", () => {
     const state = table({
       hands: {
         ana: [],
@@ -268,16 +276,15 @@ describe("pressure edge cases", () => {
     const bruno = pass(state);
     expect(turnOf(bruno)).toEqual(["bruno", 5000]);
     const at = bruno.turnTimer!.endsAt! - 4000;
-    const reversed = defend(pressure(bruno, "bruno", at), "reverse", at + 500);
-    expect(pressures(reversed)).toEqual([
-      { from: "ana", on: "bruno", spent: true },
-      { from: "carla", on: "bruno", spent: false },
-    ]);
-    expect(passes(reversed, 4).turns).toEqual([
-      ["carla", 60000],
+    const attacked = pressure(bruno, "carla", "bruno", at);
+    expect(attacked.phase.kind).toBe("reaction");
+    expect(defend(attacked, "reverse", at + 500)).toBe(attacked);
+    const hit = act(attacked, { type: "letAttackThrough" }, at + 500);
+    expect(hit.turnTimer?.endsAt).toBe(at + 500 + 4000);
+    expect(passes(hit, 3).turns).toEqual([
+      ["carla", 5000],
       ["ana", 60000],
-      ["bruno", 5000],
-      ["carla", 60000],
+      ["bruno", 60000],
     ]);
   });
 
@@ -310,7 +317,7 @@ describe("pressure edge cases", () => {
     expect(turnOf(left)).toEqual(["bruno", 5000]);
   });
 
-  it("a Pressure reversed onto ana carries into the next round when she ends this one", () => {
+  it("a Pressure reversed onto ana is used up when she ends this round", () => {
     const state = table({
       hands: { ana: [up("pressure")], bruno: [toHeldCard("reverse")] },
     });
@@ -321,13 +328,17 @@ describe("pressure edge cases", () => {
     );
     expect(ended.phase.kind).toBe("roundEnd");
     expect(pressures(ended)).toEqual([
-      { from: "bruno", on: "ana", spent: false },
+      { from: "bruno", on: "ana", spent: true },
     ]);
-    const started = act(ended, { type: "nextRound" }, 4000);
+    const started = act(
+      act(ended, { type: "nextRound" }, 4000),
+      { type: "closeLastPlaceCards" },
+      4000,
+    );
     expect(turnOf(started)).toEqual(["bruno", 60000]);
     expect(passes(started, 2).turns).toEqual([
       ["carla", 60000],
-      ["ana", 5000],
+      ["ana", 60000],
     ]);
   });
 
@@ -340,7 +351,8 @@ describe("pressure edge cases", () => {
       at,
     );
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" }, at + 1000);
+    const shown = act(ended, { type: "nextRound" }, at + 1000);
+    const started = act(shown, { type: "closeLastPlaceCards" }, at + 1000);
     expect(turnOf(started)).toEqual(["bruno", 60000]);
   });
 
@@ -364,7 +376,7 @@ describe("pressure edge cases", () => {
     });
   });
 
-  it("a full-hand choice during the 5 s turn keeps the exact time left", () => {
+  it("a full-hand choice during the 5 s turn keeps the 5 s its letter refilled", () => {
     const full = [up("toll"), up("block"), up("curse")];
     const state = table({
       hands: { ana: [up("pressure")], bruno: full },
@@ -374,7 +386,7 @@ describe("pressure edge cases", () => {
     const start = bruno.turnTimer!.endsAt! - 5000;
     const prize = act(bruno, { type: "callLetter", letter: "P" }, start + 1000);
     expect(prize.pendingCards).toHaveLength(1);
-    expect(prize.turnTimer).toMatchObject({ endsAt: null, remainingMs: 4000 });
+    expect(prize.turnTimer).toMatchObject({ endsAt: null, remainingMs: 5000 });
     const chosen = act(
       prize,
       {
@@ -385,7 +397,9 @@ describe("pressure edge cases", () => {
       start + 20000,
     );
     expect(turnOf(chosen)).toEqual(["bruno", 5000]);
-    expect(chosen.turnTimer?.endsAt).toBe(start + 24000);
+    expect(chosen.turnTimer?.endsAt).toBe(
+      start + 25000 + config.choiceWaitSeconds.refuse * 1000,
+    );
   });
 
   it("Second Chance during the 5 s turn keeps the time left, not a fresh turn", () => {
@@ -434,7 +448,7 @@ describe("pressure edge cases", () => {
         { type: "callLetter", letter: "P" },
         s.turnTimer!.endsAt! - 1000,
       );
-      s = pass(s);
+      s = pass(continueHeldCards(s));
       return s;
     };
     const a = run();

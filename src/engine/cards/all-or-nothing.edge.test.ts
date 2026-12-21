@@ -6,7 +6,6 @@ import { reduce } from "../reduce";
 import type {
   Action,
   ActionInput,
-  ActiveEffect,
   CardDefinition,
   CardId,
   GameState,
@@ -15,17 +14,14 @@ import type {
   PlayerId,
 } from "../types";
 
-// The real All or Nothing, plus minimal Double, Extra Life and Second Chance
+// The real All or Nothing and Double, plus minimal Extra Life and Second Chance
 // built on the hooks cards.md gives them, so these tests don't depend on the
-// real files of those cards.
+// real files of those two.
 vi.mock("./index", async () => {
   const real = (await import("./all-or-nothing")).default;
+  const double = (await import("./double")).default;
   const on = (s: GameState, card: CardId, p: PlayerId) =>
     s.effects.find((e) => e.card === card && e.on === p);
-  const without = (s: GameState, e: ActiveEffect): GameState => ({
-    ...s,
-    effects: s.effects.filter((x) => x !== e),
-  });
   const addEffect =
     (card: CardId): CardDefinition["play"] =>
     (s, { player }) => ({
@@ -48,22 +44,6 @@ vi.mock("./index", async () => {
     needs: "nothing",
     canPlay: () => true,
   } as const;
-  const double: CardDefinition = {
-    ...base,
-    id: "double",
-    timing: "turn",
-    play: addEffect("double"),
-    scoreGuess(s, p, points) {
-      const e = on(s, "double", p);
-      return e
-        ? { state: without(s, e), points: points * 2 }
-        : { state: s, points };
-    },
-    guessMissed(s, p) {
-      const e = on(s, "double", p);
-      return e ? without(s, e) : s;
-    },
-  };
   const extraLife: CardDefinition = {
     ...base,
     id: "extra-life",
@@ -141,37 +121,33 @@ describe("all-or-nothing edge cases", () => {
 
     it("on a 7-letter word, 4 hidden is just over half and 3 hidden is not", () => {
       // A0 B1 A2 C3 A4 T5 E6
-      const start = turn(
-        [],
-        { score: 0, roundPoints: 0 },
-        {
-          round: makeRound({ word: "abacate" }),
-        },
-      );
-      const afterA = reduce(start, call("A"));
-      expect(player(afterA, "ana").roundPoints).toBe(3);
-      expect(canPlayCard(afterA, "ana", "all-or-nothing")).toBe(true);
-      const afterB = reduce(afterA, call("B"));
-      expect(canPlayCard(afterB, "ana", "all-or-nothing")).toBe(false);
+      const shown = (revealed: number[], points: number) =>
+        turn(
+          [],
+          { score: points, roundPoints: points },
+          { round: makeRound({ word: "abacate", revealed }) },
+        );
+      const withA = shown([0, 2, 4], 3);
+      expect(canPlayCard(withA, "ana", "all-or-nothing")).toBe(true);
+      const withAB = shown([0, 1, 2, 4], 4);
+      expect(canPlayCard(withAB, "ana", "all-or-nothing")).toBe(false);
       // Played at 4 hidden, the guess scores 4 × 2 × 3.
-      const next = run(afterA, aon, judge(true));
+      const next = run(withA, aon, judge(true));
       expect(player(next, "ana").score).toBe(3 + 24);
     });
 
     it("in a phrase, spaces don't count and the accented letter is revealed by its plain letter", () => {
       // "pão de queijo": 11 letters. O, E and A leave 6 hidden (over 5.5).
-      const start = turn(
-        [],
-        { score: 0, roundPoints: 0 },
-        {
-          round: makeRound({ word: "pão de queijo" }),
-        },
-      );
-      const lettered = run(start, call("O"), call("E"), call("A"));
-      expect(player(lettered, "ana").roundPoints).toBe(5);
+      const shown = (revealed: number[], points: number) =>
+        turn(
+          [],
+          { score: points, roundPoints: points },
+          { round: makeRound({ word: "pão de queijo", revealed }) },
+        );
+      const lettered = shown([1, 2, 5, 9, 12], 5);
       expect(canPlayCard(lettered, "ana", "all-or-nothing")).toBe(true);
       expect(
-        canPlayCard(reduce(lettered, call("P")), "ana", "all-or-nothing"),
+        canPlayCard(shown([0, 1, 2, 5, 9, 12], 6), "ana", "all-or-nothing"),
       ).toBe(false);
       // A typed guess without the accent still counts, tripled: 6 × 2 × 3.
       const next = run(
@@ -189,7 +165,7 @@ describe("all-or-nothing edge cases", () => {
       expect(aonEffects(played)).toHaveLength(1);
     });
 
-    it("a second copy can be played once the first is used up and a point is earned again", () => {
+    it("a second copy can be played on a later turn, once a point is earned again", () => {
       // Only J shown: 9 hidden. The miss wipes, Second Chance keeps the turn.
       const missed = run(
         give(turn([0]), "ana", "second-chance"),
@@ -201,10 +177,19 @@ describe("all-or-nothing edge cases", () => {
         score: 26,
         roundPoints: 0,
       });
-      const again = give(missed, "ana", "all-or-nothing");
+      // The turn is ana's again, as if the others had played.
+      const again: GameState = {
+        ...give(missed, "ana", "all-or-nothing"),
+        turn: { player: "ana" },
+      };
       expect(reduce(again, aon)).toBe(again);
-      const lettered = reduce(again, call("U"));
-      expect(canPlayCard(lettered, "ana", "all-or-nothing")).toBe(true);
+      const earned: GameState = {
+        ...again,
+        players: again.players.map((p) =>
+          p.id === "ana" ? { ...p, roundPoints: 1 } : p,
+        ),
+      };
+      expect(canPlayCard(earned, "ana", "all-or-nothing")).toBe(true);
     });
   });
 
@@ -298,7 +283,7 @@ describe("all-or-nothing edge cases", () => {
       expect(player(next, "ana").score).toBe(30 + 6 * 2 * 2 * 3);
     });
 
-    it("a miss with both wipes the round's points and uses both up", () => {
+    it("a miss with both wipes the round's points, and both end with the turn", () => {
       const state = give(turn(), "ana", "double");
       const next = run(state, play("double"), aon, judge(false));
       expect(player(next, "ana")).toMatchObject({ score: 26, wrongGuesses: 1 });

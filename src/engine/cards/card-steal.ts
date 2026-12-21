@@ -1,3 +1,4 @@
+import { isDefense } from "../deck";
 import type {
   CardChoice,
   CardDefinition,
@@ -6,7 +7,7 @@ import type {
   PlayerId,
 } from "../types";
 
-/** The victim's face-up cards whose id the thief doesn't hold. */
+/** The victim's face-up defenses, and other face-up cards the thief doesn't hold. */
 function takeable(
   state: GameState,
   thief: PlayerId,
@@ -14,7 +15,10 @@ function takeable(
 ): HeldCard[] {
   const own = state.players.find((p) => p.id === thief)?.hand ?? [];
   const hand = state.players.find((p) => p.id === victim)?.hand ?? [];
-  return hand.filter((h) => h.faceUp && !own.some((o) => o.card === h.card));
+  return hand.filter(
+    (h) =>
+      h.faceUp && (isDefense(h.card) || !own.some((o) => o.card === h.card)),
+  );
 }
 
 /**
@@ -76,8 +80,9 @@ function take(
 
 /**
  * cards.md, Card Steal: take one face-up card from another player, as long as
- * you don't already have it. An attack, so it lands through the defense step
- * first; after a Reverse or Deflect the thief is whoever sent it last.
+ * you don't already have it, unless it is a defense. An attack, so it lands
+ * through the defense step first; after a Reverse or Deflect the thief is
+ * whoever sent it last.
  */
 const cardSteal: CardDefinition = {
   id: "card-steal",
@@ -113,7 +118,7 @@ const cardSteal: CardDefinition = {
     if (choice?.kind !== "target") return state;
     const victim = choice.target;
     const effects = state.effects.filter((e) => e.card !== "card-steal");
-    // The revealed defenses are all cards the thief holds: spent, no card.
+    // Nothing left to take: spent, no card.
     if (takeable(state, thief, victim).length === 0) {
       return { ...state, effects };
     }

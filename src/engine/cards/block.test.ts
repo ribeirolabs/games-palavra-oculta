@@ -78,6 +78,22 @@ describe("block", () => {
     expect(next.turn?.player).toBe("carla");
   });
 
+  it("the target's events come after the play's", () => {
+    const open = act(setup({ ana: ["block"], bruno: ["shield"] }), {
+      type: "playCard",
+      player: "ana",
+      card: "block",
+    });
+    expect(open.events).toMatchObject([
+      { kind: "cardPlayed", player: "ana", card: "block", index: 0 },
+    ]);
+    const hit = act(act(open, { type: "chooseTarget", target: "bruno" }), {
+      type: "letAttackThrough",
+    });
+    expect(hit.events).toMatchObject([{ kind: "attackHit" }]);
+    expect(hit.events[0]!.id).toBeGreaterThan(open.events[0]!.id);
+  });
+
   it("the view marks the player blocked until the lost turn", () => {
     const state = blockBruno(setup());
     expect(blocked(state, "bruno")).toBe(true);
@@ -97,7 +113,7 @@ describe("block", () => {
   it("not twice in a row: a player still waiting to lose a turn", () => {
     const state = makeState({
       ...setup({ carla: ["block"] }),
-      turn: { player: "carla", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "carla" },
       effects: [waiting("bruno")],
     });
     const choosing = act(state, {
@@ -184,7 +200,9 @@ describe("block", () => {
 
     const ended = act(back, { type: "judgeGuess", correct: true });
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(started.turn?.player).toBe("bruno");
     expect(pass(started).turn?.player).toBe("ana");
   });
@@ -195,7 +213,9 @@ describe("block", () => {
       correct: true,
     });
     expect(ended.phase.kind).toBe("roundEnd");
-    const started = act(ended, { type: "nextRound" });
+    const started = act(act(ended, { type: "nextRound" }), {
+      type: "closeLastPlaceCards",
+    });
     expect(started.round?.startingPlayer).toBe("bruno");
     expect(started.turn?.player).toBe("carla");
   });

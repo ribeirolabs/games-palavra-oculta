@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>card-cancel-window</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&amp;family=Share:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;background:#121414}
+.stone{background-image:url(../stone.png)}
+.board{width:1920px;box-sizing:border-box;padding:40px 48px 56px;font-family:'Share','Trebuchet MS',sans-serif;color:#d8d1c0}
+h1{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:44px;margin:0 0 6px;color:#f4f1ea}
+.sub{font-size:20px;color:#a39a86;margin:0 0 28px}
+.opt{border-top:2px solid #ab9c7b;padding:22px 0 30px}
+.opt h2{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:34px;margin:0 0 4px;color:#f0d48a}
+.opt p{margin:0 0 18px;font-size:19px;color:#c4b9a1;max-width:1500px}
+.row{display:grid;grid-template-columns:360px 420px 1fr;gap:28px;align-items:stretch}
+.cell{background:#0e1010;border:1px solid #2b302f;border-radius:12px;padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.lbl{font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#8a9390}
+.pair{display:flex;flex-direction:column;gap:14px}
+.state{display:flex;align-items:center;gap:14px}
+.state small{width:78px;flex:none;font-size:15px;color:#8a9390}
+/* host panel framed button */
+.btn{font-family:'Share','Trebuchet MS',sans-serif;position:relative;box-sizing:border-box;height:52px;padding:0 14px;border:2px solid #68736f;border-radius:10px;background:linear-gradient(#3f4947,#272d2c);box-shadow:0 3px 0 #0c0d0d;color:#f0eadb;font-size:20px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:10px;overflow:hidden}
+.btn.off{background:#1a1d1c;border-color:#3a403e;box-shadow:none;color:#8a9390;opacity:.6}
+.key{font-weight:400;font-size:16px;line-height:22px;padding:0 7px;border:1px solid currentColor;border-radius:5px;opacity:.8}
+/* single screen quiet command */
+.line{height:72px;background:#0e1010;border-top:3px solid #f0d48a;display:flex;align-items:center;gap:26px;padding:0 18px;border-radius:0 0 8px 8px}
+.quiet{position:relative;height:48px;color:#aab1ae;font-size:20px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.quiet.off{color:#8a9390;opacity:.6}
+/* bars */
+.bar{position:absolute;left:0;bottom:0;height:5px;background:#d8d1c0}
+.ubar{position:absolute;left:28px;bottom:6px;height:3px;border-radius:2px;background:#aab1ae}
+.track{position:absolute;left:28px;right:0;bottom:6px;height:3px;border-radius:2px;background:#2b302f}
+/* tv crop */
+.tv{background:#090a0a;border-radius:10px;padding:34px 22px 18px 22px;display:flex;align-items:flex-start;gap:30px;zoom:.62}
+.card{position:relative;flex:none;width:186px;height:252px;box-sizing:border-box;border:7px solid #ab9c7b;outline:3px solid #0c0d0d;border-radius:22px;background:linear-gradient(#ab9c7b,#4a412d);box-shadow:0 8px 18px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:22px;font-size:32px;font-weight:700;color:#fff}
+.card .eye{position:absolute;left:33px;top:18px;width:106px;height:128px;border-radius:53px;background:linear-gradient(rgba(0,0,0,.26),rgba(0,0,0,.46));display:flex;align-items:center;justify-content:center}
+.lift{transform:translateY(-14px);box-shadow:0 22px 26px rgba(0,0,0,.6)}
+.cap{display:flex;flex-direction:column;gap:6px}
+.name{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:84px;line-height:101px;color:#f4f1ea}
+.name span{font-family:'Share',sans-serif;font-weight:700;font-size:44px;color:#d8d1c0;margin-left:20px}
+.q{font-family:'Frank Ruhl Libre',Georgia,serif;font-weight:500;font-size:60px;line-height:72px;color:#f0d48a}
+.secs{display:flex;align-items:baseline;gap:10px;font-size:26px;color:#d8d1c0}
+.secs b{font-size:40px;color:#f0d48a}
+.cbar{width:186px;height:10px;border-radius:5px;background:#2b302f;margin-top:16px;position:relative;overflow:hidden}
+.cbar i{position:absolute;left:0;top:0;bottom:0;background:#d8d1c0;border-radius:5px}
+.cardcol{display:flex;flex-direction:column;align-items:center}
+.cardcol em{font-style:normal;font-size:26px;color:#d8d1c0;margin-top:8px}
+.ring{flex:none}
+.note{font-size:18px;color:#a39a86}
+.pick{display:inline-block;margin-left:14px;font-family:'Share',sans-serif;font-size:18px;padding:2px 10px;border-radius:6px;background:#f0d48a;color:#121414;vertical-align:middle}
+</style>
+<style>
+.sbtn{display:inline-flex;align-items:center;gap:14px;margin-left:30px;align-self:center;height:64px;padding:0 24px 0 8px;border:2px solid #4a5250;border-radius:32px;background:rgba(39,45,44,.6);font-size:30px;font-weight:700;color:#d8d1c0}
+.sbtn.hover{border-color:#d8d1c0;background:#3f4947;color:#f4f1ea}
+.row2{display:grid;grid-template-columns:360px 1fr;gap:28px}
+</style><style>.band{position:relative;width:1920px;height:296px;box-sizing:border-box;border-top:8px solid #62686b;background:linear-gradient(#303436,#181b1a);zoom:.42}.bt{position:absolute;left:0;right:0;top:42px;height:202px;display:flex;align-items:center;justify-content:center;gap:12px;opacity:.8}.bt i{width:84px;height:110px;border-radius:10px;background:#d8d1c0}.bl{position:absolute;left:60px;top:106px;height:90px;display:flex;align-items:center;gap:30px;font-family:Share,sans-serif;white-space:nowrap}.bs{display:flex;align-items:center;gap:16px;font-size:34px;color:#ab9c7b}.bs b{font-size:64px;color:#f0d48a}.br{position:absolute;right:60px;top:119px}</style></head>
+<body>
+<div class="board stone">
+<h1>Janela para cancelar (5 s)</h1>
+<p class="sub">Cancelar funciona só nos primeiros 5 s depois da carta jogada, no relógio da vez. Vale para alvo, Raio-X, Roubo de carta e Letra proibida.</p>
+<section class="opt"><h2>Painel do host</h2>
+<p>Uma barra na base de Cancelar esvazia da direita para a esquerda em 5 s. Quando fecha, a barra some e o botão fica desligado (cinza, 60%). Desfazer continua igual.</p>
+<div class="row2"><div class="cell"><div class="pair">
+<div class="state"><small>correndo</small><span class="btn"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="4"/></svg>Cancelar<span class="key">Esc</span><i class="bar" style="width:60%"></i></span></div>
+<div class="state"><small>fechada</small><span class="btn off"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="4"/></svg>Cancelar<span class="key">Esc</span></span></div>
+</div></div><div></div></div></section>
+<section class="opt"><h2>Tela única e TV</h2>
+<p>Na legenda, depois dos segundos da vez, um botão com um anel de 5 s e "Cancelar". Na tela única ele é clicado (e Esc continua funcionando); na TV é igual, só que ninguém clica. A linha de controle da tela única perde o Cancelar e fica com Desfazer. Quando a janela fecha, o botão some.</p>
+<div class="row2" style="grid-template-columns:1fr 1fr">
+<div class="cell"><div class="lbl">correndo (TV e tela única)</div><div class="tv"><div class="card"><div class="eye"><svg width="76" height="76" viewBox="0 0 80 80"><path fill="#f1ebdc" fill-rule="evenodd" d="M4 40C14 24 26 17 40 17s26 7 36 23C66 56 54 63 40 63S14 56 4 40zM40 25a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM40 32a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg></div>Raio-X</div><div class="cap"><div class="name">Nina<span>usa Raio-X</span></div><div class="q">Qual posição?</div><div class="secs"><b>38</b>segundos<span class="sbtn "><svg width="52" height="52" viewBox="-26 -26 52 52"><circle r="22" fill="none" stroke="#2b302f" stroke-width="5"/><circle r="22" fill="none" stroke="#d8d1c0" stroke-width="5" stroke-dasharray="82.9 138.2" transform="rotate(-90)"/><text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#d8d1c0" font-family="Share">3</text></svg>Cancelar</span></div></div></div></div>
+<div class="cell"><div class="lbl">tela única: mouse em cima</div><div class="tv"><div class="card"><div class="eye"><svg width="76" height="76" viewBox="0 0 80 80"><path fill="#f1ebdc" fill-rule="evenodd" d="M4 40C14 24 26 17 40 17s26 7 36 23C66 56 54 63 40 63S14 56 4 40zM40 25a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM40 32a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg></div>Raio-X</div><div class="cap"><div class="name">Nina<span>usa Raio-X</span></div><div class="q">Qual posição?</div><div class="secs"><b>38</b>segundos<span class="sbtn hover"><svg width="52" height="52" viewBox="-26 -26 52 52"><circle r="22" fill="none" stroke="#2b302f" stroke-width="5"/><circle r="22" fill="none" stroke="#d8d1c0" stroke-width="5" stroke-dasharray="82.9 138.2" transform="rotate(-90)"/><text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#d8d1c0" font-family="Share">3</text></svg>Cancelar</span></div></div></div></div>
+<div class="cell"><div class="lbl">fechada</div><div class="tv"><div class="card"><div class="eye"><svg width="76" height="76" viewBox="0 0 80 80"><path fill="#f1ebdc" fill-rule="evenodd" d="M4 40C14 24 26 17 40 17s26 7 36 23C66 56 54 63 40 63S14 56 4 40zM40 25a15 15 0 1 0 0 30 15 15 0 0 0 0-30zM40 32a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg></div>Raio-X</div><div class="cap"><div class="name">Nina<span>usa Raio-X</span></div><div class="q">Qual posição?</div><div class="secs"><b>36</b>segundos</div></div></div></div>
+<div class="cell"><div class="lbl">linha de controle da tela única</div>
+<div class="line" style="justify-content:space-between"><span style="font-family:'Frank Ruhl Libre',serif;font-size:28px;color:#f0eadb">Escolha uma posição</span><span class="quiet"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="3"/></svg>Desfazer Raio-X<span class="key">Ctrl Z</span></span></div></div>
+</div></section>
+<section class="opt"><h2>Quadros de ataque (alvo e Roubo de carta)</h2>
+<p>Estes quadros mostram o tempo na faixa da palavra, embaixo à esquerda. O botão fica na direita da faixa, onde a tela única já mostrava Cancelar, e substitui esse Cancelar. Na TV, que não tem segundos, fica no mesmo lugar. Depois dos segundos ele bateria na palavra mais longa (855 px), por isso vai para a direita. Quando fecha, some como nos outros. No Roubo de carta, a segunda escolha (depois da contagem da defesa) abre uma janela nova: o botão volta, crescendo de 0,8 a 1 e de 0 a 100% em 0,25 s.</p>
+<div class="row2" style="grid-template-columns:1fr">
+<div class="cell"><div class="lbl">tela única: correndo</div><div class="band"><div class="bt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl"><span class="bs"><b>38</b>segundos</span></div><div class="br"><span class="sbtn" style="margin-left:0"><svg width="52" height="52" viewBox="-26 -26 52 52"><circle r="22" fill="none" stroke="#2b302f" stroke-width="5"/><circle r="22" fill="none" stroke="#d8d1c0" stroke-width="5" stroke-dasharray="82.9 138.2" transform="rotate(-90)"/><text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#d8d1c0" font-family="Share">3</text></svg>Cancelar</span></div></div></div>
+<div class="cell"><div class="lbl">TV: correndo</div><div class="band"><div class="bt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="br"><span class="sbtn" style="margin-left:0"><svg width="52" height="52" viewBox="-26 -26 52 52"><circle r="22" fill="none" stroke="#2b302f" stroke-width="5"/><circle r="22" fill="none" stroke="#d8d1c0" stroke-width="5" stroke-dasharray="82.9 138.2" transform="rotate(-90)"/><text y="9" text-anchor="middle" font-size="26" font-weight="700" fill="#d8d1c0" font-family="Share">3</text></svg>Cancelar</span></div></div></div>
+<div class="cell"><div class="lbl">fechada: tela única (TV fica só com a palavra)</div><div class="band"><div class="bt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl"><span class="bs"><b>38</b>segundos</span></div></div></div>
+</div></section>
+<section class="opt"><h2>Movimento</h2>
+<p>O anel e a barra esvaziam sem parar e param com o relógio da vez (pausa, menu, espiar), ficando cinza. Quando fecha: no host a barra some (0,2 s) e o botão passa para desligado; na tela única e na TV o botão encolhe e some (0,25 s), e "segundos" volta ao lugar.</p></section>
+</div></body></html>

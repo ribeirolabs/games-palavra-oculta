@@ -122,15 +122,11 @@ function startOf(
   attack: Attack,
   lastAction: PublicView["lastActionType"],
 ): Scene["start"] {
-  const link = attack.chain.at(-1);
-  // A redirect in this same action: the hit follows its animation
-  if (link && lastAction === "playDefense") {
-    const mirrored = attack.chain.length > 1;
-    // A Reverse keeps the card on the right; a Deflect throws it off the top,
-    // so it falls back in from there (the reference's Deflect re-entry).
-    if (link.defense === "reverse") return [1224, 176, 2, 4];
-    return mirrored ? [1920 - 420 - 372, -560, 2, -30] : [420, -560, 2, 30];
-  }
+  // Sent back in this same action, by a Reverse or a Deflect with nobody to
+  // pick: the hit follows its animation, which leaves the card on the right.
+  // After a pick the last action is `chooseRedirectTarget`.
+  if (attack.chain.length > 0 && lastAction === "playDefense")
+    return [1224, 176, 2, 4];
   return [348, 176, 2, -4];
 }
 
@@ -212,7 +208,8 @@ export default function AttackDefendAnimation({
         : {};
     };
 
-    // The target's name in the real players row, and the card's mark next to it
+    // The target's name in the real players row, and the card's mark before it.
+    // A hit lands on the mark, or on the name when the card leaves none.
     const parts = partsRoot(layer);
     const nameEl = parts
       ? [...parts.querySelectorAll("*")].find(
@@ -223,28 +220,26 @@ export default function AttackDefendAnimation({
             toLayer(e, layer).y < 300,
         )
       : undefined;
+    const mark = nameEl?.parentElement?.querySelector(
+      `[role="img"][aria-label="${t(`i18n-cards.${attack.card}.name`)}"]`,
+    );
     const nameBox = nameEl && toLayer(nameEl, layer);
-    const onName = (el: Element | null, s: number): Keyframe => {
+    const markBox = mark ? toLayer(mark, layer) : nameBox;
+    const onto = (
+      target: Box | undefined,
+      el: Element | null,
+      s: number,
+    ): Keyframe => {
       const box = el && homes.get(el);
-      return box && nameBox
+      return box && target
         ? place(
             box,
-            nameBox.x + nameBox.w / 2 - 93 * s,
-            nameBox.y + nameBox.h / 2 - 126 * s,
+            target.x + target.w / 2 - 93 * s,
+            target.y + target.h / 2 - 126 * s,
             s,
           )
         : {};
     };
-    const markName =
-      attack.card === "block" || attack.card === "curse"
-        ? t(`i18n-cards.${attack.card}.name`)
-        : null;
-    const mark =
-      markName === null
-        ? null
-        : nameEl?.parentElement?.querySelector(
-            `[role="img"][aria-label="${markName}"]`,
-          );
     // A captured card already sits in the target's real hand: the last one in
     // their panel (name, title, header, panel).
     const kept =
@@ -271,7 +266,7 @@ export default function AttackDefendAnimation({
       const card = measure(lone.current);
       const box = card && homes.get(card);
       if (box) set(card, 0, place(box, ...scene.start));
-      move(card, 0, 0.6, onName(card, 0.24));
+      move(card, 0, 0.6, onto(markBox, card, 0.24));
       move(card, 0.6, 0.12, { opacity: 0 });
       pop(mark, 0.6, 1.9, 0.28);
       after(DIRECT_LENGTH, onDone);
@@ -465,7 +460,7 @@ export default function AttackDefendAnimation({
       if (!reduced) {
         exit(e);
         lift(e);
-        move(atk, e + 0.1, 0.65, onName(atk, 0.26), io);
+        move(atk, e + 0.1, 0.65, onto(nameBox, atk, 0.26), io);
         move(atk, e + 0.74, 0.08, { opacity: 0 });
         pop(kept, e + 0.72, 1.35, 0.25);
       }
@@ -493,10 +488,10 @@ export default function AttackDefendAnimation({
         exit(e);
         // Into the target's panel: the defenses stay in the hand
         defenses.forEach((el) => {
-          move(el, e, 0.45, onName(el, 0.3), io);
+          move(el, e, 0.45, onto(nameBox, el, 0.3), io);
           move(el, e + 0.4, 0.1, { opacity: 0 });
         });
-        move(atk, e + 0.05, 0.6, onName(atk, 0.24), io);
+        move(atk, e + 0.05, 0.6, onto(markBox, atk, 0.24), io);
         move(atk, e + 0.6, 0.12, { opacity: 0 });
         pop(mark, e + 0.6, 1.9, 0.28);
       }

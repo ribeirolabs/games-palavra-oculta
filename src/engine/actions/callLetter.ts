@@ -1,7 +1,10 @@
 import { allCards } from "../cards";
+import { addDoublePart, doublePart } from "../cards/double";
 import { offerAfterMiss } from "../afterMiss";
+import { config } from "../config";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
+import { addTurnTime } from "../timer";
 import { passTheTurn } from "../turn";
 import type { ActionHandlers, GameState, Letter, PlayerId } from "../types";
 import { positionsOf } from "../word";
@@ -28,7 +31,7 @@ export default {
       return state;
     const player = state.players.find((p) => p.id === turn.player);
     if (!player) return state;
-    if (!callable(state, letter, player.id)) return state;
+    if (!callable(state, letter)) return state;
     if (
       settings.maxWrongLetters !== null &&
       player.wrongLetters >= settings.maxWrongLetters
@@ -40,6 +43,7 @@ export default {
 
     const scored = scoreLetter(state, player.id, positions.length);
     const s = scored.state;
+    const part = doublePart(s, player.id, scored.points);
     const sRound = s.round ?? round;
     const prize =
       sRound.prizePosition !== null &&
@@ -49,12 +53,15 @@ export default {
       ...s,
       players: s.players.map((p) =>
         p.id === player.id
-          ? {
-              ...p,
-              score: p.score + scored.points,
-              roundPoints: p.roundPoints + scored.points,
-              streak: p.streak + 1,
-            }
+          ? addDoublePart(
+              {
+                ...p,
+                score: p.score + scored.points,
+                roundPoints: p.roundPoints + scored.points,
+                streak: p.streak + 1,
+              },
+              part,
+            )
           : p,
       ),
       round: {
@@ -62,7 +69,6 @@ export default {
         revealed: [...sRound.revealed, ...positions],
         called: [...sRound.called, letter],
       },
-      turn: s.turn && { ...s.turn, lettersCalled: s.turn.lettersCalled + 1 },
       events: [
         ...s.events,
         {
@@ -78,7 +84,8 @@ export default {
       nextId: s.nextId + 1,
     };
     const earned = afterReveal(
-      revealed,
+      // Before getting: a card that fills the hand pauses the timer.
+      addTurnTime(revealed, config.correctLetterSeconds * 1000, now),
       { player: player.id, positions, source: "letter" },
       { now, seed },
     );
@@ -88,14 +95,14 @@ export default {
   },
 } satisfies ActionHandlers;
 
-/** Not called yet (X-Ray's letters count), not removed, not banned by someone else. */
-function callable(state: GameState, letter: Letter, player: PlayerId): boolean {
+/** Not called yet (X-Ray's letters count), not removed, not banned (by anyone). */
+function callable(state: GameState, letter: Letter): boolean {
   const round = state.round;
   if (!round) return false;
   return (
     !round.called.includes(letter) &&
     !round.removed.includes(letter) &&
-    !round.banned.some((b) => b.letter === letter && b.by !== player)
+    !round.banned.some((b) => b.letter === letter)
   );
 }
 
@@ -118,7 +125,6 @@ function missLetter(
       p.id === player ? { ...p, wrongLetters: p.wrongLetters + 1 } : p,
     ),
     round: s.round && { ...s.round, called: [...s.round.called, letter] },
-    turn: s.turn && { ...s.turn, lettersCalled: s.turn.lettersCalled + 1 },
     events: [
       ...s.events,
       { id: s.nextId, kind: "letterMissed", player, letter },

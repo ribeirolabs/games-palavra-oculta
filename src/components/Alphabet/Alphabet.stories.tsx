@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type { Letter, LetterState } from "../../engine/types";
 import { Alphabet } from "./Alphabet";
@@ -79,5 +79,102 @@ export const Admin: Story = {
     letters: letters({ ...round, G: "banned" }),
     size: "admin",
     onLetter: fn(),
+  },
+};
+
+const look = (el: Element) => {
+  const { color, backgroundColor, borderTopColor } = getComputedStyle(el);
+  return { color, backgroundColor, borderTopColor };
+};
+
+/** C, K and V were just removed: bright red, then they settle as any wrong letter. */
+export const AdminHighlighted: Story = {
+  args: {
+    letters: letters({
+      ...round,
+      G: "banned",
+      C: "removed",
+      K: "removed",
+      V: "removed",
+    }),
+    size: "admin",
+    highlight: ["V", "C", "K"],
+    onLetter: fn(),
+  },
+  play: async ({ canvas }) => {
+    const wrong = canvas.getByRole("img", { name: "M: errada" });
+    const keys = canvas.getAllByRole("img", { name: /: eliminada$/ });
+    await expect(keys).toHaveLength(3);
+    await expect(wrong.getAnimations()).toHaveLength(0);
+    for (const key of keys) {
+      const [fade] = key.getAnimations();
+      await expect(fade!.effect!.getComputedTiming()).toMatchObject({
+        delay: 2500,
+        duration: 300,
+      });
+      await expect(look(key)).not.toEqual(look(wrong));
+    }
+    await waitFor(
+      () => {
+        for (const key of keys) expect(look(key)).toEqual(look(wrong));
+      },
+      { timeout: 8000 },
+    );
+  },
+};
+
+/** A word guess: the banned U can go in too, the used letters can't. */
+export const Guess: Story = {
+  args: {
+    letters: letters({ ...round, K: "removed", U: "banned" }),
+    onLetter: fn(),
+    guess: true,
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
+    ).toEqual(
+      [..."BCDEFGHIJLPQRUVWXYZ"].map((l) => `Colocar a letra ${l} no chute`),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Colocar a letra U no chute" }),
+    );
+    await expect(args.onLetter).toHaveBeenCalledExactlyOnceWith("U");
+  },
+};
+
+const pickArgs = {
+  letters: letters({ ...round, K: "removed", U: "banned" }),
+  pick: "open",
+  buttonLabel: (letter: Letter) => `Proibir a letra ${letter}`,
+} as const;
+
+/** Only the free letters are buttons, with the caller's name for them. */
+const onlyFree: Story["play"] = async ({ canvasElement }) => {
+  await expect(
+    within(canvasElement)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label")),
+  ).toEqual([..."BCDEFGHIJLPQRVWXYZ"].map((l) => `Proibir a letra ${l}`));
+};
+
+/** `single-screen-banned-letter`: used letters dark, every key in its well. */
+export const PickStage: Story = {
+  args: { ...pickArgs, onLetter: fn() },
+  play: onlyFree,
+};
+
+/** `host-panel-banned-letter`. */
+export const PickAdmin: Story = {
+  args: { ...pickArgs, size: "admin", onLetter: fn() },
+  play: onlyFree,
+};
+
+/** `single-screen-banned-letter-paused`: every letter grey, nothing to pick. */
+export const PickPaused: Story = {
+  args: { ...pickArgs, pick: "paused" },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole("button")).toBeNull();
   },
 };

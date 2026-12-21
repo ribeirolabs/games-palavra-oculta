@@ -1,56 +1,74 @@
 import { config } from "../config";
-import { startAttack } from "../reaction";
-import { peekNextPlayer } from "../turn";
-import type { ActiveEffect, CardDefinition } from "../types";
+import { hasDefense } from "../reaction";
+import { capTurnTime } from "../timer";
+import type {
+  ActiveEffect,
+  CardDefinition,
+  GameState,
+  PlayerId,
+} from "../types";
+
+/** Waiting for their turn, or already used on the turn they are playing. */
+const underPressure = (state: GameState, player: PlayerId) =>
+  state.effects.some(
+    (e) =>
+      e.card === "pressure" &&
+      e.on === player &&
+      (!e.spent || state.turn?.player === player),
+  );
+
+/** Seconds the scene of this landing covers the turn player's word. */
+function sceneSeconds(state: GameState, target: PlayerId): number {
+  const { letThrough, sentBack } = config.pressureWaitSeconds;
+  if (hasDefense(state, target)) return letThrough;
+  // Sent back in this same action, by a Reverse or a Deflect with nobody to
+  // pick. A picked target's hit has no scene over the word.
+  return state.events.some((e) => e.kind === "attackRedirected") ? sentBack : 0;
+}
 
 /**
- * The next player has 5 seconds on their next turn (cards.md, Pressure). No
- * target choice: it goes to whoever plays next, past out players and players
- * a Block will skip. A reversed or deflected Pressure lands on the new target.
+ * The target has 5 seconds to play (cards.md, Pressure): at once when it is
+ * their turn, else on their next turn. Nobody is put under it twice, which
+ * Reverse and Deflect follow too.
  */
 const pressure: CardDefinition = {
   id: "pressure",
   type: "attack",
-  timing: "turn",
-  needs: "nothing",
+  timing: "anyTurn",
+  needs: "target",
 
-  canPlay(state, player) {
-    const next = peekNextPlayer(state);
-    return next !== null && next !== player;
-  },
+  canTarget: (state, _from, target) => !underPressure(state, target),
 
-  play(state, play, meta, choice) {
-    if (choice?.kind === "target") {
-      // From `landAttack`: `play.player` is whoever sent it last.
-      return {
-        ...state,
-        effects: [
-          ...state.effects,
-          {
-            id: state.nextId,
-            card: "pressure",
-            from: play.player,
-            on: choice.target,
-            sinceRound: state.roundNumber,
-            spent: false,
-          },
-        ],
-        nextId: state.nextId + 1,
-      };
-    }
-    const target = peekNextPlayer(state);
-    if (target === null) return state;
-    return startAttack(
-      state,
-      {
-        card: "pressure",
-        from: play.player,
-        target,
-        chain: [],
-        roundsLeft: play.roundsLeft ?? null,
-      },
-      meta,
-    );
+  canPlay: (state, player) =>
+    state.players.some((p) => p.id !== player && !underPressure(state, p.id)),
+
+  play(state, { player }, { now }, choice) {
+    if (choice?.kind !== "target") return state;
+    const { target } = choice;
+    const current = state.turn?.player === target;
+    const hit: GameState = {
+      ...state,
+      effects: [
+        ...state.effects,
+        {
+          id: state.nextId,
+          card: "pressure",
+          from: player,
+          on: target,
+          sinceRound: state.roundNumber,
+          spent: current,
+        },
+      ],
+      nextId: state.nextId + 1,
+    };
+    return current
+      ? capTurnTime(
+          hit,
+          config.pressureSeconds * 1000,
+          sceneSeconds(state, target) * 1000,
+          now,
+        )
+      : hit;
   },
 
   // `allCards()` runs hooks in file order, so Block's `turnStart` has already
@@ -78,6 +96,8 @@ const pressure: CardDefinition = {
     )
       ? config.pressureSeconds
       : null,
+
+  mark: (state, player) => (underPressure(state, player) ? "pressured" : null),
 };
 
 export default pressure;

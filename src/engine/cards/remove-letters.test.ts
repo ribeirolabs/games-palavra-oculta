@@ -148,6 +148,58 @@ describe("remove letters cards", () => {
       nextId: 9,
     });
     const next = play(removeThree, state, 3);
-    expect({ ...next, round: { ...next.round, removed: [] } }).toEqual(state);
+    expect({
+      ...next,
+      round: { ...next.round, removed: [] },
+      events: [],
+      nextId: 9,
+    }).toEqual(state);
+    expect(next.events).toHaveLength(1);
+    expect(next.nextId).toBe(10);
+  });
+
+  it("Remove 1 Letter names its player, card and letter in one event", () => {
+    const next = play(removeOne, makeState({ nextId: 9 }), 1);
+    expect(next.events).toEqual([
+      {
+        id: 9,
+        kind: "lettersRemoved",
+        player: "ana",
+        card: "remove-1-letter",
+        index: 0,
+        letters: next.round?.removed,
+      },
+    ]);
+    expect(next.round?.removed).toHaveLength(1);
+  });
+
+  it("Remove 3 Letters names its three letters in one event", () => {
+    const next = play(removeThree, makeState(), 1);
+    expect(next.round?.removed).toHaveLength(3);
+    expect(next.events).toMatchObject([
+      {
+        kind: "lettersRemoved",
+        card: "remove-3-letters",
+        letters: next.round?.removed,
+      },
+    ]);
+  });
+
+  it("letters removed earlier aren't named again", () => {
+    const state = makeState({ round: makeRound({ removed: ["F", "G"] }) });
+    const next = play(removeThree, state, 1);
+    expect(next.round?.removed).toHaveLength(5);
+    expect(next.events).toMatchObject([
+      { letters: next.round?.removed.slice(2) },
+    ]);
+  });
+
+  it("with two letters left, Remove 3 Letters names two", () => {
+    const state = makeState({
+      round: makeRound({ called: candidates.slice(2) }),
+    });
+    const next = play(removeThree, state, 1);
+    expect(next.round?.removed).toHaveLength(2);
+    expect(next.events).toMatchObject([{ letters: next.round?.removed }]);
   });
 });

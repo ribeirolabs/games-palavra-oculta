@@ -7,10 +7,14 @@ import type {
   PublicTimer,
 } from "../../engine/types";
 import { t } from "../../i18n";
+import { LeadCard } from "../AdminMoment/LeadCard";
+import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
+import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
-import { admin, row, stage, tile } from "./variants";
+import { marksOf } from "../marks";
+import { row, stage, tile, tiles as adminTiles } from "./variants";
 
 export interface TargetPickerProps {
   /** The card being aimed: the attack, or Deflect when `redirect`. */
@@ -24,11 +28,17 @@ export interface TargetPickerProps {
   nextPlayer: PlayerId | null;
   /** `HostView.targets`. Absent on the TV: nothing is clickable. */
   pickable?: PlayerId[];
+  /** Admin: left out with `pickable` given while the game is held, so every tile is disabled. */
   onPick?: (player: PlayerId) => void;
-  /** The design's Cancelar; the wire task dispatches undo. Absent on the TV: no button. */
+  /** Stage only: Cancelar, which undoes the play. Absent on the TV: no button. */
   onCancel?: () => void;
+  /** Stage only: Cancelar stays, greyed out, while it can't be used. */
+  cancelDisabled?: boolean;
+  /** Stage only: draws Cancelar as a ring pill, which reads the window itself. Without it, a text button. */
+  cancelWindow?: PublicTimer | null;
   /** A click on the attack card opens its details. Absent on the TV. */
   onOpenCard?: () => void;
+  /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
   layout?: "stage" | "admin";
   /** Stage only: the bottom strip. */
   tiles?: (string | null)[];
@@ -65,33 +75,26 @@ interface RowProps {
 }
 
 function Marks({
-  player,
-  className,
+  cards,
+  s,
 }: {
-  player: PublicPlayer;
-  className: (mark: "curse" | "block") => string;
+  cards: ReturnType<typeof marksOf>;
+  s: ReturnType<typeof row>;
 }) {
+  if (cards.length === 0) return null;
   return (
-    <>
-      {player.blocked && (
+    <span className={s.marks()}>
+      {cards.map((card) => (
         <span
+          key={card}
           role="img"
-          aria-label={t("i18n-cards.block.name")}
-          className={className("block")}
+          aria-label={t(`i18n-cards.${card}.name`)}
+          className="flex flex-none"
         >
-          <CardArt card="block" className="size-full" />
+          <CardArt card={card} className={s[card]()} />
         </span>
-      )}
-      {player.cursed && (
-        <span
-          role="img"
-          aria-label={t("i18n-cards.curse.name")}
-          className={className("curse")}
-        >
-          <CardArt card="curse" className="size-full" />
-        </span>
-      )}
-    </>
+      ))}
+    </span>
   );
 }
 
@@ -105,24 +108,29 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
       : next
         ? t("ui-target-picker.next")
         : null;
+  const marks = marksOf(player);
   const s = row({
     dim,
     pickable: choice.kind === "pickable",
-    next: next && !dim,
+    givesWay: !unavailable,
+    many: marks.length > 2,
   });
 
   const content = (
     <>
-      {choice.kind !== "view" && (
+      {/* The Deflect pick binds no number keys. */}
+      {choice.kind !== "view" && !redirect && (
         <span aria-hidden="true" className={s.chip()}>
           {choice.kind === "pickable" ? choice.key : "–"}
         </span>
       )}
       <span className={s.who()}>
-        <Marks player={player} className={(mark) => s.mark({ mark })} />
-        <span className={s.name()}>{player.name}</span>
+        <Marks cards={marks} s={s} />
+        <span className={s.text()}>
+          <span className={s.name()}>{player.name}</span>
+          {label && <span className={s.label()}>{label}</span>}
+        </span>
       </span>
-      {label && <span className={s.label()}>{label}</span>}
       <span className={s.end()}>
         {/* The reason fills the room; their cards don't matter to this choice. */}
         {!unavailable && (
@@ -150,7 +158,9 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
-      aria-keyshortcuts={String(choice.key)}
+      // The button's own name replaces its text, the label's too.
+      aria-description={label ?? undefined}
+      aria-keyshortcuts={redirect ? undefined : String(choice.key)}
       onClick={() => onPick(player.id)}
       className={s.root()}
     >
@@ -183,7 +193,8 @@ function CancelIcon({ size }: { size: number }) {
 function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
   const dim = player.out || unavailable;
-  const s = tile({ dim, pickable: choice.kind === "pickable" });
+  const held = choice.kind === "pickable" && !onPick;
+  const s = tile({ off: held ? "held" : dim ? "dim" : "no" });
   const label = unavailable
     ? t("ui-target-picker.unavailable")
     : player.out
@@ -192,27 +203,33 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
         ? t("i18n-cards.block.name")
         : player.cursed
           ? t("i18n-cards.curse.name")
-          : next
-            ? t("ui-target-picker.nextToPlay")
-            : "\u00a0";
+          : player.tolled
+            ? t("i18n-cards.toll.name")
+            : player.pressured
+              ? t("i18n-cards.pressure.name")
+              : next
+                ? t("ui-target-picker.nextToPlay")
+                : null;
 
   const content = (
     <>
-      <span className={s.name()}>{player.name}</span>
+      <span data-cut title={player.name} className={s.name()}>
+        {player.name}
+      </span>
       <span className={s.score()}>{player.score}</span>
       <span className={s.label()}>{label}</span>
-      <span className={s.spacer()} />
     </>
   );
 
-  return choice.kind === "pickable" && onPick ? (
+  return choice.kind === "pickable" ? (
     <button
       type="button"
+      disabled={held}
       aria-label={t(
         redirect ? "ui-target-picker.sendTo" : "ui-target-picker.attack",
         { name: player.name },
       )}
-      onClick={() => onPick(player.id)}
+      onClick={() => onPick?.(player.id)}
       className={s.root()}
     >
       {content}
@@ -221,11 +238,6 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
     <div className={s.root()}>{content}</div>
   );
 }
-
-// The admin tiles' room right of the card, and their pitch: four fit, more shrink.
-const TILES_WIDTH = 760;
-const TILE_PITCH = 190;
-const TILE_GAP = 12;
 
 // The rows' box and pitch in `tv-attack`: four rows fill the 580 px above the band.
 const ROWS_WIDTH = 780;
@@ -243,6 +255,8 @@ export function TargetPicker({
   pickable,
   onPick,
   onCancel,
+  cancelWindow = null,
+  cancelDisabled = false,
   onOpenCard,
   layout = "stage",
   tiles = [],
@@ -252,12 +266,12 @@ export function TargetPicker({
 }: TargetPickerProps) {
   const listed = players.filter((p) => p.id !== chooser);
   const chooserName = players.find((p) => p.id === chooser)?.name ?? chooser;
-  const listItem = (Item: typeof PlayerRow) =>
+  const listItem = (Item: typeof PlayerRow, clickable: boolean) =>
     listed.map((player) => (
       <Item
         key={player.id}
         player={player}
-        choice={choiceOf(player.id, pickable, onPick !== undefined)}
+        choice={choiceOf(player.id, pickable, clickable)}
         next={player.id === nextPlayer}
         redirect={redirect}
         onPick={onPick}
@@ -265,42 +279,22 @@ export function TargetPicker({
     ));
 
   if (layout === "admin") {
-    const a = admin();
-    const tilesZoom = Math.min(
-      1,
-      TILES_WIDTH / (TILE_PITCH * listed.length - TILE_GAP),
-    );
     return (
       <div
         role="region"
         aria-label={t("ui-target-picker.region")}
-        className={a.root()}
+        className={pick}
       >
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={a.cancel()}>
-            <CancelIcon size={22} />
-            <span>{t("ui-target-picker.cancel")}</span>
-          </button>
-        )}
-        <div className={a.card()}>
-          <Card
-            card={{ faceDown: false, card, roundsLeft: null }}
-            onClick={onOpenCard}
-          />
-          <div className={a.owner()}>
-            {t(
-              redirect
-                ? "ui-target-picker.defenseOf"
-                : "ui-target-picker.cardOf",
-              { name: chooserName },
-            )}
-          </div>
-        </div>
-        <div className={a.tiles()}>
-          <div className="flex gap-3" style={{ zoom: tilesZoom }}>
-            {listItem(AdminTile)}
-          </div>
-        </div>
+        <LeadCard
+          card={{ faceDown: false, card, roundsLeft: null }}
+          onOpen={onOpenCard}
+        >
+          {t(
+            redirect ? "ui-target-picker.defenseOf" : "ui-target-picker.cardOf",
+            { name: chooserName },
+          )}
+        </LeadCard>
+        <div className={adminTiles}>{listItem(AdminTile, true)}</div>
       </div>
     );
   }
@@ -347,9 +341,10 @@ export function TargetPicker({
       </div>
       <div className={s.who()}>{t("ui-target-picker.who")}</div>
 
-      <div className={s.tilt()}>
+      <div data-part="picker-card" className={s.tilt()}>
         <Card
           card={{ faceDown: false, card, roundsLeft: null }}
+          idle="shown"
           className={s.zoom()}
           onClick={onOpenCard}
         />
@@ -362,7 +357,7 @@ export function TargetPicker({
           className={s.rowsZoom()}
           style={{ zoom, width: ROWS_WIDTH / zoom }}
         >
-          {listItem(PlayerRow)}
+          {listItem(PlayerRow, onPick !== undefined)}
         </div>
       </div>
 
@@ -390,12 +385,18 @@ export function TargetPicker({
             </span>
           </div>
         )}
-        {onCancel && (
+        {cancelWindow && (
+          <div className={s.pill()}>
+            <CancelPill window={cancelWindow} now={now} onCancel={onCancel} />
+          </div>
+        )}
+        {!cancelWindow && onCancel && (
           <button
             type="button"
             aria-keyshortcuts="Escape"
+            disabled={cancelDisabled}
             onClick={onCancel}
-            className={s.cancel()}
+            className={s.cancel({ disabled: cancelDisabled })}
           >
             <CancelIcon size={26} />
             <span>{t("ui-target-picker.cancel")}</span>

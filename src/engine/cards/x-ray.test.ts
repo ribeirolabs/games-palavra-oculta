@@ -104,11 +104,13 @@ describe("x-ray", () => {
     expect(xray(makeState(), 2).events[0]).toMatchObject({ points: 2 });
   });
 
-  it("an X-Ray with Double active doubles its points and uses Double up", () => {
-    const next = xray(makeState({ effects: [effect("double", "ana")] }), 2);
+  it("an X-Ray with Double active doubles its points and keeps Double", () => {
+    const double = effect("double", "ana");
+    const next = xray(makeState({ effects: [double] }), 2);
     expect(next.events[0]).toMatchObject({ points: 4 });
     expect(ana(next).score).toBe(4);
-    expect(next.effects).toEqual([]);
+    expect(ana(next).roundPoints).toBe(4);
+    expect(next.effects).toEqual([double]);
   });
 
   it("an X-Ray that scores nothing leaves Double for the next letter", () => {
@@ -118,7 +120,7 @@ describe("x-ray", () => {
     expect(next.effects).toEqual([double]);
   });
 
-  it("an X-Ray with two Doubles quadruples its points and uses both up", () => {
+  it("an X-Ray with two Doubles quadruples its points and keeps both", () => {
     const doubles = [
       effect("double", "ana"),
       { ...effect("double", "ana"), id: 51 },
@@ -126,7 +128,7 @@ describe("x-ray", () => {
     const next = xray(makeState({ effects: doubles }), 2);
     expect(next.events[0]).toMatchObject({ points: 8 });
     expect(ana(next).score).toBe(8);
-    expect(next.effects).toEqual([]);
+    expect(next.effects).toEqual(doubles);
   });
 
   it("an X-Ray that scores nothing leaves both Doubles", () => {
@@ -155,15 +157,8 @@ describe("x-ray", () => {
     expect(xray(state, 2).round?.prizeLost).toBe(false);
   });
 
-  it("doubles the points with Double active and uses it up", () => {
-    const next = xray(makeState({ effects: [effect("double", "ana")] }), 2);
-    expect(ana(next).score).toBe(4);
-    expect(ana(next).roundPoints).toBe(4);
-    expect(next.effects).toEqual([]);
-  });
-
   // Unreachable now that each turn start clears Doubles; guards that X-Ray
-  // only spends the player's own.
+  // only counts the player's own.
   it("doesn't use someone else's Double", () => {
     const double = effect("double", "bruno");
     const next = xray(makeState({ effects: [double] }), 2);

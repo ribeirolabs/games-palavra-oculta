@@ -1,16 +1,26 @@
+import { config } from "./config";
 import { detailsCard } from "./actions/cardDetails";
 import { canPlayCard } from "./actions/playCard";
+import { cancelWindow } from "./cancelWindow";
 import { allCards, getCard } from "./cards";
+import {
+  allOrNothingClosed,
+  waitingAllOrNothing,
+} from "./cards/all-or-nothing";
+import { waitingDouble } from "./cards/double";
 import { defenses } from "./deck";
-import { lastPlaceRecipients } from "./getting/last-place";
+import { lastPlaceHold, lastPlaceRecipients } from "./getting/last-place";
 import { toHeldCard } from "./hand";
 import { canRedirectTo } from "./redirect";
 import { peekNextPlayer } from "./turn";
 import type {
+  CardSource,
+  CardDetails,
   CardId,
   GameState,
   HostView,
   HeldCard,
+  LastPlaceCard,
   Letter,
   LetterState,
   PlayerId,
@@ -42,6 +52,25 @@ export function maxWrongGuessesOf(state: GameState, player: PlayerId): number {
   );
 }
 
+/**
+ * What a correct guess by `guesser` scores before Toll: double the hidden
+ * letters, after every card's hook (Double, All or Nothing). The returned
+ * state has those cards used up.
+ */
+export function guessPoints(
+  state: GameState,
+  guesser: PlayerId | undefined,
+): { state: GameState; points: number } {
+  const { round } = state;
+  if (!round) return { state, points: 0 };
+  const plain = { state, points: 2 * hiddenCount(round.word, round.revealed) };
+  if (guesser === undefined) return plain;
+  return allCards().reduce(
+    (now, card) => card.scoreGuess?.(now.state, guesser, now.points) ?? now,
+    plain,
+  );
+}
+
 /** The open card, resolved and masked; `null` when nothing is open or it is gone. */
 function cardDetails(state: GameState): PublicCardDetails | null {
   const at = state.cardDetails;
@@ -51,11 +80,28 @@ function cardDetails(state: GameState): PublicCardDetails | null {
     : null;
 }
 
+/** Each held player's last-place card: still waiting on a full hand, else the last in it. */
+function lastPlaceCards(state: GameState): LastPlaceCard[] | null {
+  const held = lastPlaceHold(state);
+  if (!held) return null;
+  return state.players.flatMap(({ id, hand }): LastPlaceCard[] => {
+    if (!held.includes(id)) return [];
+    const pending = state.pendingCards.find(
+      (p) => p.player === id && p.source === "lastPlace",
+    );
+    const at: CardDetails = pending
+      ? { kind: "pending", id: pending.id }
+      : { kind: "hand", owner: id, index: hand.length - 1 };
+    const found = detailsCard(state, at);
+    return found ? [{ player: id, card: publicCard(found.card), at }] : [];
+  });
+}
+
 // Field by field, so `onExpire` (an action) never reaches a screen.
 function publicTimer(timer: Timer | null): PublicTimer | null {
   if (!timer) return null;
-  const { id, kind, owner, durationMs, endsAt, remainingMs } = timer;
-  return { id, kind, owner, durationMs, endsAt, remainingMs };
+  const { id, kind, owner, durationMs, endsAt, heldUntil, remainingMs } = timer;
+  return { id, kind, owner, durationMs, endsAt, heldUntil, remainingMs };
 }
 
 function letterState(round: RoundState | null, letter: Letter): LetterState {
@@ -85,11 +131,24 @@ function afterRound(state: GameState): PublicView["afterRound"] {
   return { podium, lastPlace: podium ? [] : lastPlaceRecipients(state) };
 }
 
+/** Whose turn it is, or whose it was when the round ended: the panels keep them current while the word is revealed. */
+export function activePlayer({
+  turn,
+  phase,
+}: Pick<PublicView, "turn" | "phase">): PlayerId | undefined {
+  return (
+    turn?.player ?? (phase.kind === "roundEnd" ? phase.lastPlayer : undefined)
+  );
+}
+
 /** For the TV: no hidden letter, no face-down defense, no typed guess. */
 export function publicView(state: GameState): PublicView {
-  const { round, settings } = state;
+  const { phase, round, settings } = state;
+  // A Cut In scores for its own player, not the turn player.
+  const guesser =
+    phase.kind === "cutInGuess" ? phase.player : state.turn?.player;
   return {
-    phase: state.phase,
+    phase,
     settings,
     roundNumber: state.roundNumber,
     players: state.players.map(({ hand, streak, ...player }) => {
@@ -101,6 +160,10 @@ export function publicView(state: GameState): PublicView {
         maxWrongGuesses: maxWrongGuessesOf(state, player.id),
         cursed: marks.includes("cursed"),
         blocked: marks.includes("blocked"),
+        tolled: marks.includes("tolled"),
+        pressured: marks.includes("pressured"),
+        waitingDouble: waitingDouble(state, player.id),
+        waitingAllOrNothing: waitingAllOrNothing(state, player.id),
       };
     }),
     tiles: tiles(state),
@@ -112,10 +175,13 @@ export function publicView(state: GameState): PublicView {
     turn: state.turn,
     nextPlayer: peekNextPlayer(state),
     effects: state.effects,
-    pendingCards: state.pendingCards.map((pending) => ({
-      ...pending,
-      card: publicCard(toHeldCard(pending.card)),
-    })),
+    pendingCards: lastPlaceHold(state)
+      ? []
+      : state.pendingCards.map((pending) => ({
+          ...pending,
+          card: publicCard(toHeldCard(pending.card)),
+        })),
+    lastPlaceCards: lastPlaceCards(state),
     cardDetails: cardDetails(state),
     events: state.events.map((event): PublicGameEvent => {
       if (event.kind === "cardEarned") {
@@ -132,9 +198,13 @@ export function publicView(state: GameState): PublicView {
     }),
     turnTimer: publicTimer(state.turnTimer),
     countdown: publicTimer(state.countdown),
+    cancelWindow: cancelWindow(state),
     pauseReasons: state.pauseReasons,
     lastActionType: state.lastAction?.type ?? null,
-    wordValue: round ? 2 * hiddenCount(round.word, round.revealed) : 0,
+    lastCard:
+      state.lastAction?.type === "playCard" ? state.lastAction.card : null,
+    // Only the points: the state with the cards used up is thrown away.
+    wordValue: guessPoints(state, guesser).points,
     afterRound: afterRound(state),
   };
 }
@@ -177,12 +247,10 @@ function targets(state: GameState): PlayerId[] {
     );
   }
   if (phase.kind === "choosingRedirectTarget") {
-    // cards.md: redirected to someone other than the attacker, within the
+    // cards.md: redirected to anyone else, the attacker included, within the
     // attack card's own limit, as chooseRedirectTarget accepts.
     const { attack } = phase;
-    return ids.filter(
-      (id) => id !== attack.from && canRedirectTo(state, attack, id),
-    );
+    return ids.filter((id) => canRedirectTo(state, attack, id));
   }
   return [];
 }
@@ -197,6 +265,13 @@ export function hostView(state: GameState): HostView {
     cutIn: state.players
       .filter((p) => canPlayCard(state, p.id, "cut-in"))
       .map((p) => p.id),
+    pressure: state.players
+      .filter(
+        (p) =>
+          p.id !== state.turn?.player && canPlayCard(state, p.id, "pressure"),
+      )
+      .map((p) => p.id),
+    allOrNothingClosed: allOrNothingClosed(state),
   };
 }
 
@@ -204,4 +279,20 @@ export function hostView(state: GameState): HostView {
 export function singleView(state: GameState): HostView {
   const view = hostView(state);
   return state.pauseReasons.includes("peek") ? view : { ...view, word: "" };
+}
+
+/**
+ * getting-cards.md: a streak or prize card waits with room for it in the hand, shown
+ * until the host continues. Without room it is the full-hand choice.
+ */
+export function isHeldCard(
+  card: { player: PlayerId; source: CardSource },
+  players: readonly { id: PlayerId; hand: readonly unknown[] }[],
+): boolean {
+  const owner = players.find((p) => p.id === card.player);
+  return (
+    (card.source === "streak" || card.source === "prize") &&
+    owner !== undefined &&
+    owner.hand.length < config.handSize
+  );
 }

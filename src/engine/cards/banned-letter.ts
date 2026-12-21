@@ -1,4 +1,3 @@
-import { passTheTurn } from "../turn";
 import type {
   CardDefinition,
   GameState,
@@ -28,16 +27,8 @@ function seatsReached(state: GameState, player: PlayerId): PlayerId[] {
   const ids = players.map((p) => p.id);
   const to = ids.indexOf(player);
   if (to === -1) return [player];
-  let from = state.turn ? ids.indexOf(state.turn.player) : -1;
-  if (from === -1) {
-    // The last turn player left, or there was none: the walk came from the
-    // nearest seat in play before `player`, over out seats only.
-    // ponytail: an out seat just behind the leaver also counts as passed;
-    // exact if playerLeaves ever hands the hook the leaver's old seat.
-    from = to;
-    do from = (from - 1 + ids.length) % ids.length;
-    while (from !== to && players[from]?.out);
-  }
+  const from = state.turn ? ids.indexOf(state.turn.player) : -1;
+  if (from === -1) return [player];
   const reached: PlayerId[] = [];
   for (let i = 1; i <= ids.length; i++) {
     const id = ids[(from + i) % ids.length];
@@ -49,31 +40,40 @@ function seatsReached(state: GameState, player: PlayerId): PlayerId[] {
 }
 
 /**
- * Played in the pause after a miss: bans a free letter for everyone else and
- * ends the turn. No single target, so no defense. The ban lifts when the
- * banner's next turn would start, or with the round.
+ * Played on your turn, which goes on: bans a free letter for everyone, the banner included.
+ * No single target, so no defense. The ban lifts when the banner's next turn
+ * would start, or with the round (owner decision 117).
  */
 const bannedLetter: CardDefinition = {
   id: "banned-letter",
   type: "attack",
-  timing: "afterMiss",
+  timing: "turn",
   needs: "letter",
 
   canPlay: ({ round }) =>
     round !== null && alphabet.some((letter) => free(round, letter)),
 
-  play(state, { player }, meta, choice) {
+  play(state, { player }, _meta, choice) {
     const { round } = state;
     if (!round || choice?.kind !== "letter" || !free(round, choice.letter))
       return state;
-    const next: GameState = {
+    return {
       ...state,
       round: {
         ...round,
         banned: [...round.banned, { letter: choice.letter, by: player }],
       },
+      events: [
+        ...state.events,
+        {
+          id: state.nextId,
+          kind: "letterBanned",
+          player,
+          letter: choice.letter,
+        },
+      ],
+      nextId: state.nextId + 1,
     };
-    return passTheTurn(next, meta.now);
   },
 
   turnStart(state, player) {

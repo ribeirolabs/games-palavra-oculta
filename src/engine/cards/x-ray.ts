@@ -1,12 +1,11 @@
 import type { CardDefinition } from "../types";
-import { spend } from "./double";
+import { addDoublePart, doublePart, doubled } from "./double";
 import { hiddenCount, letterAt, positionsOf } from "../word";
 
 /**
  * Reveals one hidden position's letter everywhere. Scores 1 per position only
- * when it appears more than once (each waiting Double doubles it, and they
- * are then used up). No streak, no prize: revealing the prize position loses
- * it.
+ * when it appears more than once, doubled by each active Double. No streak, no
+ * prize: revealing the prize position loses it.
  */
 const xRay: CardDefinition = {
   id: "x-ray",
@@ -27,20 +26,25 @@ const xRay: CardDefinition = {
     }
 
     const positions = positionsOf(round.word, letter);
-    const scored = positions.length > 1 ? positions.length : 0;
-    // Scoring nothing leaves every waiting Double for the next letter.
-    const { points, state: spent } =
-      scored > 0 ? spend(state, player, scored) : { points: 0, state };
+    const points = doubled(
+      state,
+      player,
+      positions.length > 1 ? positions.length : 0,
+    );
+    const part = doublePart(state, player, points);
 
     return {
       ...state,
       players: state.players.map((p) =>
         p.id === player
-          ? {
-              ...p,
-              score: p.score + points,
-              roundPoints: p.roundPoints + points,
-            }
+          ? addDoublePart(
+              {
+                ...p,
+                score: p.score + points,
+                roundPoints: p.roundPoints + points,
+              },
+              part,
+            )
           : p,
       ),
       round: {
@@ -52,7 +56,6 @@ const xRay: CardDefinition = {
           (round.prizePosition !== null &&
             positions.includes(round.prizePosition)),
       },
-      effects: spent.effects,
       events: [
         ...state.events,
         {

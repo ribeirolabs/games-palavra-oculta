@@ -1,7 +1,15 @@
+import {
+  useEffect,
+  useEffectEvent,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+
 import { t } from "../../i18n";
 import { questionMark } from "../CardArt/art";
+import { inStep, TILES_APART } from "../idle";
 import { type Slot, rows, split, stageZoom } from "./rows";
-import { hostTile, raised as raisedLook, tile } from "./variants";
+import { hostTile, raised as raisedLook, shade, tile } from "./variants";
 
 type WordBoardProps = {
   /** From PublicView: a hidden letter is null; spaces and hyphens show. */
@@ -10,6 +18,17 @@ type WordBoardProps = {
   prizePosition: number | null;
   /** When given, each hidden tile is a button that calls it with its index in `tiles` (the engine's position). On the stage look it is ignored while `guess` is given. */
   onPick?: (position: number) => void;
+  /** The paused pick: every tile grey, no tabs, no buttons. It wins over `onPick`. */
+  dimmed?: boolean;
+  /**
+   * Called with a pickable tile's position on pointer enter and focus, and with
+   * null on leave and blur. Also called with null when the pick is off
+   * (`dimmed`, or no `onPick`): the tiles stop being buttons, so no leave or
+   * blur fires.
+   */
+  onPickHover?: (position: number | null) => void;
+  /** What a letter earns on each closed tile, or earned on each `raised` one, which glows: they show `+{points}`. Missing: no points, no glow. */
+  points?: number;
 } & (
   | {
       look: "stage";
@@ -19,12 +38,10 @@ type WordBoardProps = {
       guess?: string;
       /** Positions in `tiles` drawn lifted, as the round end leaves them. */
       raised?: number[];
-      /** The raised tiles also glow and show `+{points}`. Missing: no glow, no points. */
-      points?: number;
     }
   | {
       look: "host";
-      /** HostView.word, to show hidden letters dashed. */
+      /** HostView.word, to show hidden letters dashed; "" leaves them blank. The tiles are `--t` wide, 75 px when it isn't set. */
       word: string;
     }
 );
@@ -42,25 +59,84 @@ function Star({ className }: { className?: string }) {
   );
 }
 
+/** Not in the tile's label: every tile has the same number, which the Double's own badge tells. */
+function TilePoints({
+  points,
+  className,
+}: {
+  points: number;
+  className: string;
+}) {
+  return (
+    <div aria-hidden="true" data-part="tile-points" className={className}>
+      +{points}
+    </div>
+  );
+}
+
 const pickLabel = (number: number, prize: boolean) =>
   [t("ui-position-picker.pick", { n: number }), prize && t("ui-word.prize")]
     .filter(Boolean)
     .join(". ");
+
+/** What a pickable tile's button does. */
+interface TilePick {
+  onPick: () => void;
+  onEnter: () => void;
+  onLeave: () => void;
+}
+
+function PickButton({
+  pick,
+  label,
+  className,
+  children,
+}: {
+  pick: TilePick;
+  label: string;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={pick.onPick}
+      onPointerEnter={pick.onEnter}
+      onPointerLeave={pick.onLeave}
+      onFocus={pick.onEnter}
+      onBlur={pick.onLeave}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+}
 
 function StageTile({
   slot,
   prize,
   typed,
   caret,
-  onPick,
+  badged,
+  points,
+  pick,
 }: {
   slot: Slot;
   prize: boolean;
   typed?: string;
   caret?: boolean;
-  onPick?: () => void;
+  /** The points badge sits on the tile, in the star's place. */
+  badged?: boolean;
+  /** Shown while closed. */
+  points?: number;
+  pick?: TilePick;
 }) {
   const { letter, number } = slot;
+  // By position, so opening a letter shifts no other tile.
+  const idleAt = {
+    "--idle-at": `${slot.index * TILES_APART}s`,
+  } as CSSProperties;
 
   if (typed || caret) {
     const s = tile({ state: typed ? "typed" : "caret" });
@@ -74,10 +150,12 @@ function StageTile({
       .join(". ");
     return (
       <div role="img" aria-label={label} className={s.root()}>
-        <div className={s.letter()}>
-          {typed ? upper(typed) : <span className={s.caret()} />}
+        <div ref={inStep} className={s.face()} style={idleAt}>
+          <div className={s.letter()}>
+            {typed ? upper(typed) : <span className={s.caret()} />}
+          </div>
+          <div className={s.tab()}>{number}</div>
         </div>
-        <div className={s.tab()}>{number}</div>
       </div>
     );
   }
@@ -90,8 +168,7 @@ function StageTile({
       : prize
         ? "prize"
         : "revealed";
-  const pickable = letter === null && onPick !== undefined;
-  const s = tile({ state, pickable });
+  const s = tile({ state, pickable: pick !== undefined });
   const label = [
     letter === null
       ? t("ui-word.hidden", { n: number })
@@ -100,48 +177,64 @@ function StageTile({
   ]
     .filter(Boolean)
     .join(". ");
-  const Root = pickable ? "button" : "div";
 
-  return (
-    <Root
-      {...(pickable
-        ? {
-            type: "button",
-            "aria-label": pickLabel(number, prize),
-            onClick: onPick,
-          }
-        : { role: "img", "aria-label": label })}
+  const body = (
+    <div
+      {...(!pick && { role: "img", "aria-label": label })}
       className={s.root()}
     >
-      {letter === null ? (
-        <>
-          <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
-            <rect width={100} height={155} rx={50} className={s.ovalBack()} />
-            {prize ? (
-              <polygon
-                points={starPoints}
-                strokeWidth={5}
-                strokeLinejoin="round"
-              />
-            ) : (
-              questionMark
+      {/* Keyed, so the open letter gets a face with no loop. */}
+      <div
+        key={letter === null ? "closed" : "open"}
+        ref={letter === null ? inStep : undefined}
+        className={s.face()}
+        style={letter === null ? idleAt : undefined}
+      >
+        {letter === null ? (
+          <>
+            <svg aria-hidden="true" viewBox="0 0 100 155" className={s.oval()}>
+              <rect width={100} height={155} rx={50} className={s.ovalBack()} />
+              {prize ? (
+                <polygon
+                  points={starPoints}
+                  strokeWidth={5}
+                  strokeLinejoin="round"
+                />
+              ) : (
+                questionMark
+              )}
+            </svg>
+            <div className={s.tab()}>{number}</div>
+            {points !== undefined && (
+              <TilePoints points={points} className={s.points()} />
             )}
-          </svg>
-          <div className={s.tab()}>{number}</div>
-        </>
-      ) : (
-        <>
-          <div className={s.number()}>{number}</div>
-          {prize && <Star className={s.star()} />}
-          <div className={s.letter()}>{upper(letter)}</div>
-          <div className={s.strip()}>
-            <div aria-hidden="true" className={s.stripLetter()}>
-              {upper(letter)}
+          </>
+        ) : (
+          <>
+            <div className={s.number()}>{number}</div>
+            {prize && !badged && <Star className={s.star()} />}
+            <div className={s.letter()}>{upper(letter)}</div>
+            <div className={s.strip()}>
+              <div aria-hidden="true" className={s.stripLetter()}>
+                {upper(letter)}
+              </div>
             </div>
-          </div>
-        </>
-      )}
-    </Root>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  return pick ? (
+    <PickButton
+      pick={pick}
+      label={pickLabel(number, prize)}
+      className={s.button()}
+    >
+      {body}
+    </PickButton>
+  ) : (
+    body
   );
 }
 
@@ -151,49 +244,95 @@ function HostTile({
   slot,
   prize,
   chars,
-  onPick,
+  pick,
+  shading,
+  points,
+  order,
 }: {
   slot: Slot;
   prize: boolean;
   chars: string[];
-  onPick?: () => void;
+  pick?: TilePick;
+  /** `shade()`'s class, when the tile is darkened. */
+  shading?: string;
+  /** Shown while closed. */
+  points?: number;
+  /** Its `z-index`. */
+  order?: number;
 }) {
   const hidden = slot.letter === null;
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
-  const pickable = hidden && onPick !== undefined;
-  const s = hostTile({ hidden, prize, pickable });
+  const s = hostTile({ hidden, prize, pickable: pick !== undefined });
   const label = [
-    t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
+    // No letter: the admin panel has the word hidden.
+    letter === ""
+      ? t("ui-word.hidden", { n: slot.number })
+      : t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
     prize && t("ui-word.prize"),
   ]
     .filter(Boolean)
     .join(". ");
 
-  const Root = pickable ? "button" : "div";
-
-  return (
-    <Root
-      {...(pickable
-        ? {
-            type: "button",
-            "aria-label": pickLabel(slot.number, prize),
-            onClick: onPick,
-          }
-        : { role: "img", "aria-label": label })}
-      className={s.root()}
+  const body = (
+    <div
+      {...(!pick && { role: "img", "aria-label": label })}
+      className={s.root({ className: shading })}
+      style={{ zIndex: order }}
     >
-      <span className={s.number()}>{slot.number}</span>
+      <span className={pick ? s.tab() : s.number()}>{slot.number}</span>
       {prize && <Star className={s.star()} />}
       {letter}
-    </Root>
+      {hidden && points !== undefined && (
+        <TilePoints points={points} className={s.points()} />
+      )}
+    </div>
+  );
+
+  return pick ? (
+    <PickButton
+      pick={pick}
+      label={pickLabel(slot.number, prize)}
+      className={s.button()}
+    >
+      {body}
+    </PickButton>
+  ) : (
+    body
   );
 }
 
 export function WordBoard(props: WordBoardProps) {
-  const { tiles, prizePosition, onPick } = props;
-  const pick = (slot: Slot) =>
-    onPick && slot.letter === null ? () => onPick(slot.index) : undefined;
+  const {
+    tiles,
+    prizePosition,
+    onPick,
+    dimmed = false,
+    onPickHover,
+    points,
+  } = props;
+  const guessing = props.look === "stage" && props.guess !== undefined;
+  const picking = onPick !== undefined && !dimmed && !guessing;
+  const pick = (slot: Slot): TilePick | undefined =>
+    picking && slot.letter === null
+      ? {
+          onPick: () => onPick(slot.index),
+          onEnter: () => onPickHover?.(slot.index),
+          onLeave: () => onPickHover?.(null),
+        }
+      : undefined;
+  /** For a tile, or for a gap with a null slot. */
+  const shadeOf = (slot: Slot | null) =>
+    dimmed
+      ? shade({ by: "paused" })
+      : picking && slot?.letter !== null
+        ? shade({ by: "open" })
+        : undefined;
   const parts = split(tiles);
+
+  const endHover = useEffectEvent(() => onPickHover?.(null));
+  useEffect(() => {
+    if (!picking) endHover();
+  }, [picking]);
 
   if (props.look === "host") {
     // Same characters as mask() in the engine, so indexes line up.
@@ -202,7 +341,7 @@ export function WordBoard(props: WordBoardProps) {
       <div
         role="group"
         aria-label={t("ui-word.board")}
-        className="flex flex-wrap items-center gap-x-8 gap-y-3"
+        className="isolate flex flex-wrap items-center gap-x-[calc(var(--tile)*0.32)] gap-y-1.5 [--tile:var(--t,75px)]"
       >
         {parts.map((part, i) =>
           part.kind === "gap" ? (
@@ -210,20 +349,33 @@ export function WordBoard(props: WordBoardProps) {
               <div
                 key={i}
                 aria-hidden="true"
-                className="-mx-5 font-letter text-[40px] leading-none text-brass-305"
+                className={[
+                  "-mx-[calc(var(--tile)*0.2)] font-letter text-[calc(var(--tile)*0.38)] leading-none text-brass-305",
+                  shadeOf(null),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
               >
                 -
               </div>
             )
           ) : (
-            <div key={i} className="flex flex-none gap-2">
+            // Wraps only when the tiles can't get any smaller.
+            <div key={i} className="flex flex-wrap gap-1.5">
               {part.slots.map((slot) => (
                 <HostTile
                   key={slot.index}
                   slot={slot}
                   prize={slot.index === prizePosition}
                   chars={chars}
-                  onPick={pick(slot)}
+                  pick={pick(slot)}
+                  shading={shadeOf(slot)}
+                  points={points}
+                  // Over every later tile: the points hang over the row below,
+                  // and the prize's star over the next tile.
+                  order={
+                    points === undefined ? undefined : tiles.length - slot.index
+                  }
                 />
               ))}
             </div>
@@ -235,16 +387,16 @@ export function WordBoard(props: WordBoardProps) {
 
   const lines = rows(parts);
   const zoom = stageZoom(tiles, props.maxWidth);
-  const { guess, raised, points } = props;
+  const { guess, raised } = props;
   const up = raisedLook();
-  // Two rows have no room under a tile: the points sit inside it.
-  const mark = lines.length > 1 ? up.badge() : up.chip();
   let hiddenCount = 0;
 
   return (
     <div
       role="group"
       aria-label={t("ui-word.board")}
+      // Its closed tiles hold still while they are typed on or picked.
+      data-still={guessing || dimmed || onPick !== undefined || undefined}
       className="flex flex-col items-center gap-y-10"
       style={{ zoom }}
     >
@@ -255,7 +407,12 @@ export function WordBoard(props: WordBoardProps) {
               <div
                 key={i}
                 aria-hidden="true"
-                className="w-[70px] flex-none text-center font-letter text-[96px] leading-none text-brass-305"
+                className={[
+                  "w-[70px] flex-none text-center font-letter text-[96px] leading-none text-brass-305",
+                  shadeOf(null),
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
               >
                 {part.hyphen && "-"}
               </div>
@@ -264,6 +421,7 @@ export function WordBoard(props: WordBoardProps) {
                 {part.slots.map((slot, j) => {
                   const k = slot.letter === null ? hiddenCount++ : -1;
                   const lifted = raised?.includes(slot.index) ?? false;
+                  const badged = lifted && points !== undefined;
                   return (
                     <div
                       key={slot.index}
@@ -271,7 +429,8 @@ export function WordBoard(props: WordBoardProps) {
                         [
                           j > 0 && "-ml-[136px]",
                           lifted && up.lift(),
-                          lifted && points !== undefined && up.glow(),
+                          badged && up.glow(),
+                          shadeOf(slot),
                         ]
                           .filter(Boolean)
                           .join(" ") || undefined
@@ -284,11 +443,13 @@ export function WordBoard(props: WordBoardProps) {
                           guess !== undefined && k >= 0 ? guess[k] : undefined
                         }
                         caret={guess !== undefined && k === guess.length}
-                        onPick={guess === undefined ? pick(slot) : undefined}
+                        badged={badged}
+                        points={points}
+                        pick={pick(slot)}
                       />
-                      {lifted && points !== undefined && (
+                      {badged && (
                         // No role: anim-round-end counts tiles by role="img".
-                        <div aria-hidden="true" className={mark}>
+                        <div aria-hidden="true" className={up.badge()}>
                           +{points}
                         </div>
                       )}

@@ -7,9 +7,15 @@ export const row = tv({
     // `single-screen`: 64 px, gold; a "–" in iron for a row that can't be picked.
     chip: "size-16 flex-none rounded-[14px] border-3 text-center font-ui text-[38px] leading-[56px] font-bold",
     who: "flex min-w-0 items-center gap-3.5",
-    mark: "size-11 flex-none",
-    name: "min-w-0 truncate font-title text-[54px] leading-[60px] font-medium whitespace-nowrap",
-    label: "font-ui text-[30px] whitespace-nowrap",
+    marks: "flex flex-none items-center",
+    // The curse art is drawn larger but takes the same room, as in the player panel.
+    curse: "",
+    block: "",
+    toll: "",
+    pressure: "",
+    text: "flex min-w-0 items-center gap-x-[26px]",
+    name: "max-w-full min-w-0 truncate font-title text-[54px] leading-[60px] font-medium whitespace-nowrap",
+    label: "flex-none font-ui text-[30px] whitespace-nowrap",
     end: "ml-auto flex flex-none items-center gap-[30px]",
     well: "flex h-24 items-center gap-1 rounded-xl border border-ink bg-iron-910 px-1.5 shadow-well",
     slot: "h-19 w-11.25 flex-none",
@@ -20,15 +26,20 @@ export const row = tv({
     dim: {
       true: {
         root: "border-iron-800 bg-ink/50",
+        marks: "text-iron-440",
         name: "text-iron-440",
         score: "text-iron-440",
         chip: "border-iron-750 text-iron-750",
+        label: "text-iron-440",
       },
       false: {
         root: "border-brass-420 bg-linear-to-b from-iron-745 to-iron-845 shadow-card-soft",
+        marks: "text-white",
+        block: "text-wrong-255",
         name: "text-white",
         score: "text-white",
         chip: "border-gold-260 text-gold-260",
+        label: "text-gold-260",
       },
     },
     pickable: {
@@ -37,18 +48,38 @@ export const row = tv({
       },
       false: {},
     },
-    mark: { curse: {}, block: {} },
-    next: {
-      true: { label: "text-gold-260" },
-      false: { label: "text-iron-440" },
+    /**
+     * When the name and the label don't fit on one line, the label gives way: it
+     * wraps onto a hidden second line. Then the name is cut. "Não pode ser alvo" stays.
+     */
+    givesWay: {
+      true: { text: "h-15 flex-wrap overflow-hidden" },
+      false: {},
+    },
+    /** Three marks or more: smaller and closer, to leave the name some room. */
+    many: {
+      true: {
+        marks: "gap-1.5",
+        curse: "-m-[1.5px] size-[39px]",
+        block: "size-9",
+        toll: "size-9",
+        pressure: "size-9",
+      },
+      false: {
+        marks: "gap-3.5",
+        curse: "-m-[1.75px] size-[47.5px]",
+        block: "size-11",
+        toll: "size-11",
+        pressure: "size-11",
+      },
     },
   },
-  compoundVariants: [
-    { dim: true, class: { mark: "text-iron-440" } },
-    { dim: false, mark: "curse", class: { mark: "text-white" } },
-    { dim: false, mark: "block", class: { mark: "text-wrong-255" } },
-  ],
-  defaultVariants: { dim: false, pickable: false, next: false },
+  defaultVariants: {
+    dim: false,
+    pickable: false,
+    givesWay: false,
+    many: false,
+  },
 });
 
 /** The stage board, from the top frame of `tv-attack`: 1920×1080, the top 784 px split by the diagonal. */
@@ -81,52 +112,54 @@ export const stage = tv({
     // doesn't reach; it sits in the band with that look: 20 px there is 26 px on the
     // stage canvas, drawn at 0.75 in single screen.
     cancel:
-      "absolute top-[903px] right-[60px] flex h-16 cursor-pointer items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+      "absolute top-[903px] right-[60px] flex h-16 items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    // Centred on the seconds' line.
+    pill: "absolute top-[903px] right-[60px]",
     key: "rounded-[7px] border border-current px-2.5 text-[21px] leading-[29px] opacity-80",
   },
+  variants: {
+    // As a disabled plain action of `HostControls`.
+    disabled: {
+      true: { cancel: "cursor-default text-iron-440 opacity-60" },
+      false: { cancel: "cursor-pointer text-iron-320" },
+    },
+  },
+  defaultVariants: { disabled: false },
 });
 
-/** The admin moment, from `host-panel` ("Escolhendo o alvo de um ataque", "Desvio"): the 1000×636 center under its header row. */
-export const admin = tv({
-  slots: {
-    root: "relative h-[636px] w-[1000px] font-ui",
-    cancel:
-      "absolute top-10 right-0 flex h-13 cursor-pointer items-center gap-2.5 rounded-[10px] border-2 border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 px-3.5 text-[20px] leading-[1.1] font-bold whitespace-nowrap text-cream-100 shadow-drop-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
-    card: "absolute top-[190px] left-0 flex w-[186px] flex-col items-center gap-3.5",
-    owner: "text-[20px] leading-[25px] whitespace-nowrap text-brass-305",
-    tiles: "absolute top-[140px] left-[240px] w-[760px]",
-  },
-});
+/** The admin's tiles, beside the card: as many columns as fit, from `host-panel-responsive-target`. */
+export const tiles =
+  "grid flex-1 grid-cols-[repeat(auto-fit,minmax(124px,1fr))] gap-2.5";
 
 export const tile = tv({
   slots: {
-    root: "flex h-[404px] w-[178px] flex-none flex-col items-center justify-between rounded-[14px] border-2 p-5 font-ui",
-    name: "max-w-full truncate font-title text-[36px] leading-[43px] font-medium whitespace-nowrap",
-    score: "text-[72px] leading-[90px] font-bold whitespace-nowrap",
-    label: "max-w-full truncate text-[18px] leading-[22px] whitespace-nowrap",
-    spacer: "h-6",
+    root: "flex min-h-32.5 min-w-0 flex-col items-center gap-1 rounded-[9px] border-2 px-2 pt-3 pb-2.5 font-ui",
+    name: "max-w-full truncate font-title text-xl/6 font-medium",
+    score: "my-auto text-[34px]/[38px] font-bold",
+    label: "min-h-4.5 text-center text-sm/[18px]",
   },
   variants: {
-    dim: {
-      true: {
+    off: {
+      no: {
+        root: "cursor-pointer border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 shadow-drop-4 focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
+        name: "text-cream-100",
+        score: "text-white",
+        label: "text-cream-300",
+      },
+      // Out of the round, or can't be a target.
+      dim: {
         root: "border-iron-800 bg-stone",
         name: "text-iron-440",
         score: "text-iron-440",
         label: "text-iron-440",
       },
-      false: {
-        root: "border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 text-cream-100 shadow-drop-4",
-        name: "text-cream-100",
-        score: "text-white",
-        label: "text-cream-300",
+      // Decision 35: a disabled button is flat, grey and at 60%.
+      held: {
+        root: "cursor-default border-iron-800 bg-iron-910 opacity-60",
+        name: "text-iron-440",
+        score: "text-iron-440",
+        label: "text-iron-440",
       },
-    },
-    pickable: {
-      true: {
-        root: "cursor-pointer focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
-      },
-      false: {},
     },
   },
-  defaultVariants: { dim: false, pickable: false },
 });

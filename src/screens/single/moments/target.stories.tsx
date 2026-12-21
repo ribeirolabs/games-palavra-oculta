@@ -10,10 +10,13 @@ import type {
   CardId,
   GameState,
   HeldCard,
+  PauseReason,
   Player,
   PlayerId,
 } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { davisPressure } from "../../../fixtures/card-pressure-anytime";
+import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import { SingleScreen } from "../SingleScreen";
@@ -39,6 +42,8 @@ const effect = (card: CardId, on: PlayerId, id: number): ActiveEffect => ({
 
 interface Setup {
   card: CardId;
+  /** Davi plays Pressure on Nina's turn instead. */
+  byDavi?: boolean;
   /** Over the cast's Leo curse. */
   effects?: ActiveEffect[];
   out?: PlayerId[];
@@ -46,7 +51,9 @@ interface Setup {
   eight?: boolean;
   /** Builds the phase by hand, for a pick `canPlay` would refuse. */
   byHand?: boolean;
-  /** Applied after the play. */
+  /** A pause added after the play. */
+  pause?: PauseReason;
+  /** Applied last. */
   after?: Partial<GameState>;
 }
 
@@ -87,7 +94,7 @@ function aiming(setup: Setup, now: number): GameState {
         called: ["P", "A", "O", "D", "E"],
         startingPlayer: "nina",
       }),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [effect("curse", "leo", 1), ...(setup.effects ?? [])],
       nextId: 10,
     }),
@@ -96,20 +103,35 @@ function aiming(setup: Setup, now: number): GameState {
     now - 22_000,
   );
   const play: ActionInput = { type: "playCard", player: "nina", card };
-  const played = setup.byHand
+  const played = setup.byDavi
+    ? davisPressure(turn, now)
+    : setup.byHand
+      ? {
+          ...turn,
+          phase: {
+            kind: "choosingTarget" as const,
+            play: { player: "nina", card },
+          },
+          players: turn.players.map((p) =>
+            p.id === "nina" ? { ...p, hand: [] } : p,
+          ),
+          lastAction: { ...play, now, seed: 1 },
+        }
+      : reduce(turn, { ...play, now, seed: 1 });
+  const paused = setup.pause
     ? {
-        ...turn,
-        phase: {
-          kind: "choosingTarget" as const,
-          play: { player: "nina", card },
-        },
-        players: turn.players.map((p) =>
-          p.id === "nina" ? { ...p, hand: [] } : p,
-        ),
-        lastAction: { ...play, now, seed: 1 },
+        ...reduce(played, {
+          type: "setPause",
+          reason: setup.pause,
+          paused: true,
+          now,
+          seed: 1,
+        }),
+        // As useGame keeps it.
+        lastAction: played.lastAction,
       }
-    : reduce(turn, { ...play, now, seed: 1 });
-  return { ...played, ...setup.after };
+    : played;
+  return { ...paused, ...setup.after };
 }
 
 /** Keeps the game in story state; `undo` only reaches the spy, as reduce ignores it. */
@@ -120,9 +142,17 @@ function Live({ setup, dispatch }: { setup: Setup; dispatch: Dispatch }) {
       state={state}
       dispatch={(action) => {
         dispatch(action);
-        setState((s) =>
-          reduce(s, { ...action, now: Date.now(), seed: Math.random() }),
-        );
+        setState((s) => {
+          const next = reduce(s, {
+            ...action,
+            now: Date.now(),
+            seed: Math.random(),
+          });
+          // As useGame keeps it.
+          return action.type === "setPause"
+            ? { ...next, lastAction: s.lastAction }
+            : next;
+        });
       }}
     />
   );
@@ -147,6 +177,10 @@ const marks = (canvasElement: HTMLElement, card: CardId) =>
 const picks = (dispatch: unknown) =>
   (dispatch as ReturnType<typeof fn>).mock.calls.filter(
     ([action]) => (action as ActionInput).type === "chooseTarget",
+  ).length;
+const pauses = (dispatch: unknown) =>
+  (dispatch as ReturnType<typeof fn>).mock.calls.filter(
+    ([action]) => (action as ActionInput).type === "setPause",
   ).length;
 const undos = (dispatch: unknown) =>
   (dispatch as ReturnType<typeof fn>).mock.calls.filter(
@@ -191,6 +225,31 @@ export const BlockUnavailable: Story = {
   },
 };
 
+/** Davi's Pressure on Nina's turn: she can be picked, he isn't listed, and her time is stopped. */
+export const OutOfTurn: Story = {
+  args: { setup: { card: "block", byDavi: true }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("vez em pausa")).toBeVisible();
+    // Decision 199: no limit, so no pill.
+    await expect(
+      canvasElement.querySelector('[data-part="cancel-pill"]'),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeEnabled();
+    await expect(
+      canvas.queryByRole("button", { name: "Atacar Davi" }),
+    ).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Atacar Nina" }));
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "chooseTarget",
+      target: "nina",
+    });
+    await expect(phaseOf(canvasElement)).toBe("turn");
+  },
+};
+
 /** Rui is out but can still be cursed (decision 20). */
 export const CurseOnOutPlayer: Story = {
   args: { setup: { card: "curse" }, dispatch: fn() },
@@ -221,6 +280,7 @@ export const TollOutPlayer: Story = {
       target: "bia",
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
+    await expect(marks(canvasElement, "toll")).toBe(1);
   },
 };
 
@@ -267,6 +327,25 @@ export const Cancel: Story = {
   },
 };
 
+/** Desfazer is last in the line. The click and both keys each undo once. */
+export const Undo: Story = {
+  args: { dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const button = within(canvasElement).getByRole("button", {
+      name: "Desfazer Bloqueio",
+    });
+    await expect(button.nextElementSibling).toHaveAccessibleName(
+      "Menu da partida",
+    );
+    await userEvent.click(button);
+    await expect(undos(args.dispatch)).toBe(1);
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(undos(args.dispatch)).toBe(2);
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    await expect(undos(args.dispatch)).toBe(3);
+  },
+};
+
 /** Something else was done while picking, so undo would not undo the play. */
 export const NoCancelAfterOtherAction: Story = {
   args: {
@@ -284,18 +363,77 @@ export const NoCancelAfterOtherAction: Story = {
     ).toBeNull();
     await userEvent.keyboard("{Escape}");
     await expect(undos(args.dispatch)).toBe(0);
+    await expect(
+      within(canvasElement).getByRole("button", {
+        name: "Desfazer saída de jogador",
+      }),
+    ).toBeEnabled();
   },
 };
 
 /** The menu covers the stage: it goes inert and the number keys do nothing. */
 export const MenuOpen: Story = {
   args: {
-    setup: { card: "block", after: { pauseReasons: ["menu"] } },
+    setup: { card: "block", pause: "menu" },
     dispatch: fn(),
   },
   play: async ({ args }) => {
     await userEvent.keyboard("3");
     await expect(picks(args.dispatch)).toBe(0);
+  },
+};
+
+/** A pause carried in by undo: no pick or key, a grey Cancelar, and only Continuar and Desfazer in the line. */
+export const Paused: Story = {
+  args: {
+    setup: { card: "block", pause: "manual" },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Jogo pausado")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeDisabled();
+    await userEvent.keyboard("3");
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expectPausedLine(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Desfazer Bloqueio" }),
+    );
+    await expect(undos(args.dispatch)).toBe(1);
+    // The click leaves no focus behind, so Space resumes instead of undoing again.
+    await userEvent.keyboard(" ");
+    await expect(undos(args.dispatch)).toBe(1);
+    await expect(pauses(args.dispatch)).toBe(1);
+  },
+};
+
+/** Decision 127: Space resumes a manual pause, but never starts one during the pick. */
+export const SpaceResumesOnly: Story = {
+  args: {
+    setup: { card: "block", pause: "manual" },
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).toHaveBeenLastCalledWith({
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Bia" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeVisible();
+    await userEvent.keyboard(" ");
+    await expect(pauses(args.dispatch)).toBe(1);
+    await expect(canvas.queryByText("Jogo pausado")).toBeNull();
   },
 };
 

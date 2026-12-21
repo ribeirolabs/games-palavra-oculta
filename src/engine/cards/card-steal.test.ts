@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makePlayer, makeState } from "../../fixtures";
+import { canPlayCard } from "../actions/playCard";
 import { toHeldCard } from "../hand";
 import { landAttack, startAttack } from "../reaction";
 import { redirectAttack } from "../redirect";
@@ -226,15 +227,45 @@ describe("card-steal", () => {
     );
   });
 
-  it("The steal ends when the revealed cards are all held", () => {
+  it("A revealed defense the thief holds can still be taken", () => {
     const state = setup({
       ana: [up("card-steal"), up("shield")],
       bruno: [toHeldCard("shield")],
     });
-    const next = act(aim(state, "bruno"), through);
-    expect(next.phase).toEqual({ kind: "turn" });
-    expect(markers(next)).toEqual([]);
-    expect(hand(next, "ana").map((h) => h.card)).toEqual(["shield"]);
+    const choosing = act(aim(state, "bruno"), through);
+    expect(choosing.phase.kind).toBe("choosingSteal");
+    const next = act(choosing, steal("bruno", "shield"));
+    expect(hand(next, "ana")).toEqual([up("shield"), up("shield")]);
+    expect(hand(next, "bruno")).toEqual([]);
+  });
+
+  it("A player whose only face-up cards are defenses the thief holds can be targeted", () => {
+    const state = setup({
+      ana: [up("card-steal"), toHeldCard("shield")],
+      bruno: [],
+      carla: [up("shield")],
+    });
+    const card = getCard("card-steal")!;
+    expect(card.canTarget!(state, "ana", "carla")).toBe(true);
+    expect(card.canPlay(state, "ana")).toBe(true);
+  });
+
+  it("Card Steal can be played when the only face-up cards to take are defenses the thief holds hidden", () => {
+    const state = setup({
+      ana: [up("card-steal"), toHeldCard("shield")],
+      bruno: [up("shield"), up("shield")],
+    });
+    expect(getCard("card-steal")!.canPlay(state, "ana")).toBe(true);
+    expect(canPlayCard(state, "ana", "card-steal")).toBe(true);
+  });
+
+  it("Only one of two revealed copies is taken", () => {
+    const state = setup({
+      bruno: [toHeldCard("shield"), toHeldCard("shield")],
+    });
+    const next = act(aim(state, "bruno"), through, steal("bruno", "shield"));
+    expect(hand(next, "ana")).toEqual([up("shield")]);
+    expect(hand(next, "bruno")).toEqual([up("shield")]);
   });
 
   it("Card Steal can't be played with nothing to take", () => {

@@ -113,6 +113,7 @@ const hostActions: ActionInput[] = [
   { type: "playerLeaves", player: "bruno" },
   { type: "playerJoins", name: "dani" },
   { type: "setScreenMode", mode: "split" },
+  { type: "setTickSeconds", seconds: 5 },
   { type: "closeCardDetails" },
 ];
 

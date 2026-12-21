@@ -1,19 +1,53 @@
+import {
+  PANEL_FADE,
+  PANEL_HOLD,
+} from "../../animations/anim-remove-letters.timing";
 import type { Letter, LetterState } from "../../engine/types";
 import { t } from "../../i18n";
-import { grid, key, sign, well } from "./variants";
+import { shade } from "../WordBoard/variants";
+import { grid, key, pickButton, sign, well } from "./variants";
 
 // The engine has no runtime list of letters.
 const alphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] as Letter[];
 
 interface AlphabetProps {
   letters: Record<Letter, LetterState>;
-  /** "stage": 13 per row (TV and single screen). "admin": 7 per row. */
+  /** "stage": 13 per row (TV and single screen). "admin": as wide as its place, 7 or 9 per row. */
   size?: "stage" | "admin";
   /** When given, unused keys are buttons that call it. */
   onLetter?: (letter: Letter) => void;
+  /** Filling in a word guess: banned keys are buttons too, since the word may hold them. */
+  guess?: boolean;
+  /**
+   * Picking a letter for a card. "open": keys that aren't buttons are darkened.
+   * "paused": every key is grey; pass no `onLetter`.
+   */
+  pick?: "open" | "paused";
+  /** Letters a card has just removed: bright red for a moment, then their own look. */
+  highlight?: readonly Letter[];
+  /** A button's accessible name. Default: calling the letter. */
+  buttonLabel?: (letter: Letter) => string;
 }
 
-export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
+export function Alphabet({
+  letters,
+  size = "stage",
+  onLetter,
+  guess = false,
+  pick,
+  highlight = [],
+  buttonLabel = (letter) =>
+    t(
+      guess
+        ? "ui-alphabet.guess"
+        : size === "admin"
+          ? "ui-alphabet.callAdmin"
+          : "ui-alphabet.call",
+      { letter },
+    ),
+}: AlphabetProps) {
+  const shading = pick && shade({ by: pick });
+
   return (
     <div
       role="group"
@@ -37,39 +71,64 @@ export function Alphabet({ letters, size = "stage", onLetter }: AlphabetProps) {
           </div>
         );
 
-        if (onLetter && state === "unused") {
-          return (
+        if (onLetter && (state === "unused" || (guess && state === "banned"))) {
+          return pick ? (
             <button
               key={letter}
               type="button"
-              aria-label={t(
-                size === "admin" ? "ui-alphabet.callAdmin" : "ui-alphabet.call",
-                {
-                  letter,
-                },
-              )}
+              aria-label={buttonLabel(letter)}
+              className={pickButton({
+                className: size === "stage" ? well() : undefined,
+              })}
+              onClick={() => onLetter(letter)}
+            >
+              <div className={key({ size, state: look, pickable: true })}>
+                {letter}
+              </div>
+            </button>
+          ) : (
+            <button
+              key={letter}
+              type="button"
+              aria-label={buttonLabel(letter)}
               className={key({ size, state: look, clickable: true })}
               onClick={() => onLetter(letter)}
             >
               {letter}
+              {banned}
             </button>
           );
         }
 
+        // Read-only and pick stage keys sit in a well (tv-round); clickable screens have none (single-screen).
+        const inWell = size === "stage" && (pick || !onLetter);
+        const highlighted = highlight.includes(letter);
         const tile = (
           <div
             key={letter}
             role="img"
             aria-label={t(`ui-alphabet.${state}`, { letter })}
-            className={key({ size, state: look })}
+            className={key({
+              size,
+              state: look,
+              highlighted,
+              className: inWell ? undefined : shading,
+            })}
+            style={
+              highlighted
+                ? {
+                    animationDelay: `${PANEL_HOLD}s`,
+                    animationDuration: `${PANEL_FADE}s`,
+                  }
+                : undefined
+            }
           >
             {letter}
             {banned}
           </div>
         );
-        // Read-only stage keys sit in a well (tv-round); clickable screens have none (single-screen).
-        return size === "stage" && !onLetter ? (
-          <div key={letter} className={well()}>
+        return inWell ? (
+          <div key={letter} className={well({ className: shading })}>
             {tile}
           </div>
         ) : (

@@ -1,0 +1,17 @@
+{
+  "scene": "db_joga",
+  "sounds": [
+    {
+      "file": "click",
+      "label": "1. Click",
+      "level": 0.24,
+      "at": [0.32]
+    },
+    {
+      "file": "card-play",
+      "label": "2. Card played",
+      "level": 0.4,
+      "at": [0.4]
+    }
+  ]
+}

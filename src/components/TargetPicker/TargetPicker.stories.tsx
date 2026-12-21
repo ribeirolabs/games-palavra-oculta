@@ -45,9 +45,10 @@ interface Setup {
   players?: Player[];
   word?: string;
   revealed?: number[];
-  /** No Curse or Block card writes `mark` yet, so the marks are set on the view. */
   cursed?: PlayerId[];
   blocked?: PlayerId[];
+  tolled?: PlayerId[];
+  pressured?: PlayerId[];
 }
 
 /** Props from the engine's own public view, so face-down cards are masked for real. */
@@ -57,6 +58,8 @@ function setup({
   revealed = [0, 3],
   cursed = ["leo"],
   blocked = [],
+  tolled = [],
+  pressured = [],
 }: Setup = {}): TargetPickerProps {
   const view = publicView(
     makeState({
@@ -71,6 +74,8 @@ function setup({
       ...p,
       cursed: p.cursed || cursed.includes(p.id),
       blocked: p.blocked || blocked.includes(p.id),
+      tolled: p.tolled || tolled.includes(p.id),
+      pressured: p.pressured || pressured.includes(p.id),
     })),
     nextPlayer: "davi",
     tiles: view.tiles,
@@ -171,6 +176,95 @@ export const Unavailable: Story = {
   },
 };
 
+/** The Toll alone, with the Curse, on the next player and on Rui, who is out. */
+export const Tolled: Story = {
+  args: {
+    ...setup({ tolled: ["bia", "leo", "davi", "rui"] }),
+    ...host,
+    pickable: ["bia", "leo", "davi", "rui"],
+  },
+};
+
+/** Who is under Pressure can't be picked for another one, the next player and Rui, who is out, included. */
+export const Pressured: Story = {
+  args: {
+    ...setup({ pressured: ["davi", "rui"] }),
+    ...host,
+    card: "pressure",
+    pickable: ["bia", "leo"],
+  },
+};
+
+const longName = "Maria Eduarda Albuquerque";
+const everyone = ["bia", "leo", "davi", "rui"];
+
+/** Four marks, smaller and closer, and all grey on a dimmed row. */
+export const AllMarks: Story = {
+  args: {
+    ...setup({
+      players: table.map((p) =>
+        p.id === "bia" ? { ...p, name: longName } : p,
+      ),
+      cursed: everyone,
+      blocked: everyone,
+      tolled: everyone,
+      pressured: everyone,
+    }),
+    ...host,
+    pickable: ["bia", "leo", "davi"],
+  },
+};
+
+/** "Próximo" shows beside a short name, and is hidden, not the name, beside a long one. */
+export const NextGivesWay: Story = {
+  args: { ...setup({ tolled: ["davi"] }), ...host, pickable: everyone },
+  render: (args) => (
+    <>
+      <OnStage {...args} />
+      <OnStage
+        {...args}
+        players={args.players.map((p) =>
+          p.id === "davi" ? { ...p, name: longName } : p,
+        )}
+      />
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const shown = canvas.getAllByText("Próximo").map((label) => {
+      const box = label.parentElement!.getBoundingClientRect();
+      return label.getBoundingClientRect().top < box.bottom;
+    });
+    await expect(shown).toEqual([true, false]);
+  },
+};
+
+/** "Fora da rodada" gives way too, so Rui's name stays whole beside four marks. */
+export const OutGivesWay: Story = {
+  args: {
+    ...setup({
+      cursed: ["rui"],
+      blocked: ["rui"],
+      tolled: ["rui"],
+      pressured: ["rui"],
+    }),
+    ...host,
+    pickable: everyone,
+  },
+  play: async ({ canvas }) => {
+    await document.fonts.ready;
+    const name = canvas.getByText("Rui");
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    const label = canvas.getByText("Fora da rodada");
+    await expect(label.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.parentElement!.getBoundingClientRect().bottom,
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Atacar Rui" }),
+    ).toHaveAttribute("aria-description", "Fora da rodada");
+  },
+};
+
 /** Owner decision 20: Toll can't target a player who is out. */
 export const TollOutPlayer: Story = {
   args: {
@@ -181,7 +275,18 @@ export const TollOutPlayer: Story = {
   },
 };
 
-/** Davi deflects Block: Nina, the attacker, can't get it back. */
+/** Nina, who attacked, is an ordinary pick; Rui can't take the attack. */
+async function reasons(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await expect(
+    canvas.getByRole("button", { name: "Mandar para Nina" }),
+  ).toBeEnabled();
+  await expect(
+    canvas.getByText("Não pode ser alvo").parentElement,
+  ).toHaveTextContent("Rui");
+}
+
+/** Davi deflects Nina's attack, which can go back to Nina. No number keys, so no chips. */
 export const Redirect: Story = {
   args: {
     ...setup(),
@@ -190,7 +295,31 @@ export const Redirect: Story = {
     chooser: "davi",
     redirect: true,
     nextPlayer: "bia",
-    pickable: ["bia", "leo", "rui"],
+    pickable: ["nina", "bia", "leo"],
+  },
+  play: async ({ args, canvasElement }) => {
+    await reasons(canvasElement);
+    const bia = within(canvasElement).getByRole("button", {
+      name: "Mandar para Bia",
+    });
+    await expect(bia).not.toHaveAttribute("aria-keyshortcuts");
+    await expect(bia.textContent).toMatch(/^Bia/);
+    await userEvent.click(bia);
+    await expect(args.onPick).toHaveBeenCalledWith("bia");
+  },
+};
+
+/** Nothing to cancel: Cancelar stays, greyed out, with its key (decision 133). */
+export const RedirectCancelDisabled: Story = {
+  args: { ...Redirect.args, cancelDisabled: true },
+  play: async ({ args, canvasElement }) => {
+    const cancel = within(canvasElement).getByRole("button", {
+      name: "Cancelar",
+    });
+    await expect(cancel).toBeDisabled();
+    await expect(cancel).toHaveTextContent("Esc");
+    cancel.click();
+    await expect(args.onCancel).not.toHaveBeenCalled();
   },
 };
 
@@ -209,9 +338,17 @@ const eight: Player[] = [
   makePlayer("p7", { name: "Cecília", score: 0 }),
 ];
 
+const eightMarked: Setup = {
+  players: eight,
+  cursed: ["p3", "p6"],
+  blocked: ["p6"],
+  tolled: ["p1", "p3", "p5", "p6"],
+  pressured: ["p1", "p2", "p6"],
+};
+
 export const EightPlayers: Story = {
   args: {
-    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...setup(eightMarked),
     ...host,
     nextPlayer: "p1",
     pickable: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
@@ -233,10 +370,16 @@ export const LongPhrase: Story = {
   args: setup({ word: "cada macaco no seu galho", revealed: [0, 2, 5] }),
 };
 
-/** The 1000×636 center of the admin panel, under the moment's header. */
+/** The admin's center, under the moment's head. */
 const adminMeta = {
-  render: (args: TargetPickerProps) => (
-    <div className="inline-block texture-stone p-6">
+  render: (
+    args: TargetPickerProps,
+    { parameters }: { parameters: Record<string, unknown> },
+  ) => (
+    <div
+      className="@container texture-stone p-5"
+      style={{ width: (parameters.boxWidth as number | undefined) ?? 900 }}
+    >
       <TargetPicker {...args} />
     </div>
   ),
@@ -268,17 +411,94 @@ export const AdminRedirect: Story = {
     chooser: "davi",
     redirect: true,
     nextPlayer: "bia",
-    pickable: ["bia", "leo", "rui"],
+    pickable: ["nina", "bia", "leo"],
+  },
+  play: ({ canvasElement }) => reasons(canvasElement),
+};
+
+/** One label: Block, then Curse, then Toll, then Pressure, then the next player. */
+export const AdminOneMark: Story = {
+  ...adminMeta,
+  args: {
+    ...setup({
+      players: eight,
+      cursed: ["p3", "p4"],
+      blocked: ["p4"],
+      tolled: ["p1", "p3", "p4"],
+      pressured: ["p1", "p2", "p3", "p4", "p6"],
+    }),
+    ...host,
+    layout: "admin",
+    nextPlayer: "p2",
+    pickable: ["p1", "p2", "p3", "p4", "p6", "p7"],
+  },
+  play: async ({ canvas }) => {
+    const labels = canvas
+      .getAllByRole("button", { name: /^Atacar/ })
+      .map((tile) => tile.lastElementChild!.textContent);
+    await expect(labels).toEqual([
+      "Pedágio",
+      "Pressão",
+      "Maldição",
+      "Bloqueio",
+      "Pressão",
+      "",
+    ]);
   },
 };
 
 export const AdminEightPlayers: Story = {
   ...adminMeta,
   args: {
-    ...setup({ players: eight, cursed: ["p3"], blocked: ["p6"] }),
+    ...setup(eightMarked),
     ...host,
     layout: "admin",
     nextPlayer: "p1",
     pickable: ["p1", "p2", "p3", "p4", "p6", "p7"],
+  },
+};
+
+/** A long chooser name wraps inside the card's 134 px column. */
+export const AdminLongChooserName: Story = {
+  ...adminMeta,
+  args: {
+    ...setup(eightMarked),
+    ...host,
+    layout: "admin",
+    chooser: "p1",
+    nextPlayer: "p2",
+    pickable: ["nina", "p2", "p3", "p4", "p7"],
+  },
+  play: async ({ canvasElement }) => {
+    const owner = within(canvasElement).getByText(
+      "Carta de Maria Eduarda Albuquerque",
+    );
+    await expect(owner.offsetWidth).toBe(134);
+    await expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
+  },
+};
+
+export const AdminNarrow640: Story = {
+  ...AdminLongChooserName,
+  parameters: { boxWidth: 640 },
+  play: undefined,
+};
+
+export const AdminNarrow460: Story = {
+  ...AdminLongChooserName,
+  parameters: { boxWidth: 460 },
+  play: undefined,
+};
+
+/** Held by a pause or the menu: every tile that could be picked is a disabled button. */
+export const AdminHeld: Story = {
+  ...adminMeta,
+  args: { ...AdminEightPlayers.args, onPick: undefined },
+  play: async ({ canvasElement }) => {
+    const tiles = within(canvasElement).getAllByRole("button", {
+      name: /^Atacar/,
+    });
+    await expect(tiles).toHaveLength(6);
+    for (const tile of tiles) await expect(tile).toBeDisabled();
   },
 };

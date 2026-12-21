@@ -31,7 +31,6 @@ const fake = (
 beforeEach(() => {
   for (const key of Object.keys(allowed)) delete allowed[key];
   fakes["second-chance"] = fake("second-chance", "afterMiss", "nothing");
-  fakes["banned-letter"] = fake("banned-letter", "afterMiss", "letter");
   fakes.double = fake("double", "turn", "nothing");
 });
 
@@ -71,7 +70,7 @@ describe("after-miss pause", () => {
 
   it("doesn't open for a miss outside the player's own turn", () => {
     const state = missed(["second-chance"], {
-      turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "bruno" },
     });
     expect(offerAfterMiss(state, "ana", meta)).toBeNull();
   });
@@ -125,20 +124,9 @@ describe("after-miss pause", () => {
     expect(next?.turnTimer).toMatchObject({ endsAt: null, remainingMs: 50000 });
   });
 
-  it("offers Second Chance and Banned Letter in one pause", () => {
-    const state = missed(["banned-letter", "double", "second-chance"]);
-    expect(offerAfterMiss(state, "ana", meta)?.phase).toMatchObject({
-      cards: ["banned-letter", "second-chance"],
-    });
-  });
-
   it("doesn't offer a card its own rule refuses", () => {
-    allowed["banned-letter"] = false;
-    const both = missed(["banned-letter", "second-chance"]);
-    expect(offerAfterMiss(both, "ana", meta)?.phase).toMatchObject({
-      cards: ["second-chance"],
-    });
-    expect(offerAfterMiss(missed(["banned-letter"]), "ana", meta)).toBeNull();
+    allowed["second-chance"] = false;
+    expect(offerAfterMiss(missed(["second-chance"]), "ana", meta)).toBeNull();
   });
 
   it("holds the countdown during a host pause", () => {

@@ -47,7 +47,7 @@ function game(
       called: ["P", "A", "O", "D", "E", "N"],
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     nextId: 100,
     lastAction: { type: "callLetter", letter: "N" },
     ...overrides,
