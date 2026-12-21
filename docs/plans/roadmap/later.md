@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-buzzer
-
-- **Goal:** Replace the buzzer at the end of the turn timer, `timer-up`, with a new sound the owner likes. When it plays doesn't change (owner decision 211).
-- **Covers:** `docs/design/sounds.md` (the `timer-up` row), owner request of 2026-12-21
-- **Files owned:** `src/sounds/timer-up.mp3`, `tools/sound-test/timer-up.json`
-- **Depends on:** sound-timer (merged)
-- **Done when:** The new sound plays in the game and the owner has approved it there.
-
 ### sound-letter-out
 
 - **Goal:** Make the sound of an eliminated letter, `letter-out`, with the owner and play it for each letter Eliminar 1 or 3 letras removes.
@@ -318,3 +310,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by the session
 - **Depends on:** nothing
 - **Done when:** As the goal says. Scope updated in `getting-cards.md` and `rules.md`. The rules tester did not run.
+
+### sound-buzzer
+
+- **Goal:** Replace the buzzer at the end of the turn timer, `timer-up`, with a new sound the owner likes: three falling ticks made from `timer-tick`. When it plays doesn't change (owner decision 211).
+- **Covers:** `docs/design/sounds.md` (the `timer-up` row), owner request of 2026-12-21
+- **Files owned:** `src/sounds/timer-up.mp3`, `tools/sound-test/timer-up.json`
+- **Depends on:** sound-timer (merged)
+- **Done when:** The new sound is in the game. The owner approved it on the test page and skipped trying it in the game.
