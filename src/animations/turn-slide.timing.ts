@@ -4,7 +4,8 @@ import { config } from "../engine/config";
 import { timeLeft } from "../engine/timer";
 import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
 import { activePlayer } from "../engine/view";
-import { showsAt } from "../hooks/useBeforeLetter";
+import { RIGHT_SHOWS_AT, WRONG_SHOWS_AT } from "./anim-letter.timing";
+import { DROP, endedSeconds } from "./anim-played-card.timing";
 
 /**
  * The wooden plate goes to the new player in `go`, then dips `hit.y` px and
@@ -13,6 +14,7 @@ import { showsAt } from "../hooks/useBeforeLetter";
  * new one rises from `hand`. With nobody on it, the plate falls in `fall`,
  * and the small look and the hand change from `fallSwap`.
  * The admin's wood slides in `admin`; the same player's bar refills in `refill`.
+ * After a wrong word guess all of it waits `guess`, for the sound's hits.
  */
 export const SLIDE = {
   go: 0.55,
@@ -32,6 +34,7 @@ export const SLIDE = {
   dropBy: 290,
   admin: 0.3,
   refill: 0.3,
+  guess: 0.6,
 } as const;
 
 /**
@@ -84,16 +87,64 @@ export const endsAt = (slide: TurnSlide) => {
 const waits = (v: PublicView) =>
   v.players.some((p) => p.waitingDouble || p.waitingAllOrNothing);
 
-/** Seconds until the action's result shows, or null when nothing shows one. */
-function showTime(before: PublicView, view: PublicView): number | null {
-  const event = view.events.find(
-    (e: PublicGameEvent) => showsAt(e, view.events, false) !== null,
-  );
-  if (!event) return null;
-  return showsAt(event, view.events, waits(before) && !waits(view));
+/** When the event's scene shows its result: a lost card drops first. */
+function showsAt(
+  event: PublicGameEvent,
+  events: PublicGameEvent[],
+  cardLost: boolean,
+) {
+  switch (event.kind) {
+    case "letterRevealed":
+      return RIGHT_SHOWS_AT;
+    case "letterMissed":
+      return WRONG_SHOWS_AT + (cardLost ? DROP : 0);
+    case "allOrNothingEnded":
+    case "doubleEnded":
+      return endedSeconds(event, events);
+    default:
+      return null;
+  }
 }
 
+/** The first event whose scene shows a result later. */
+export const showingEvent = (view: PublicView) =>
+  view.events.find((e) => showsAt(e, view.events, false) !== null);
+
 const timerId = (v: PublicView) => Number(v.turnTimer?.id ?? -1);
+
+/**
+ * Who guessed the word wrong between the views. No event says it. An undo or a
+ * new round lowers the count, and undoing a new round brings the old one back.
+ */
+export function missedGuess(
+  before: PublicView,
+  view: PublicView,
+): PlayerId | null {
+  if (view.roundNumber !== before.roundNumber) return null;
+  const missed = view.players.find((p) => {
+    const was = before.players.find(({ id }) => id === p.id);
+    return was && p.wrongGuesses > was.wrongGuesses;
+  });
+  return missed?.id ?? null;
+}
+
+/** Seconds the next turn waits after its player before guessed wrong; 0 when no turn starts. */
+export const guessWait = (before: PublicView, view: PublicView) =>
+  before.turn &&
+  missedGuess(before, view) === before.turn.player &&
+  timerId(view) > timerId(before)
+    ? SLIDE.guess
+    : 0;
+
+/** Seconds until the action's result shows, or null when nothing shows one. */
+export function showTime(before: PublicView, view: PublicView): number | null {
+  const event = showingEvent(view);
+  const shows = event
+    ? showsAt(event, view.events, waits(before) && !waits(view))
+    : null;
+  const wait = guessWait(before, view);
+  return wait > 0 ? Math.max(wait, shows ?? 0) : shows;
+}
 
 /**
  * The plate's motion after `view`, from `slide` and the view `before` it.
@@ -123,6 +174,14 @@ export function nextSlide(
   const from = activePlayer(before);
   if (from === undefined) return null;
   if (!view.players.some((p) => p.id === from)) return fall();
+  // The turn is back before the plate left: it stays.
+  if (
+    slide &&
+    moves(slide) &&
+    slide.from === to &&
+    (slide.start === null || slide.start > now)
+  )
+    return null;
   // A new turn for the same player has a higher timer id; the round end has none.
   if (from === to && (!before.turnTimer || timerId(view) <= timerId(before)))
     return slide;

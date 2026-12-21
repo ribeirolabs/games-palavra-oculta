@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { tv } from "tailwind-variants";
 
 import { reducedMotion, ease } from "../../animations/motion";
-import { SLIDE } from "../../animations/turn-slide.timing";
+import { guessWait, SLIDE } from "../../animations/turn-slide.timing";
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
 import { measure, thinScrollbar } from "../../components/AdminMoment/variants";
 import { useMarkExits } from "../../components/marks";
@@ -11,7 +11,12 @@ import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import { closedTilePoints } from "../../engine/letterWorth";
 import { heldByHost } from "../../engine/reduce";
-import type { GameState, MessageKey, PlayerId } from "../../engine/types";
+import type {
+  GameState,
+  MessageKey,
+  PlayerId,
+  PublicView,
+} from "../../engine/types";
 import { activePlayer, hostView } from "../../engine/view";
 import { useRevealing } from "../../hooks/useRevealing";
 import { useSounds } from "../../hooks/useSounds";
@@ -223,7 +228,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                 />
               </div>
             ))}
-            <ListWood current={currentPlayer} />
+            <ListWood view={view} current={currentPlayer} />
           </div>
           <Undo {...moment} />
         </div>
@@ -295,10 +300,18 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
 /**
  * The current row's wood, with its gold edge, drawn by the list under the
  * rows' content. When the turn passes it slides to the new row; it appears in
- * place when nobody had the turn, and under reduced motion.
+ * place when nobody had the turn, and under reduced motion. After a wrong word
+ * guess it waits for the sound's hits.
  */
-function ListWood({ current }: { current: PlayerId | undefined }) {
+function ListWood({
+  view,
+  current,
+}: {
+  view: PublicView;
+  current: PlayerId | undefined;
+}) {
   const wood = useRef<HTMLDivElement>(null);
+  const before = useRef(view);
   // Where it is, and whose row that was.
   const last = useRef<{ id: PlayerId; box: Keyframe } | null>(null);
   /** Puts the wood on the current row's box, which other rows can move. */
@@ -330,6 +343,8 @@ function ListWood({ current }: { current: PlayerId | undefined }) {
       was && was.id !== current && !reducedMotion()
         ? el.animate([was.box, last.current.box], {
             duration: SLIDE.admin * 1000,
+            delay: guessWait(before.current, view) * 1000,
+            fill: "backwards",
             easing: ease.io,
           })
         : null;
@@ -346,8 +361,12 @@ function ListWood({ current }: { current: PlayerId | undefined }) {
       }
       glide?.cancel();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `place` reads `current`; it glides once per change of it
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `place` reads `current`, and the delay the view that changed it; it glides once per change of it
   }, [current]);
+  // After the one above, which needs the view before.
+  useLayoutEffect(() => {
+    before.current = view;
+  }, [view]);
   // Again on every render: a player above who leaves or comes back moves the row.
   useLayoutEffect(place);
   return current === undefined ? null : (
