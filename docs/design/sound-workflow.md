@@ -117,6 +117,6 @@ ffmpeg -i one-hit.mp3 -filter_complex "[0:a]aresample=44100,asplit[a][b];[a]afad
    ffmpeg -i src/sounds/letter-right-6.mp3 -af "volume=17.9dB" -c:a libmp3lame -b:a 192k src/sounds/letter-right.mp3
    ```
 
-2. Put the prompt that made it in its row of `sounds.md`, with the row's last sentences and at most 450 characters in all. Add any new sound, its times and the new totals.
+2. In `sounds.md`, set the sound's row to `Done` and put the prompt that made it there, with the row's last sentences and at most 450 characters in all. Add any new sound, its times and the new totals.
 3. Run `pnpm format:check` and commit only your own files, by path. Other sound sessions may share the worktree.
 4. Ask before deleting the numbered versions. The originals stay in the ElevenLabs flow.
