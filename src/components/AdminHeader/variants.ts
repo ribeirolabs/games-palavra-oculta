@@ -26,7 +26,10 @@ export const adminHeader = tv({
         button:
           "border-iron-570 bg-linear-to-b from-iron-740 to-iron-840 text-cream-100 shadow-drop-3",
       },
-      ghost: { button: "border-iron-685 bg-transparent text-cream-300" },
+      ghost: {
+        button:
+          "border-iron-685 bg-transparent text-cream-300 disabled:cursor-default disabled:border-iron-800 disabled:bg-iron-910 disabled:text-iron-440",
+      },
     },
   },
 });

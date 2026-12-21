@@ -1,9 +1,6 @@
 import { useState } from "react";
 
-import {
-  HostControls,
-  type HostAction,
-} from "../../../components/HostControls/HostControls";
+import { HostControls } from "../../../components/HostControls/HostControls";
 import { WordBoard } from "../../../components/WordBoard/WordBoard";
 import { StagePick } from "../../../components/XRayPick/XRayPick";
 import { heldByHost } from "../../../engine/reduce";
@@ -12,6 +9,7 @@ import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 import { isCovered } from "../covered";
 import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
@@ -35,9 +33,8 @@ function PositionMoment({
   const covered = isCovered(view);
   const paused = view.pauseReasons.includes("manual");
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
-  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
-  // never something else done while picking.
-  const canCancel = view.lastActionType === "playCard" && !held;
+  const { window, usable } = pickCancel(view, now);
+  const canCancel = usable && !held;
   const cancel = () => dispatch({ type: "undo" });
   const resumeGame = () =>
     dispatch({ type: "setPause", reason: "manual", paused: false });
@@ -53,23 +50,6 @@ function PositionMoment({
   const onMenu = () =>
     dispatch({ type: "setPause", reason: "menu", paused: true });
   const star = hover !== null && hover === view.prizePosition;
-  const cancelAction: HostAction = {
-    label: t("ui-target-picker.cancel"),
-    keys: [t("ui-host-controls.keyEsc")],
-    shortcut: "Escape",
-    icon: (
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
-        <path
-          d="M5 5l14 14M19 5L5 19"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="4"
-        />
-      </svg>
-    ),
-    onClick: cancel,
-  };
-  const undo = undoAction(view, dispatch);
 
   return (
     <SingleStage
@@ -86,6 +66,7 @@ function PositionMoment({
           }
           turnTimer={view.turnTimer}
           now={now}
+          cancel={{ window, onCancel: cancel }}
           word={
             <WordBoard
               look="stage"
@@ -115,7 +96,7 @@ function PositionMoment({
               ),
               detailTone: star ? "prize" : "plain",
             }}
-            actions={canCancel ? [cancelAction, undo] : [undo]}
+            actions={[undoAction(view, dispatch)]}
             onMenu={onMenu}
           />
         )

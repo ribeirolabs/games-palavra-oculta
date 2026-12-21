@@ -1,7 +1,10 @@
+import { useId } from "react";
+
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
 import type {
   CardId,
+  HostView,
   Letter,
   LetterState,
   PublicCard,
@@ -13,12 +16,16 @@ import { adminButton, keyChip } from "../AdminMoment/variants";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import { fadeOff } from "../HostControls/variants";
 import {
+  betCard,
   placeAt,
+  placesOf,
   waitingCard,
   type HandPlace,
-  type WaitingDouble,
+  type Waiting,
 } from "../StageFooter/wells";
+import { ClosedReason } from "./ClosedReason";
 import { turnBody } from "./variants";
 
 export interface AdminTurnProps {
@@ -34,16 +41,20 @@ export interface AdminTurnProps {
   canPass: boolean;
   /** `view.letters`. */
   letters: Record<Letter, LetterState>;
+  /** The letters a card has just removed. */
+  highlight?: readonly Letter[];
   /** False once the player reached the wrong-letter limit. */
   canCallLetters: boolean;
   /** `view.wordValue`, for "Vale 8". */
   wordValue: number;
   /** The current player's hand, masked by the view. */
   hand: PublicCard[];
-  /** Their played Double, until it scores or is lost. */
-  waiting: WaitingDouble;
+  /** Their played cards, until the turn ends. */
+  waiting: Waiting;
   /** `HostView.playable`. */
   playable: CardId[];
+  /** `HostView.allOrNothingClosed`, shown under a held Tudo ou nada. */
+  closedReason?: HostView["allOrNothingClosed"];
   onPause: () => void;
   onPass: () => void;
   onLetter: (letter: Letter) => void;
@@ -86,11 +97,13 @@ export function AdminTurn({
   locked,
   canPass,
   letters,
+  highlight,
   canCallLetters,
   wordValue,
   hand,
   waiting,
   playable,
+  closedReason = null,
   onPause,
   onPass,
   onLetter,
@@ -100,6 +113,7 @@ export function AdminTurn({
   onOpenCard,
   shortcuts = [],
 }: AdminTurnProps) {
+  const reasonId = useId();
   const space = shortcuts.includes("Space");
   const late = turnTimer !== null && timeLeft(turnTimer, now) === 0;
   const named = (key: "turnOf" | "whatDid" | "noCards") => (
@@ -110,7 +124,13 @@ export function AdminTurn({
     />
   );
 
-  const badge = waiting && <DoubleBadge times={waiting.times} size="panel" />;
+  const places = placesOf(hand.length, waiting);
+  const { double, bet } = waiting;
+  const betClosed = !!bet?.closed;
+  /** The waiting cards' last place; -1 with none. */
+  const last = Math.max(double?.slot ?? -1, bet?.slot ?? -1);
+  const anyWaiting = last >= 0;
+  const badge = double && <DoubleBadge times={double.times} size="panel" />;
 
   return (
     <AdminMoment
@@ -179,6 +199,7 @@ export function AdminTurn({
           <Alphabet
             letters={letters}
             size="admin"
+            highlight={highlight}
             onLetter={canCallLetters && !locked ? onLetter : undefined}
           />
         </div>
@@ -225,27 +246,31 @@ export function AdminTurn({
                 {t("ui-admin-turn-controls.cards")}
               </div>
             </div>
-            {hand.length === 0 && !waiting ? (
+            {hand.length === 0 && !anyWaiting ? (
               <div className={s.noCards()}>{named("noCards")}</div>
             ) : (
               <>
-                <div className={s.hand({ raised: waiting !== null })}>
-                  {[0, 1, 2].map((i) => {
+                <div className={s.hand({ raised: anyWaiting, places })}>
+                  {Array.from({ length: places }, (_, i) => {
                     const place = placeAt(i, waiting);
-                    if (waiting && place === "waiting")
+                    if (typeof place === "string") {
+                      const closed = place === "bet" && betClosed;
                       return (
                         <div key={i} className={s.card()}>
-                          <div className={s.waiting()}>
+                          <div className={s.waiting({ closed })}>
                             <Card
-                              card={waitingCard}
+                              card={place === "bet" ? betCard : waitingCard}
                               size="panel"
+                              narrow={places > 3}
                               onClick={() => onOpenCard(place)}
                             />
-                            <DoubleBadge
-                              times={waiting.times}
-                              size="panel"
-                              className={s.badge()}
-                            />
+                            {double && place === "waiting" && (
+                              <DoubleBadge
+                                times={double.times}
+                                size="panel"
+                                className={s.badge()}
+                              />
+                            )}
                           </div>
                           <button
                             type="button"
@@ -255,23 +280,26 @@ export function AdminTurn({
                               disabled: true,
                             })}
                           >
-                            {t("ui-double-waiting.waiting")}
+                            {closed
+                              ? t("ui-bet-waiting.closed")
+                              : t("ui-double-waiting.waiting")}
                           </button>
                         </div>
                       );
-                    const card = place === "waiting" ? undefined : hand[place];
-                    // An empty place keeps the waiting card in its own.
-                    if (!card)
-                      return waiting && i < waiting.slot ? (
-                        <div key={i} />
-                      ) : null;
+                    }
+                    const card = hand[place];
+                    // An empty place keeps a waiting card in its own.
+                    if (!card) return i < last ? <div key={i} /> : null;
                     const off =
                       card.faceDown || locked || !playable.includes(card.card);
+                    const isBet =
+                      !card.faceDown && card.card === "all-or-nothing";
                     return (
                       <div key={i} className={s.card()}>
                         <Card
                           card={card}
                           size="panel"
+                          narrow={places > 3}
                           onClick={() => onOpenCard(place)}
                         />
                         {card.faceDown ? (
@@ -287,6 +315,7 @@ export function AdminTurn({
                           <button
                             type="button"
                             disabled={off}
+                            aria-describedby={isBet ? reasonId : undefined}
                             aria-label={t("ui-admin-turn-controls.playCard", {
                               card: t(`i18n-cards.${card.card}.name`),
                             })}
@@ -294,20 +323,28 @@ export function AdminTurn({
                             className={adminButton({
                               size: "sm",
                               disabled: off,
+                              className: fadeOff({ off }),
                             })}
                           >
                             {t("ui-admin-turn-controls.play")}
                           </button>
+                        )}
+                        {isBet && (
+                          <ClosedReason id={reasonId} reason={closedReason} />
                         )}
                       </div>
                     );
                   })}
                 </div>
                 <div className={s.hint()}>
-                  {t(
-                    waiting
-                      ? "ui-double-waiting.hint"
-                      : "ui-admin-turn-controls.cardsHint",
+                  {!anyWaiting && t("ui-admin-turn-controls.cardsHint")}
+                  {double && <div>{t("ui-double-waiting.hint")}</div>}
+                  {bet && (
+                    <div>
+                      {betClosed
+                        ? t("all-or-nothing-closed.half")
+                        : t("ui-bet-waiting.hint")}
+                    </div>
                   )}
                 </div>
               </>

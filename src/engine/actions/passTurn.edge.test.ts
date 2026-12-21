@@ -65,7 +65,7 @@ function turn(
 ): GameState {
   const state = makeState({
     players: ["ana", "bruno", "carla"].map((id) => makePlayer(id, players[id])),
-    turn: { player: first, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: first },
     ...overrides,
   });
   return startTimer(
@@ -225,20 +225,9 @@ describe("passTurn edge cases", () => {
     const next = reduce(state, pass(10000));
     expect(next.turn).toEqual({
       player: "ana",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     });
     expect(next.turnTimer).toMatchObject({ owner: "ana", endsAt: 70000 });
     expect(player(next, "ana")?.streak).toBe(0);
-  });
-
-  it("a pass after letters this turn still drops the streak they built", () => {
-    const state = turn({ ana: { streak: 4 } });
-    const mid = { ...state, turn: { ...state.turn!, lettersCalled: 4 } };
-    const next = reduce(mid, pass(60000));
-    expect(player(next, "ana")?.streak).toBe(0);
-    expect(next.turn?.lettersCalled).toBe(0);
   });
 
   it("a cursed or blocked passer keeps the effects on them", () => {

@@ -3,12 +3,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Animations } from "../../animations";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
-import type { HandPlace } from "../../components/StageFooter/wells";
+import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
 import { singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
+import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow, useTicker } from "../../hooks/useTicker";
 import type { Dispatch } from "../../storage/useGame";
 import { handDetails, type Moment, type Panel } from "../moment";
@@ -29,9 +30,10 @@ const moments = Object.entries(
 
 /** The whole game on one notebook: the stage with one line of controls under it. */
 export function SingleScreen({ state, dispatch }: SingleScreenProps) {
-  const view = useMemo(() => singleView(state), [state]);
-  useTicker(view, dispatch);
-  const before = useBeforeLetter(view);
+  const live = useMemo(() => singleView(state), [state]);
+  useTicker(live, dispatch);
+  const before = useBeforeLetter(live);
+  const { view, finishing } = useOpeningFinish(live);
   const [panel, setPanel] = useState<Panel>(null);
   const onCardClick = (owner: PlayerId, place: HandPlace) =>
     dispatch({ type: "openCardDetails", details: handDetails(owner, place) });
@@ -50,7 +52,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       ))}
       {/* Above the fallbacks (z-10 to z-30), clear of the 90 px control line. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-40">
-        <Animations view={view} />
+        <Animations view={view} finishing={finishing} />
       </div>
       {before?.phase.kind === "turn" && <HeldControls view={before} />}
     </main>
@@ -138,7 +140,7 @@ export function SingleStage({
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
-            waiting={player?.waitingDouble}
+            waiting={waitingOf(player)}
             onLetter={onLetter}
             onCardClick={
               onCardClick && current !== undefined

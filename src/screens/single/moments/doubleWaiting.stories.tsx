@@ -50,7 +50,7 @@ function game(
         startingPlayer: "bia",
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
       effects: Array.from({ length: doubles }, (_, i) => ({
         id: i + 1,
         card: "double",

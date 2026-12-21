@@ -1,5 +1,6 @@
 import { offerAfterMiss } from "../afterMiss";
 import { allCards } from "../cards";
+import { doubleTimes } from "../cards/double";
 import { afterReveal } from "../getting";
 import { closeRound, roundOver } from "../round";
 import { setPauseReason } from "../timer";
@@ -30,8 +31,10 @@ function scoreGuess(
   meta: ActionMeta,
 ): GameState {
   const hidden = hiddenPositions(round.word, round.revealed);
+  // Before `guessPoints` ends the Doubles.
+  const times = doubleTimes(state, guesser);
   const { state: scored, points } = guessPoints(state, guesser);
-  let next: GameState = {
+  const paid: GameState = {
     ...scored,
     players: scored.players.map((p) =>
       p.id === guesser
@@ -48,20 +51,37 @@ function scoreGuess(
       revealed: [...scored.round.revealed, ...hidden],
     },
   };
-  const before = next.players;
-  next = allCards().reduce(
-    (s, card) => card.afterGuessScored?.(s, guesser, points) ?? s,
-    next,
-  );
+  const afterGuess = (worth: number) =>
+    allCards().reduce(
+      (s, card) => card.afterGuessScored?.(s, guesser, worth) ?? s,
+      paid,
+    );
+  const roundPointsOf = (s: GameState) =>
+    s.players.find((p) => p.id === guesser)?.roundPoints ?? 0;
+  /** What the guesser keeps of `worth` after the Tolls. */
+  const kept = (worth: number, after: GameState) =>
+    worth - (roundPointsOf(paid) - roundPointsOf(after));
+  const next = afterGuess(points);
+  // rules.md, Round end: what the guesser kept, minus what they would have
+  // kept of the word without Double, after the same Tolls.
+  const plain = points / times;
+  const doublePoints =
+    times > 1 ? kept(points, next) - kept(plain, afterGuess(plain)) : 0;
   const tolls = next.players.flatMap(({ id, roundPoints }, i) => {
-    const points = roundPoints - before[i]!.roundPoints;
+    const points = roundPoints - paid.players[i]!.roundPoints;
     return id !== guesser && points > 0 ? [{ player: id, points }] : [];
   });
   // The events play in order: the word and its points, then the cards earned.
   return afterReveal(
     closeRound(
       next,
-      { kind: "guessed", by: guesser, ...(tolls.length > 0 && { tolls }) },
+      {
+        kind: "guessed",
+        by: guesser,
+        points,
+        ...(tolls.length > 0 && { tolls }),
+        ...(doublePoints > 0 && { doublePoints, doubleTimes: times }),
+      },
       hidden,
     ),
     { player: guesser, positions: hidden, source: "guess" },
@@ -115,10 +135,7 @@ function resolveGuess(
   if (correct) return scoreGuess(state, round, guesser, meta);
   // cards.md, Cut In: a miss counts as the guesser's own, and the turn
   // player's turn goes on untouched.
-  const missed = countMiss(
-    cutIn ? state : { ...state, turn: { ...turn, guesses: turn.guesses + 1 } },
-    guesser,
-  );
+  const missed = countMiss(state, guesser);
   // rules.md, Round end: the last player still in going out ends it.
   const end = roundOver(missed);
   if (end) return closeRound(missed, end);

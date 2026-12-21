@@ -5,12 +5,13 @@ import type { ActionInput, CardId } from "../engine/types";
 import {
   act,
   atStart,
+  type DoubleSetup,
   eventually,
   handCards,
   moves,
   near,
   part,
-  record,
+  realHand,
   realPile,
   settled,
   shown,
@@ -117,6 +118,49 @@ export const DoubleInMiddle: Story = {
 };
 export const DoubleInMiddleSingle = single(DoubleInMiddle);
 
+/** From four places beside an active Double: the others close the gap and grow. */
+const fromFour = (hand: CardId[], setup?: DoubleSetup): Story => ({
+  args: { setup: { hand, ...setup }, actions: [ban] },
+  play: async ({ canvasElement }) => {
+    const hand = () => realHand(canvasElement)!;
+    await expect(hand().children).toHaveLength(4);
+    const { width } = hand().getBoundingClientRect();
+    await goesUp(canvasElement, "banned-letter");
+    await expect(hand().children).toHaveLength(3);
+    await expect(hand().getBoundingClientRect().width).toBeCloseTo(width, 0);
+  },
+});
+export const FirstOfFour = fromFour([
+  "banned-letter",
+  "second-chance",
+  "block",
+]);
+export const FirstOfFourSingle = single(FirstOfFour);
+export const LastOfFour = fromFour(["second-chance", "block", "banned-letter"]);
+export const LastOfFourSingle = single(LastOfFour);
+export const FirstOfFourTwoDoubles = fromFour(
+  ["banned-letter", "second-chance", "block"],
+  { doubles: 2 },
+);
+
+/** With a bet too: from five places to four. */
+export const FirstOfFive: Story = {
+  args: {
+    setup: {
+      betSlot: 2,
+      called: "at",
+      hand: ["banned-letter", "second-chance", "block"],
+    },
+    actions: [ban],
+  },
+  play: async ({ canvasElement }) => {
+    const hand = () => realHand(canvasElement)!;
+    await expect(hand().children).toHaveLength(5);
+    await goesUp(canvasElement, "banned-letter");
+    await expect(hand().children).toHaveLength(4);
+  },
+};
+
 /** The same flight and backdrop; only the word stays above it. */
 export const XRay: Story = {
   args: {
@@ -126,22 +170,6 @@ export const XRay: Story = {
   play: ({ canvasElement }) => goesUp(canvasElement, "x-ray"),
 };
 export const XRaySingle = single(XRay);
-
-/** Its picker opens with no flight. */
-export const TargetCard: Story = {
-  args: {
-    setup: { doubles: 0, hand: ["block", "x-ray"] },
-    actions: [play("block")],
-  },
-  play: async ({ canvasElement }) => {
-    const played = record(() => moves(canvasElement).length);
-    await act(canvasElement);
-    await eventually(() => expect(handCards(canvasElement).size).toBe(1));
-    await new Promise((r) => requestAnimationFrame(r));
-    await expect(played.stop()).toEqual([0]);
-  },
-};
-export const TargetCardSingle = single(TargetCard);
 
 /** Undone in the air: anim-cancel-play flies the card home, and then it leaves its well again. */
 export const Undone: Story = {

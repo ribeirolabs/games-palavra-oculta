@@ -30,12 +30,12 @@ type WordBoardProps = {
       guess?: string;
       /** Positions in `tiles` drawn lifted, as the round end leaves them. */
       raised?: number[];
-      /** The raised tiles also glow and show `+{points}`. Missing: no glow, no points. */
+      /** What each raised tile earned: it glows and shows `+{points}`. Missing: no glow, no points. */
       points?: number;
     }
   | {
       look: "host";
-      /** HostView.word, to show hidden letters dashed. The tiles are `--t` wide, 75 px when it isn't set. */
+      /** HostView.word, to show hidden letters dashed; "" leaves them blank. The tiles are `--t` wide, 75 px when it isn't set. */
       word: string;
     }
 );
@@ -104,7 +104,7 @@ function StageTile({
   prize: boolean;
   typed?: string;
   caret?: boolean;
-  /** The "+2" badge sits on the tile, in the star's place. */
+  /** The points badge sits on the tile, in the star's place. */
   badged?: boolean;
   pick?: TilePick;
 }) {
@@ -217,7 +217,10 @@ function HostTile({
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
   const s = hostTile({ hidden, prize, pickable: pick !== undefined });
   const label = [
-    t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
+    // No letter: the admin panel has the word hidden.
+    letter === ""
+      ? t("ui-word.hidden", { n: slot.number })
+      : t(hidden ? "ui-word.hostHidden" : "ui-word.hostRevealed", { letter }),
     prize && t("ui-word.prize"),
   ]
     .filter(Boolean)

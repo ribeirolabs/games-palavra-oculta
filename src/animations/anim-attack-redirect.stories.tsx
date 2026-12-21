@@ -67,7 +67,7 @@ function viewAfter({
       }),
     ),
     round: makeRound({ word: "abacaxi", revealed: [0, 3], prizePosition: 5 }),
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+    turn: { player: "nina" },
     effects,
   });
   const attack: Attack = {

@@ -33,7 +33,7 @@ function table(
 ): GameState {
   return makeState({
     players: ids.map((id) => makePlayer(id, { hand: hands[id] ?? [] })),
-    turn: { player: ids[0]!, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: ids[0]! },
     ...overrides,
   });
 }
@@ -257,9 +257,6 @@ describe("block edge cases", () => {
     const back = pass(s);
     expect(back.turn).toEqual({
       player: "ana",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     });
     expect(back.turnTimer?.owner).toBe("ana");
     expect(blocks(back).every((e) => e.spent)).toBe(true);

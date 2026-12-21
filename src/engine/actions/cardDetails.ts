@@ -1,3 +1,4 @@
+import { waitingAllOrNothing } from "../cards/all-or-nothing";
 import { waitingDouble } from "../cards/double";
 import { toHeldCard } from "../hand";
 import { setPauseReason } from "../timer";
@@ -41,8 +42,19 @@ export function detailsCard(
     return null;
   }
   if (details.kind === "waiting") {
-    return waitingDouble(state, details.owner)
-      ? { owner: details.owner, card: toHeldCard("double") }
+    const bet = details.card === "all-or-nothing";
+    const waiting = bet
+      ? waitingAllOrNothing(state, details.owner)
+      : waitingDouble(state, details.owner);
+    return waiting
+      ? {
+          owner: details.owner,
+          // Played, so it no longer expires as a held rare card does.
+          card: {
+            ...toHeldCard(bet ? "all-or-nothing" : "double"),
+            roundsLeft: null,
+          },
+        }
       : null;
   }
   const { owner, index } = details;
@@ -56,7 +68,8 @@ export function detailsCard(
 function detailsKey(details: CardDetails): string {
   if (details.kind === "pending") return `pending:${details.id}`;
   if (details.kind === "attack") return "attack";
-  if (details.kind === "waiting") return `waiting:${details.owner}`;
+  if (details.kind === "waiting")
+    return `waiting:${details.owner}:${details.card ?? "double"}`;
   return `hand:${details.owner}:${details.index}`;
 }
 

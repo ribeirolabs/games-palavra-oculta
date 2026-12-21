@@ -1,5 +1,7 @@
 // Every shape the game shares. Changing one later is its own small task.
 
+import type { WordEntry } from "../words";
+
 // --- Ids and cards ---
 
 export type PlayerId = string;
@@ -70,9 +72,10 @@ export interface HeldCard {
 /**
  * When a card can be played: `turn` at any point of your own turn, `afterMiss`
  * (Second Chance), `defense`, `outOfTurn` at any point of another player's
- * turn (Cut In).
+ * turn (Cut In), `anyTurn` at any point of any player's turn (Pressure).
  */
-export type CardTiming = "turn" | "afterMiss" | "defense" | "outOfTurn";
+export type CardTiming =
+  "turn" | "afterMiss" | "defense" | "outOfTurn" | "anyTurn";
 
 /**
  * Which choosing step opens after `playCard`. Card Steal uses `target` and
@@ -144,7 +147,7 @@ export interface CardDefinition {
   mark?(
     state: GameState,
     player: PlayerId,
-  ): "cursed" | "blocked" | "tolled" | null;
+  ): "cursed" | "blocked" | "tolled" | "pressured" | null;
 }
 
 /**
@@ -159,7 +162,7 @@ export interface ActiveEffect {
   on: PlayerId;
   sinceRound: number;
   spent: boolean;
-  /** Double's hand index when it was played. Missing in older saves: counts as 0. */
+  /** The hand well a waiting Double or All or Nothing sits in. Missing in older saves: counts as 0. */
   slot?: number;
 }
 
@@ -190,6 +193,8 @@ export interface Player {
   streakFrozen: boolean;
   /** Points this round, for All or Nothing and "points this time". */
   roundPoints: number;
+  /** Double's part of the round's letter and X-Ray points. Missing when 0 and in older saves. */
+  doublePoints?: number;
   wrongGuesses: number;
   wrongLetters: number;
   out: boolean;
@@ -219,11 +224,20 @@ export type RoundEnd =
   | {
       kind: "guessed";
       by: PlayerId;
+      /** What the guess scored before any Toll. Missing only in older saves. */
+      points?: number;
       /**
        * What Tolls took from the guess: one entry per player, their Tolls added
        * up, only above 0. Missing when nothing was taken and in older saves.
        */
       tolls?: { player: PlayerId; points: number }[];
+      /**
+       * Double's part of the word points the guesser kept after any Toll, and
+       * `2^n` for their `n` Doubles. Set together, only when that part is above
+       * 0; missing otherwise and in older saves.
+       */
+      doublePoints?: number;
+      doubleTimes?: number;
     }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }
@@ -257,9 +271,11 @@ export interface RoundState {
 
 export interface TurnState {
   player: PlayerId;
-  lettersCalled: number;
-  guesses: number;
-  cardsPlayed: number;
+  /**
+   * Turn time left when the open pick's cancel window started. `null`: the
+   * pick has no window. Missing before the turn's first pick and in older saves.
+   */
+  cancelFromMs?: number | null;
 }
 
 export type LetterState = "unused" | "correct" | "wrong" | "banned" | "removed";
@@ -304,13 +320,16 @@ export interface Attack {
   from: PlayerId;
   target: PlayerId;
   chain: ChainLink[];
+  /** Who played the card, through every redirect. Missing in older saves: the turn player. */
+  caster?: PlayerId;
   /** The attack card's count, `null` for a card that doesn't expire. */
   roundsLeft?: number | null;
 }
 
 /** No startup kind: with no game record the app shows the startup screen. */
 export type Phase =
-  | { kind: "lobby" }
+  /** `checking` while the words page is open. The list stays out of here: the TV sees the phase. */
+  | { kind: "lobby"; checking?: true }
   | { kind: "turn" }
   | { kind: "choosingTarget"; play: CardPlay }
   | { kind: "choosingPosition"; play: CardPlay }
@@ -352,8 +371,8 @@ export type CardDetails =
   | { kind: "pending"; id: number }
   /** The attack card being aimed (choosingTarget) or answered (reaction, choosingRedirectTarget). */
   | { kind: "attack" }
-  /** A Double the player already played, waiting for their letter or guess. */
-  | { kind: "waiting"; owner: PlayerId };
+  /** A Double or All or Nothing the player already played, active until their turn ends. No `card` is a Double, as in older saves. */
+  | { kind: "waiting"; owner: PlayerId; card?: "all-or-nothing" };
 
 /** A step a full-hand choice holds back. engine-resume-after-choice runs them in order once no card waits. */
 export type HeldBack =
@@ -419,11 +438,21 @@ export type GameEvent = { id: number } & (
       index: number;
     }
   | { kind: "letterBanned"; player: PlayerId; letter: Letter }
+  /** Remove 1 Letter or Remove 3 Letters acted. */
+  | {
+      kind: "lettersRemoved";
+      player: PlayerId;
+      card: CardId;
+      /** The card's place in the hand before the play. */
+      index: number;
+      /** The letters this play removed, in the order drawn. */
+      letters: Letter[];
+    }
   | { kind: "doublePlayed"; player: PlayerId }
   /**
-   * Every waiting Double of the player ended outside a letter: `scored` on a
-   * right word guess, not on a wrong one or a turn that ends. A letter, an
-   * X-Ray, a round end or a leaving player sends none.
+   * Every active Double of the player ended: `scored` on a right word guess,
+   * not when the turn or the round ends without one. None when a letter, an
+   * X-Ray, a Cut In guess or a leaving player ends it.
    */
   | { kind: "doubleEnded"; player: PlayerId; scored: boolean }
   | {
@@ -471,8 +500,10 @@ export interface GameState {
   lastAction: ActionInput | null;
   /** Deterministic ids for timers, events and effects. */
   nextId: number;
-  /** Words already used in this game, so none repeats. Reset by a new game. */
+  /** Words played since the lobby, so none repeats, not even on play again. */
   usedWords: string[];
+  /** The checked words still to be played, in order. Missing without the words page and in older saves. */
+  words?: WordEntry[];
   /** Missing or empty: nothing held back. */
   heldBack?: HeldBack[];
 }
@@ -489,6 +520,19 @@ export type ActionInput =
   | { type: "renamePlayer"; player: PlayerId; name: string }
   | { type: "updateSettings"; settings: Partial<Settings> }
   | { type: "createGame" }
+  // Words page
+  /** Opens it, from the lobby or the podium. */
+  | { type: "openWords" }
+  /** Draws another word for the row. */
+  | { type: "swapWord"; index: number }
+  | {
+      type: "editWord";
+      index: number;
+      word: string;
+      category: WordEntry["category"];
+    }
+  /** Not in Rounds games, which list one word per round. */
+  | { type: "moreWords" }
   // Rounds
   | { type: "startRound" }
   | { type: "nextRound" }
@@ -566,8 +610,11 @@ export type PublicPlayer = Omit<Player, "hand" | "streak"> & {
   cursed: boolean;
   blocked: boolean;
   tolled: boolean;
-  /** `slot` is the first waiting Double's; `times` is 2 for one, 4 for two, 8 for three. */
+  pressured: boolean;
+  /** `slot` is the first active Double's; `times` is 2 for one, 4 for two, 8 for three. */
   waitingDouble: { slot: number; times: number } | null;
+  /** A played All or Nothing's well; `closed` once half or less of the word is hidden, so the guess counts as normal. */
+  waitingAllOrNothing: { slot: number; closed: boolean } | null;
 };
 
 export type PublicPendingCard = Omit<PendingCard, "card"> & {
@@ -624,6 +671,8 @@ export interface PublicView {
   events: PublicGameEvent[];
   turnTimer: PublicTimer | null;
   countdown: PublicTimer | null;
+  /** How long Cancelar still works on the open pick, or `null` for a pick with no limit and outside a pick. */
+  cancelWindow: PublicTimer | null;
   pauseReasons: PauseReason[];
   /** The type only, never the payload, so a typed wrong guess can't leak. */
   lastActionType: ActionInput["type"] | null;
@@ -631,7 +680,7 @@ export interface PublicView {
   lastCard: CardId | null;
   /**
    * What a correct guess scores now: double the hidden letters, with the
-   * guesser's waiting Doubles and All or Nothing counted, and Toll not.
+   * guesser's active Doubles and All or Nothing counted, and Toll not.
    */
   wordValue: number;
   /**
@@ -653,6 +702,14 @@ export type HostView = PublicView & {
   targets: PlayerId[];
   /** Computed by engine-public-view: players who can play Cut In now. */
   cutIn: PlayerId[];
+  /** Players who can play Pressure now, out of turn: never the turn player. */
+  pressure: PlayerId[];
+  /**
+   * Why the turn player's All or Nothing can't be played, one at a time:
+   * half or less of the word hidden, a bet already on, no round points.
+   * `null` when nothing blocks it, or with no round or turn.
+   */
+  allOrNothingClosed: "half" | "active" | "noPoints" | null;
 };
 
 // --- Translations ---

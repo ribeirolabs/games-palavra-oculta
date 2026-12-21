@@ -5,18 +5,21 @@ import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
 import { footer } from "./variants";
 import {
+  betCard,
+  noWaiting,
   placeAt,
+  placesOf,
   waitingCard,
   type HandPlace,
-  type WaitingDouble,
+  type Waiting,
 } from "./wells";
 
 export interface StageFooterProps {
   letters: Record<Letter, LetterState>;
-  /** The current player's hand; up to 3, empty slots stay visible. */
+  /** The current player's hand; up to 3, empty places stay visible. */
   hand: PublicCard[];
-  /** Their played Double, lifted in its well until it scores or is lost. */
-  waiting?: WaitingDouble;
+  /** Their played cards, each in its own place until the turn ends. */
+  waiting?: Waiting;
   /** Single screen: unused letters become buttons, and banned ones while `dimmed`. */
   onLetter?: (letter: Letter) => void;
   /** Opens a card's details. */
@@ -25,7 +28,7 @@ export interface StageFooterProps {
   dimmed?: boolean;
 }
 
-/** The bottom of the stage: the alphabet, a gold diagonal and the hand's three slots. */
+/** The bottom of the stage: the alphabet, a gold diagonal and the hand's places. */
 export function StageFooter({
   letters,
   hand,
@@ -69,39 +72,63 @@ export function StageFooter({
   );
 }
 
-/** The hand's three wells, also drawn by anim-letter's copy. */
+/** The hand's wells, also drawn by the animations' copies. */
 export function HandSlots({
   hand,
-  waiting = null,
+  waiting = noWaiting,
   onCardClick,
 }: Pick<StageFooterProps, "hand" | "waiting" | "onCardClick">) {
-  const s = footer();
-  return [0, 1, 2].map((i) => {
+  const places = placesOf(hand.length, waiting);
+  const { double } = waiting;
+  const s = footer({ places });
+  return Array.from({ length: places }, (_, i) => {
     const place = placeAt(i, waiting);
-    const card = place === "waiting" ? waitingCard : hand[place];
+    const card =
+      place === "waiting"
+        ? waitingCard
+        : place === "bet"
+          ? betCard
+          : hand[place];
     const face = card && (
       <Card
         card={card}
         size="hand"
+        narrow={places > 3}
         className={s.card()}
         onClick={onCardClick && (() => onCardClick(place))}
       />
     );
     return face ? (
       <div key={i} className={s.well()}>
-        {waiting && place === "waiting" ? (
+        {double && place === "waiting" ? (
           <div data-part="waiting-double" className={s.pile()}>
-            {waiting.times > 2 && (
-              <div aria-hidden="true" className={s.second()}>
-                <Card card={waitingCard} size="hand" className={s.card()} />
+            {double.times > 2 && (
+              <div
+                data-part="second-double"
+                aria-hidden="true"
+                className={s.second()}
+              >
+                <Card
+                  card={waitingCard}
+                  size="hand"
+                  narrow={places > 3}
+                  className={s.card()}
+                />
               </div>
             )}
             {face}
             <DoubleBadge
-              times={waiting.times}
+              times={double.times}
               size="stage"
               className={s.badge()}
             />
+          </div>
+        ) : place === "bet" ? (
+          <div
+            data-part="waiting-bet"
+            className={s.pile({ settled: waiting.bet?.closed })}
+          >
+            {face}
           </div>
         ) : (
           face

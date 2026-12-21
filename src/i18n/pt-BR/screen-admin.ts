@@ -1,5 +1,6 @@
 const messages = {
-  onlyYou: "Só você vê a palavra",
+  showWord: "Ver a palavra (só você)",
+  hideWord: "Esconder a palavra",
   cardOnTv: "Carta na TV",
   buyingNow: "Compra agora",
 };

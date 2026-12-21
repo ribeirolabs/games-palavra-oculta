@@ -5,6 +5,7 @@ import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 import { isCovered } from "../covered";
 import { PausedLine } from "../PausedLine";
 import { SingleStage } from "../SingleScreen";
@@ -28,9 +29,8 @@ function TargetMoment({
   // Only a pause carried in by undo: the engine refuses the pick until it ends.
   const paused = view.pauseReasons.includes("manual");
   const pick = (target: PlayerId) => dispatch({ type: "chooseTarget", target });
-  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
-  // never something else done while picking.
-  const canCancel = view.lastActionType === "playCard" && !paused;
+  const { window, usable } = pickCancel(view, now);
+  const canCancel = usable && !paused;
   const cancel = () => dispatch({ type: "undo" });
   const resume = () =>
     dispatch({ type: "setPause", reason: "manual", paused: false });
@@ -65,7 +65,8 @@ function TargetMoment({
           prizePosition={view.prizePosition}
           pickable={view.targets}
           onPick={paused ? undefined : pick}
-          onCancel={canCancel ? cancel : undefined}
+          onCancel={window || canCancel ? cancel : undefined}
+          cancelWindow={window}
           onOpenCard={openCard}
           turnTimer={view.turnTimer}
           now={now}

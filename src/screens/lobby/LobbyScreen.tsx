@@ -87,7 +87,11 @@ export function LobbyScreen({ state, dispatch }: LobbyScreenProps) {
   const layout = page();
   const b = bar({ need: needPlayers });
 
-  const start = () => dispatch({ type: "createGame" });
+  // Split mode checks the words first; the single screen starts at once.
+  const start = () =>
+    dispatch({
+      type: settings.screenMode === "split" ? "openWords" : "createGame",
+    });
 
   const changeSettings = (changes: Partial<Settings>) =>
     dispatch({ type: "updateSettings", settings: changes });

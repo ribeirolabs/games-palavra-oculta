@@ -73,13 +73,15 @@ export default {
     "Defesas não a impedem, porque ela não tem um alvo só.",
 
   "pressure.name": "Pressão",
-  "pressure.short": "O próximo jogador tem 5 segundos para jogar.",
-  "pressure.when": "",
+  "pressure.short": "O alvo tem no máximo 5 segundos para jogar.",
+  "pressure.when":
+    "Na sua vez ou na de outro jogador, mesmo depois de letras e cartas.",
   "pressure.effect":
-    "O próximo jogador tem 5 segundos para jogar a vez dele. Depois, o tempo volta ao normal.",
+    "Escolha outro jogador. Se for a vez dele, ele fica com no máximo 5 segundos, na hora. Se não, ele tem 5 segundos na próxima vez.",
   "pressure.ifMiss": "",
   "pressure.points": "",
-  "pressure.limits": "",
+  "pressure.limits":
+    "Não vale em quem já está sob Pressão. Letras certas só devolvem tempo até 5 segundos.",
 
   "card-steal.name": "Roubo de carta",
   "card-steal.short": "Pegue uma carta aberta de outro jogador.",
@@ -146,13 +148,14 @@ export default {
   "capture.limits": "",
 
   "double.name": "Dobro",
-  "double.short": "Sua próxima letra ou palavra vale o dobro.",
+  "double.short": "Até o fim da vez, seus pontos valem o dobro.",
   "double.when": "",
-  "double.effect": "Sua próxima letra ou palavra vale o dobro.",
-  "double.ifMiss": "Letra ou chute errado também gasta o Dobro.",
-  "double.points": "",
+  "double.effect": "Até o fim da vez, seus pontos valem o dobro.",
+  "double.ifMiss": "Se a Segunda chance salvar a sua vez, o Dobro continua.",
+  "double.points":
+    "Vale para letras, palavra e Raio-X. Os pontos de antes da carta não mudam.",
   "double.limits":
-    "Se a vez acabar antes, o Dobro é perdido. Dois Dobros juntos valem ×4. Um Raio-X que pontua também gasta.",
+    "Acaba quando a vez ou a rodada acaba. Dois Dobros ativos valem ×4.",
 
   "x-ray.name": "Raio-X",
   "x-ray.short":

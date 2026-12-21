@@ -11,6 +11,16 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
 }
 
+/** What makes two words the same: accents, case and extra spaces don't count. */
+export function wordKey(word: string): string {
+  return fold(word).trim().replace(/\s+/g, " ");
+}
+
+/** How a typed word is saved: lower case, no extra spaces, accents in one character. */
+export function cleanWord(word: string): string {
+  return word.toLowerCase().normalize("NFC").trim().replace(/\s+/g, " ");
+}
+
 // rules.md: words hold only letters, spaces and hyphens; anything not A to Z after folding shows like a space.
 export function letterAt(word: string, position: number): Letter | null {
   const char = chars(word)[position];

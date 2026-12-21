@@ -1,11 +1,9 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
-import { afterTurn } from "../../../components/CutInTab/order";
 import { heldByHost } from "../../../engine/reduce";
 import type { HostView, PlayerId } from "../../../engine/types";
 import { useFit } from "../../../hooks/useFit";
-import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
 import type { Moment, MomentProps } from "../../moment";
@@ -13,9 +11,6 @@ import { canUndo, undoKeys } from "../../undo";
 import { isCovered } from "../covered";
 import { useGuessLine } from "../guessLine";
 import { SingleStage } from "../SingleScreen";
-
-/** Q10: 4 to 9 in turn order. A seventh holder is click-only. */
-const keys = ["4", "5", "6", "7", "8", "9"];
 
 /** Over the stage, laid out like SingleScreen's Animations layer and fitted like Stage. Only the tabs take clicks. */
 function TabLayer({ children }: { children: ReactNode }) {
@@ -36,7 +31,7 @@ function TabLayer({ children }: { children: ReactNode }) {
   );
 }
 
-/** single-screen "Começo da vez, com Fura-fila": a tab under each holder, greyed while paused (Q5). The turn draws it. */
+/** pressure-anytime: Cut In and Pressure tabs under their holders, greyed while paused (Q5). Clicks only. The turn draws them. */
 export function CutInOffer({
   view,
   dispatch,
@@ -44,31 +39,18 @@ export function CutInOffer({
   view: HostView;
   dispatch: Dispatch;
 }) {
-  const covered = isCovered(view);
+  const { cutIn, pressure } = view;
+  if (isCovered(view) || cutIn.length + pressure.length === 0) return null;
   const paused = view.pauseReasons.some((r) => heldByHost.includes(r));
-  const holders =
-    view.phase.kind === "turn" && view.turn && !covered
-      ? afterTurn(view.players, view.turn.player, view.cutIn)
-      : [];
-  const cutIn = (player: PlayerId) =>
-    dispatch({ type: "playCard", player, card: "cut-in" });
-
-  const shortcuts: Shortcuts = {};
-  if (!paused)
-    holders.forEach((player, i) => {
-      if (keys[i]) shortcuts[keys[i]] = () => cutIn(player);
-    });
-  useShortcuts(shortcuts);
-
-  if (holders.length === 0) return null;
   return (
     <TabLayer>
       <CutInTabs
         players={view.players}
         current={view.turn?.player ?? null}
-        tabs={holders.map((player, i) => ({ player, key: keys[i] }))}
+        cutIn={cutIn}
+        pressure={pressure}
         look={paused ? "paused" : "offer"}
-        onCutIn={cutIn}
+        onPlay={(player, card) => dispatch({ type: "playCard", player, card })}
       />
     </TabLayer>
   );
@@ -139,7 +121,7 @@ function Guess({
           look="guessing"
           players={view.players}
           current={view.turn?.player ?? null}
-          tabs={[{ player }]}
+          cutIn={[player]}
         />
       </TabLayer>
     </>

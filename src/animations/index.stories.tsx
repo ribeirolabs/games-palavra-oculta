@@ -251,7 +251,7 @@ export const Layer1280: LayerStory = layer(1280, 720);
 export const Layer1440: LayerStory = layer(1440, 900, { y: 364, bottom: 1200 });
 /** 21:9: the stage widens around its centre; the layer stays 1920 wide. */
 export const Layer2560: LayerStory = layer(2560, 1080, { x: -220, w: 2360 });
-/** 4:3, the tallest the stage grows: the layer is 1440 tall, the word 180 px lower. */
+/** 4:3: the layer is 1440 tall, the word 180 px lower. */
 export const Layer4x3: LayerStory = layer(1440, 1080, { y: 484, bottom: 1440 });
 
 const streakView = (events: "before" | "after") =>
@@ -267,7 +267,7 @@ const streakView = (events: "before" | "after") =>
         makePlayer("bia"),
       ],
       round: makeRound({}),
-      turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "ana" },
       events:
         events === "before"
           ? []

@@ -22,10 +22,10 @@ export const footer = tv({
     band: "h-2 bg-brass-420",
     alphabet: "absolute top-8 left-[calc(50%-860px)] w-[1000px]",
     slots: "absolute top-[18px] left-[calc(50%+269px)] flex gap-3",
-    well: "h-[252px] w-[189px] rounded-[26px] bg-wood-910 p-1.5 shadow-slot",
-    card: "[zoom:.95]",
+    well: "bg-wood-910 shadow-slot",
+    card: "",
     // From `tv-double-waiting`: 28 px out of the well, over the next one and the scrim.
-    pile: "relative -top-7 z-1",
+    pile: "relative z-1",
     second: "absolute -top-3.5 left-4",
     badge: "absolute -top-5.5 -right-5.5",
     // single-screen "Chute": a scrim over the wood and the cards.
@@ -39,6 +39,29 @@ export const footer = tv({
       true: { alphabet: "[&_[role=img]]:opacity-30" },
       false: { scrim: "hidden" },
     },
+    // all-or-nothing-closed: a bet that counts for nothing drops to 8 px over its place.
+    settled: {
+      true: { pile: "-top-2 brightness-70 saturate-30" },
+      false: { pile: "-top-7" },
+    },
+    // From `tv-round` and `tv-double-full-hand`.
+    places: {
+      3: {
+        well: "h-[252px] w-[189px] rounded-[26px] p-1.5",
+        card: "[zoom:.95]",
+      },
+      4: {
+        // As tall as three places, with the margins.
+        well: "my-[33.5px] h-[185px] w-[138.75px] rounded-[19px] p-[4.5px]",
+        card: "[zoom:.6975]",
+      },
+      // The same, a size smaller.
+      5: {
+        well: "my-[53.6px] h-[144.8px] w-[108.6px] rounded-[15px] p-[3.45px]",
+        card: "[zoom:.5468]",
+        badge: "[zoom:.784]",
+      },
+    },
   },
-  defaultVariants: { dimmed: false },
+  defaultVariants: { dimmed: false, settled: false, places: 3 },
 });

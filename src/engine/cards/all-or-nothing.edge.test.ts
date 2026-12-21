@@ -6,7 +6,6 @@ import { reduce } from "../reduce";
 import type {
   Action,
   ActionInput,
-  ActiveEffect,
   CardDefinition,
   CardId,
   GameState,
@@ -15,17 +14,14 @@ import type {
   PlayerId,
 } from "../types";
 
-// The real All or Nothing, plus minimal Double, Extra Life and Second Chance
+// The real All or Nothing and Double, plus minimal Extra Life and Second Chance
 // built on the hooks cards.md gives them, so these tests don't depend on the
-// real files of those cards.
+// real files of those two.
 vi.mock("./index", async () => {
   const real = (await import("./all-or-nothing")).default;
+  const double = (await import("./double")).default;
   const on = (s: GameState, card: CardId, p: PlayerId) =>
     s.effects.find((e) => e.card === card && e.on === p);
-  const without = (s: GameState, e: ActiveEffect): GameState => ({
-    ...s,
-    effects: s.effects.filter((x) => x !== e),
-  });
   const addEffect =
     (card: CardId): CardDefinition["play"] =>
     (s, { player }) => ({
@@ -48,22 +44,6 @@ vi.mock("./index", async () => {
     needs: "nothing",
     canPlay: () => true,
   } as const;
-  const double: CardDefinition = {
-    ...base,
-    id: "double",
-    timing: "turn",
-    play: addEffect("double"),
-    scoreGuess(s, p, points) {
-      const e = on(s, "double", p);
-      return e
-        ? { state: without(s, e), points: points * 2 }
-        : { state: s, points };
-    },
-    guessMissed(s, p) {
-      const e = on(s, "double", p);
-      return e ? without(s, e) : s;
-    },
-  };
   const extraLife: CardDefinition = {
     ...base,
     id: "extra-life",
@@ -200,7 +180,7 @@ describe("all-or-nothing edge cases", () => {
       // The turn is ana's again, as if the others had played.
       const again: GameState = {
         ...give(missed, "ana", "all-or-nothing"),
-        turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "ana" },
       };
       expect(reduce(again, aon)).toBe(again);
       const earned: GameState = {
@@ -303,7 +283,7 @@ describe("all-or-nothing edge cases", () => {
       expect(player(next, "ana").score).toBe(30 + 6 * 2 * 2 * 3);
     });
 
-    it("a miss with both wipes the round's points and uses both up", () => {
+    it("a miss with both wipes the round's points, and both end with the turn", () => {
       const state = give(turn(), "ana", "double");
       const next = run(state, play("double"), aon, judge(false));
       expect(player(next, "ana")).toMatchObject({ score: 26, wrongGuesses: 1 });

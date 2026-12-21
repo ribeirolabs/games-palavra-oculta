@@ -7,6 +7,7 @@ import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../components/RoundInfo/RoundInfo";
 import { Stage } from "../components/Stage/Stage";
 import { StageFooter } from "../components/StageFooter/StageFooter";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { toHeldCard } from "../engine/hand";
@@ -93,7 +94,7 @@ function TvStage({ view, done }: { view: PublicView; done: boolean }) {
         <StageFooter
           letters={view.letters}
           hand={player?.hand ?? []}
-          waiting={player?.waitingDouble}
+          waiting={waitingOf(player)}
         />
       }
       overlay={
@@ -193,9 +194,16 @@ function earned(
     people?: Player[];
     prize?: boolean;
     /** The slot of Nina's waiting Double. */ double?: number;
+    /** And of her Tudo ou nada. */ bet?: number;
   } = {},
 ): PublicView {
-  const { fullHand = false, people = players, prize = false, double } = options;
+  const {
+    fullHand = false,
+    people = players,
+    prize = false,
+    double,
+    bet,
+  } = options;
   const state: GameState = makeState({
     players: people.map((p) =>
       p.id !== player
@@ -207,23 +215,27 @@ function earned(
     // "aeroporto" with the prize on its revealed "p" when the star was found
     round: round("aeroporto", prize ? "aotp" : "aot", prize ? 4 : 6),
     roundNumber: 3,
-    turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     pendingCards: fullHand ? [{ id: 1, player, card, source }] : [],
     events: [{ id: 2, kind: "cardEarned", player, card, source, fullHand }],
-    effects:
-      double === undefined
+    effects: (
+      [
+        ["double", double],
+        ["all-or-nothing", bet],
+      ] as const
+    ).flatMap(([card, slot], i) =>
+      slot === undefined
         ? []
-        : [
-            {
-              id: 1,
-              card: "double",
-              from: "nina",
-              on: "nina",
-              sinceRound: 3,
-              spent: false,
-              slot: double,
-            },
-          ],
+        : {
+            id: 10 + i,
+            card,
+            from: "nina",
+            on: "nina",
+            sinceRound: 3,
+            spent: false,
+            slot,
+          },
+    ),
     nextId: 3,
   });
   return publicView(state);
@@ -333,8 +345,13 @@ export const Tall1440x1080: Story = {
 };
 
 /** Stolen beside a Double waiting in `double`: the card lands in `well`. */
-const stealBeside = (double: number, well: number): Story => ({
-  args: { view: earned("nina", "x-ray", "steal", { double }) },
+const stealBeside = (
+  double: number | undefined,
+  well: number,
+  people = players,
+  bet?: number,
+): Story => ({
+  args: { view: earned("nina", "x-ray", "steal", { double, bet, people }) },
   play: async ({ canvasElement }) => {
     const flying = canvasElement.querySelector(".transform-3d")!;
     const target = canvasElement.querySelector(
@@ -355,3 +372,15 @@ const stealBeside = (double: number, well: number): Story => ({
 
 export const StealBesideDoubleFirst: Story = stealBeside(0, 2);
 export const StealBesideDoubleLast: Story = stealBeside(2, 1);
+
+/** A third held card: the fourth place opens before it lands there. */
+const twoHeld = players.map((p) =>
+  p.id === "nina" ? { ...p, hand: [up("block"), up("second-chance")] } : p,
+);
+export const StealToFourthPlace: Story = stealBeside(0, 3, twoHeld);
+/** The Double was played from the last of three. */
+export const StealToFourthPlaceDoubleLast: Story = stealBeside(2, 3, twoHeld);
+
+/** Beside a bet, and into the fifth place beside a Double too. */
+export const StealBesideBet: Story = stealBeside(undefined, 2, players, 0);
+export const StealToFifthPlace: Story = stealBeside(0, 4, twoHeld, 2);

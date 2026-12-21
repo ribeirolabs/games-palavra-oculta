@@ -252,7 +252,7 @@ export const SplitTvOff: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: /Começar assim mesmo/ }),
     );
-    await expect(args.dispatch).toHaveBeenCalledWith({ type: "createGame" });
+    await expect(args.dispatch).toHaveBeenCalledWith({ type: "openWords" });
 
     // Open again, to leave the warning on screen.
     await userEvent.click(start);
@@ -393,7 +393,7 @@ export const SplitWarning683x512: Story = {
 
     await userEvent.click(start);
     await userEvent.keyboard("{Enter}");
-    await expect(args.dispatch).toHaveBeenCalledWith({ type: "createGame" });
+    await expect(args.dispatch).toHaveBeenCalledWith({ type: "openWords" });
     await checkWarning(canvasElement);
   },
 };

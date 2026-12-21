@@ -21,6 +21,8 @@ export interface AnimationProps {
   before?: PublicView | null;
   /** Called when the animation finishes, to play the next event. */
   onDone: () => void;
+  /** The attack board's opening takes its parts to their places at once, without `onDone`: the next view replaces it. */
+  finishing?: boolean;
 }
 
 type AnimationFiles = Partial<Record<string, ComponentType<AnimationProps>>>;
@@ -37,6 +39,7 @@ const fileFor: Record<GameEvent["kind"], string> = {
   podium: "anim-podium",
   cardPlayed: "anim-card-play",
   letterBanned: "anim-ban-letter",
+  lettersRemoved: "anim-remove-letters",
   doublePlayed: "anim-double",
   doubleEnded: "anim-double",
   shopBought: "anim-shop",
@@ -87,8 +90,14 @@ function useHiddenCards(
     hide(
       [...(footer?.children ?? [])]
         .map((well) => well.firstElementChild)
-        // A waiting Double isn't in the hand, and its well may be the last.
-        .filter((el) => el && !el.matches('[data-part="waiting-double"]')),
+        // A waiting card isn't in the hand, and its well may be the last.
+        .filter(
+          (el) =>
+            el &&
+            !el.matches(
+              '[data-part="waiting-double"], [data-part="waiting-bet"]',
+            ),
+        ),
       waiting(view.turn?.player, playing + 1),
     );
 
@@ -130,9 +139,11 @@ function useHiddenResults(
 export function AnimationQueue({
   view,
   files,
+  finishing,
 }: {
   view: PublicView;
   files: AnimationFiles;
+  finishing?: boolean;
 }) {
   const [lastId, setLastId] = useState(() =>
     Math.max(0, ...view.events.map((event) => event.id)),
@@ -167,6 +178,7 @@ export function AnimationQueue({
         view={view}
         before={views.before}
         onDone={onDone}
+        finishing={finishing}
       />
     </>
   );
@@ -214,10 +226,17 @@ export function AnimationLayer({ children }: { children?: ReactNode }) {
   );
 }
 
-export function Animations({ view }: { view: PublicView }) {
+export function Animations({
+  view,
+  finishing,
+}: {
+  view: PublicView;
+  /** From `useOpeningFinish`. */
+  finishing?: boolean;
+}) {
   return (
     <AnimationLayer>
-      <AnimationQueue view={view} files={files} />
+      <AnimationQueue view={view} files={files} finishing={finishing} />
       <CancelPlay view={view} />
     </AnimationLayer>
   );

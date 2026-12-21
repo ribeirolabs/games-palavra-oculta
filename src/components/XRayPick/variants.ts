@@ -23,6 +23,8 @@ export const stagePick = tv({
       "flex items-baseline gap-2.5 font-ui leading-[normal] whitespace-nowrap",
     seconds: "text-[40px] font-bold",
     unit: "text-[26px] text-cream-300",
+    // It takes no room, so the block is the same with and without the pill.
+    cancel: "ml-5 flex size-0 items-center self-center",
   },
   variants: {
     stopped: {

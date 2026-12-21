@@ -124,3 +124,9 @@ export const detail = tv({
 export const menu = tv({
   base: "flex size-12 shrink-0 cursor-pointer items-center justify-center text-iron-320 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
 });
+
+/** Fades a button into and out of its disabled look. Flat, but still a gradient: that is what can fade. */
+export const fadeOff = tv({
+  base: "transition duration-200",
+  variants: { off: { true: "bg-linear-to-b from-iron-910 to-iron-910" } },
+});

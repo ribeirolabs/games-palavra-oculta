@@ -59,7 +59,7 @@ function missed(now: number, miss = letter, then: ActionInput[] = []) {
         startingPlayer: "bia",
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       nextId: 10,
     }),
     "turnTimer",

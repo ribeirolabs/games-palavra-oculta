@@ -90,7 +90,7 @@ describe("a correct word guess", () => {
     const next = reduce(state, typed("PAO DE QUEIJO"));
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "ana" },
+      end: { kind: "guessed", by: "ana", points: 22 },
       revealed: expect.any(Array),
     });
   });
@@ -109,7 +109,7 @@ describe("a correct word guess", () => {
 
   it("a correct guess ends the round with its guesser", () => {
     const next = reduce(turn(), judge(true));
-    const end = { kind: "guessed", by: "ana" };
+    const end = { kind: "guessed", by: "ana", points: 12 };
     expect(next.phase).toEqual({
       kind: "roundEnd",
       end,
@@ -121,6 +121,33 @@ describe("a correct word guess", () => {
     expect([...(next.round?.revealed ?? [])].sort((a, b) => a - b)).toEqual([
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
     ]);
+  });
+
+  it("the round end tells the word points without the letter points", () => {
+    const next = reduce(turn(jbc, { score: 3, roundPoints: 3 }), judge(true));
+    const end = { kind: "guessed", by: "ana", points: 12 };
+    expect(player(next, "ana")?.roundPoints).toBe(15);
+    expect(next.phase).toMatchObject({ kind: "roundEnd", end });
+    expect(next.events.at(-1)).toMatchObject({ kind: "roundEnded", end });
+  });
+
+  it("the round end tells Double's part of the word", () => {
+    useCards({
+      scoreGuess: (state, _p, points) => ({ state, points: points * 2 }),
+    });
+    const double = {
+      id: 90,
+      card: "double",
+      from: "ana",
+      on: "ana",
+      sinceRound: 1,
+      spent: false,
+    } as const;
+    const next = reduce(turn(jbc, {}, { effects: [double] }), judge(true));
+    expect(next.phase).toMatchObject({
+      kind: "roundEnd",
+      end: { points: 24, doublePoints: 12, doubleTimes: 2 },
+    });
   });
 
   it("a correct guess adds 1 to the streak and carries it", () => {
@@ -307,7 +334,6 @@ describe("a wrong word guess", () => {
     const [given, guesser] = vi.mocked(offerAfterMiss).mock.calls[0] ?? [];
     expect(guesser).toBe("ana");
     expect(player(given!, "ana")?.wrongGuesses).toBe(1);
-    expect(given?.turn?.guesses).toBe(1);
   });
 });
 
@@ -342,7 +368,7 @@ describe("a Cut In guess", () => {
     expect(player(next, "bruno")?.score).toBe(12);
     expect(next.phase).toEqual({
       kind: "roundEnd",
-      end: { kind: "guessed", by: "bruno" },
+      end: { kind: "guessed", by: "bruno", points: 12 },
       revealed: [1, 3, 4, 5, 7, 9],
     });
   });

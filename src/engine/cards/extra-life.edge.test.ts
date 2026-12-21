@@ -100,7 +100,7 @@ describe("extra-life edge cases", () => {
     const s = turn(
       { out: true, wrongGuesses: 2 },
       {
-        turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "bruno" },
       },
     );
     expect(play(s)).toBe(s);
@@ -175,7 +175,7 @@ describe("extra-life edge cases", () => {
 
   it("can be played after a correct letter", () => {
     const s = act(turn(), { type: "callLetter", letter: "A" });
-    expect(s.turn).toMatchObject({ player: "ana", lettersCalled: 1 });
+    expect(s.turn).toMatchObject({ player: "ana" });
     expect(hostView(s).playable).toContain("extra-life");
     expect(maxWrongGuessesOf(play(s), "ana")).toBe(3);
   });

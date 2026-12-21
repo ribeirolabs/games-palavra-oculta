@@ -38,7 +38,6 @@ interface Setup {
   nina?: Partial<Player>;
   leo?: HeldCard[];
   davi?: HeldCard[];
-  lettersCalled?: number;
   /** Seconds left on Nina's clock; negative for a clock already at zero. */
   seconds?: number;
   paused?: boolean;
@@ -64,9 +63,6 @@ function game(setup: Setup, now: number): GameState {
     }),
     turn: {
       player: "nina",
-      lettersCalled: setup.lettersCalled ?? 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     nextId: 100,
   });
@@ -149,9 +145,13 @@ async function plays(
     { type: "playCard", player: "nina", card },
   ]);
   await expect(details(canvasElement)).toBeNull();
-  await expect(
-    footer(canvasElement).queryByRole("button", { name: nameOf(card) }),
-  ).toBeNull();
+  // It left the hand: only a bet stays, lifted, until the turn ends.
+  const left = footer(canvasElement).queryAllByRole("button", {
+    name: nameOf(card),
+  });
+  await expect(left).toHaveLength(card === "all-or-nothing" ? 1 : 0);
+  for (const el of left)
+    await expect(el.closest('[data-part="waiting-bet"]')).toBeVisible();
 }
 
 /** Nina's face-down Capture opens, with no Jogar and nothing naming it. */
@@ -226,12 +226,6 @@ export const PlaysAllOrNothing: Story = {
     plays(canvasElement, args.dispatch, "all-or-nothing"),
 };
 
-export const PlaysPressure: Story = {
-  args: { setup: { hand: [up("pressure")] }, dispatch: fn() },
-  play: ({ canvasElement, args }) =>
-    plays(canvasElement, args.dispatch, "pressure"),
-};
-
 /** One letter goes, then three more. */
 export const RemoveLetters: Story = {
   args: {
@@ -269,6 +263,22 @@ export const OpensPickBlock: Story = {
   },
 };
 
+/** Pressure asks for its target too, and Leo ends up under it. */
+export const OpensPickPressure: Story = {
+  args: { setup: { hand: [up("pressure")] }, dispatch: fn() },
+  play: async ({ canvasElement }) => {
+    await clickJogar(canvasElement, "pressure");
+    await userEvent.click(button(canvasElement, "Atacar Leo")!);
+    await waitFor(
+      () =>
+        expect(
+          within(canvasElement).getByRole("img", { name: nameOf("pressure") }),
+        ).toBeVisible(),
+      { timeout: 5000 },
+    );
+  },
+};
+
 /** X-Ray asks for its position, and the P shows. */
 export const OpensPickXRay: Story = {
   args: { setup: { hand: [up("x-ray")] }, dispatch: fn() },
@@ -294,6 +304,10 @@ export const OpensPickCardSteal: Story = {
   play: async ({ canvasElement }) => {
     await clickJogar(canvasElement, "card-steal");
     await userEvent.click(button(canvasElement, "Atacar Leo")!);
+    // Once the opening's short finish is over
+    await waitFor(() =>
+      expect(button(canvasElement, "Pegar Dobro")).not.toBeNull(),
+    );
     await userEvent.click(button(canvasElement, "Pegar Dobro")!);
     await waitFor(
       () =>
@@ -317,7 +331,7 @@ export const NotPlayable: Story = {
 /** After a letter Nina still plays cards: Double, then Block asks for its target. */
 export const AfterALetter: Story = {
   args: {
-    setup: { hand: [up("double"), up("block")], lettersCalled: 1 },
+    setup: { hand: [up("double"), up("block")] },
     dispatch: fn(),
   },
   play: async ({ canvasElement, args }) => {
@@ -329,7 +343,11 @@ export const AfterALetter: Story = {
       card: "double",
     });
     await clickJogar(canvasElement, "block");
-    await expect(button(canvasElement, "Atacar Leo")).toBeVisible();
+    // The rows come in last.
+    await waitFor(
+      () => expect(button(canvasElement, "Atacar Leo")).toBeVisible(),
+      { timeout: 5000 },
+    );
   },
 };
 
@@ -373,19 +391,16 @@ export const OtherPlayersCard: Story = {
   },
 };
 
-/** Davi's Cut In waits while Nina reads a card: no tab and no key. */
+/** Davi's Cut In waits while Nina reads a card: no tab. */
 export const CutInHidden: Story = {
   args: { setup: { davi: [up("cut-in")] }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     await expect(button(canvasElement, "Davi fura a fila")).toBeVisible();
     await openFromFooter(canvasElement, nameOf("double"));
     await expect(button(canvasElement, "Davi fura a fila")).toBeNull();
-    await userEvent.keyboard("456789");
-    await expect(sent(args.dispatch)).toHaveLength(1);
-
     await userEvent.keyboard("{Escape}");
     await expect(button(canvasElement, "Davi fura a fila")).toBeVisible();
-    await userEvent.keyboard("4");
+    await userEvent.click(button(canvasElement, "Davi fura a fila")!);
     await expect(sent(args.dispatch).at(-1)).toEqual({
       type: "playCard",
       player: "davi",

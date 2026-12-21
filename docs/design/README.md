@@ -26,6 +26,9 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `tv-attack`                            | Choosing a target, the defense countdown and its outcomes                                    |
 | `tv-round-end`                         | End of a round and the podium, with their variations                                         |
 | `tv-round-end-toll`                    | A guess that paid a Toll: both shares                                                        |
+| `tv-round-end-points`                  | Each player's points by source, every case, with Double's own band                           |
+| `round-end-points-ideas`               | Three ideas for the points of the round: the owner picked 3                                  |
+| `round-end-double-ideas`               | Three ideas for Double's points at the round end: the owner picked 1                         |
 | `tv-round-end-two-rows`                | Round end with a phrase on two rows, "+2" inside the tiles                                   |
 | `last-place-card`                      | Last-place card held until Continuar, with ties                                              |
 | `tv-shop`                              | Card shop, with a full hand and a face-down defense                                          |
@@ -36,6 +39,8 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-menu`           | The Partida menu in the smaller panel, with 8 players and the game paused                    |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `host-panel-round-end`                 | The end of a round, with the button to the next one                                          |
+| `next-word-ideas`                      | Two ways to check the words before they are played: the owner picked 1                       |
+| `host-panel-words`                     | Every word before the game, with Sortear and Editar on each                                  |
 | `host-panel-last-place-card`           | Last-place card held until Continuar                                                         |
 | `host-panel-podium`                    | The end of the game, with play again and back to lobby                                       |
 | `host-panel-podium-tie`                | The same with eight winners and long names                                                   |
@@ -52,10 +57,13 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `single-screen-cut-in-paused`          | Cut In on one notebook: the game paused                                                      |
 | `pressure-anytime`                     | Pressure and Cut In offers, all cases                                                        |
 | `host-panel-pressure-anytime`          | Playing Pressure or Cut In out of turn                                                       |
-| `tv-double-waiting`                    | A played Double waiting for the next guess, lifted with "×2"                                 |
-| `tv-double-waiting-two`                | Two Doubles waiting, "×4"                                                                    |
-| `host-panel-double-waiting`            | The host's turn with a Double waiting                                                        |
+| `tv-double-waiting`                    | An active Double: lifted with "×2" until the turn ends                                       |
+| `tv-double-waiting-two`                | Two active Doubles, "×4"                                                                     |
+| `host-panel-double-waiting`            | The host's turn with an active Double                                                        |
 | `host-panel-responsive-double`         | The same in the smaller panel; wins for sizes and layout                                     |
+| `tv-double-full-hand`                  | Three held cards and an active Double: four places                                           |
+| `host-panel-double-full-hand`          | The same in the host's smaller panel                                                         |
+| `double-tile-points`                   | What each closed tile earns while a Double is active, at every tile size                     |
 | `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                     |
 | `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                    |
 | `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                        |
@@ -66,11 +74,13 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `single-screen-banned-letter`          | Letra proibida: picking the letter on one notebook, hovering E                               |
 | `single-screen-banned-letter-paused`   | Letra proibida: the pick while the game is paused                                            |
 | `host-panel-banned-letter`             | Letra proibida: the host picking on the alphabet                                             |
+| `card-cancel-window`                   | The 5 s window to cancel a played card: host bar, ring button on the stage                   |
+| `all-or-nothing-closed`                | Tudo ou nada: why Jogar is grey, an active bet with its chip, and one that closes            |
 | `cards-detail`                         | Every card with its text                                                                     |
 | `cards-table`                          | Every card as it looks in a hand                                                             |
 | `brand`                                | App icon, favicon and link preview image                                                     |
 
-The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end` and the two `host-panel-podium` pages are live pages (approved by the owner): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
+The `*-responsive` screens, `lobby-split-warning`, the two `menu-split-warning` pages, `host-panel-after-miss-locked`, `host-panel-round-end`, `host-panel-words` and the two `host-panel-podium` pages are live pages (approved by the owner): open the HTML and resize or zoom the window to see them rearrange. Unlike the others, their CSS is meant to be read for layout too. Their images use the real fonts, and a number at the end of an image's name is the window's width.
 
 The TV screens are drawn at 1920x1080; in the game the stage stretches to the window's shape, as [technical.md](../scope/technical.md) (Screen sizes) says, so match the design at its own size. A board taller than that has more states below the main one. `stone.png` is the background texture.
 

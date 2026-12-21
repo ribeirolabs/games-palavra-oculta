@@ -130,9 +130,6 @@ function game(
     }),
     turn: {
       player: options.turn ?? "ana",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     },
     effects: options.effects ?? [],
     nextId: 100,
@@ -379,7 +376,7 @@ describe("toll edge cases", () => {
       phase: { kind: "turn" },
       roundNumber: 2,
       round: game().round,
-      turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "bruno" },
     };
     const next = guess(roundTwo);
     expect(score(next, "bruno")).toBe(12);
@@ -572,6 +569,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "ana", points: 6 }],
     });
   });
@@ -586,6 +584,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [
         { player: "ana", points: 3 },
         { player: "carla", points: 6 },
@@ -603,6 +602,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "ana", points: 9 }],
     });
   });
@@ -617,6 +617,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(guess({ ...state, round }))).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 2,
       tolls: [{ player: "ana", points: 1 }],
     });
   });
@@ -629,6 +630,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "carla", points: 6 }],
     });
   });
@@ -644,6 +646,7 @@ describe("toll edge cases", () => {
     expect(roundEnd(next)).toStrictEqual({
       kind: "guessed",
       by: "bruno",
+      points: 12,
       tolls: [{ player: "ana", points: 6 }],
     });
   });
@@ -662,6 +665,7 @@ describe("toll edge cases", () => {
       expect(roundEnd(guess(state))).toStrictEqual({
         kind: "guessed",
         by: "bruno",
+        points: 12,
       });
   });
 });

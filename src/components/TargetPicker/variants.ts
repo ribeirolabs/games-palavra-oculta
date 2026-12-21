@@ -12,6 +12,7 @@ export const row = tv({
     curse: "",
     block: "",
     toll: "",
+    pressure: "",
     text: "flex min-w-0 items-center gap-x-[26px]",
     name: "max-w-full min-w-0 truncate font-title text-[54px] leading-[60px] font-medium whitespace-nowrap",
     label: "flex-none font-ui text-[30px] whitespace-nowrap",
@@ -62,12 +63,14 @@ export const row = tv({
         curse: "-m-[1.5px] size-[39px]",
         block: "size-9",
         toll: "size-9",
+        pressure: "size-9",
       },
       false: {
         marks: "gap-3.5",
         curse: "-m-[1.75px] size-[47.5px]",
         block: "size-11",
         toll: "size-11",
+        pressure: "size-11",
       },
     },
   },
@@ -110,6 +113,8 @@ export const stage = tv({
     // stage canvas, drawn at 0.75 in single screen.
     cancel:
       "absolute top-[903px] right-[60px] flex h-16 items-center gap-2.5 font-ui text-[26px] leading-8 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-260",
+    // Centred on the seconds' line.
+    pill: "absolute top-[903px] right-[60px]",
     key: "rounded-[7px] border border-current px-2.5 text-[21px] leading-[29px] opacity-80",
   },
   variants: {

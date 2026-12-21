@@ -12,6 +12,9 @@ export const TURN_AT = 0.3;
 /** After the pedestals land, the guesser's grows at GROW_AT for GROW. */
 export const GROW_AT = 0.45;
 export const GROW = 1.1;
+/** After a doubled word, Double's band opens DOUBLE_AFTER later for DOUBLE_OPEN. */
+export const DOUBLE_AFTER = 0.25;
+export const DOUBLE_OPEN = 0.6;
 /** Under a Toll it holds, then the Toll's part moves to the players who took it. */
 export const TOLL_HOLD = 0.35;
 export const TOLL_MOVE = 0.8;
@@ -45,6 +48,8 @@ export function roundEndSteps({
   const { kind } = end;
   const guessed = kind === "guessed";
   const toll = end.kind === "guessed" && end.tolls ? TOLL_HOLD + TOLL_MOVE : 0;
+  const double =
+    end.kind === "guessed" && end.doubleTimes ? DOUBLE_AFTER + DOUBLE_OPEN : 0;
   const turning = kind !== "completed" && revealed > 0;
   const turnFor = guessed ? 0.5 : 0.65;
   const turnGap = guessed ? Math.min(0.4, 1.6 / (revealed - 1)) : 0.14;
@@ -60,7 +65,7 @@ export function roundEndSteps({
   /** The last-place card, or the bar without one. */
   const freeCardAt =
     kind === "guessed"
-      ? risen + GROW_AT + GROW + toll + 0.8
+      ? risen + GROW_AT + GROW + double + toll + 0.8
       : kind === "completed"
         ? risen + 2.55
         : risen + 0.7;

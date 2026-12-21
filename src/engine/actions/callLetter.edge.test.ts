@@ -15,8 +15,8 @@ import type {
 } from "../types";
 
 // Real cards, real getting and the real after-miss window, plus fake cards a
-// test can add. The real Double and Curse run first and use up their effects,
-// so a fake of either changes nothing.
+// test can add. The real Curse runs first and uses up its effect, so a fake of
+// it changes nothing.
 const { extra } = vi.hoisted(() => ({ extra: [] as CardDefinition[] }));
 vi.mock("../cards", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../cards")>();
@@ -41,20 +41,6 @@ function fake(hooks: Partial<CardDefinition>): CardDefinition {
     ...hooks,
   };
 }
-
-/** Double: the next letter scores double, and any letter uses it up. */
-const double = fake({
-  scoreLetter(state, player, points) {
-    const effect = state.effects.find(
-      (e) => e.card === "double" && e.on === player,
-    );
-    if (!effect) return { state, points };
-    return {
-      state: { ...state, effects: state.effects.filter((e) => e !== effect) },
-      points: points * 2,
-    };
-  },
-});
 
 /** Curse: the next correct letter scores nothing; wrong letters keep it. */
 const curse = fake({
@@ -195,7 +181,6 @@ describe("callLetter edge cases: the completing letter", () => {
   });
 
   it("a completing letter with a doubled score doubles it and still ends the round", () => {
-    extra.push(double);
     const next = reduce(
       turn(
         {},
@@ -322,19 +307,7 @@ describe("callLetter edge cases: banned letters", () => {
 });
 
 describe("callLetter edge cases: Double and Curse", () => {
-  it("Double doubles a correct letter and is used up by it", () => {
-    extra.push(double);
-    const next = reduce(
-      turn({}, {}, { effects: [effectOn("double", "ana")] }),
-      call("E"),
-    );
-    expect(who(next, "ana")?.score).toBe(4);
-    expect(next.effects).toEqual([]);
-    expect(who(reduce(next, call("D")), "ana")?.score).toBe(5);
-  });
-
-  it("a wrong letter uses Double up, so the player's next correct letter scores plain", () => {
-    extra.push(double);
+  it("a wrong letter that ends the turn loses Double, so the player's next correct letter scores plain", () => {
     const next = run(turn({}, {}, { effects: [effectOn("double", "ana")] }), [
       call("Z"),
       call("Y"),
@@ -447,7 +420,7 @@ describe("callLetter edge cases: the last player in", () => {
     );
     const next = reduce(state, call("Z"));
     expect(next.phase.kind).toBe("turn");
-    expect(next.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
+    expect(next.turn).toMatchObject({ player: "ana" });
     expect(who(next, "ana")).toMatchObject({ streak: 0, out: false });
     expect(next.turnTimer?.id).not.toBe(state.turnTimer?.id);
   });

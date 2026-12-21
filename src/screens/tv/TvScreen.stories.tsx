@@ -21,6 +21,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { TvScreen } from "./TvScreen";
 
 const up = (card: CardId, roundsLeft: number | null = null): HeldCard => ({
@@ -91,7 +92,7 @@ const game =
           prizePosition: 4,
         }),
         roundNumber: 3,
-        turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "nina" },
         nextId: 100,
         ...overrides,
       }),
@@ -157,6 +158,11 @@ export const Paused = live((now) => {
 
 export const CursedAndBlocked = live(
   game({ effects: [effect("curse", "leo", 1), effect("block", "davi", 2)] }),
+);
+
+/** Davi's Pressure just landed on Nina, who plays: the mark, and 5 seconds. */
+export const PressuredTurn = live((now) =>
+  davisPressure(game()(now), now, "nina"),
 );
 
 /** Three cards in Nina's hand, a rare one with 1 round left. */
@@ -268,4 +274,62 @@ export const DoubleWaitingUnderPick = live(
       play: { player: "nina", card: "x-ray" },
     },
   }),
+);
+
+/**
+ * Nina's Tudo ou nada in the second well, beside `hand`, and a Double in the
+ * last one with `double`. "ae" leaves 7 of 9 hidden, and "aot" 4.
+ */
+const bet = (
+  called: string,
+  { double = false, hand = [up("x-ray"), down()] } = {},
+): Partial<GameState> => ({
+  round: round("aeroporto", called, { category: "places", prizePosition: 4 }),
+  players: players.map((p) => (p.id === "nina" ? { ...p, hand } : p)),
+  effects: [
+    { ...effect("all-or-nothing", "nina", 1), from: "nina", slot: 1 },
+    ...(double
+      ? [
+          {
+            ...effect("double", "nina", 2),
+            from: "nina",
+            slot: hand.length + 1,
+          },
+        ]
+      : []),
+  ],
+});
+
+/** What the word is worth, and nothing of the bet but what everyone saw played. */
+const worth =
+  (value: number): Story["play"] =>
+  async ({ canvas, canvasElement }) => {
+    await expect(
+      canvas.getByText(new RegExp(`^${t("ui-round-info.worth")}`)),
+    ).toHaveTextContent(new RegExp(` ${value}$`));
+    await expect(canvasElement.innerHTML.toLowerCase()).not.toContain(
+      "aeroporto",
+    );
+    await expect(canvas.queryByText(t("ui-bet-waiting.closed"))).toBeNull();
+    await expect(
+      canvas.queryByText(t("all-or-nothing-closed.half")),
+    ).toBeNull();
+  };
+
+/** all-or-nothing-closed, case 2: lifted, and the word is worth three times. */
+export const BetWaiting: Story = { ...live(game(bet("ae"))), play: worth(42) };
+/** Half of the word is open: grey, almost in its place, and the normal value. */
+export const BetWaitingClosed: Story = {
+  ...live(game(bet("aot"))),
+  play: worth(8),
+};
+/** Both count: ×6. */
+export const BetBesideDouble: Story = {
+  ...live(game(bet("ae", { double: true, hand: [up("x-ray")] }))),
+  play: worth(84),
+};
+const full = [up("remove-3-letters"), down(), up("second-chance")];
+export const FivePlaces = live(game(bet("ae", { double: true, hand: full })));
+export const FivePlacesClosed = live(
+  game(bet("aot", { double: true, hand: full })),
 );

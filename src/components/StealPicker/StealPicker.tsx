@@ -10,6 +10,7 @@ import { t } from "../../i18n";
 import { LeadCard } from "../AdminMoment/LeadCard";
 import { pick } from "../AdminMoment/variants";
 import { AttackBand } from "../AttackBand/AttackBand";
+import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
 import { stage } from "../TargetPicker/variants";
 import { steal } from "./variants";
@@ -27,6 +28,10 @@ export interface StealPickerProps {
   onPick?: (card: CardId) => void;
   /** Stage only: Cancelar, as in `TargetPicker`. Absent on the TV. */
   onCancel?: () => void;
+  /** Stage only: draws Cancelar as a ring pill, which reads the window itself. Without it, a text button. */
+  cancelWindow?: PublicTimer | null;
+  /** The window has just started: the pill grows in. */
+  enter?: boolean;
   /** admin: only the body of an `AdminMoment`, whose head the caller draws. */
   layout?: "stage" | "admin";
   /** Stage only: the word band. */
@@ -65,6 +70,8 @@ export function StealPicker({
   pickable,
   onPick,
   onCancel,
+  cancelWindow = null,
+  enter,
   layout = "stage",
   tiles = [],
   prizePosition = null,
@@ -244,7 +251,17 @@ export function StealPicker({
             </span>
           </div>
         )}
-        {onCancel && (
+        {cancelWindow && (
+          <div className={st.pill()}>
+            <CancelPill
+              window={cancelWindow}
+              now={now}
+              onCancel={onCancel}
+              enter={enter}
+            />
+          </div>
+        )}
+        {!cancelWindow && onCancel && (
           <button
             type="button"
             aria-keyshortcuts="Escape"

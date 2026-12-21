@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { waitingOf } from "../components/StageFooter/wells";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import type { AnimationProps } from ".";
 import {
@@ -12,18 +13,22 @@ import {
   SCORE_POP,
   SECOND,
 } from "./anim-double.timing";
+import { HAND_SLIDE } from "./anim-card-play.timing";
 import { Before } from "./Before";
 import {
   dropDouble,
   ease,
   flyDouble,
+  moveHand,
   panelScore,
   partsRoot,
+  placesChange,
   reducedMotion,
   stageParts,
   timeline,
   toLayer,
   track,
+  type HandChange,
   type StageParts,
 } from "./motion";
 
@@ -31,8 +36,8 @@ const { out, back } = ease;
 
 /**
  * A Double outside a letter: played, it lifts out of its well; ended, it flies
- * to the score after a right guess, or drops after a wrong one or an unused
- * turn. A letter's own Double plays inside anim-letter.
+ * to the score after a right guess, or drops when the turn ends. One that ends
+ * with a letter plays inside anim-letter.
  */
 export default function DoubleAnimation({
   event: liveEvent,
@@ -61,9 +66,21 @@ export default function DoubleAnimation({
     const { play, after, stop } = timeline();
 
     if (event.kind === "doublePlayed") {
-      const pile = partsRoot(el)?.querySelector('[data-part="waiting-double"]');
-      const second = !!before.players.find((p) => p.id === event.player)
-        ?.waitingDouble;
+      const main = partsRoot(el);
+      const pile = main?.querySelector('[data-part="waiting-double"]');
+      const player = before.players.find((p) => p.id === event.player);
+      const second = !!player?.waitingDouble;
+      const hand: HandChange | undefined = player && {
+        index: player.hand.findIndex((c) => !c.faceDown && c.card === "double"),
+        change: "out",
+        held: player.hand.length - 1,
+        waiting: waitingOf(player),
+      };
+      // Behind the first one, it leaves its place: from a hand of four or
+      // five, the others close the gap and grow meanwhile. The first one stays
+      // in the place it was held in, so no place changes.
+      if (second && main && hand && placesChange(hand))
+        moveHand(play, main, el, hand, 0, HAND_SLIDE);
       if (second)
         play(
           pile?.firstElementChild,

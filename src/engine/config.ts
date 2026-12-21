@@ -62,10 +62,19 @@ export const config = {
   correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
   pressureSeconds: 5,
+  // Scope (owner's answer, 2026-12-20): seconds those 5 wait while a scene
+  // covers the word. They cover the lengths in the animations' timing files.
+  pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
+  // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled
+  cancelWindowSeconds: 5,
   // Scope: cards.md (owner's answer to G1)
   afterMissSeconds: 5,
+  // Scope: screens.md (words page): its first words, and each "10 more"
+  wordsPerPage: 10,
+  // Scope: screens.md (words page): characters in a typed word
+  maxWordLength: 23,
   // Scope: screens.md (lobby)
   minPlayers: 2,
   // Scope: screens.md (lobby)

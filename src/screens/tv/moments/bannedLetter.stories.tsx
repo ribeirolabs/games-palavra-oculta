@@ -99,7 +99,7 @@ function picking(setup: Setup, now: number): GameState {
         ...setup.round,
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [curse(1, "leo"), curse(2, "nina")],
       nextId: 10,
     }),
@@ -183,9 +183,9 @@ export const TimeUp: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Qual letra?")).toBeVisible();
-    await expect(canvas.getByText("segundos").parentElement).toHaveTextContent(
-      /^0\s*segundos$/,
-    );
+    await expect(
+      canvas.getByText("segundos").previousElementSibling,
+    ).toHaveTextContent(/^0$/);
   },
 };
 

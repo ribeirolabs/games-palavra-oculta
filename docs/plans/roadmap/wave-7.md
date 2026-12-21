@@ -19,21 +19,37 @@ These share files, so they run one after another:
 
 ## To do
 
-### card-pressure-anytime
+### engine-bet-events
 
-- **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
-- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169 and 175, design `pressure-anytime`, `host-panel-pressure-anytime` and `player-marks` (answer in `inbox/dev/card-pressure-anytime.md`, approved)
-- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/marks.ts` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
-- **Depends on:** cards-mid-turn (merged; same timing code).
-- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, the offers match the design, Cut In's offer has no keys or key chips, and no text still says "o próximo jogador". rules-tester joins.
+- **Goal:** The engine says when a bet is played and how it ended (`allOrNothingPlayed`, `allOrNothingEnded`), and the next clock waits for the wiped scene. Its own task because it changes `E/types.ts`: no other open task changes that file until it merges.
+- **Covers:** cards.md (All or Nothing), owner decisions 100, 177 and the wiped-scene wait of 2026-12-20
+- **Files owned:** As in its plan, `docs/plans/engine-bet-events.md`: `E/types.ts`, `K/all-or-nothing.ts`, `K/double.ts`, `K/all-or-nothing.events.test.ts` (new), `A/guessWord.ts` and `E/afterMiss.ts` (the clock's start only), `AN/index.tsx` (two `fileFor` entries), `AN/anim-double.timing.ts` (`DROP` only)
+- **Depends on:** ui-bet-waiting (merged). Approved and being built
+- **Done when:** As its plan says.
 
-### all-or-nothing-closed
+### ui-value-icons
 
-- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden. Today Jogar is only greyed out. The owner asked for "some sort of like animation or explanation".
-- **Covers:** cards.md (All or Nothing), owner request of 2026-12-20
-- **Files owned:** Set by its plan
-- **Depends on:** cards-mid-turn (merged; the limit is now crossed mid-turn more often). Needs design (inbox): an animation, a text or both, on the TV, the host panel and the single screen
-- **Done when:** All three screens explain it for a card in the hand, with stories. Ask the owner first whether a bet already played that drops to a normal guess is shown too (not part of their request).
+- **Goal:** A played Tudo ou nada or Dobro shows its icon beside "Palavra vale" and the host's "Vale", and the bet gets the "×3" badge. Still states only.
+- **Covers:** screens.md (Word value), cards.md (All or Nothing, Double), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/ui-value-icons.md` (branch anim-all-or-nothing)
+- **Depends on:** nothing open. Built on the anim-all-or-nothing branch
+- **Done when:** As its plan says.
+
+### anim-word-value
+
+- **Goal:** A played bet or Double lifts and its icon flies to "Palavra vale", which counts up; undoing sends the icon back; the value counts down whenever it falls, except at a round end or a new round's word.
+- **Covers:** screens.md (Word value, Undo), cards.md (All or Nothing, Double), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/anim-word-value.md` (branch anim-all-or-nothing)
+- **Depends on:** ui-value-icons. Built on the same branch, one after the other
+- **Done when:** As its plan says.
+
+### anim-all-or-nothing
+
+- **Goal:** How a played Tudo ou nada or Dobro ends, with its icon: tossed to the score when it pays, knocking the round's points off when a miss wipes them, or dropping with the card when unused. On the TV and the single screen. Deletes `AN/anim-double.tsx`.
+- **Covers:** cards.md (All or Nothing, Double, Second Chance), screens.md (Word value), design of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/anim-all-or-nothing.md` (branch anim-all-or-nothing)
+- **Depends on:** engine-bet-events (built, not merged), ui-value-icons, anim-word-value. New plan approved by the owner on 2026-12-21
+- **Done when:** As its plan says.
 
 ## Done
 
@@ -212,3 +228,37 @@ These share files, so they run one after another:
 - **Files owned:** Set by its plan (the hold is likely engine state, so the TV, single screen and admin agree)
 - **Depends on:** nothing. Needs design (inbox): the held reveal with its Continuar, several tied players, and the admin
 - **Done when:** A test named after the rule shows the round doesn't start (no turn timer, no letters or cards) until Continuar, with one player and with a tie; all three screens hold the card face up as far as each may show it, and Continuar can't be pressed before the reveal's animation ends. rules-tester joins if the engine changes.
+
+### card-pressure-anytime
+
+- **Goal:** Pressure is played on a player you choose, at any point of any player's turn, and everyone sees who is under it. On the player whose turn it is, the timer drops to 5 seconds at once.
+- **Covers:** cards.md (Hand rules, Pressure), rules.md (letter time), owner decisions 161 to 169 and 175, design `pressure-anytime`, `host-panel-pressure-anytime` and `player-marks` (answer in `inbox/dev/card-pressure-anytime.md`, approved)
+- **Files owned:** Set by its plan. Expected: `K/pressure.ts` and its tests, `A/playCard.ts` (timing), `E/timer.ts`, `E/types.ts` and `E/view.ts` (a `pressured` mark and who can play it out of turn), `C/marks.ts` (the icon), `C/CutInTab/`, `{3}/cutIn.tsx` and the target picker moments, and the Pressure texts in `src/i18n/pt-BR/i18n-cards.ts`
+- **Depends on:** cards-mid-turn (merged; same timing code).
+- **Done when:** Tests named after each rule pass: any target, out of turn and after a letter, a running timer dropping to 5 seconds but never rising, letters refilling up to 5, Reverse and Deflect onto the turn player, no second Pressure on the same player, and the timer stopped during the pick and the defense. Both screens can play it out of turn, all three screens show the icon until the pressured turn ends, the offers match the design, Cut In's offer has no keys or key chips, and no text still says "o próximo jogador". rules-tester joins.
+
+### engine-bet-view
+
+- **Goal:** The engine side of showing Tudo ou nada: selectors for the bet (played, waiting, closed) and the bet's slot, so the screens can show why Jogar is greyed and the lifted bet. First of three tasks split from the all-or-nothing-closed plan (owner-approved).
+- **Covers:** cards.md (All or Nothing), owner decisions 47, 59, 109, 156 and 198
+- **Files owned:** `E/types.ts` (three fields, plus the `slot` comment), `E/view.ts` (two lines), `K/all-or-nothing.ts`, `K/double.ts` (`slot` only), `A/cardDetails.ts`, `K/all-or-nothing.view.test.ts` (new); also changed `E/winners.ts` and `placesOf` in `C/StageFooter/wells.ts`, with one story each on StageFooter and AdminTurn
+- **Depends on:** nothing. It merges before engine-card-play-time (same files: `E/types.ts`, `E/view.ts`), which rebases on it
+- **Done when:** The selectors and the slot are in, with tests.
+
+### all-or-nothing-closed
+
+- **Goal:** Explain why Tudo ou nada can't be used once half or less of the word is hidden: the reason under the greyed Jogar on the host panel and the single screen, plus the scope text.
+- **Covers:** cards.md (All or Nothing), screens.md (Word value), owner request of 2026-12-20, decision 198, `docs/design/screens/all-or-nothing-closed.html`, design's answer in `inbox/dev/all-or-nothing-closed.md`
+- **Files owned:** `C/AdminTurn/` (the reason only), `C/HostControls/` (a note under an action), `S/cardPlay.ts`, `S/single/moments/cardDetails.tsx`, `S/admin/moments/cardDetails.tsx`, `src/i18n/pt-BR/all-or-nothing-closed.ts` (new), `src/fixtures/all-or-nothing-closed.ts` (new), `docs/scope/screens.md` ("Word value" and a new bullet), `docs/scope/cards.md` (one line after the card list)
+- **Also changed:** `S/admin/moments/turn.tsx` (one line) and `AdminScreen.stories.tsx`. The reason sits under Jogar on the host panel and beside it on the single screen.
+- **Depends on:** engine-bet-view
+- **Done when:** Both screens say why for a card in the hand, with stories.
+
+### ui-bet-waiting
+
+- **Goal:** Show a played bet lifted in the hand on the TV and the single screen, and in the host's card row as "Valendo"; when the limit closes it drops, goes grey, and "Vale" falls to the normal value (owner decision 198).
+- **Covers:** cards.md (All or Nothing), decision 198, `docs/design/screens/all-or-nothing-closed.html`
+- **Files owned:** `C/StageFooter/`, `C/AdminTurn/`, `S/moment.ts`, `S/admin/moments/turn.tsx`, `S/single/SingleScreen.tsx`, `S/tv/TvScreen.tsx`, `S/single/moments/betWaiting.stories.tsx` (new), `src/fixtures/ui-bet-waiting.ts` (new), `src/i18n/pt-BR/ui-bet-waiting.ts` (new), `AN/motion.ts`, `AN/Before.tsx`, `AN/index.tsx` (`useHiddenCards` only), `AN/anim-letter.tsx`, `AN/anim-double.tsx`, and the `waiting` line in `AN/anim-card-play.tsx`, `anim-ban-letter.tsx`, `anim-remove-letters.tsx`, `anim-earn-card.tsx` and `anim-cancel-play.tsx`
+- **Also changed:** `E/actions/cardDetails.ts` (a played bet's details show no rounds left), and extended `src/fixtures/anim-double.ts` instead of adding `src/fixtures/ui-bet-waiting.ts`.
+- **Depends on:** engine-bet-view, and all-or-nothing-closed (same file: `C/AdminTurn/`). Its visuals wait on three open design questions in `inbox/design/all-or-nothing-closed.md`. Shares `AN/anim-cancel-play.tsx` with card-cancel-window, on different lines: whichever merges second rebases
+- **Done when:** The bet shows lifted and drops on closing on all three screens, with stories.

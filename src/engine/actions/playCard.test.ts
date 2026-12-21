@@ -101,7 +101,6 @@ describe("playCard on your own turn", () => {
       { player: "ana", card: "double", roundsLeft: null, index: 0 },
       { now: 1000, seed: 0 },
     );
-    expect(next.turn?.cardsPlayed).toBe(1);
     expect(next.effects).toHaveLength(1);
   });
 
@@ -136,16 +135,6 @@ describe("playCard on your own turn", () => {
     );
     const second = play(first, "ana", "remove-1-letter");
     expect(handOf(second, "ana")).toEqual([]);
-    expect(second.turn?.cardsPlayed).toBe(2);
-  });
-
-  it("a turn card can be played after a correct letter", () => {
-    const state = holding(
-      { ana: ["double", "block"] },
-      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
-    );
-    expect(handOf(play(state, "ana", "double"), "ana")).toEqual(["block"]);
-    expect(play(state, "ana", "block").phase.kind).toBe("choosingTarget");
   });
 
   it("only the player whose turn it is plays turn cards", () => {
@@ -296,35 +285,9 @@ describe("playCard on your own turn", () => {
   });
 
   it("canPlayCard agrees with the action", () => {
-    const accepted = [
-      holding({ ana: ["double"] }),
-      holding(
-        { ana: ["double"] },
-        {
-          turn: {
-            player: "ana",
-            lettersCalled: 2,
-            guesses: 0,
-            cardsPlayed: 0,
-          },
-        },
-      ),
-      holding(
-        { ana: ["double"] },
-        {
-          turn: {
-            player: "ana",
-            lettersCalled: 0,
-            guesses: 1,
-            cardsPlayed: 0,
-          },
-        },
-      ),
-    ];
-    for (const state of accepted) {
-      expect(canPlayCard(state, "ana", "double")).toBe(true);
-      expect(play(state, "ana", "double")).not.toBe(state);
-    }
+    const state = holding({ ana: ["double"] });
+    expect(canPlayCard(state, "ana", "double")).toBe(true);
+    expect(play(state, "ana", "double")).not.toBe(state);
 
     const refused: [GameState, PlayerId, CardId][] = [
       [holding({ ana: ["extra-life"] }), "ana", "extra-life"],
@@ -394,7 +357,7 @@ function afterMiss(
   return holding(hands, {
     phase: { kind: "afterMiss", player: "ana", cards },
     pauseReasons: ["afterMiss"],
-    turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "ana" },
     turnTimer: {
       id: "1",
       kind: "turn",
@@ -425,22 +388,20 @@ describe("playCard after a miss and out of turn", () => {
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toEqual([]);
     expect(next.turnTimer?.endsAt).toBe(32000);
-    expect(next.turn?.cardsPlayed).toBe(0);
   });
 
   it("after Second Chance, turn cards can be played", () => {
     const hands: Partial<Record<PlayerId, CardId[]>> = {
       ana: ["second-chance", "double"],
     };
-    const letter = afterMiss(hands, ["second-chance"]);
-    const guess = afterMiss(hands, ["second-chance"], {
-      turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 },
-    });
-    for (const state of [letter, guess]) {
-      const kept = play(state, "ana", "second-chance", 2000);
-      expect(kept.phase).toEqual({ kind: "turn" });
-      expect(handOf(play(kept, "ana", "double", 3000), "ana")).toEqual([]);
-    }
+    const kept = play(
+      afterMiss(hands, ["second-chance"]),
+      "ana",
+      "second-chance",
+      2000,
+    );
+    expect(kept.phase).toEqual({ kind: "turn" });
+    expect(handOf(play(kept, "ana", "double", 3000), "ana")).toEqual([]);
   });
 
   it("the pause after a miss waits for the host at zero", () => {
@@ -478,29 +439,6 @@ describe("playCard after a miss and out of turn", () => {
     const next = play(holding({ bruno: ["cut-in"] }), "bruno", "cut-in");
     expect(next.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
     expect(handOf(next, "bruno")).toEqual([]);
-    expect(next.turn?.cardsPlayed).toBe(0);
-  });
-
-  it("Cut In after the turn player played a card", () => {
-    const state = holding(
-      { bruno: ["cut-in"] },
-      { turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 1 } },
-    );
-    expect(play(state, "bruno", "cut-in").phase).toEqual({
-      kind: "cutInGuess",
-      player: "bruno",
-    });
-  });
-
-  it("Cut In after the first letter", () => {
-    const state = holding(
-      { bruno: ["cut-in"] },
-      { turn: { player: "ana", lettersCalled: 1, guesses: 0, cardsPlayed: 0 } },
-    );
-    expect(play(state, "bruno", "cut-in").phase).toEqual({
-      kind: "cutInGuess",
-      player: "bruno",
-    });
   });
 
   it("a player who is out of the round can't Cut In", () => {
@@ -528,11 +466,9 @@ describe("playCard edge cases", () => {
   });
 
   it("after Second Chance on a wrong word guess, Cut In is open", () => {
-    const state = afterMiss(
-      { ana: ["second-chance"], bruno: ["cut-in"] },
-      ["second-chance"],
-      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 } },
-    );
+    const state = afterMiss({ ana: ["second-chance"], bruno: ["cut-in"] }, [
+      "second-chance",
+    ]);
     const kept = play(state, "ana", "second-chance", 2000);
     expect(play(kept, "bruno", "cut-in", 3000).phase).toEqual({
       kind: "cutInGuess",

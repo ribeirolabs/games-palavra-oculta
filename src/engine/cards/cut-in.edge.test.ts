@@ -34,7 +34,7 @@ function setup(
       }),
     ),
     round: makeRound(options.round),
-    turn: { player: turnPlayer, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: turnPlayer },
     effects: (options.effects ?? []).map((e, i) => ({
       ...e,
       id: 100 + i,
@@ -464,7 +464,7 @@ describe("cut-in edge cases", () => {
       8000,
     );
     expect(kept.phase).toEqual({ kind: "turn" });
-    expect(kept.turn).toMatchObject({ player: "ana", lettersCalled: 0 });
+    expect(kept.turn).toMatchObject({ player: "ana" });
     expect(hostView(kept).cutIn).toEqual(["bruno"]);
     expect(cutIn(kept).phase).toEqual({ kind: "cutInGuess", player: "bruno" });
   });
@@ -480,7 +480,7 @@ describe("cut-in edge cases", () => {
       { type: "playCard", player: "ana", card: "double" },
       31000,
     );
-    expect(doubled.turn).toMatchObject({ player: "ana", cardsPlayed: 1 });
+    expect(doubled.turn).toMatchObject({ player: "ana" });
     expect(hostView(doubled).cutIn).toEqual(["carla"]);
     expect(cutIn(doubled, 32000, "carla").phase).toEqual({
       kind: "cutInGuess",
@@ -532,8 +532,12 @@ describe("cut-in edge cases", () => {
       });
       const pressed = pass(
         act(
-          carla,
-          { type: "playCard", player: "carla", card: "pressure" },
+          act(
+            carla,
+            { type: "playCard", player: "carla", card: "pressure" },
+            1000,
+          ),
+          { type: "chooseTarget", target: "ana" },
           1000,
         ),
       );

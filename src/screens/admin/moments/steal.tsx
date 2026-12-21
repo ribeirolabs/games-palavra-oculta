@@ -9,6 +9,7 @@ import { heldByHost } from "../../../engine/reduce";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 import { stealChoice, type StealChoice } from "../../steal";
 
 /** "Qual carta de Davi?" over the target's cards, with the target moment's header. Clicks only: no keys (screens.md, Admin keyboard). */
@@ -29,11 +30,12 @@ function StealMoment({
   choice,
 }: MomentProps & { choice: StealChoice }) {
   const now = useNow();
-  const { thief, target, pickable, canCancel } = choice;
+  const { thief, target, pickable } = choice;
   const { pauseReasons } = view;
   const paused = pauseReasons.includes("manual");
   // The engine refuses the pick until the hold ends.
   const held = pauseReasons.some((r) => heldByHost.includes(r));
+  const cancel = pickCancel(view, now);
 
   return (
     <AdminMoment
@@ -62,8 +64,12 @@ function StealMoment({
               : undefined
           }
           onCancel={
-            canCancel && !held ? () => dispatch({ type: "undo" }) : undefined
+            cancel.usable && !held
+              ? () => dispatch({ type: "undo" })
+              : undefined
           }
+          window={cancel.window}
+          now={now}
         />
       }
     >

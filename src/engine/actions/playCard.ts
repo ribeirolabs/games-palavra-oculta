@@ -1,3 +1,4 @@
+import { startCancelWindow } from "../cancelWindow";
 import { getCard } from "../cards";
 import { setPauseReason } from "../timer";
 import type {
@@ -21,6 +22,9 @@ function inTime(
     case "turn":
       // At any point of their own turn (owner decisions 156 and 172).
       return state.phase.kind === "turn" && state.turn?.player === player;
+    case "anyTurn":
+      // Pressure: at any point of any player's turn (owner decision 162).
+      return state.phase.kind === "turn" && state.turn !== null;
     case "afterMiss":
       // No time check: at zero the pause waits for the host.
       return (
@@ -48,7 +52,7 @@ function playable(
 ): CardDefinition | undefined {
   if (state.pendingCards.length > 0 || state.cardDetails !== null) return;
   const owner = state.players.find((p) => p.id === player);
-  // An out player is out for the round: no turn, no Cut In.
+  // An out player is out for the round: no turn, no Cut In, no Pressure.
   if (!owner || owner.out || !owner.hand.some((h) => h.card === card)) return;
   const definition = getCard(card);
   if (!definition || definition.timing === "defense") return;
@@ -90,13 +94,6 @@ export default {
           : p,
       ),
     };
-    if (definition.timing === "turn" && removed.turn) {
-      // Counts only the turn player's own cards.
-      removed.turn = {
-        ...removed.turn,
-        cardsPlayed: removed.turn.cardsPlayed + 1,
-      };
-    }
     if (definition.timing === "afterMiss") {
       // Close the pause after the miss here, so no card handles timers.
       removed = setPauseReason(
@@ -105,6 +102,11 @@ export default {
         false,
         now,
       );
+    }
+    if (definition.timing === "anyTurn") {
+      // The turn player's time stops during the pick (owner decision 167).
+      // The attack landing or ending starts it again.
+      removed = setPauseReason(removed, "reaction", true, now);
     }
     const hand = state.players.find((p) => p.id === player)?.hand ?? [];
     const index = hand.findIndex((h) => h.card === card);
@@ -115,8 +117,17 @@ export default {
     };
     if (definition.needs === "nothing")
       return definition.play(removed, { ...play, index }, { now, seed });
+    // Pressure's pick stops the turn timer, so it has no cancel window (owner
+    // decision 199).
+    const opened: GameState =
+      definition.timing === "anyTurn"
+        ? {
+            ...removed,
+            turn: removed.turn && { ...removed.turn, cancelFromMs: null },
+          }
+        : startCancelWindow(removed, now);
     return {
-      ...removed,
+      ...opened,
       phase: { kind: choosing[definition.needs], play },
       events: [
         ...removed.events,

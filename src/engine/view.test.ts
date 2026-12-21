@@ -216,7 +216,7 @@ describe("the word's value", () => {
     expect(next.players.find((p) => p.id === guesser)?.score).toBe(points);
   });
 
-  it("a wrong guess uses the Double up, and Second Chance keeps it so", () => {
+  it("a wrong guess leaves the Double in the value, and so does Second Chance", () => {
     const state = makeState({
       players: [
         makePlayer("ana", { hand: [toHeldCard("second-chance")] }),
@@ -226,7 +226,7 @@ describe("the word's value", () => {
     });
     const missed = act(state, { type: "judgeGuess", correct: false });
     expect(missed.phase.kind).toBe("afterMiss");
-    expect(value(missed)).toBe(22);
+    expect(value(missed)).toBe(44);
     const saved = act(missed, {
       type: "playCard",
       player: "ana",
@@ -234,7 +234,7 @@ describe("the word's value", () => {
     });
     expect(saved.phase.kind).toBe("turn");
     expect(saved.turn?.player).toBe("ana");
-    expect(value(saved)).toBe(22);
+    expect(value(saved)).toBe(44);
   });
 
   it("Toll doesn't lower the value", () => {
@@ -413,6 +413,14 @@ describe("hidden defenses", () => {
       { id: 1, kind: "letterMissed", player: "ana", letter: "Z" },
       { id: 2, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 },
       { id: 3, kind: "letterBanned", player: "ana", letter: "B" },
+      {
+        id: 4,
+        kind: "lettersRemoved",
+        player: "ana",
+        card: "remove-3-letters",
+        index: 0,
+        letters: ["Z", "B", "F"],
+      },
     ];
     expect(publicView(makeState({ events })).events).toEqual(events);
   });
@@ -582,20 +590,6 @@ describe("playable cards", () => {
   it("only cards the acting player can play now", () => {
     withCards();
     expect(hostView(holding({}, ...anaHand)).playable).toEqual(["double"]);
-  });
-
-  it("turn cards stay playable after a letter or a word guess", () => {
-    withCards();
-    const letters = holding(
-      { turn: { player: "ana", lettersCalled: 2, guesses: 0, cardsPlayed: 0 } },
-      ...anaHand,
-    );
-    expect(hostView(letters).playable).toEqual(["double"]);
-    const guessed = holding(
-      { turn: { player: "ana", lettersCalled: 0, guesses: 1, cardsPlayed: 0 } },
-      ...anaHand,
-    );
-    expect(hostView(guessed).playable).toEqual(["double"]);
   });
 
   it("the view agrees with the action", () => {

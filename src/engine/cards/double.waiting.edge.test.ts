@@ -116,15 +116,15 @@ describe("undo, then another action", () => {
   ];
 
   it.each<[string, ActionInput[], boolean[], boolean]>([
-    ["a letter", [{ type: "callLetter", letter: "E" }], [], false],
+    ["a letter", [{ type: "callLetter", letter: "E" }], [], true],
     ["a miss", [{ type: "callLetter", letter: "Z" }], [], false],
     ["a right guess", [{ type: "judgeGuess", correct: true }], [true], false],
     ["a wrong guess", [{ type: "judgeGuess", correct: false }], [false], false],
     ["a pass", [{ type: "passTurn" }], [false], false],
-    ["an X-Ray that scores", xRay(5), [], false],
+    ["an X-Ray that scores", xRay(5), [], true],
     ["an X-Ray that doesn't", xRay(0), [], true],
   ])(
-    "from the same played Double, %s ends it in its own way",
+    "from the same played Double, %s ends or keeps it in its own way",
     (_, inputs, events, waits) => {
       const next = act(played, ...inputs);
       expect(ended(next)).toEqual(events);
@@ -164,14 +164,19 @@ describe("a game saved before slots", () => {
     expect(waitingOf(passed)).toBeNull();
   });
 
-  it("its details open and its letter still scores double", () => {
+  it("its details open", () => {
     expect(publicView(act(saved(), details)).cardDetails?.card).toEqual({
       faceDown: false,
       card: "double",
       roundsLeft: null,
     });
-    const next = act(saved(), { type: "callLetter", letter: "E" });
-    expect(player(next, "ana").score).toBe(4);
+  });
+
+  it("an older save's Double lasts the turn", () => {
+    const first = act(saved(), { type: "callLetter", letter: "E" });
+    expect(player(first, "ana").score).toBe(4);
+    const second = act(first, { type: "callLetter", letter: "O" });
+    expect(player(second, "ana").score).toBe(4 + 4);
   });
 });
 
@@ -219,7 +224,7 @@ describe("other cards leave it waiting", () => {
     ["remove-1-letter", []],
     ["remove-3-letters", []],
     ["all-or-nothing", []],
-    ["pressure", []],
+    ["pressure", [{ type: "chooseTarget", target: "bruno" }]],
     ["block", [{ type: "chooseTarget", target: "bruno" }]],
     ["curse", [{ type: "chooseTarget", target: "bruno" }]],
     ["toll", [{ type: "chooseTarget", target: "bruno" }]],
@@ -242,26 +247,10 @@ describe("other cards leave it waiting", () => {
     expect(player(next, "ana").score).toBe(2);
     expect(ended(next)).toEqual([false]);
   });
-
-  it("a wrong guess ends it once, and neither Second Chance nor its refusal ends it again", () => {
-    const missed = act(game({ ana: [up("second-chance")] }), {
-      type: "judgeGuess",
-      correct: false,
-    });
-    expect(missed.phase.kind).toBe("afterMiss");
-    expect(ended(missed)).toEqual([false]);
-    const kept = play(missed, "second-chance");
-    expect(kept.turn?.player).toBe("ana");
-    expect(ended(kept)).toEqual([]);
-    expect(waitingOf(kept)).toBeNull();
-    const declined = act(missed, { type: "declineAfterMiss" });
-    expect(declined.turn?.player).toBe("bruno");
-    expect(ended(declined)).toEqual([]);
-  });
 });
 
 describe("attacks that come back to the turn player", () => {
-  it("a Curse reversed onto the turn player leaves it waiting, and the cursed letter uses it up for 0", () => {
+  it("a Curse reversed onto the turn player leaves it waiting, and the cursed letter scores 0 and keeps it", () => {
     const state = game({
       ana: [up("curse")],
       bruno: [toHeldCard("reverse")],
@@ -273,12 +262,12 @@ describe("attacks that come back to the turn player", () => {
     );
     expect(publicView(next).players[0]!.cursed).toBe(true);
     expect(waitingOf(next)).toEqual({ slot: 1, times: 2 });
-    // The cursed letter uses it up, scores 0 and lifts the curse.
+    // The cursed letter scores 0, lifts the curse and keeps the Double.
     const letter = act(next, { type: "callLetter", letter: "E" });
     expect(player(letter, "ana").score).toBe(0);
     expect(publicView(letter).players[0]).toMatchObject({
       cursed: false,
-      waitingDouble: null,
+      waitingDouble: { slot: 1, times: 2 },
     });
     expect(ended(letter)).toEqual([]);
   });
@@ -570,6 +559,7 @@ describe("whatever the sequence", () => {
           ...hand,
           ...hand,
           { type: "playCard", player: some.id, card: "cut-in" },
+          { type: "playCard", player: some.id, card: "pressure" },
           { type: "callLetter", letter: pick(alphabet) },
           { type: "judgeGuess", correct: rng() < 0.3 },
           { type: "passTurn" },
@@ -639,8 +629,8 @@ describe("whatever the sequence", () => {
   function check(before: GameState, after: GameState, action: ActionInput) {
     const view = publicView(after);
     for (const p of after.players) {
-      const waits = waitingIn(after, p.id);
-      expect(p.hand.length + waits).toBeLessThanOrEqual(3);
+      // A played Double has left the hand, so only the held cards count.
+      expect(p.hand.length).toBeLessThanOrEqual(3);
       const single = p.hand
         .map((h) => h.card)
         .filter((c) => !(defenses as CardId[]).includes(c));
@@ -654,12 +644,16 @@ describe("whatever the sequence", () => {
     const letter = after.events.some(
       (e) => e.kind === "letterRevealed" || e.kind === "letterMissed",
     );
+    if (kinds(after).includes("letterRevealed") && after.turn)
+      expect(waitingIn(after, after.turn.player)).toBe(
+        waitingIn(before, after.turn.player),
+      );
     if (ends[0]) {
       expect(letter).toBe(false);
       expect(waitingIn(before, ends[0].player)).toBeGreaterThan(0);
       expect(waitingIn(after, ends[0].player)).toBe(0);
     } else {
-      // Gone without an event: only a letter, the round's end or a leaver.
+      // Gone without an event: only a miss, the round's end or a leaver.
       const gone = before.players.some(
         (p) => waitingIn(before, p.id) > 0 && waitingIn(after, p.id) === 0,
       );
@@ -752,5 +746,6 @@ describe("whatever the sequence", () => {
     }
     // The walk did reach what it checks.
     expect(seen).toBeGreaterThan(50);
-  });
+    // Takes 2 to 4 s alone, more on a busy machine.
+  }, 30_000);
 });

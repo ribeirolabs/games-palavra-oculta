@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { LetterPick } from "../components/LetterPick/LetterPick";
-import type { Letter } from "../engine/types";
+import { waitingOf } from "../components/StageFooter/wells";
 import { useNow } from "../hooks/useTicker";
-import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
   BACKDROP_OUT,
@@ -12,28 +11,25 @@ import {
   FLY_DOWN,
   SIGN_POP,
 } from "./anim-ban-letter.timing";
+import { HAND_SLIDE } from "./anim-card-play.timing";
 import {
   backdropIn,
   cardFlight,
-  cardInWell,
   ease,
   flightBox,
-  handWell,
   home,
+  leftFrom,
+  moveHand,
   partsRoot,
   place,
   reducedMotion,
-  slideHand,
+  tileOf,
   timeline,
   toLayer,
 } from "./motion";
 
 const { io, back } = ease;
 
-/** `letter`'s tile in the first alphabet under `root`: the 26 are in order. */
-const tileOf = (root: HTMLElement, letter: Letter) =>
-  root.querySelector(`[role="group"][aria-label="${t("ui-alphabet.group")}"]`)
-    ?.children[letter.charCodeAt(0) - "A".charCodeAt(0)];
 /** The circle-and-slash on a banned tile. */
 const signOf = (tile: Element | undefined) =>
   tile?.querySelector("svg")?.parentElement;
@@ -53,20 +49,23 @@ export default function BanLetterAnimation({
   const copy = useRef<HTMLDivElement>(null);
   const now = useNow();
   // Frozen at mount: only the timer follows the live view.
-  const [scene] = useState(() =>
-    event.kind === "letterBanned" && before?.phase.kind === "choosingLetter"
-      ? {
-          before,
-          letter: event.letter,
-          letters: view.letters,
-          waiting:
-            view.players.find((p) => p.id === event.player)?.waitingDouble ??
-            null,
-          // The letter was picked before the card reached the top.
-          flight: cardFlight(),
-        }
-      : null,
-  );
+  const [scene] = useState(() => {
+    if (
+      event.kind !== "letterBanned" ||
+      before?.phase.kind !== "choosingLetter"
+    )
+      return null;
+    const player = view.players.find((p) => p.id === event.player);
+    return {
+      before,
+      letter: event.letter,
+      letters: view.letters,
+      held: player?.hand.length ?? 0,
+      waiting: waitingOf(player),
+      // The letter was picked before the card reached the top.
+      flight: cardFlight(),
+    };
+  });
   const [landed, setLanded] = useState(false);
 
   useLayoutEffect(() => {
@@ -84,11 +83,13 @@ export default function BanLetterAnimation({
     let from = rest;
     if (scene.flight) {
       const { elapsed, index } = scene.flight;
-      const well = handWell(main, index, scene.waiting);
-      if (well) from = flightBox(cardInWell(well, layer), rest, elapsed);
+      const { held, waiting } = scene;
+      const well = leftFrom(main, layer, index, held, waiting);
+      if (well) from = flightBox(well, rest, elapsed);
       // They carry on from where they were.
       backdropIn(play, layer, -elapsed);
-      slideHand(play, main, layer, index, scene.waiting, -elapsed);
+      const change = { index, change: "out", held, waiting } as const;
+      moveHand(play, main, layer, change, -elapsed, HAND_SLIDE);
     }
     const to = toLayer(tile, layer);
     const s = to.h / 252;

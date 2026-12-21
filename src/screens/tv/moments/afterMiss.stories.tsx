@@ -52,7 +52,7 @@ function missed(now: number): GameState {
         startingPlayer: "bia",
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       nextId: 10,
     }),
     "turnTimer",

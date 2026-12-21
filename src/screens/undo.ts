@@ -10,6 +10,10 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   renamePlayer: null,
   updateSettings: null,
   createGame: null,
+  openWords: null,
+  swapWord: null,
+  editWord: null,
+  moreWords: null,
   startRound: "wire-undo.startRound",
   nextRound: "wire-undo.nextRound",
   // The round starts with it.

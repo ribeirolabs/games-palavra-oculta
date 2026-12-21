@@ -2,6 +2,12 @@ import { tv } from "tailwind-variants";
 
 const band =
   "flex h-19 items-center justify-center self-stretch bg-linear-to-b/srgb font-ui text-[64px] leading-[70px] font-bold";
+/** Letras and Double's bands. */
+const small =
+  "flex h-[58px] items-center justify-center self-stretch bg-linear-to-b/srgb font-ui text-[46px] font-bold whitespace-nowrap text-cream-65 text-shadow-drop-2";
+
+/** Body height in px at score 0 and at the top score. */
+export const bodyHeights = { round: [74, 284], podium: [0, 606] } as const;
 
 // Values from docs/design/screens/tv-round-end.html. Colors never overlap between
 // variants and compounds, so no class merging is needed.
@@ -14,8 +20,13 @@ export const pedestal = tv({
     body: "mx-3 flex min-h-fit flex-col items-center self-stretch bg-linear-to-b/srgb shadow-podium",
     gain: `${band} from-gold-145 via-gold-375 via-55% to-gold-510 text-wood-870 shadow-gold-bar text-shadow-embossed`,
     toll: `${band} gap-[0.1875em] from-rust-545 to-rust-690 whitespace-nowrap text-cream-65 shadow-rust-bar text-shadow-drop-2`,
+    letters: `${small} gap-3 from-iron-550 to-iron-665 leading-[52px] shadow-iron-bar`,
+    lettersLabel: "text-[34px] font-normal",
+    // 42 px icon and 12 px gap at 46 px, in em as Toll's.
+    double: `${small} gap-[calc(12em/46)] from-brass-420 to-brass-620 leading-[1.1] shadow-brass-bar`,
     // In em, as the gap: both shrink with the number when the band opens.
     tollIcon: "size-[0.8125em] shrink-0",
+    doubleIcon: "size-[calc(42em/46)] shrink-0",
     score: "font-ui font-bold whitespace-nowrap",
     place: "mt-auto font-title leading-[1.08] font-bold",
   },

@@ -125,7 +125,7 @@ export function reacting(
         startingPlayer: "nina",
         ...(long && longRound),
       }),
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: blocked
         ? [
             {

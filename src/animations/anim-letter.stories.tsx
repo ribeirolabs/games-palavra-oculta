@@ -6,6 +6,7 @@ import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../components/RoundInfo/RoundInfo";
 import { Stage } from "../components/Stage/Stage";
 import { StageFooter } from "../components/StageFooter/StageFooter";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { toHeldCard } from "../engine/hand";
@@ -26,17 +27,25 @@ import { positionsOf } from "../engine/word";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import {
   act,
+  atStart,
+  badgePops,
   doubleLeaves,
   eventually,
+  handCards,
+  near,
   offers,
-  offersAfterDouble,
+  offersAtOnce,
   oldPile,
+  realBet,
   realHand,
   realPile,
   record,
   results,
+  settled,
   shown,
   stageScore,
+  staysPut,
+  undo,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
 import { t } from "../i18n";
@@ -126,7 +135,7 @@ function TvStage({
             <StageFooter
               letters={view.letters}
               hand={player?.hand ?? []}
-              waiting={player?.waitingDouble}
+              waiting={waitingOf(player)}
               onLetter={single ? () => {} : undefined}
             />
           }
@@ -193,7 +202,7 @@ function game({
       startingPlayer: "bia",
     }),
     roundNumber: 3,
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     effects,
     nextId: 100,
   });
@@ -374,34 +383,31 @@ const doubleWaiting: Game = {
   ],
 };
 
-/** The old hand keeps the waiting Double, lifted, until the letter shows its result. */
+/** The old hand has the Double, lifted, until the letter shows its result. Then the real one does. */
 export const DoubleWaiting: Story = {
   args: {
     view: after("R", doubleWaiting),
     before: publicView(game(doubleWaiting)),
   },
   play: async ({ canvasElement }) => {
-    const pile = () =>
-      canvasElement.querySelector(
-        '[data-part="before"] [data-part="waiting-double"]',
-      );
-    // Already used up in the state, so only the copy has it.
-    await waitFor(() => expect(pile()).toBeVisible());
-    await expect(
-      canvasElement.querySelectorAll('[data-part="waiting-double"]'),
-    ).toHaveLength(1);
+    const pops = badgePops(canvasElement);
+    await waitFor(() => expect(shown(oldPile(canvasElement))).toBe(true));
+    await expect(shown(realPile(canvasElement))).toBe(false);
     // By its label: the real hand is hidden, so it has no role.
     const well = canvasElement
       .querySelector(`[aria-label="${t("ui-stage-footer.hand")}"]`)!
       .children[0]!.getBoundingClientRect();
-    const lifted = pile()!.getBoundingClientRect();
+    const lifted = oldPile(canvasElement)!.getBoundingClientRect();
     await expect(Math.abs(lifted.left - 6 - well.left)).toBeLessThan(1);
     await expect(Math.abs(lifted.top + 22 - well.top)).toBeLessThan(1);
-    await waitFor(() => expect(pile()).not.toBeVisible(), { timeout: 5000 });
+    await eventually(() => expect(shown(realPile(canvasElement))).toBe(true));
+    await expect(shown(oldPile(canvasElement))).toBe(false);
+    await eventually(() => expect(oldPile(canvasElement)).toBeNull());
+    await expect(pops.stop()).toBe(1);
   },
 };
 
-// With a waiting Double, on the real screens. "Host" plays the story's action.
+// With an active Double, on the real screens. "Host" plays the story's action.
 
 type DoubleStory = StoryObj<typeof DoubleGame>;
 const onSingle = (story: DoubleStory): DoubleStory => ({
@@ -433,12 +439,65 @@ const scoresTo =
     await expect(realPile(canvasElement)).toBeFalsy();
   };
 
+/** The card never moves, and the score goes to each of `totals`. The badge pops once for each that scores. */
+const keeps =
+  (...totals: number[]): DoubleStory["play"] =>
+  async ({ canvasElement }) => {
+    const scores = record(() => stageScore(canvasElement));
+    let last = 17;
+    for (const total of totals) {
+      const pops = badgePops(canvasElement);
+      await staysPut(canvasElement);
+      await expect(stageScore(canvasElement)).toBe(String(total));
+      await expect(pops.stop()).toBe(total > last ? 1 : 0);
+      last = total;
+    }
+    await expect([...new Set(scores.stop())]).toEqual([
+      ...new Set(["17", ...totals.map(String)]),
+    ]);
+    await expect(shown(realPile(canvasElement))).toBe(true);
+  };
+
+/** The letter scores double, and the card stays for the next one. */
 export const DoubleHit: DoubleStory = {
   args: { actions: [call("R")] },
   render: (args) => <DoubleGame {...args} />,
-  play: scoresTo(21),
+  play: keeps(21),
 };
 export const DoubleHitSingle = onSingle(DoubleHit);
+
+/** The next letter is doubled too. */
+export const DoubleHitTwice: DoubleStory = {
+  ...DoubleHit,
+  args: { actions: [call("R"), call("P")] },
+  play: keeps(21, 23),
+};
+
+/** Only this query is faked, and only while the story runs. */
+const reduceMotion = () => {
+  const real = window.matchMedia;
+  window.matchMedia = (query) =>
+    query === "(prefers-reduced-motion: reduce)"
+      ? ({ matches: true } as MediaQueryList)
+      : real.call(window, query);
+  return () => {
+    window.matchMedia = real;
+  };
+};
+
+/** No scene: nothing pops. */
+export const DoubleHitReducedMotion: DoubleStory = {
+  ...DoubleHit,
+  beforeEach: reduceMotion,
+  play: async ({ canvasElement }) => {
+    const pops = badgePops(canvasElement);
+    await act(canvasElement);
+    await eventually(() => expect(stageScore(canvasElement)).toBe("21"));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(shown(realPile(canvasElement))).toBe(true);
+    await expect(pops.stop()).toBe(0);
+  },
+};
 
 /** Eight players and a long name: the row is zoomed. */
 export const DoubleHitCrowd: DoubleStory = {
@@ -450,10 +509,10 @@ export const DoubleHitCrowdSingle = onSingle(DoubleHitCrowd);
 export const DoubleHitFour: DoubleStory = {
   ...DoubleHit,
   args: { setup: { doubles: 2 }, actions: [call("R")] },
-  play: scoresTo(25),
+  play: keeps(25),
 };
 
-/** The star's card lands in the hand after the Double has left it. */
+/** The star's card lands in the hand beside the Double. */
 export const DoubleHitStar: DoubleStory = {
   ...DoubleHit,
   args: { setup: { prizePosition: 4 }, actions: [call("P")] },
@@ -461,7 +520,7 @@ export const DoubleHitStar: DoubleStory = {
     const { canvasElement } = context;
     const caption = () => canvasElement.querySelector('[data-part="caption"]');
     const early = record(() => !!oldPile(canvasElement) && !!caption());
-    await scoresTo(19)!(context);
+    await keeps(19)!(context);
     await eventually(() => expect(caption()).toBeTruthy());
     await eventually(() => expect(caption()).toBeNull());
     await expect(early.stop()).toEqual([false]);
@@ -469,8 +528,77 @@ export const DoubleHitStar: DoubleStory = {
       realHand(canvasElement)!.querySelectorAll('[role="img"][aria-label]')
         .length,
     ).toBeGreaterThan(0);
+    await expect(shown(realPile(canvasElement))).toBe(true);
   },
 };
+
+/** The streak's card is the third held one: its place opens with the letter. */
+export const DoubleFourthPlace: DoubleStory = {
+  ...DoubleHit,
+  args: {
+    setup: { streak: 2, hand: ["second-chance", "block"] },
+    actions: [call("R")],
+  },
+  play: async ({ canvasElement }) => {
+    const card = () => handCards(canvasElement).get("Segunda chance")!;
+    const old = card().getBoundingClientRect();
+    await act(canvasElement);
+    await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await expect(near(atStart(card()), old)).toBe(true);
+    await eventually(() =>
+      expect(
+        [...realHand(canvasElement)!.children].map((well) =>
+          shown(well.firstElementChild),
+        ),
+      ).toEqual([true, true, true, true]),
+    );
+    await eventually(() =>
+      expect(card().getBoundingClientRect().width).toBeLessThan(old.width - 9),
+    );
+  },
+};
+export const DoubleFourthPlaceSingle = onSingle(DoubleFourthPlace);
+
+/** The letter completes the streak and turns the star: two cards, from one held card to three. */
+export const DoubleEarnsTwo: DoubleStory = {
+  ...DoubleHit,
+  args: {
+    setup: { streak: 2, prizePosition: 4, hand: ["second-chance"] },
+    actions: [call("P")],
+  },
+  play: async ({ canvasElement }) => {
+    const card = () => handCards(canvasElement).get("Segunda chance")!;
+    const old = card().getBoundingClientRect();
+    const wells = () => [...realHand(canvasElement)!.children];
+    await act(canvasElement);
+    await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await expect(near(atStart(card()), old)).toBe(true);
+    await expect(wells()).toHaveLength(4);
+    // One card at a time fills its place, each when it lands.
+    const filled = record(() =>
+      wells()
+        .map((well) => (shown(well.firstElementChild) ? "x" : "-"))
+        .join(""),
+    );
+    const lands = async (place: number) => {
+      const target = wells()[place]!.firstElementChild!;
+      await eventually(() => {
+        const a = canvasElement
+          .querySelector(".transform-3d")!
+          .getBoundingClientRect();
+        const b = target.getBoundingClientRect();
+        for (const side of ["left", "top", "width"] as const)
+          expect(Math.abs(a[side] - b[side])).toBeLessThan(2);
+      });
+    };
+    await lands(2);
+    await lands(3);
+    await eventually(() => expect(filled.seen.at(-1)).toBe("xxxx"));
+    await settled(canvasElement);
+    await expect(filled.stop()).toEqual(["xx--", "xxx-", "xxxx"]);
+  },
+};
+export const DoubleEarnsTwoSingle = onSingle(DoubleEarnsTwo);
 
 /** The last letter: the old row and hand stay until the round end's scene. */
 export const DoubleHitCompletes: DoubleStory = {
@@ -510,68 +638,227 @@ export const DoubleMiss: DoubleStory = {
 /** With Rui's Cut In offer. */
 export const DoubleMissSingle = onSingle(DoubleMiss);
 
+/** The turn may go on, so the card stays and the offer comes as soon as the word said no. */
+const staysWithOffer = async (root: HTMLElement) => {
+  const piles = record(
+    () =>
+      shown(oldPile(root)) &&
+      Number(getComputedStyle(oldPile(root)!).opacity) < 1,
+  );
+  await staysPut(root);
+  await expect(piles.stop()).toEqual([false]);
+  await expect(shown(realPile(root))).toBe(true);
+  await expect(shown(offers(root))).toBe(true);
+};
+
 export const DoubleMissWithOffer: DoubleStory = {
   ...DoubleHit,
   args: { setup: { hand: ["second-chance"] }, actions: [call("Z")] },
-  play: misses,
+  play: ({ canvasElement }) => staysWithOffer(canvasElement),
 };
 
-/** "Usar" waits in the host's line too. */
+/** "Usar" comes with it, in the host's line. */
 export const DoubleMissWithOfferSingle: DoubleStory = {
   ...onSingle(DoubleMissWithOffer),
-  play: ({ canvasElement }) => offersAfterDouble(canvasElement),
+  play: ({ canvasElement }) => offersAtOnce(canvasElement),
 };
 
-/** Nothing to score: the card drops as the letter lands. */
+/** Nothing to score, and the card stays. */
 export const DoubleCursed: DoubleStory = {
   ...DoubleHit,
   args: { setup: { cursed: true }, actions: [call("R")] },
-  play: async (context) => {
-    const scores = record(() => stageScore(context.canvasElement));
-    await misses!(context);
-    await expect(scores.stop()).toEqual(["17"]);
-  },
+  play: keeps(17),
 };
 
 export const DoubleXRayScores: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true }, actions: [at(2)] },
-  play: scoresTo(21),
+  play: keeps(21),
 };
 
 export const DoubleXRayScoresCursed: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true, cursed: true }, actions: [at(2)] },
-  play: scoresTo(21),
-};
-
-/** The card never moves, in the old hand or the real one. */
-const staysPut: DoubleStory["play"] = async ({ canvasElement }) => {
-  const pile = () =>
-    [oldPile(canvasElement), realPile(canvasElement)].find(shown);
-  const tops = record(() => {
-    const el = pile();
-    return el ? Math.round(el.getBoundingClientRect().top) : null;
-  });
-  await act(canvasElement);
-  await eventually(() => expect(shown(oldPile(canvasElement))).toBe(true));
-  await eventually(() => expect(oldPile(canvasElement)).toBeNull());
-  const seen = tops.stop().filter((top) => top !== null);
-  await expect(new Set(seen).size).toBe(1);
+  play: keeps(21),
 };
 
 export const DoubleXRayScoresNothing: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true }, actions: [at(4)] },
-  play: async (context) => {
-    await staysPut!(context);
-    await expect(shown(realPile(context.canvasElement))).toBe(true);
-  },
+  play: keeps(17),
 };
 
 /** The round end covers it where it was. */
 export const DoubleXRayEndsRound: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true, called: "aotmser" }, actions: [at(4)] },
-  play: staysPut,
+  play: ({ canvasElement }) => staysPut(canvasElement),
+};
+
+/** How far over its place the bet that shows is, at the stage's size, and its colors. */
+const betNow = (root: HTMLElement) => {
+  const bet = [
+    ...root.querySelectorAll<HTMLElement>('[data-part="waiting-bet"]'),
+  ].find(shown);
+  if (!bet) return null;
+  const { top, filter } = getComputedStyle(bet);
+  return { lift: -parseFloat(top), grey: filter };
+};
+const settledGrey = "brightness(0.7) saturate(0.3)";
+const inColor = (grey: string) =>
+  grey === "none" || grey === "brightness(1) saturate(1)";
+/** What "Palavra vale" shows, in the real line or the old one. */
+const stageWorth = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-part="info"]')]
+    .filter(shown)
+    .map((el) => /\d+$/.exec(el.textContent)?.[0])
+    .join("+");
+
+/**
+ * The bet stays lifted until the word's value falls from `from` to `to`, then
+ * drops once and goes grey. Undone, it is lifted again.
+ */
+const betDrops =
+  (from: string, to: string): DoubleStory["play"] =>
+  async ({ canvasElement }) => {
+    await expect(betNow(canvasElement)).toEqual({ lift: 28, grey: "none" });
+    const frames: { lift: number; worth: string; at: number }[] = [];
+    const watch = record(() => {
+      const bet = betNow(canvasElement);
+      const worth = stageWorth(canvasElement);
+      if (bet) frames.push({ lift: bet.lift, worth, at: performance.now() });
+      if (bet?.lift === 28) return inColor(bet.grey) ? "lifted" : "grey";
+      return bet ? "drops" : "gone";
+    });
+    await act(canvasElement);
+    await eventually(() =>
+      expect(betNow(canvasElement)).toEqual({ lift: 8, grey: settledGrey }),
+    );
+    await expect(watch.stop()).toEqual(["lifted", "drops"]);
+
+    const lifts = frames.map(({ lift }) => lift);
+    await expect(lifts).toEqual([...lifts].sort((a, b) => b - a));
+    // Together: no frame drops before the value falls, and it falls with the first.
+    const falls = frames.findIndex(({ worth }) => worth === to);
+    const drops = frames.findIndex(({ lift }) => lift < 28);
+    await expect(new Set(frames.map(({ worth }) => worth))).toEqual(
+      new Set([from, to]),
+    );
+    await expect(drops).toBeGreaterThanOrEqual(falls);
+    await expect(frames[drops]!.at - frames[falls]!.at).toBeLessThan(100);
+
+    await settled(canvasElement);
+    await undo(canvasElement);
+    await eventually(() =>
+      expect(betNow(canvasElement)).toEqual({ lift: 28, grey: "none" }),
+    );
+    await expect(stageWorth(canvasElement)).toBe(from);
+  };
+
+/** all-or-nothing-closed: O leaves 4 of 9 hidden, so the bet drops as "Palavra vale" falls. */
+export const BetDrops: DoubleStory = {
+  render: (args) => <DoubleGame {...args} />,
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at" },
+    actions: [call("O")],
+  },
+  play: betDrops("42", "8"),
+};
+export const BetDropsSingle = onSingle(BetDrops);
+
+/** X-Ray opens half of the word: the same drop. */
+export const BetDropsOnXRay: DoubleStory = {
+  ...BetDrops,
+  args: {
+    setup: { doubles: 0, betSlot: 0, called: "at", picking: true },
+    actions: [at(3)],
+  },
+};
+export const BetDropsOnXRaySingle = onSingle(BetDropsOnXRay);
+
+/** Only the bet drops: the Double stays lifted. */
+export const BetDropsBesideDouble: DoubleStory = {
+  ...BetDrops,
+  args: {
+    setup: { doubles: 1, betSlot: 1, called: "at" },
+    actions: [call("O")],
+  },
+  play: async (context) => {
+    const { canvasElement } = context;
+    const { top } = realPile(canvasElement)!.getBoundingClientRect();
+    await betDrops("84", "16")!(context);
+    await expect(realPile(canvasElement)!.getBoundingClientRect().top).toBe(
+      top,
+    );
+  },
+};
+
+/** The letter also earns the third held card: the fifth place opens as the bet drops. */
+export const BetDropsAsFifthPlaceOpens: DoubleStory = {
+  ...BetDrops,
+  args: {
+    setup: {
+      doubles: 1,
+      betSlot: 1,
+      called: "at",
+      streak: 2,
+      hand: ["second-chance", "block"],
+    },
+    actions: [call("O")],
+  },
+  play: async ({ canvasElement }) => {
+    const old = realBet(canvasElement)!.getBoundingClientRect();
+    await act(canvasElement);
+    await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await expect(realHand(canvasElement)!.children).toHaveLength(5);
+    await expect(near(atStart(realBet(canvasElement)!), old)).toBe(true);
+    await eventually(() =>
+      expect(betNow(canvasElement)).toEqual({ lift: 8, grey: settledGrey }),
+    );
+  },
+};
+
+/** The letter earns two cards beside both waiting ones: from three places to five. */
+export const BetEarnsTwo: DoubleStory = {
+  ...BetDrops,
+  args: {
+    setup: {
+      doubles: 1,
+      betSlot: 1,
+      called: "at",
+      streak: 2,
+      prizePosition: 4,
+      hand: ["second-chance"],
+    },
+    actions: [call("P")],
+  },
+  play: async ({ canvasElement }) => {
+    // Not by name: an earned card can be another Double.
+    const cards = () => [
+      realPile(canvasElement) as HTMLElement,
+      realBet(canvasElement)!,
+      handCards(canvasElement).get("Segunda chance")!,
+    ];
+    const old = cards().map((card) => card.getBoundingClientRect());
+    await act(canvasElement);
+    await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await expect(realHand(canvasElement)!.children).toHaveLength(5);
+    for (const [i, card] of cards().entries())
+      await expect(near(atStart(card), old[i]!)).toBe(true);
+  },
+};
+
+/** No scene: the bet is in its new place at once. */
+export const BetDropsReducedMotion: DoubleStory = {
+  ...BetDrops,
+  beforeEach: reduceMotion,
+  play: async ({ canvasElement }) => {
+    const lifts = record(() => betNow(canvasElement)?.lift);
+    await act(canvasElement);
+    await eventually(() =>
+      expect(betNow(canvasElement)).toEqual({ lift: 8, grey: settledGrey }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(lifts.stop()).toEqual([28, 8]);
+  },
 };

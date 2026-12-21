@@ -1,17 +1,21 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { pedestalHeights } from "../components/RoundEnd/heights";
 import { RoundEnd } from "../components/RoundEnd/RoundEnd";
-import {
-  LETTER_POINTS,
-  stageZoom,
-  TILE_HEIGHT,
-  wraps,
-} from "../components/WordBoard/rows";
+import { stageZoom, TILE_HEIGHT, wraps } from "../components/WordBoard/rows";
 import { raised } from "../components/WordBoard/variants";
+import {
+  roundBands,
+  tilePoints,
+  tollTotal,
+  type RoundBands,
+} from "../engine/roundPoints";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
 import {
   BAR,
+  DOUBLE_AFTER,
+  DOUBLE_OPEN,
   GROW,
   GROW_AT,
   POINTS_POP,
@@ -75,12 +79,15 @@ export default function RoundEndAnimation({
         round: view.roundNumber,
         end: event.end,
         prizePosition: view.prizePosition,
-        players: view.players.map(({ id, name, score, roundPoints }) => ({
-          id,
-          name,
-          score,
-          roundPoints,
-        })),
+        players: view.players.map(
+          ({ id, name, score, roundPoints, doublePoints }) => ({
+            id,
+            name,
+            score,
+            roundPoints,
+            doublePoints,
+          }),
+        ),
         lastPlace: view.afterRound?.lastPlace ?? [],
         podium: view.afterRound?.podium ?? false,
       },
@@ -232,10 +239,10 @@ export default function RoundEndAnimation({
           d / 2,
           out,
         );
-        // "+2" pops in place inside the tile
+        // "+2", or what the letter paid, pops in place inside the tile
         const badge = document.createElement("div");
         badge.className = raised().badge();
-        badge.textContent = `+${LETTER_POINTS}`;
+        badge.textContent = `+${tilePoints(end, revealed.length)}`;
         part.append(badge);
         cleanups.push(() => {
           badge.remove();
@@ -303,6 +310,55 @@ export default function RoundEndAnimation({
       play(detail, come(10), b + 0.4, 0.4, out);
     }
 
+    // ---------- the pedestals at each moment: before the guess, with the word
+    // without Double in, with Double's part of it in, and after any Toll. They
+    // differ only after a guess.
+    const topScore = Math.max(...players.map((p) => p.score));
+    const taken = tollTotal(end);
+    const times = (end.kind === "guessed" && end.doubleTimes) || 1;
+    const wordDouble = (end.kind === "guessed" && end.doublePoints) || 0;
+    const finalRow = columns.map(({ player }) => ({
+      score: player.score,
+      bands: roundBands(player, end),
+    }));
+    /** The guesser's word before any Toll, Double's part included. */
+    const wholeOf = (word: number) => word + taken + wordDouble;
+    type Row = { score: number; bands: RoundBands }[];
+    const startRow: Row = finalRow.map(
+      ({ score, bands: { word, toll = 0, letters, double = 0 } }) =>
+        word
+          ? {
+              score: score - word - wordDouble,
+              bands: { letters, double: double - wordDouble },
+            }
+          : { score: score - toll, bands: { letters, double } },
+    );
+    const landedRow: Row = startRow.map((start, i) => {
+      const { word } = finalRow[i]!.bands;
+      if (!word) return start;
+      const plain = wholeOf(word) / times;
+      return {
+        score: start.score + plain,
+        bands: { ...start.bands, word: plain },
+      };
+    });
+    const doubledRow: Row = landedRow.map((landed, i) => {
+      const { word } = finalRow[i]!.bands;
+      if (!word || times === 1) return landed;
+      const { word: plain = 0, double = 0 } = landed.bands;
+      const whole = wholeOf(word);
+      return {
+        score: startRow[i]!.score + whole,
+        bands: { ...landed.bands, double: double + whole - plain },
+      };
+    });
+    const startHeights = pedestalHeights(startRow, topScore);
+    // Over the top score it goes 24 px higher, or no higher under two rows
+    const cap = wraps(scene.tiles) ? 284 : 308;
+    const landedHeights = pedestalHeights(landedRow, topScore, cap);
+    const doubledHeights = pedestalHeights(doubledRow, topScore, cap);
+    const finalHeights = pedestalHeights(finalRow, topScore);
+
     // ---------- "Pedestais": they rise, last in the row first
     // A completed word shows the row as it was, then "Bia passa Nina"
     const before =
@@ -318,11 +374,13 @@ export default function RoundEndAnimation({
     [...before].reverse().forEach((col, i) => {
       const { column, box, zoom } = col;
       const start = rise + riseGap * i;
-      const below: Keyframe = {
-        translate: `0 ${(1080 + extraHeight(el) - box.y) / zoom}px`,
-      };
       const was = before.indexOf(col);
       const now = columns.indexOf(col);
+      // `box` has the final height; one that starts taller goes further down
+      const taller = Math.max(startHeights[now]! - finalHeights[now]!, 0);
+      const below: Keyframe = {
+        translate: `0 ${(1080 + extraHeight(el) - box.y) / zoom + taller}px`,
+      };
       // From its old place to its new one, in its own px
       const dx = (columns[was]!.box.x - box.x) / zoom;
       const from = { transform: `translateX(${dx}px)` };
@@ -354,23 +412,32 @@ export default function RoundEndAnimation({
       play(column, [below, { translate: "0 0" }], start, riseFor, out);
     });
 
-    // ---------- "O pedestal cresce": the guesser's grows by the points won
-    const grower =
-      end.kind === "guessed"
-        ? columns.find((col) => col.player.id === end.by)
-        : undefined;
-    const topScore = Math.max(...players.map((p) => p.score));
-    // Pedestal's own formula, going up to `cap`
-    const height = (s: number, cap = 284) =>
-      Math.min(74 + 210 * (topScore > 0 ? s / topScore : 0), cap);
-    // With an open band the body is never shorter than its min-h-fit
-    const fitted = (s: number, cap?: number) => Math.max(height(s, cap), 150);
+    // ---------- "O pedestal cresce": the guesser's grows by the points won,
+    // and any other that has to keep its place in the order
+    const growAt = c + GROW_AT;
+    // "O Dobro entra": only after a doubled word
+    const doubleAt = growAt + GROW + DOUBLE_AFTER;
+    const grown = times > 1 ? doubleAt + DOUBLE_OPEN : growAt + GROW;
+    const moveAt = grown + TOLL_HOLD;
+    const movedAt = moveAt + TOLL_MOVE;
     const partsOf = ({ name }: (typeof columns)[number]) => {
       const body = name.parentElement!.parentElement!.children[2];
-      return { body, band: body?.children[0], score: body?.children[1] };
+      const part = (name: string) =>
+        body?.querySelector(`:scope > [data-part="${name}"]`);
+      return {
+        body,
+        word: part("word"),
+        toll: part("toll"),
+        double: part("double"),
+        score: part("score"),
+      };
     };
     /** The band opens under the name and pushes the score down, its content growing. */
-    const open = (band: Element | undefined, at: number, duration: number) => {
+    const open = (
+      band: Element | null | undefined,
+      at: number,
+      duration: number,
+    ) => {
       if (!band) return;
       const { height: tall, fontSize } = getComputedStyle(band);
       play(
@@ -384,7 +451,7 @@ export default function RoundEndAnimation({
         io,
       );
     };
-    const pop = (score: Element | undefined, at: number) =>
+    const pop = (score: Element | null | undefined, at: number) =>
       play(
         score,
         [
@@ -396,81 +463,84 @@ export default function RoundEndAnimation({
         0.32,
       );
     /** A number on a pedestal: the last text, after a band's icon and "+". */
-    const numberOf = (el: Element | undefined, final: number) => {
+    const numberOf = (el: Element | null | undefined, final: number) => {
       const text = el?.lastChild;
       if (text) cleanups.push(() => (text.nodeValue = String(final)));
       return text;
     };
-    const tolls = (end.kind === "guessed" && end.tolls) || [];
-    const taken = tolls.reduce((sum, toll) => sum + toll.points, 0);
-    const growAt = c + GROW_AT;
-    const moveAt = growAt + GROW + TOLL_HOLD;
-    const movedAt = moveAt + TOLL_MOVE;
-    if (grower) {
-      const { player, name } = grower;
-      const { body, band, score } = partsOf(grower);
-      const from = player.score - player.roundPoints;
-      // What they had before the Toll took its part
-      const peak = player.score + taken;
-      const other = columns.find((col) => col !== grower)?.name;
-      if (other)
-        play(
-          name,
-          [
-            { color: getComputedStyle(other).color },
-            { color: getComputedStyle(name).color },
-          ],
-          growAt,
-          0.3,
-        );
-      // Over the top score it goes 24 px higher, or no higher under two rows
-      const top = fitted(peak, wraps(scene.tiles) ? 284 : 308);
-      const steps: Step[] = [[growAt, GROW, { height: `${top}px` }, io]];
-      if (taken > 0)
-        steps.push([
-          moveAt,
-          TOLL_MOVE,
-          { height: `${fitted(player.score)}px` },
-          io,
-        ]);
-      track(play, body, { height: `${height(from)}px` }, steps);
-      open(band, growAt, GROW);
-      pop(score, taken > 0 ? movedAt : growAt + GROW);
-      const total = numberOf(score, player.score);
-      // The score counts up with the growth, then down with the Toll
-      if (total) count(total, from, peak, growAt, GROW);
-      if (taken > 0) {
-        const gain = numberOf(band, player.roundPoints);
-        const full = player.roundPoints + taken;
-        if (gain) gain.nodeValue = String(full);
-        // Each `count` writes its first value at once, so these wait
-        after(moveAt, () => {
-          if (total) count(total, peak, player.score, 0, TOLL_MOVE);
-          if (gain) count(gain, full, player.roundPoints, 0, TOLL_MOVE);
-        });
+    columns.forEach((col, i) => {
+      const height = (heights: number[]) => ({ height: `${heights[i]}px` });
+      const from = startHeights[i];
+      const top = landedHeights[i];
+      if (from === top && top === finalHeights[i]) return;
+      const steps: Step[] = [[growAt, GROW, height(landedHeights), io]];
+      if (times > 1)
+        steps.push([doubleAt, DOUBLE_OPEN, height(doubledHeights), io]);
+      if (taken > 0) steps.push([moveAt, TOLL_MOVE, height(finalHeights), io]);
+      track(play, partsOf(col).body, height(startHeights), steps);
+    });
+    columns.forEach((col, i) => {
+      const { word, toll, double: doubleFinal } = finalRow[i]!.bands;
+      const from = startRow[i]!.score;
+      const final = col.player.score;
+      const parts = partsOf(col);
+      const { score } = parts;
+      if (word) {
+        const band = parts.word;
+        // The word without Double, then with it, before the Toll took its part
+        const landed = landedRow[i]!.score;
+        const peak = doubledRow[i]!.score;
+        const full = landedRow[i]!.bands.word!;
+        const other = columns.find((column) => column !== col)?.name;
+        if (other)
+          play(
+            col.name,
+            [
+              { color: getComputedStyle(other).color },
+              { color: getComputedStyle(col.name).color },
+            ],
+            growAt,
+            0.3,
+          );
+        open(band, growAt, GROW);
+        pop(score, taken > 0 ? movedAt : grown);
+        const total = numberOf(score, final);
+        const gain = numberOf(band, word);
+        // Both count up with the growth, then down with the Toll
+        if (total) count(total, from, landed, growAt, GROW);
+        if (gain) count(gain, 0, full, growAt, GROW);
+        // Each `count` writes its first value at once, so these wait.
+        // Double's band opens, or counts on from its letters' part.
+        if (times > 1) {
+          const { double: wasDouble = 0 } = startRow[i]!.bands;
+          const peakDouble = doubledRow[i]!.bands.double!;
+          const dbl = numberOf(parts.double, doubleFinal!);
+          if (!wasDouble) open(parts.double, doubleAt, DOUBLE_OPEN);
+          if (dbl) dbl.nodeValue = String(wasDouble);
+          after(doubleAt, () => {
+            if (total) count(total, landed, peak, 0, DOUBLE_OPEN);
+            if (dbl) count(dbl, wasDouble, peakDouble, 0, DOUBLE_OPEN);
+          });
+          if (taken > 0)
+            after(moveAt, () => {
+              if (dbl) count(dbl, peakDouble, doubleFinal!, 0, TOLL_MOVE);
+            });
+        }
+        if (taken > 0)
+          after(moveAt, () => {
+            if (total) count(total, peak, final, 0, TOLL_MOVE);
+            if (gain) count(gain, full, word, 0, TOLL_MOVE);
+          });
+      } else if (toll) {
+        // "Pedágio": each player who tolled the guess takes their part
+        const band = parts.toll;
+        open(band, moveAt, TOLL_MOVE);
+        pop(score, movedAt);
+        const total = numberOf(score, final);
+        const share = numberOf(band, toll);
+        if (total) count(total, from, final, moveAt, TOLL_MOVE);
+        if (share) count(share, 0, toll, moveAt, TOLL_MOVE);
       }
-    }
-
-    // ---------- "Pedágio": each player who tolled the guess takes their part
-    tolls.forEach(({ player: id, points }) => {
-      const column = columns.find((col) => col.player.id === id);
-      if (!column) return;
-      const { body, band, score } = partsOf(column);
-      const final = column.player.score;
-      const from = final - points;
-      play(
-        body,
-        [{ height: `${height(from)}px` }, { height: `${fitted(final)}px` }],
-        moveAt,
-        TOLL_MOVE,
-        io,
-      );
-      open(band, moveAt, TOLL_MOVE);
-      pop(score, movedAt);
-      const total = numberOf(score, final);
-      const share = numberOf(band, points);
-      if (total) count(total, from, final, moveAt, TOLL_MOVE);
-      if (share) count(share, 0, points, moveAt, TOLL_MOVE);
     });
 
     // ---------- the rank arrows, then "Carta para o último"

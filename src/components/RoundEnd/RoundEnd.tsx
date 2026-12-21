@@ -1,8 +1,10 @@
+import { roundBands, tilePoints } from "../../engine/roundPoints";
 import type { PlayerId, RoundEnd as RoundEndKind } from "../../engine/types";
 import { t } from "../../i18n";
 import { Pedestal } from "../Pedestal/Pedestal";
-import { LETTER_POINTS, TWO_ROW_ZOOM, wraps } from "../WordBoard/rows";
+import { TWO_ROW_ZOOM, wraps } from "../WordBoard/rows";
 import { WordBoard } from "../WordBoard/WordBoard";
+import { pedestalHeights } from "./heights";
 import { roundEndLines } from "./lines";
 import { roundEnd } from "./variants";
 
@@ -12,6 +14,8 @@ export interface RoundEndPlayer {
   score: number;
   /** Points this round: `PublicPlayer.roundPoints`. */
   roundPoints: number;
+  /** Double's part of the letters: `PublicPlayer.doublePoints`. */
+  doublePoints?: number;
 }
 
 export interface RoundEndProps {
@@ -142,9 +146,11 @@ export function RoundEnd({
   const row = players
     .map((p) => ({
       ...p,
+      bands: roundBands(p, end),
       change: rank(before, p.score - p.roundPoints) - rank(scores, p.score),
     }))
     .sort((a, b) => b.score - a.score);
+  const heights = pedestalHeights(row, topScore);
   const natural = row.length * COLUMN + (row.length - 1) * GAP;
   const zoom = Math.min(1, MAX_WIDTH / natural);
 
@@ -180,13 +186,13 @@ export function RoundEnd({
             prizePosition={prizePosition}
             maxWidth={MAX_WIDTH / wordZoom}
             raised={revealed}
-            points={end.kind === "guessed" ? LETTER_POINTS : undefined}
+            points={tilePoints(end, revealed?.length ?? 0)}
           />
         </div>
       </div>
       <div className={s.row()}>
         <div className={s.pedestals()} style={{ zoom }}>
-          {row.map((p) => {
+          {row.map((p, i) => {
             const free = lastPlace.includes(p.id);
             const badge =
               free || p.change !== 0 ? (
@@ -196,10 +202,6 @@ export function RoundEnd({
                 </span>
               ) : undefined;
             const guesser = end.kind === "guessed" && p.id === end.by;
-            const toll =
-              end.kind === "guessed"
-                ? end.tolls?.find((taken) => taken.player === p.id)?.points
-                : undefined;
             return (
               <div key={p.id} style={{ width: COLUMN }}>
                 <Pedestal
@@ -208,8 +210,11 @@ export function RoundEnd({
                   topScore={topScore}
                   size="round"
                   medal={guesser ? "gold" : undefined}
-                  gain={guesser ? p.roundPoints : undefined}
-                  toll={toll}
+                  gain={p.bands.word}
+                  toll={p.bands.toll}
+                  letters={p.bands.letters}
+                  double={p.bands.double}
+                  height={heights[i]}
                   badge={badge}
                 />
               </div>

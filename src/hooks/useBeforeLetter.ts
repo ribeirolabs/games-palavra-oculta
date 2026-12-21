@@ -9,12 +9,12 @@ import { reducedMotion } from "../animations/motion";
 import type { PublicGameEvent, PublicView } from "../engine/types";
 
 /** When the event's scene shows its result: a lost Double drops first. */
-function showsAt(event: PublicGameEvent, doubleWaited: boolean) {
+function showsAt(event: PublicGameEvent, doubleLost: boolean) {
   switch (event.kind) {
     case "letterRevealed":
       return RIGHT_SHOWS_AT;
     case "letterMissed":
-      return WRONG_SHOWS_AT + (doubleWaited ? DROP : 0);
+      return WRONG_SHOWS_AT + (doubleLost ? DROP : 0);
     case "doubleEnded":
       return doubleEndedSeconds(event.scored);
     default:
@@ -38,8 +38,10 @@ export function useBeforeLetter<V extends PublicView>(view: V): V | null {
   // A later change with the same event (the clock) keeps the view from before it.
   if (views.view !== view)
     setViews({ view, id, before: views.id === id ? views.before : views.view });
-  const doubleWaited = !!views.before?.players.some((p) => p.waitingDouble);
-  const seconds = (event && showsAt(event, doubleWaited)) ?? 0;
+  const hasDouble = (v: V | null) => !!v?.players.some((p) => p.waitingDouble);
+  // Second Chance can keep the turn, and the Double with it.
+  const doubleLost = hasDouble(views.before) && !hasDouble(view);
+  const seconds = (event && showsAt(event, doubleLost)) ?? 0;
   const [seen, setSeen] = useState(id);
   if (view.events.length === 0 && seen !== 0) setSeen(0);
 

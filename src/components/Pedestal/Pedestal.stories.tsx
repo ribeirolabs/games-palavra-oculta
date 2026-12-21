@@ -75,6 +75,97 @@ export const RoundTollTwoDigits: Story = {
   args: { score: 22, toll: 12 },
 };
 
+/** Letter points only. */
+export const RoundLetters: Story = {
+  args: { letters: 1 },
+};
+
+/** The guesser also scored letters. */
+export const RoundGuesserLetters: Story = {
+  args: { name: "Nina", score: 25, medal: "gold", gain: 8, letters: 3 },
+};
+
+/** A Toll player with letters, at the height two bands need. */
+export const RoundTollLetters: Story = {
+  args: { score: 9, topScore: 49, toll: 4, letters: 1, height: 216 },
+};
+
+/** Only Double's part of the letters, as in "Ninguém acertou, com Dobro". */
+export const RoundDouble: Story = {
+  args: { double: 1 },
+};
+
+/** Letters and their doubled part. */
+export const RoundLettersDouble: Story = {
+  args: { score: 20, letters: 3, double: 3 },
+};
+
+/** `tv-round-end-points`, the mixed turn: every band but the rust one. */
+export const RoundGuesserLettersDouble: Story = {
+  args: {
+    name: "Nina",
+    score: 37,
+    topScore: 37,
+    medal: "gold",
+    gain: 8,
+    letters: 4,
+    double: 11,
+  },
+};
+
+/** A Toll player whose own letters were doubled, at the height three bands need. */
+export const RoundTollLettersDouble: Story = {
+  args: {
+    height: 274,
+    name: "Leo",
+    score: 22,
+    topScore: 49,
+    toll: 16,
+    letters: 1,
+    double: 1,
+  },
+};
+
+/** The highest value: two Doubles and All or Nothing. */
+export const RoundDoubleThreeDigits: Story = {
+  args: {
+    name: "Nina",
+    score: 113,
+    topScore: 113,
+    medal: "gold",
+    gain: 24,
+    letters: 3,
+    double: 72,
+  },
+};
+
+/** The widest numbers in each band. */
+export const RoundTwoDigits: Story = {
+  render: () => (
+    <Row
+      size="round"
+      gap={20}
+      columns={[
+        {
+          name: "Nina",
+          score: 113,
+          medal: "gold",
+          gain: 96,
+          letters: 17,
+          width: 252,
+        },
+        { name: "Bia", score: 98, toll: 48, letters: 12, width: 252 },
+        { name: "Rui", score: 84, letters: 24, width: 252 },
+      ]}
+    />
+  ),
+};
+
+/** Score 0 at the least height its content needs. */
+export const RoundScoreZero: Story = {
+  args: { name: "Davi", score: 0, height: 82 },
+};
+
 export const RoundEnd: Story = {
   render: () => (
     <Row

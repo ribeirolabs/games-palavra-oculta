@@ -3,6 +3,7 @@ import { heldByHost } from "../../../engine/reduce";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 
 /** host-panel-x-ray-position: the host clicks a tile of the top word, which AdminScreen draws. Clicks only: no keys (screens.md, Admin keyboard). */
 const Position: Moment = ({ view, dispatch }) => {
@@ -12,11 +13,9 @@ const Position: Moment = ({ view, dispatch }) => {
 
   const { card, player } = phase.play;
   const paused = pauseReasons.includes("manual");
-  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
-  // never something else done while picking.
+  const cancel = pickCancel(view, now);
   const canCancel =
-    view.lastActionType === "playCard" &&
-    !pauseReasons.some((r) => heldByHost.includes(r));
+    cancel.usable && !pauseReasons.some((r) => heldByHost.includes(r));
 
   return (
     <AdminPick
@@ -30,6 +29,7 @@ const Position: Moment = ({ view, dispatch }) => {
       now={now}
       paused={paused}
       onCancel={canCancel ? () => dispatch({ type: "undo" }) : undefined}
+      window={cancel.window}
       onResume={() =>
         dispatch({ type: "setPause", reason: "manual", paused: !paused })
       }

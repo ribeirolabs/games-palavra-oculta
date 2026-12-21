@@ -28,7 +28,7 @@ const view = (count: number) =>
         .slice(0, count)
         .map((name, i) => makePlayer(`p${i}`, { name, score: i * 3 })),
       round: makeRound({ word: "queijo", category: "food" }),
-      turn: { player: "p1", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "p1" },
     }),
   );
 

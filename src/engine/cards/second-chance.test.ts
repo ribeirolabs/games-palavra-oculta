@@ -95,7 +95,6 @@ describe("Second Chance", () => {
     const next = play(missed);
     expect(next.turn?.player).toBe("ana");
     expect(ana(next).wrongGuesses).toBe(1);
-    expect(next.turn?.guesses).toBe(1);
   });
 
   it("is refused after a miss that puts the player out", () => {

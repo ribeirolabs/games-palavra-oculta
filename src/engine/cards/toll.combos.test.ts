@@ -28,7 +28,7 @@ function game(card: CardId): GameState {
       revealed: [0, 2, 6, 8],
       called: ["J", "B", "C"],
     }),
-    turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "bruno" },
     effects: [
       {
         id: 90,
@@ -74,7 +74,11 @@ describe("toll combos", () => {
     const end = {
       kind: "guessed",
       by: "bruno",
+      points: 24,
       tolls: [{ player: "ana", points: 12 }],
+      // Bruno keeps 12 of 24, and would have kept 6 of 12.
+      doublePoints: 6,
+      doubleTimes: 2,
     };
     expect(next.phase).toMatchObject({ kind: "roundEnd", end });
     expect(next.events).toContainEqual(
@@ -99,7 +103,7 @@ function table(
         roundPoints: earned[id] ?? 0,
       }),
     ),
-    turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "ana" },
     effects: tolls.map(([from, on], i) => ({
       ...base.effects[0]!,
       id: 90 + i,
@@ -142,9 +146,10 @@ const endOf = (state: GameState) => {
   return end;
 };
 const scores = (state: GameState) => state.players.map((p) => p.score);
-const took = (by: PlayerId, player: PlayerId, points: number) => ({
+const took = (by: PlayerId, player: PlayerId, points: number, word = 12) => ({
   kind: "guessed",
   by,
+  points: word,
   tolls: [{ player, points }],
 });
 
@@ -230,7 +235,12 @@ describe("what the round end tells about redirected and combined Tolls", () => {
         right,
       ],
     );
-    expect(endOf(next)).toStrictEqual(took("ana", "carla", 72));
+    // Ana keeps 72 of 144, and would have kept 18 of 36.
+    expect(endOf(next)).toStrictEqual({
+      ...took("ana", "carla", 72, 144),
+      doublePoints: 54,
+      doubleTimes: 4,
+    });
     expect(scores(next)).toEqual([77, 0, 74]);
   });
 
@@ -268,7 +278,11 @@ describe("what the round end tells about redirected and combined Tolls", () => {
       { type: "playCard", player: "bruno", card: "cut-in" },
       right,
     ]);
-    expect(endOf(next)).toStrictEqual({ kind: "guessed", by: "bruno" });
+    expect(endOf(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      points: 12,
+    });
     expect(scores(next)).toEqual([0, 12, 0]);
   });
 
@@ -303,7 +317,11 @@ describe("what the round end tells about redirected and combined Tolls", () => {
     expect(before).toStrictEqual(saved);
     expect(run(saved, [right])).toStrictEqual(first);
     const other = run(saved, [wrong, right]);
-    expect(endOf(other)).toStrictEqual({ kind: "guessed", by: "bruno" });
+    expect(endOf(other)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      points: 12,
+    });
     expect(scores(other)).toEqual([0, 12, 0]);
   });
 
@@ -322,7 +340,11 @@ describe("what the round end tells about redirected and combined Tolls", () => {
     expect(started.turn?.player).toBe("bruno");
     const value = hostView(started).wordValue;
     const next = run(started, [right]);
-    expect(endOf(next)).toStrictEqual({ kind: "guessed", by: "bruno" });
+    expect(endOf(next)).toStrictEqual({
+      kind: "guessed",
+      by: "bruno",
+      points: value,
+    });
     expect(scores(next)).toEqual([0, 6 + value, 6]);
   });
 });

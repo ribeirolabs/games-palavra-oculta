@@ -97,7 +97,7 @@ describe("ending the game by its mode", () => {
     const state = atRoundEnd(
       {
         phase: { kind: "turn" },
-        turn: { player: "ana", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "ana" },
         players: scored({ ana: 10, bruno: 31, carla: 5 }),
       },
       { kind: "points", target: 30 },

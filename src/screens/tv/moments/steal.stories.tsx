@@ -27,7 +27,6 @@ export const ViewOnly: Story = {
       within(pick).getByRole("group", { name: t("i18n-cards.faceDown.label") }),
     ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
-    await expect(canvas.queryByText("Cancelar")).toBeNull();
     await expect(canvas.queryByText(/já tem/)).toBeNull();
     for (const id of defenses) {
       const name = t(`i18n-cards.${id}.name`);

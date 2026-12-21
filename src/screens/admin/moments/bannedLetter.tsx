@@ -5,6 +5,7 @@ import type { CardPlay } from "../../../engine/types";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { pickCancel } from "../../pickCancel";
 
 /** host-panel-banned-letter: the host clicks a free letter. Clicks only: no keys (screens.md, Admin keyboard). */
 const BannedLetter: Moment = (props) => {
@@ -29,9 +30,8 @@ function BannedLetterMoment({
   const now = useNow();
   const paused = view.pauseReasons.includes("manual");
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
-  // Decision 110: Cancelar undoes the play, card and time back. Only that play,
-  // never something else done while picking.
-  const canCancel = view.lastActionType === "playCard" && !held;
+  const cancel = pickCancel(view, now);
+  const canCancel = cancel.usable && !held;
   const name = view.players.find((p) => p.id === play.player)?.name ?? "";
 
   return (
@@ -44,6 +44,7 @@ function BannedLetterMoment({
       now={now}
       paused={paused}
       onCancel={canCancel ? () => dispatch({ type: "undo" }) : undefined}
+      window={cancel.window}
       onResume={() =>
         dispatch({ type: "setPause", reason: "manual", paused: !paused })
       }

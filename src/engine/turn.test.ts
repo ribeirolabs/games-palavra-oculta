@@ -98,7 +98,7 @@ describe("next player", () => {
 
   it("after the last player comes the first", () => {
     const state = makeState({
-      turn: { player: "carla", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "carla" },
     });
     expect(peekNextPlayer(state)).toBe("ana");
   });
@@ -185,9 +185,17 @@ describe("passing the turn", () => {
 
   it("after the last player comes the first", () => {
     const state = makeState({
-      turn: { player: "carla", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "carla" },
     });
     expect(turnPlayer(passTheTurn(state, 0))).toBe("ana");
+  });
+
+  it("a save from before the turn counters were dropped still passes, without them", () => {
+    const saved = {
+      ...makeState(),
+      turn: { player: "ana", lettersCalled: 2, guesses: 1, cardsPlayed: 1 },
+    } as GameState;
+    expect(passTheTurn(saved, 0).turn).toEqual({ player: "bruno" });
   });
 
   it("players who are out are passed over", () => {
@@ -198,12 +206,11 @@ describe("passing the turn", () => {
     const state = withOut("bruno", "carla");
     const before = {
       ...state,
-      turn: { player: "ana", lettersCalled: 2, guesses: 1, cardsPlayed: 0 },
+      turn: { player: "ana" },
     };
     const first = passTheTurn(before, 0);
     const second = passTheTurn(first, 0);
     expect(turnPlayer(second)).toBe("ana");
-    expect(first.turn?.lettersCalled).toBe(0);
     expect(second.turnTimer?.id).not.toBe(first.turnTimer?.id);
   });
 
@@ -285,13 +292,10 @@ describe("passing the turn", () => {
 
   it("the new turn starts clean", () => {
     const state = makeState({
-      turn: { player: "ana", lettersCalled: 3, guesses: 1, cardsPlayed: 2 },
+      turn: { player: "ana" },
     });
     expect(passTheTurn(state, 0).turn).toEqual({
       player: "bruno",
-      lettersCalled: 0,
-      guesses: 0,
-      cardsPlayed: 0,
     });
   });
 
@@ -356,7 +360,7 @@ function seats(...ids: PlayerId[]): GameState {
 function withTurn(state: GameState, player: PlayerId): GameState {
   return {
     ...state,
-    turn: { player, lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player },
   };
 }
 

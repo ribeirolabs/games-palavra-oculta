@@ -48,8 +48,15 @@ function setup(
   });
 }
 
-const playPressure = (s: GameState, player: PlayerId = "ana") =>
-  act(s, { type: "playCard", player, card: "pressure" });
+const playPressure = (
+  s: GameState,
+  target: PlayerId = "bruno",
+  player: PlayerId = "ana",
+) =>
+  act(act(s, { type: "playCard", player, card: "pressure" }), {
+    type: "chooseTarget",
+    target,
+  });
 
 const pressures = (s: GameState) =>
   s.effects.filter((e) => e.card === "pressure");
@@ -67,15 +74,15 @@ const waiting = (card: CardId, on: PlayerId, id = 90): ActiveEffect => ({
 const turnOf = (s: GameState) => [s.turn?.player, s.turnTimer?.durationMs];
 
 describe("pressure", () => {
-  it("is registered as a turn attack with nothing to choose", () => {
+  it("is registered as an attack for any turn, with a target", () => {
     expect(getCard("pressure")).toMatchObject({
       type: "attack",
-      timing: "turn",
-      needs: "nothing",
+      timing: "anyTurn",
+      needs: "target",
     });
   });
 
-  it("hits the next player", () => {
+  it("hits the chosen player", () => {
     const next = playPressure(setup());
     expect(next.events.filter((e) => e.kind === "attackHit")).toMatchObject([
       { attack: { card: "pressure", from: "ana", target: "bruno" } },
@@ -102,12 +109,12 @@ describe("pressure", () => {
     expect(pressures(brunoAgain)).toEqual([]);
   });
 
-  it("skips a player who is out", () => {
+  it("hits a chosen player who is out", () => {
     const next = playPressure(setup({ out: ["bruno"] }));
-    expect(pressures(next)).toMatchObject([{ on: "carla" }]);
+    expect(pressures(next)).toMatchObject([{ on: "bruno", spent: false }]);
   });
 
-  it("the next player can defend", () => {
+  it("the chosen player can defend", () => {
     const attacked = playPressure(
       setup({
         hands: { ana: [up("pressure")], bruno: [toHeldCard("shield")] },
@@ -155,7 +162,7 @@ describe("pressure", () => {
     expect(turnOf(pass(bruno))).toEqual(["carla", 5000]);
   });
 
-  it("a reversed Pressure waits for the attacker's next turn", () => {
+  it("a reversed Pressure drops the attacker to 5 seconds at once", () => {
     const running = startTurnFrom(setup({ hands: {} }), "ana", 1000);
     const attack: Attack = {
       card: "pressure",
@@ -169,10 +176,10 @@ describe("pressure", () => {
       meta,
     );
     expect(pressures(landed)).toMatchObject([
-      { from: "bruno", on: "ana", spent: false },
+      { from: "bruno", on: "ana", spent: true },
     ]);
-    expect(landed.turnTimer).toEqual(running.turnTimer);
-    expect(turnOf(pass(pass(pass(landed))))).toEqual(["ana", 5000]);
+    expect(turnOf(landed)).toEqual(["ana", 5000]);
+    expect(turnOf(pass(pass(pass(landed))))).toEqual(["ana", 60000]);
   });
 
   it("carries into the next round", () => {
@@ -234,18 +241,18 @@ describe("pressure", () => {
   });
 
   it("can't be played on yourself", () => {
-    const state = makeState({
-      players: [
-        makePlayer("ana", { hand: [up("pressure")] }),
-        makePlayer("bruno", { out: true }),
-      ],
+    const aimed = act(setup(), {
+      type: "playCard",
+      player: "ana",
+      card: "pressure",
     });
-    expect(getCard("pressure")?.canPlay(state, "ana")).toBe(false);
-    expect(playPressure(state)).toBe(state);
+    expect(act(aimed, { type: "chooseTarget", target: "ana" })).toBe(aimed);
   });
 
-  it("is played only on your turn", () => {
+  it("can be played on another player's turn", () => {
     const state = setup({ hands: { bruno: [up("pressure")] } });
-    expect(playPressure(state, "bruno")).toBe(state);
+    expect(pressures(playPressure(state, "carla", "bruno"))).toMatchObject([
+      { from: "bruno", on: "carla", spent: false },
+    ]);
   });
 });

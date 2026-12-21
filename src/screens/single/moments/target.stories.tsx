@@ -15,6 +15,7 @@ import type {
   PlayerId,
 } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { davisPressure } from "../../../fixtures/card-pressure-anytime";
 import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
@@ -41,6 +42,8 @@ const effect = (card: CardId, on: PlayerId, id: number): ActiveEffect => ({
 
 interface Setup {
   card: CardId;
+  /** Davi plays Pressure on Nina's turn instead. */
+  byDavi?: boolean;
   /** Over the cast's Leo curse. */
   effects?: ActiveEffect[];
   out?: PlayerId[];
@@ -91,7 +94,7 @@ function aiming(setup: Setup, now: number): GameState {
         called: ["P", "A", "O", "D", "E"],
         startingPlayer: "nina",
       }),
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [effect("curse", "leo", 1), ...(setup.effects ?? [])],
       nextId: 10,
     }),
@@ -100,19 +103,21 @@ function aiming(setup: Setup, now: number): GameState {
     now - 22_000,
   );
   const play: ActionInput = { type: "playCard", player: "nina", card };
-  const played = setup.byHand
-    ? {
-        ...turn,
-        phase: {
-          kind: "choosingTarget" as const,
-          play: { player: "nina", card },
-        },
-        players: turn.players.map((p) =>
-          p.id === "nina" ? { ...p, hand: [] } : p,
-        ),
-        lastAction: { ...play, now, seed: 1 },
-      }
-    : reduce(turn, { ...play, now, seed: 1 });
+  const played = setup.byDavi
+    ? davisPressure(turn, now)
+    : setup.byHand
+      ? {
+          ...turn,
+          phase: {
+            kind: "choosingTarget" as const,
+            play: { player: "nina", card },
+          },
+          players: turn.players.map((p) =>
+            p.id === "nina" ? { ...p, hand: [] } : p,
+          ),
+          lastAction: { ...play, now, seed: 1 },
+        }
+      : reduce(turn, { ...play, now, seed: 1 });
   const paused = setup.pause
     ? {
         ...reduce(played, {
@@ -217,6 +222,31 @@ export const BlockUnavailable: Story = {
       type: "chooseTarget",
       target: "leo",
     });
+  },
+};
+
+/** Davi's Pressure on Nina's turn: she can be picked, he isn't listed, and her time is stopped. */
+export const OutOfTurn: Story = {
+  args: { setup: { card: "block", byDavi: true }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("vez em pausa")).toBeVisible();
+    // Decision 199: no limit, so no pill.
+    await expect(
+      canvasElement.querySelector('[data-part="cancel-pill"]'),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeEnabled();
+    await expect(
+      canvas.queryByRole("button", { name: "Atacar Davi" }),
+    ).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Atacar Nina" }));
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "chooseTarget",
+      target: "nina",
+    });
+    await expect(phaseOf(canvasElement)).toBe("turn");
   },
 };
 
@@ -353,7 +383,7 @@ export const MenuOpen: Story = {
   },
 };
 
-/** A pause carried in by undo: no pick, key or Cancelar, only Continuar and Desfazer. */
+/** A pause carried in by undo: no pick or key, a grey Cancelar, and only Continuar and Desfazer in the line. */
 export const Paused: Story = {
   args: {
     setup: { card: "block", pause: "manual" },
@@ -363,7 +393,9 @@ export const Paused: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /Atacar/ })).toBeNull();
-    await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeDisabled();
     await userEvent.keyboard("3");
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).not.toHaveBeenCalled();

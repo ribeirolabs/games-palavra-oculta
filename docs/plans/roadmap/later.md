@@ -1,6 +1,6 @@
 # Later
 
-Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on 2026-12-19, with its plan on the branch `wire-admin-shortcuts`. The others are from 2026-12-19 and have no plan. `wire-admin-shortcuts` and `card-cancel-window` are also in [later.md](../../scope/later.md).
+Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on 2026-12-19, with its plan on the branch `wire-admin-shortcuts`. The others are from 2026-12-19 and have no plan. `wire-admin-shortcuts` is also in [later.md](../../scope/later.md).
 
 ## To do
 
@@ -12,29 +12,29 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### card-cancel-window
+### anim-idle
 
-- **Goal:** Give a played card only a short window to be cancelled from its picker (target, X-Ray position, Card Steal, Banned Letter), so Cancelar can't be used to stall and get the time back (owner decision 114). Its length and what Cancelar does after it are still open.
-- **Covers:** later.md (Cancel window for played cards), owner decisions 110 and 114
+- **Goal:** Idle motion on the TV stage: a light crosses the current player's panel every 6 s; while their timer is in its warning the panel shakes once a second, twice as hard in the last 3, and stays still while paused; the stage hand's cards float one after the other, only rare ones also glow, and a waiting Double stays still; a card shown on its own turns slowly in 3D (card details, earned, bought and last-place card, attack and defense, target choice, X-Ray pick, after-miss offer); the word's closed tiles turn slowly in 3D, one after the other, while open letters stay still; the small cards in the other players' TV panels turn slowly in 3D, out of step with each other. 3D turns follow a smooth circle. Motion grows from rest after a card lands and goes flat as it leaves. In the timer warning the light and the other players' small cards settle, so only the panel shakes in the top row. While paused the light, hand, tiles and small cards settle and stay still; a card shown on its own keeps turning. Nothing moves with reduced motion.
+- **Covers:** owner decision 206, design's answer in `inbox/dev/anim-idle.md` and `docs/design/animations/index.html` ("Em repouso", values in `IDLE` and `SHAKE`), the prototypes at commits 6a67d09, 325e287 and 7b537b7 on `refs/heads/idle-animations` (not for merge as is)
 - **Files owned:** Set by its plan
-- **Depends on:** wire-card-target, wire-card-position, wire-card-steal, wire-card-letter
-- **Done when:** Set by its plan, once the owner settles the window.
+- **Depends on:** anim-all-or-nothing (its scenes measure the hand cards anim-idle moves). Design approved (857335a)
+- **Done when:** The motions are built to the design's values, with stories.
 
-### anim-attack-open
+### ui-tile-points
 
-- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
-- **Covers:** design `animations` (`opening`)
+- **Goal:** While a Double is in play, the word's closed tiles show what a called letter earns ("+2", "+4"...), with the same look as the round end's tile points. Nothing without a Double; Tudo ou nada never shows them, since it only affects the word guess. TV, single screen and host panel.
+- **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
+- **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
+- **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing. Implementation waits for all three
+- **Done when:** As its plan says.
+
+### play-sounds
+
+- **Goal:** Play the game's sounds: one shared player that loads the files, follows the animations' timings (reduced motion included) and sets each sound's volume and play speed. Starts with the right letter (`letter-right`, `card-turn`, `points-up`), so a later sound only needs its file and an entry in a list. With the TV and the admin both open, only the admin window plays. No mute button.
+- **Covers:** scope technical.md (Sound) and `docs/design/sounds.md` ("A right letter, step by step", "Notes for wiring"), both on branch `sound-map` until it merges
 - **Files owned:** Set by its plan
-- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
-- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
-
-### drop-turn-counters
-
-- **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
-- **Covers:** cleanup, from the cards-mid-turn plan
-- **Files owned:** Set by its plan
-- **Depends on:** cards-mid-turn (merged), and every other open branch being merged
-- **Done when:** The three fields are gone and all checks pass.
+- **Depends on:** the `sound-map` branch, which merges when the owner says so
+- **Done when:** Calling a right letter plays its three sounds at the times in sounds.md, once per copy of the letter for the last two and with `points-up` rising a step each time; undo replays nothing; no sound gives away the word or a face-down defense; and all checks pass. Not blocking: background music and how long the clock ticks are still open.
 
 ## Done
 
@@ -53,3 +53,75 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by its plan
 - **Depends on:** wire-card-position, wire-card-target, wire-card-steal, wire-card-letter, anim-ban-letter (merges first)
 - **Done when:** Stories cancel each picker's card and play the reverse motion with these timings, from exported constants (owner decision 101).
+
+### round-end-points
+
+- **Goal:** Show where each player's points of the round came from on all three round ends (design idea 3, "Faixas empilhadas": gold for word points, rust for a Toll share, a thinner grey "Letras +N" for letter points). Keep word points and letter points apart in the engine, and show on the tiles what each letter really paid ("+4" with Double, "+6" with All or Nothing), not always "+2".
+- **Covers:** owner request of 2026-12-20 (owner decisions), `docs/design/screens/round-end-points-ideas.html`, design's answer to `inbox/design/round-end-points.md`
+- **Files owned:** Set by its plan. Likely `C/RoundEnd`, `C/Pedestal`, `C/WordBoard`, `AN/anim-round-end.tsx`, `E/types.ts`, `A/guessWord.ts`, `S/RoundResults.tsx` and the round-end texts
+- **Depends on:** Needs design (inbox). `E/types.ts` changes go one at a time (card-pressure-anytime, anim-remove-letters)
+- **Done when:** The three round ends show the bands for every player and the real points on the tiles, with tests and stories.
+
+### anim-remove-letters
+
+- **Goal:** Animate Eliminar 1 letra and Eliminar 3 letras on the TV and the single screen, so it's clear which letters the card removed. The host's panel also highlights them (owner decisions). Today they turn red in the same frame as the click. Needs a new engine event with the removed letters; the cards send none today.
+- **Covers:** cards.md (Remove 1 Letter, Remove 3 Letters), owner request of 2026-12-20, design's answer to `inbox/design/anim-remove-letters.md`
+- **Files owned:** Set by its plan
+- **Depends on:** anim-ban-letter (merged), and anim-attack-open where its plan finds shared files (`AN/index.tsx`, `AN/motion.ts`)
+- **Done when:** Stories play one letter and three letters, with timings from exported constants (owner decision 101).
+
+### anim-attack-open
+
+- **Goal:** Animate playing a target or steal card on the TV and the single screen: the card flies to the centre, then the board splits and the player list comes in. Today those cards snap in, and after anim-cancel-play they fly back on Cancelar.
+- **Covers:** design `animations` (`opening`)
+- **Files owned:** Set by its plan
+- **Depends on:** anim-ban-letter (its `cardPlayed` event), anim-cancel-play
+- **Done when:** Stories play the opening of a target card and of Card Steal, with timings from exported constants (owner decision 101).
+
+### double-whole-turn
+
+- **Goal:** Once played, Double doubles every point the player makes until that turn ends. Earlier points stay as they were, and the card stays lifted in the hand until the turn is over.
+- **Covers:** cards.md (Double, X-Ray), screens.md (Word value), owner decisions of 2026-12-20
+- **Files owned:** Listed in its plan, `docs/plans/double-whole-turn.md`
+- **Depends on:** nothing. Likely conflicts: `motion.ts` with anim-attack-open and anim-remove-letters; `anim-card-play.tsx` with anim-attack-open; `anim-ban-letter.tsx`, `types.ts` and `AdminTurn/` with anim-remove-letters
+- **Done when:** As the plan says.
+
+### check-words
+
+- **Goal:** The words page: in split mode, the host sees the game's words before round 1 and can redraw or edit any of them.
+- **Covers:** screens.md (Words page), rules.md (Word list), owner decisions of 2026-12-20, `docs/design/screens/host-panel-words.html`, design's answer in `inbox/dev/next-word-swap.md`
+- **Files owned:** Set by its plan
+- **Depends on:** Set by its plan
+- **Done when:** The page works as the scope says, with tests and stories.
+
+### round-end-double
+
+- **Goal:** Give Double its own band on the three round-end pedestals: the points the player had only because of Double. The other bands show their points without Double, so the bands add up to the round's points. After a doubled word, Double's band opens before any Toll takes its share.
+- **Covers:** rules.md (Round end), cards.md (Double), owner request of 2026-12-20, the spec and the Toll answer in `inbox/dev/round-end-double.md`, the five Double frames of `docs/design/screens/tv-round-end-points.html` and `rd_dobro` in the animations
+- **Files owned:** As in its plan, `docs/plans/round-end-double.md`
+- **Depends on:** double-whole-turn (merged); the design wait is over. Approved and being built.
+- **Done when:** The three round ends show Double's points, with tests and stories.
+
+### drop-turn-counters
+
+- **Goal:** Remove `turn.cardsPlayed`, `turn.lettersCalled` and `turn.guesses`, which no production code reads after cards-mid-turn (decision 172) but which stay in fixtures, tests and stories.
+- **Covers:** cleanup, from the cards-mid-turn plan
+- **Files owned:** Set by its plan
+- **Depends on:** cards-mid-turn (merged), and every other open branch being merged
+- **Done when:** The three fields are gone and all checks pass.
+
+### engine-card-play-time
+
+- **Goal:** Record in the engine the turn time left at the play and at the Card Steal pick's opening, plus a pure helper for the cancel window. Split out of card-cancel-window (owner-approved).
+- **Covers:** owner decisions of card-cancel-window (195 to 197 and 199 to 201)
+- **Files owned:** Set by its plan, on the card-cancel-window branch. Changes `E/types.ts`: it and engine-bet-view merge one after the other
+- **Depends on:** engine-bet-view (same files `E/types.ts`, `E/view.ts`; it merges first and this rebases). card-cancel-window depends on it
+- **Done when:** The time is recorded at both moments, with tests and a helper test.
+
+### card-cancel-window
+
+- **Goal:** Give a played card a 5-second window, on the turn timer, to be cancelled from its picker (target, X-Ray position, Card Steal, Banned Letter), so Cancelar can't be used to stall and get the time back (owner decisions 114 and the three of 2026-12-20). After the window Cancelar is disabled and the pick must be finished; the host's Desfazer isn't limited. The window shows on the admin, the single screen and the TV.
+- **Covers:** Cancel window for played cards (no longer in scope/later.md), owner decisions 110 and 114 and the new ones
+- **Files owned:** Set by its plan
+- **Depends on:** engine-card-play-time (merges first); wire-card-target, wire-card-position, wire-card-steal, wire-card-letter (merged). Needs design (inbox): `inbox/design/card-cancel-window.md`
+- **Done when:** As its plan says.

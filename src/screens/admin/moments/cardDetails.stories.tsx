@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
@@ -15,7 +16,14 @@ import {
   makeState,
   sampleSettings,
 } from "../../../fixtures";
+import {
+  betGame,
+  expectReason,
+  type BetSetup,
+} from "../../../fixtures/all-or-nothing-closed";
 import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
+import { t } from "../../../i18n";
+import type { Dispatch } from "../../../storage/useGame";
 import { AdminScreen } from "../AdminScreen";
 import { at, expectPage, viewport } from "../pageCheck";
 
@@ -55,7 +63,7 @@ function game({
       revealed: [0, 1, 2, 4, 5, 9, 12],
       called: ["P", "A", "O", "D", "E", "S"],
     }),
-    turn: { player: turnOf, lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: turnOf },
     ...state,
   });
   if (base.phase.kind !== "turn" && base.phase.kind !== "reaction") return base;
@@ -197,6 +205,55 @@ export const OpenFromTurn: Story = {
   },
 };
 
+/** Every action goes through the engine, and is recorded by `dispatch`. */
+function Live({ dispatch }: { dispatch: Dispatch }) {
+  const [state, setState] = useState(() => game({ turnOf: "nina" }));
+  return (
+    <AdminScreen
+      state={state}
+      dispatch={(action) => {
+        dispatch(action);
+        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+      }}
+    />
+  );
+}
+
+/** Opened from the turn controls, Nina's X-Ray plays from its details too. */
+export const PlayFromDetails: Story = {
+  render: (args) => <Live dispatch={args.dispatch} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const cards = canvas.getAllByRole("button", { name: "Raio-X" });
+    await userEvent.click(cards.at(-1)!);
+    await expect(canvas.getByText("Raio-X na TV")).toBeVisible();
+    const play = canvas.getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeEnabled();
+    await userEvent.click(play);
+    const calls = (args.dispatch as ReturnType<typeof fn>).mock.calls;
+    await expect(calls.slice(-2).map((c) => c[0])).toEqual([
+      sent("closeCardDetails"),
+      sent("playCard", { player: "nina", card: "x-ray" }),
+    ]);
+  },
+};
+
+/** Nina's face-down Capture has no Jogar. */
+export const FaceDownNoPlay: Story = {
+  args: {
+    state: open(game({ turnOf: "nina" }), {
+      kind: "hand",
+      owner: "nina",
+      index: 2,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole("button", { name: /^Jogar$/ }),
+    ).toBeNull();
+  },
+};
+
 const long = (details: CardDetails) =>
   open(
     game({
@@ -222,4 +279,62 @@ export const FaceDown960x600: Story = {
   args: { state: long({ kind: "hand", owner: "davi", index: 2 }) },
   globals: at("960x600"),
   play: ({ canvasElement }) => expectPage(canvasElement),
+};
+
+/** Tudo ou nada opened from Nina's hand: Jogar is grey, with this reason under it. */
+const betClosed = (
+  setup: BetSetup,
+  reason: "half" | "active" | "noPoints",
+): Story => ({
+  args: {
+    state: open(betGame("split", setup), {
+      kind: "hand",
+      owner: "nina",
+      index: 0,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const play = within(canvasElement).getByRole("button", { name: /^Jogar$/ });
+    await expect(play).toBeDisabled();
+    await expectReason(canvasElement, reason);
+    await expect(play).toHaveAccessibleDescription(
+      t(`all-or-nothing-closed.${reason}`),
+    );
+    await expectPage(canvasElement);
+  },
+});
+
+export const BetClosedHalf: Story = betClosed({ called: "aeo" }, "half");
+export const BetClosedActive: Story = betClosed({ bet: true }, "active");
+export const BetClosedNoPoints: Story = betClosed(
+  { roundPoints: 0 },
+  "noPoints",
+);
+/** Half open and no points: the half-open one shows. */
+export const BetClosedBoth: Story = betClosed(
+  { called: "aeo", roundPoints: 0 },
+  "half",
+);
+
+/** The bet already on, opened after half of the word is open: Jogar is grey, and no reason shows. */
+export const PlayedBetClosed: Story = {
+  args: {
+    state: open(betGame("split", { called: "aeo", bet: true, hand: [] }), {
+      kind: "waiting",
+      owner: "nina",
+      card: "all-or-nothing",
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeDisabled();
+    await expectReason(canvasElement, null);
+  },
+};
+
+/** The narrowest window, with the longest reason. */
+export const BetClosed960x600: Story = {
+  ...BetClosedHalf,
+  globals: at("960x600"),
 };

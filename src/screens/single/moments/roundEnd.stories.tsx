@@ -24,7 +24,7 @@ function game(revealed: number[], state?: Partial<GameState>): GameState {
         makePlayer("leo", { name: "Leo", score: 2 }),
       ],
       round: makeRound({ word: "queijo", revealed }),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       nextId: 100,
       ...state,
     }),

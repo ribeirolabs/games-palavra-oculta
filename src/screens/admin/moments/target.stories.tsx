@@ -15,6 +15,7 @@ import type {
   PlayerId,
 } from "../../../engine/types";
 import { makePlayer, makeRound, makeState } from "../../../fixtures";
+import { davisPressure } from "../../../fixtures/card-pressure-anytime";
 import { crowd, longRound } from "../../../fixtures/ui-admin-moments-smaller";
 import { t } from "../../../i18n";
 import type { Dispatch } from "../../../storage/useGame";
@@ -42,6 +43,8 @@ const effect = (card: CardId, on: PlayerId, id: number): ActiveEffect => ({
 
 interface Setup {
   card: CardId;
+  /** Davi plays Pressure on Nina's turn instead. */
+  byDavi?: boolean;
   /** Over the cast's Leo curse. */
   effects?: ActiveEffect[];
   out?: PlayerId[];
@@ -91,7 +94,7 @@ function aiming(setup: Setup, now: number): GameState {
         startingPlayer: "nina",
         ...(long && longRound),
       }),
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [effect("curse", "leo", 1), ...(setup.effects ?? [])],
       nextId: 10,
     }),
@@ -100,19 +103,21 @@ function aiming(setup: Setup, now: number): GameState {
     now - 60_000 + (setup.leftMs ?? 38_000),
   );
   const play: ActionInput = { type: "playCard", player: "nina", card };
-  const played = setup.byHand
-    ? {
-        ...turn,
-        phase: {
-          kind: "choosingTarget" as const,
-          play: { player: "nina", card },
-        },
-        players: turn.players.map((p) =>
-          p.id === "nina" ? { ...p, hand: [] } : p,
-        ),
-        lastAction: { ...play, now, seed: 1 },
-      }
-    : reduce(turn, { ...play, now, seed: 1 });
+  const played = setup.byDavi
+    ? davisPressure(turn, now)
+    : setup.byHand
+      ? {
+          ...turn,
+          phase: {
+            kind: "choosingTarget" as const,
+            play: { player: "nina", card },
+          },
+          players: turn.players.map((p) =>
+            p.id === "nina" ? { ...p, hand: [] } : p,
+          ),
+          lastAction: { ...play, now, seed: 1 },
+        }
+      : reduce(turn, { ...play, now, seed: 1 });
   const paused = setup.pause
     ? {
         ...reduce(played, {
@@ -213,6 +218,29 @@ export const Block: Story = {
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(marks(canvasElement, "block")).toBe(1);
+  },
+};
+
+/** Davi's Pressure on Nina's turn: she can be picked, he isn't listed, and her time is stopped. */
+export const OutOfTurn: Story = {
+  args: { setup: { card: "block", byDavi: true }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(ringArc(canvasElement)).not.toHaveClass("stroke-gold-260");
+    // Decision 199: no limit, so no bar.
+    await expect(
+      canvasElement.querySelector('[data-part="cancel-bar"]'),
+    ).toBeNull();
+    await expect(cancelButton(canvasElement)).toBeEnabled();
+    await expect(
+      canvas.queryByRole("button", { name: "Atacar Davi" }),
+    ).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Atacar Nina" }));
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "chooseTarget",
+      target: "nina",
+    });
+    await expect(phaseOf(canvasElement)).toBe("turn");
   },
 };
 

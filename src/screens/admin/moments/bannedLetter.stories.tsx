@@ -102,7 +102,7 @@ function picking(setup: Setup, now: number): GameState {
         ...setup.round,
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [curse(1, "leo"), curse(2, "nina")],
       nextId: 10,
     }),
@@ -254,7 +254,8 @@ export const TimeUp: Story = {
     await expect(within(canvasElement).getByRole("timer")).toHaveTextContent(
       /^0$/,
     );
-    await expect(cancelButton(canvasElement)).toBeEnabled();
+    // The cancel window ends with the turn's time.
+    await expect(cancelButton(canvasElement)).toBeDisabled();
     await userEvent.click(ban(canvasElement, "B"));
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(

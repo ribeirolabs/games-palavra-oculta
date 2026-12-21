@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { Startup, type StartupProps } from "../components/Startup/Startup";
+import { isStartKey } from "../components/Startup/startKey";
 import { frameSize } from "../components/Startup/variants";
 import { ease, reducedMotion, shake, SHAKE, timeline } from "./motion";
 
@@ -140,7 +141,23 @@ export function StartupIntro(props: StartupProps) {
       2,
     );
 
+    // A key while the intro plays jumps to its end instead of reaching the
+    // screen's own key handler: capture runs before it on the same window.
+    const skip = (event: KeyboardEvent) => {
+      if (!isStartKey(event)) return;
+      const live = el.getAnimations({ subtree: true });
+      if (!live.length) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      live.forEach((animation) => animation.finish());
+      if (action) action.inert = false;
+    };
+    // The TV has no keyboard to answer
+    if (props.mode === "notebook")
+      window.addEventListener("keydown", skip, true);
+
     return () => {
+      window.removeEventListener("keydown", skip, true);
       stop();
       if (action) action.inert = false;
     };

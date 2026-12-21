@@ -1,5 +1,6 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { DROP } from "../animations/anim-double.timing";
 import { panelScore } from "../animations/motion";
 import { positionsOf } from "../engine/word";
 import { startTimer } from "../engine/timer";
@@ -15,12 +16,18 @@ import { t } from "../i18n";
 import { makePlayer, makeRound, makeState, sampleSettings } from ".";
 import { down, up } from "./wire-reaction";
 
-// Games with a played Double, and what their scenes show, for the stories of
+// Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
 // anim-double and anim-letter.
 
 export interface DoubleSetup {
-  /** Doubles already waiting. */
+  /** Doubles already active. */
   doubles?: number;
+  /** The well the Doubles wait in. */
+  doubleSlot?: number;
+  /** Nina's played Tudo ou nada waits in this well. */
+  betSlot?: number;
+  /** Letters in a row, of the three that give a card. */
+  streak?: number;
   /** Nina's held cards. */
   hand?: CardId[];
   /** Instead of "aeroporto". */
@@ -43,6 +50,9 @@ export interface DoubleSetup {
 export function doubleGame(
   {
     doubles = 1,
+    doubleSlot = 0,
+    betSlot,
+    streak = 1,
     hand = ["x-ray"],
     word = "aeroporto",
     called = "aotms",
@@ -82,7 +92,7 @@ export function doubleGame(
           name: crowd ? "Maria Eduarda Albuquerque" : "Nina",
           score: 17,
           roundPoints: 4,
-          streak: 1,
+          streak,
           wrongGuesses: alone ? 1 : 0,
           hand: hand.map(up),
         }),
@@ -112,7 +122,7 @@ export function doubleGame(
         startingPlayer: "bia",
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
+      turn: { player: "nina" },
       phase: picking
         ? {
             kind: "choosingPosition",
@@ -121,8 +131,11 @@ export function doubleGame(
         : { kind: "turn" },
       effects: [
         ...Array.from({ length: doubles }, (_, i) =>
-          effect(i + 1, "double", "nina", 0),
+          effect(i + 1, "double", "nina", doubleSlot),
         ),
+        ...(betSlot === undefined
+          ? []
+          : [effect(8, "all-or-nothing", "nina", betSlot)]),
         ...(cursed ? [effect(9, "curse", "leo")] : []),
       ],
       nextId: 100,
@@ -144,7 +157,10 @@ const hands = (root: HTMLElement) => [
 export const realHand = (root: HTMLElement) => hands(root)[0];
 export const realPile = (root: HTMLElement) =>
   realHand(root)?.querySelector('[data-part="waiting-double"]');
-/** The used Double, in the old hand's copy. */
+/** The played Tudo ou nada. */
+export const realBet = (root: HTMLElement) =>
+  realHand(root)?.querySelector<HTMLElement>('[data-part="waiting-bet"]');
+/** The Double in the old hand's copy. */
 export const oldPile = (root: HTMLElement) =>
   root.querySelector('[data-part="before"] [data-part="waiting-double"]');
 export const offers = (root: HTMLElement) =>
@@ -164,16 +180,25 @@ export const handCards = (root: HTMLElement) =>
 export const part = (root: HTMLElement, name: string) =>
   root.querySelector<HTMLElement>(`[data-part="${name}"]`);
 
-/** What `read` finds on `el` in the first frame of its moves. Default: its box. */
+/** What `read` finds on `el` in the first frame of its moves, and its place's. Default: its box. */
 export function atStart(el: HTMLElement): DOMRect;
 export function atStart<T>(el: HTMLElement, read: (el: HTMLElement) => T): T;
 export function atStart(
   el: HTMLElement,
   read: (el: HTMLElement) => unknown = (el) => el.getBoundingClientRect(),
 ) {
-  const running = el.getAnimations();
+  const running: Animation[] = [];
+  const hand = `[aria-label="${t("ui-stage-footer.hand")}"]`;
+  for (let e: Element | null = el; e && !e.matches(hand); e = e.parentElement) {
+    running.push(...e.getAnimations());
+    // Only a card in the hand has a place.
+    if (!el.closest(hand)) break;
+  }
   const times = running.map((move) => move.currentTime);
-  for (const move of running) move.currentTime = 0;
+  // Some start later in their scene; a negative delay is already on its way.
+  const delays = running.map((move) => move.effect?.getTiming().delay ?? 0);
+  const first = Math.max(0, Math.min(...delays));
+  for (const move of running) move.currentTime = first;
   const value = read(el);
   running.forEach((move, i) => (move.currentTime = times[i]!));
   return value;
@@ -183,11 +208,17 @@ export const near = (a: DOMRect, b: DOMRect) =>
   (["x", "y", "width", "height"] as const).every(
     (side) => Math.abs(a[side] - b[side]) < 1,
   );
-/** The scenes' running moves. The turn's clock has a CSS transition of its own. */
+/** The scenes' running moves. The turn's clock has a CSS transition of its own, and the cancel window's ring drains on its own. */
 export const moves = (root: HTMLElement) =>
   root
     .getAnimations({ subtree: true })
-    .filter((move) => !(move instanceof CSSTransition));
+    .filter(
+      (move) =>
+        !(move instanceof CSSTransition) &&
+        !(move.effect as KeyframeEffect).target?.closest(
+          '[data-part="cancel-pill"]',
+        ),
+    );
 /** Waits until the scenes end and no move of theirs left a style behind. */
 export const settled = (root: HTMLElement) =>
   eventually(() => expect(moves(root)).toHaveLength(0));
@@ -249,16 +280,18 @@ const clickable = (root: HTMLElement, name: string) => {
 export const clearlyThere = (pile: Element | null | undefined) =>
   shown(pile) && Number(getComputedStyle(pile!).opacity) > 0.9;
 
-/** The host's line offers Second Chance only once the Double has gone. */
-export async function offersAfterDouble(root: HTMLElement) {
-  const use = t("wire-after-miss.use");
-  const early = record(
-    () => clearlyThere(oldPile(root)) && clickable(root, use),
-  );
+/** The host's line offers Second Chance with the stage's real hand, not after a drop. */
+export async function offersAtOnce(root: HTMLElement) {
   await act(root);
-  await doubleLeaves(root);
-  await eventually(() => expect(clickable(root, use)).toBe(true));
-  await expect(early.stop()).toEqual([false]);
+  await eventually(() => {
+    expect(shown(offers(root))).toBe(true);
+    expect(shown(realPile(root))).toBe(true);
+  });
+  const at = performance.now();
+  await eventually(() =>
+    expect(clickable(root, t("wire-after-miss.use"))).toBe(true),
+  );
+  await expect(performance.now() - at).toBeLessThan(DROP * 1000 * 0.7);
 }
 
 /** Plays the story's next action. */
@@ -271,8 +304,30 @@ export const undo = (root: HTMLElement) =>
 export const eventually = (check: () => void) =>
   waitFor(check, { timeout: 15_000, interval: 16 });
 
-/** Waits for the used Double to show, then to leave. */
+/** Waits for the Double to show in the old hand, then to leave. */
 export async function doubleLeaves(root: HTMLElement) {
   await eventually(() => expect(shown(oldPile(root))).toBe(true));
   await eventually(() => expect(shown(oldPile(root))).toBe(false));
+}
+
+/** How many times the real badge grows, until `stop()`. */
+export function badgePops(root: HTMLElement) {
+  const big = record(() => {
+    const badge = realPile(root)?.querySelector('[data-part="double-badge"]');
+    return !!badge && parseFloat(getComputedStyle(badge).scale) > 1;
+  });
+  return { stop: () => big.stop().filter(Boolean).length };
+}
+
+/** Plays the next action: the Double never moves, in the old hand or the real one. */
+export async function staysPut(root: HTMLElement) {
+  const tops = record(() => {
+    const el = [oldPile(root), realPile(root)].find(shown);
+    return el ? Math.round(el.getBoundingClientRect().top) : null;
+  });
+  await act(root);
+  await eventually(() => expect(shown(oldPile(root))).toBe(true));
+  await eventually(() => expect(oldPile(root)).toBeNull());
+  const seen = tops.stop().filter((top) => top !== null);
+  await expect(new Set(seen).size).toBe(1);
 }

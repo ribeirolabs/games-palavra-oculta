@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { t } from "../../i18n";
 import * as styles from "./variants";
@@ -15,6 +21,8 @@ export interface HostAction {
   /** `accent` is a text button in gold, as "Chutar a palavra" at zero; `neutral` is framed in grey, as "Não usar". */
   tone?: "plain" | "accent" | "outline" | "neutral" | "gold" | "danger";
   disabled?: boolean;
+  /** One line at the left of the button, as why Jogar is greyed. It is never cut: the status gives way. */
+  note?: ReactNode;
   onClick: () => void;
 }
 
@@ -48,14 +56,20 @@ function ActionButton({
     tone: action.tone,
     disabled: action.disabled ?? false,
   });
-  return (
+  const noteId = useId();
+  const button = (
     <button
       type="button"
       disabled={action.disabled}
+      aria-describedby={action.note ? noteId : undefined}
       aria-keyshortcuts={action.shortcut}
       onClick={action.onClick}
       data-short={action.shortLabel ? "" : undefined}
-      className={s.base()}
+      className={s.base({
+        className: action.note
+          ? styles.fadeOff({ off: action.disabled ?? false })
+          : undefined,
+      })}
     >
       <span className={s.row()}>
         {action.icon}
@@ -71,6 +85,13 @@ function ActionButton({
         </span>
       )}
     </button>
+  );
+  if (!action.note) return button;
+  return (
+    <div className="flex shrink-0 items-center gap-4">
+      <div id={noteId}>{action.note}</div>
+      {button}
+    </div>
   );
 }
 
@@ -139,7 +160,11 @@ export function HostControls({
   // The line tightens by its own width, so a story can set it.
   return (
     <div className="@container">
-      <div ref={lineRef} className={styles.line({ tone })}>
+      <div
+        ref={lineRef}
+        data-part="host-controls"
+        className={styles.line({ tone })}
+      >
         <div className="flex min-w-0 items-center gap-4.5">
           {lead && <ActionButton action={lead} />}
           {status && (

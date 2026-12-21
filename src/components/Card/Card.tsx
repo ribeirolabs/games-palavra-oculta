@@ -20,6 +20,8 @@ export interface CardProps {
   card: CardFace;
   /** The admin's: "row" in the player rows, and "panel", as wide as its place, in the turn's hand. */
   size?: "mini" | "hand" | "detail" | "row" | "panel";
+  /** "hand" and "panel" only: one of four places, so its name changes size to stay readable. */
+  narrow?: boolean;
   disabled?: boolean;
   /** When given, the card is a button (open the card details). */
   onClick?: () => void;
@@ -53,6 +55,7 @@ function lookOf(id: CardId): CardType | "defense" {
 export function Card({
   card,
   size = "hand",
+  narrow = false,
   disabled = false,
   onClick,
   className,
@@ -63,7 +66,7 @@ export function Card({
   const look = back ? backLook[back] : faceLook!;
   const rarity = id ? rarityOf[id] : null;
   const rare = back ? back === "rare" : rarity === "rare";
-  const s = styles({ look, rare, size, disabled });
+  const s = styles({ look, rare, size, narrow, disabled });
 
   const name = id
     ? t(`i18n-cards.${id}.name`)
@@ -104,7 +107,9 @@ export function Card({
             )}
             <div className={s.medallion()}>{icon}</div>
             {(size !== "detail" || !back) && (
-              <div className={s.label()}>{name}</div>
+              <div data-part="card-name" className={s.label()}>
+                {name}
+              </div>
             )}
             {size === "detail" && id && rarity && faceLook && (
               <>

@@ -49,10 +49,11 @@ const players: Player[] = [
   makePlayer("rui", { name: "Rui", score: 12, hand: [up("x-ray")] }),
 ];
 
-const withCutIn = (list: Player[], ids: string[]) =>
+/** Adds the card to the hands that don't have it. */
+const withCard = (list: Player[], card: CardId, ids: string[]) =>
   list.map((p) =>
-    ids.includes(p.id) && !p.hand.some((c) => c.card === "cut-in")
-      ? { ...p, hand: [...p.hand, up("cut-in")] }
+    ids.includes(p.id) && !p.hand.some((c) => c.card === card)
+      ? { ...p, hand: [...p.hand, up(card)] }
       : p,
   );
 
@@ -69,7 +70,7 @@ function game(overrides?: Partial<GameState>): GameState {
       prizePosition: 6,
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     roundNumber: 3,
     nextId: 10,
     ...overrides,
@@ -115,32 +116,77 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** host-panel, "Começo da vez, com Fura-fila": one holder. */
+const names = (canvasElement: HTMLElement, label: RegExp) =>
+  within(canvasElement)
+    .getAllByRole("button", { name: label })
+    .map((button) => button.textContent);
+
+/** One line, with only Cut In. */
 export const Offer: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Até a vez de Nina acabar")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Davi chutou" }));
+    await expect(canvas.getByText("Furou a fila")).toBeVisible();
+    await expect(canvas.queryByText("Jogou Pressão")).toBeNull();
+    await expect(names(canvasElement, /fura a fila$/)).toEqual(["Davi"]);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Davi fura a fila" }),
+    );
     await expect(args.dispatch).toHaveBeenCalledWith(cutIn);
   },
 };
 
-/** host-panel-cut-in-two-holders: Davi then Bia, in seat order after Nina. */
-export const TwoHolders: Story = {
-  args: { state: game({ players: withCutIn(players, ["bia"]) }) },
+/** pressure-anytime, "Painel do host: só Pressão". */
+export const PressureOnly: Story = {
+  args: {
+    state: game({
+      players: players.map((p) =>
+        p.id === "davi" ? { ...p, hand: [up("pressure"), down()] } : p,
+      ),
+    }),
+  },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Quem chutou com Fura-fila?")).toBeVisible();
-    const davi = canvas.getByRole("button", { name: "Davi" });
-    const bia = canvas.getByRole("button", { name: "Bia" });
-    await expect(
-      davi.compareDocumentPosition(bia) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    await userEvent.click(bia);
+    await expect(canvas.queryByText("Furou a fila")).toBeNull();
+    await expect(canvas.getByText("Jogou Pressão")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Davi joga Pressão" }),
+    );
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "playCard",
+      player: "davi",
+      card: "pressure",
+    });
+  },
+};
+
+/** Davi and Bia have Cut In; Davi, Leo and Bia, Pressure. In turn order after Nina. */
+const both = game({
+  players: withCard(
+    withCard(players, "cut-in", ["bia"]).map((p) =>
+      p.id === "bia" ? { ...p, hand: p.hand.slice(1) } : p,
+    ),
+    "pressure",
+    ["bia", "leo", "davi"],
+  ),
+});
+
+/** host-panel-pressure-anytime: a line per card, in one box. */
+export const Both: Story = {
+  args: { state: both },
+  play: async ({ canvasElement, args }) => {
+    await expect(names(canvasElement, /fura a fila$/)).toEqual(["Davi", "Bia"]);
+    await expect(names(canvasElement, /joga Pressão$/)).toEqual([
+      "Davi",
+      "Bia",
+      "Leo",
+    ]);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Bia joga Pressão" }),
+    );
     await expect(args.dispatch).toHaveBeenCalledWith({
       type: "playCard",
       player: "bia",
-      card: "cut-in",
+      card: "pressure",
     });
   },
 };
@@ -151,15 +197,15 @@ const many: Player[] = [
   makePlayer("gui", { name: "Guilherme", score: 8 }),
 ];
 
-/** The banner is whole at the bottom of the window, with every name button inside its box and nothing spilling out. */
-async function fitsBanner(canvasElement: HTMLElement, names: string[]) {
-  const canvas = within(canvasElement);
-  const buttons = names.map((name) => canvas.getByRole("button", { name }));
-  const root = buttons[0]!.closest<HTMLElement>('[data-part="cut-in"]')!;
+/** The box is whole at the bottom of the window, outside the scroll, with every name inside it and nothing spilling out. */
+async function fitsBox(canvasElement: HTMLElement) {
+  const root = canvasElement.querySelector<HTMLElement>(
+    '[data-part="cut-in"]',
+  )!;
   await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
   const box = root.getBoundingClientRect();
   await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
-  for (const button of buttons) {
+  for (const button of within(root).getAllByRole("button")) {
     const r = button.getBoundingClientRect();
     await expect(r.left).toBeGreaterThanOrEqual(box.left);
     await expect(r.right).toBeLessThanOrEqual(box.right);
@@ -168,29 +214,22 @@ async function fitsBanner(canvasElement: HTMLElement, names: string[]) {
   }
 }
 
-/** host-panel-cut-in-many-holders: three names. */
-export const ManyHolders: Story = {
-  args: { state: game({ players: withCutIn(many, ["maria", "gui"]) }) },
-  play: async ({ canvasElement }) => {
-    await fitsBanner(canvasElement, ["Davi", "Maria Clara", "Guilherme"]);
-  },
-};
-
 const eight: Player[] = [
   ...many,
   makePlayer("caio", { name: "Caio", score: 2 }),
   makePlayer("lia", { name: "Lia", score: 5 }),
 ];
+const seven = eight.map((p) => p.id).filter((id) => id !== "nina");
+const sevenOfEach = eight.map((p) =>
+  seven.includes(p.id) ? { ...p, hand: [up("cut-in"), up("pressure")] } : p,
+);
 
-/** Eight players, seven holders: the names go under the title. */
+/** pressure-anytime, "Sete de cada": seven short names fit on one line. */
 export const SevenHolders: Story = {
-  args: {
-    state: game({
-      players: withCutIn(eight, ["bia", "leo", "maria", "gui", "caio", "lia"]),
-    }),
-  },
+  args: { state: game({ players: sevenOfEach }) },
+  globals: at("1440x900"),
   play: async ({ canvasElement }) => {
-    await fitsBanner(canvasElement, [
+    const order = [
       "Davi",
       "Maria Clara",
       "Guilherme",
@@ -198,14 +237,36 @@ export const SevenHolders: Story = {
       "Lia",
       "Bia",
       "Leo",
-    ]);
+    ];
+    await expect(names(canvasElement, /fura a fila$/)).toEqual(order);
+    await expect(names(canvasElement, /joga Pressão$/)).toEqual(order);
+    await fitsBox(canvasElement);
+    const tops = within(canvasElement)
+      .getAllByRole("button", { name: /fura a fila$/ })
+      .map((button) => button.offsetTop);
+    await expect(new Set(tops).size).toBe(1);
   },
 };
 
-/** The same banner in a short window: everything can still be reached. */
+/** The same box in a short window: everything can still be reached. */
 export const SevenHolders960x600: Story = {
   args: SevenHolders.args,
   globals: at("960x600"),
+  play: async ({ canvasElement }) => {
+    await fitsBox(canvasElement);
+    await expectPage(canvasElement);
+  },
+};
+
+export const SevenHolders2560x1080: Story = {
+  ...SevenHolders960x600,
+  globals: at("2560x1080"),
+};
+
+/** A very narrow center: the names go under each line's title. */
+export const SevenHolders480x600: Story = {
+  args: SevenHolders.args,
+  globals: at("480x600"),
   play: ({ canvasElement }) => expectPage(canvasElement),
 };
 
@@ -217,42 +278,39 @@ const longNames = players.map((p) =>
       : p,
 );
 
-/** Two long names, whole. */
+/** Two long names in each line, whole. */
 export const LongNames: Story = {
-  args: { state: game({ players: withCutIn(longNames, ["bia"]) }) },
+  args: {
+    state: game({
+      players: longNames.map((p) =>
+        p.id === "davi" || p.id === "bia"
+          ? { ...p, hand: [up("cut-in"), up("pressure")] }
+          : p,
+      ),
+    }),
+  },
   play: async ({ canvasElement }) => {
-    await fitsBanner(canvasElement, [
+    await expect(names(canvasElement, /fura a fila$/)).toEqual([
       "Maria Eduarda Albuquerque",
       "João Pedro Vasconcelos",
     ]);
+    await fitsBox(canvasElement);
   },
 };
 
-/** host-panel-cut-in-paused: grey, the button disabled. */
+export const LongNames960x600: Story = {
+  ...SevenHolders960x600,
+  args: LongNames.args,
+};
+
+/** pressure-anytime, "As duas, em pausa": grey, every name disabled. */
 export const Paused: Story = {
-  args: { then: [pause] },
+  args: { state: both, then: [pause] },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText("Volta quando o jogo continuar"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Davi chutou" }),
-    ).toBeDisabled();
-  },
-};
-
-/** host-panel-cut-in-paused-two-holders: both names disabled. */
-export const PausedTwoHolders: Story = {
-  args: {
-    state: game({ players: withCutIn(players, ["bia"]) }),
-    then: [pause],
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Quem chutou com Fura-fila?")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Davi" })).toBeDisabled();
-    await expect(canvas.getByRole("button", { name: "Bia" })).toBeDisabled();
+    for (const button of within(canvasElement).getAllByRole("button", {
+      name: /fura a fila$|joga Pressão$/,
+    }))
+      await expect(button).toBeDisabled();
   },
 };
 
@@ -270,34 +328,40 @@ export const AtLetterLimit: Story = {
     const letters = canvas.getByRole("group", { name: "Letras" });
     await expect(within(letters).queryAllByRole("button")).toHaveLength(0);
     await expect(
-      canvas.getByRole("button", { name: "Davi chutou" }),
+      canvas.getByRole("button", { name: "Davi fura a fila" }),
     ).toBeEnabled();
   },
 };
 
 const stillOffered: Story["play"] = async ({ canvasElement, args }) => {
   const canvas = within(canvasElement);
-  await expect(canvas.getByText("Davi pode usar Fura-fila")).toBeVisible();
-  await userEvent.click(canvas.getByRole("button", { name: "Davi chutou" }));
+  await expect(
+    canvas.getByRole("button", { name: "Leo joga Pressão" }),
+  ).toBeEnabled();
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Davi fura a fila" }),
+  );
   await expect(args.dispatch).toHaveBeenCalledWith(cutIn);
 };
 
-/** After Nina's first letter the banner is still there. */
+/** After Nina's first letter both lines are still there. */
 export const AfterFirstLetter: Story = {
   args: {
-    state: game({
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
-    }),
+    state: {
+      ...both,
+      turn: { player: "nina" },
+    },
   },
   play: stillOffered,
 };
 
-/** After Nina plays a card the banner is still there. */
+/** After Nina plays a card both lines are still there. */
 export const AfterCard: Story = {
   args: {
-    state: game({
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 1 },
-    }),
+    state: {
+      ...both,
+      turn: { player: "nina" },
+    },
   },
   play: stillOffered,
 };
@@ -344,12 +408,12 @@ export const GuessPaused: Story = {
   },
 };
 
-/** A card's details are open: the banner waits under them. */
+/** A card's details are open: the offers wait under them. */
 export const UnderDetails: Story = {
-  args: { state: game({ cardDetails: { owner: "nina", index: 1 } }) },
+  args: { state: { ...both, cardDetails: { owner: "nina", index: 1 } } },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).queryByText("Davi pode usar Fura-fila"),
+      within(canvasElement).queryByText(/Furou a fila|Jogou Pressão/),
     ).toBeNull();
   },
 };

@@ -1,18 +1,34 @@
 import { words, type WordEntry } from "../../words";
+import { dropDoublePart } from "../cards/double";
 import { config } from "../config";
 import { createRng, pick, type Rng } from "../rng";
 import type { ActionHandlers, ActionMeta, GameState, PlayerId } from "../types";
 import { setPauseReason } from "../timer";
 import { startTurnFrom } from "../turn";
-import { letterAt } from "../word";
+import { letterAt, wordKey } from "../word";
 import { canStartGame } from "./lobby";
 
 const vowels: readonly string[] = ["A", "E", "I", "O", "U"];
 
-/** A word not used in this game yet, or any word once every one is used. */
-export function pickWord(rng: Rng, used: readonly string[]): WordEntry {
-  const fresh = words.filter((entry) => !used.includes(entry.word));
-  return pick(rng, fresh.length > 0 ? fresh : words);
+/** The game's words that aren't among `taken`. */
+export function wordsLeft(taken: readonly string[]): WordEntry[] {
+  const keys = new Set(taken.map(wordKey));
+  return words.filter((entry) => !keys.has(wordKey(entry.word)));
+}
+
+/**
+ * A word neither used since the lobby nor listed on the words page. Once none
+ * is left, one that isn't listed, then any.
+ */
+export function pickWord(
+  rng: Rng,
+  used: readonly string[],
+  listed: readonly string[] = [],
+): WordEntry {
+  const pool = [[...used, ...listed], listed, []]
+    .map(wordsLeft)
+    .find((left) => left.length > 0);
+  return pick(rng, pool ?? words);
 }
 
 /**
@@ -38,18 +54,20 @@ function nextStarter(state: GameState): PlayerId {
 }
 
 /**
- * The next round with a fresh word, before its first turn. After the word,
- * a roll decides whether it gets a prize star (getting-cards.md). Scores, hands,
- * effects, waiting cards and pauses carry over; a carried streak is frozen
- * (rules.md, Streaks).
+ * The next round, before its first turn, with the next checked word, or a fresh
+ * one when none is left. After the word, a roll decides whether it gets a prize
+ * star (getting-cards.md). Scores, hands, effects, waiting cards and pauses
+ * carry over; a carried streak is frozen (rules.md, Streaks).
  */
 export function newRound(state: GameState, meta: ActionMeta): GameState {
   const rng = createRng(meta.seed, "startRound");
-  const { word, category } = pickWord(rng, state.usedWords);
+  const [listed, ...rest] = state.words ?? [];
+  const { word, category } = listed ?? pickWord(rng, state.usedWords);
   return {
     ...state,
     roundNumber: state.roundNumber + 1,
     usedWords: [...state.usedWords, word],
+    ...(listed && { words: rest }),
     round: {
       word,
       category,
@@ -63,7 +81,7 @@ export function newRound(state: GameState, meta: ActionMeta): GameState {
       startingPlayer: nextStarter(state),
     },
     players: state.players.map((p) => ({
-      ...p,
+      ...dropDoublePart(p),
       roundPoints: 0,
       wrongGuesses: 0,
       wrongLetters: 0,

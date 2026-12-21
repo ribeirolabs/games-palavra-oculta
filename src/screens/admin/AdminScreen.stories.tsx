@@ -18,6 +18,8 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
+import { betGame, expectReason } from "../../fixtures/all-or-nothing-closed";
+import { davisPressure } from "../../fixtures/card-pressure-anytime";
 import { t } from "../../i18n";
 import { undoAria } from "../undo";
 import { AdminScreen, type AdminScreenProps } from "./AdminScreen";
@@ -82,7 +84,7 @@ function game(overrides?: Partial<GameState>): GameState {
       prizePosition: 6,
       startingPlayer: "bia",
     }),
-    turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "nina" },
     roundNumber: 3,
     nextId: 10,
     ...overrides,
@@ -137,14 +139,16 @@ export const Turn: Story = {
 };
 
 /** Plays Nina's card through the engine. Nobody else holds a defense, so an attack lands at once. */
-function PlayFromTurn({ card }: { card: CardId }) {
-  const [state, setState] = useState(() =>
+function PlayFromTurn({ card, davi }: { card: CardId; davi?: CardId }) {
+  const [start] = useState(() =>
     startTimer(
       game({
         players: players.map((p) =>
           p.id === "nina"
             ? { ...p, hand: [up(card)] }
-            : { ...p, hand: p.hand.filter((held) => held.faceUp) },
+            : davi && p.id === "davi"
+              ? { ...p, hand: [up(davi)] }
+              : { ...p, hand: p.hand.filter((held) => held.faceUp) },
         ),
       }),
       "turnTimer",
@@ -152,11 +156,16 @@ function PlayFromTurn({ card }: { card: CardId }) {
       Date.now(),
     ),
   );
+  const [state, setState] = useState(start);
   return (
     <AdminScreen
       state={state}
       dispatch={(action) =>
-        setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+        setState((s) =>
+          action.type === "undo"
+            ? { ...start, events: [] }
+            : reduce(s, { ...action, now: Date.now(), seed: 1 }),
+        )
       }
     />
   );
@@ -189,11 +198,107 @@ export const PlayBlock: Story = opensPick("block", "choosingTarget");
 export const PlayCurse: Story = opensPick("curse", "choosingTarget");
 export const PlayToll: Story = opensPick("toll", "choosingTarget");
 export const PlayCardSteal: Story = opensPick("card-steal", "choosingTarget");
+export const PlayPressure: Story = opensPick("pressure", "choosingTarget");
 export const PlayXRay: Story = opensPick("x-ray", "choosingPosition");
 export const PlayBannedLetter: Story = opensPick(
   "banned-letter",
   "choosingLetter",
 );
+
+/** The bright keys a card has just removed. */
+const litKeys = (root: HTMLElement) =>
+  [
+    ...(root.querySelector(`[aria-label="${t("ui-alphabet.group")}"]`)
+      ?.children ?? []),
+  ].filter((key) => key.getAnimations().length > 0);
+const removedKeys = (root: HTMLElement) =>
+  within(root).queryAllByRole("img", { name: /: eliminada$/ });
+
+const removeThree = async (root: HTMLElement) => {
+  await userEvent.click(
+    within(root).getByRole("button", {
+      name: t("ui-admin-turn-controls.playCard", {
+        card: t("i18n-cards.remove-3-letters.name"),
+      }),
+    }),
+  );
+  await expect(removedKeys(root)).toHaveLength(3);
+  await expect(litKeys(root)).toEqual(removedKeys(root));
+};
+
+/** The removed letters light up, then settle. */
+export const LettersRemoved: Story = {
+  render: () => <PlayFromTurn card="remove-3-letters" />,
+  play: async ({ canvasElement }) => {
+    await removeThree(canvasElement);
+    await waitFor(() => expect(litKeys(canvasElement)).toEqual([]), {
+      timeout: 8000,
+    });
+    await expect(removedKeys(canvasElement)).toHaveLength(3);
+  },
+};
+
+/** Calling a letter ends it at once. */
+export const LettersRemovedThenCalled: Story = {
+  render: LettersRemoved.render,
+  play: async ({ canvasElement }) => {
+    await removeThree(canvasElement);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Letra V" }),
+    );
+    await expect(litKeys(canvasElement)).toEqual([]);
+    await expect(removedKeys(canvasElement)).toHaveLength(3);
+  },
+};
+
+/** Pressure from another player ends it, and it doesn't come back with the turn. */
+export const LettersRemovedThenPressure: Story = {
+  render: () => <PlayFromTurn card="remove-3-letters" davi="pressure" />,
+  play: async ({ canvasElement }) => {
+    const button = (name: string | RegExp) =>
+      within(canvasElement).getByRole("button", { name });
+    await removeThree(canvasElement);
+    await userEvent.click(
+      button(t("wire-cut-in.playsPressure", { name: "Davi" })),
+    );
+    await expect(litKeys(canvasElement)).toEqual([]);
+    await userEvent.click(button(/Nina/));
+    await waitFor(() => expect(removedKeys(canvasElement)).toHaveLength(3));
+    await expect(litKeys(canvasElement)).toEqual([]);
+  },
+};
+
+/** An undo ends it too, and playing the card again lights the letters again. */
+export const LettersRemovedUndone: Story = {
+  render: LettersRemoved.render,
+  play: async ({ canvasElement }) => {
+    await removeThree(canvasElement);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: /^Desfazer/ }),
+    );
+    await expect(litKeys(canvasElement)).toEqual([]);
+    await expect(removedKeys(canvasElement)).toEqual([]);
+    await removeThree(canvasElement);
+  },
+};
+
+/** A reload right after the play: the saved state still has the event. */
+export const LettersRemovedOnMount: Story = {
+  args: {
+    state: reduce(game(), {
+      type: "playCard",
+      player: "nina",
+      card: "remove-1-letter",
+      now: 0,
+      seed: 1,
+    }),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expect(args.state.events).toMatchObject([{ kind: "lettersRemoved" }]);
+    await expect(removedKeys(canvasElement)).toHaveLength(1);
+    await expect(litKeys(canvasElement)).toEqual([]);
+  },
+};
 
 /** After a letter Nina can still play an advantage and an attack. */
 export const AfterALetter: Story = {
@@ -202,7 +307,7 @@ export const AfterALetter: Story = {
       players: players.map((p) =>
         p.id === "nina" ? { ...p, hand: [up("double"), up("block")] } : p,
       ),
-      turn: { player: "nina", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
     }),
   },
   play: async ({ canvas }) => {
@@ -217,10 +322,25 @@ export const AfterALetter: Story = {
   },
 };
 
-/** Only the host sees the word during a turn. */
+/** The word starts hidden; the host clicks to see it and again to hide it. */
 export const PrivateWord: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(t("screen-admin.onlyYou"))).toBeVisible();
+  play: async ({ canvas, userEvent }) => {
+    const toggle = canvas.getByRole("button", {
+      name: t("screen-admin.showWord"),
+    });
+    // Hidden tiles carry no letter at all, not just a hidden one.
+    await expect(
+      canvas.queryAllByRole("img", { name: /^\p{L}, escondida/u }),
+    ).toHaveLength(0);
+    for (const tile of canvas.queryAllByRole("img", { name: /escondida/ }))
+      await expect(tile.textContent).toMatch(/^\d+$/);
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAccessibleName(t("screen-admin.hideWord"));
+    await expect(
+      canvas.queryAllByRole("img", { name: /^\p{L}, escondida/u }).length,
+    ).toBeGreaterThan(0);
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAccessibleName(t("screen-admin.showWord"));
   },
 };
 
@@ -232,7 +352,7 @@ export const RoundEnd: Story = {
     }),
   },
   play: async ({ canvas }) => {
-    const note = canvas.getByText(t("screen-admin.onlyYou"));
+    const note = canvas.getByText(t("screen-admin.showWord"));
     await expect(note).not.toBeVisible();
     await expect(note.getBoundingClientRect().height).toBeGreaterThan(0);
   },
@@ -378,7 +498,7 @@ function PassTurns() {
             hand: [up("double")],
           }),
         ),
-        turn: { player: "teo", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+        turn: { player: "teo" },
       }),
       "turnTimer",
       { kind: "turn", owner: "teo", durationMs: 60_000 },
@@ -588,6 +708,25 @@ export const CursedBlockedOut: Story = {
   },
 };
 
+function PressuredNina({ dispatch }: Pick<AdminScreenProps, "dispatch">) {
+  const [state] = useState(() => {
+    const now = Date.now();
+    const turn = startTimer(
+      game(),
+      "turnTimer",
+      { kind: "turn", owner: "nina", durationMs: 60_000 },
+      now - 15_000,
+    );
+    return davisPressure(turn, now, "nina");
+  });
+  return <AdminScreen state={state} dispatch={dispatch} />;
+}
+
+/** Davi's Pressure just landed on Nina, who plays: the mark, and 5 seconds. */
+export const PressuredTurn: Story = {
+  render: ({ dispatch }) => <PressuredNina dispatch={dispatch} />,
+};
+
 /** With the shop on the view has no streaks, so no trays. */
 export const ShopOn: Story = {
   args: {
@@ -714,7 +853,7 @@ const fullGame = (word = "água mole em pedra dura", prizePosition = 22) =>
       prizePosition,
       startingPlayer: "p1",
     }),
-    turn: { player: "p3", lettersCalled: 1, guesses: 0, cardsPlayed: 0 },
+    turn: { player: "p3" },
     effects: [
       effect(1, "curse", "p3"),
       effect(2, "block", "p3"),
@@ -791,7 +930,7 @@ export const BrokenWord480x600: Story = pageAt(
   fullGame("liquidificador", 13),
 );
 
-/** host-panel-responsive-double: Nina played Dobro, and it waits in her hand. */
+/** host-panel-responsive-double: Nina played Dobro, and it counts until her turn ends. */
 const waiting = (hand: HeldCard[], count = 1) =>
   game({
     players: players.map((p) =>
@@ -805,7 +944,7 @@ const waiting = (hand: HeldCard[], count = 1) =>
     lastAction: { type: "playCard", player: "nina", card: "double" },
   });
 
-/** Desfazer names the Dobro, and the player's row opens its details. */
+/** Desfazer names the Dobro. It left the player's row: its place in the turn opens its details. */
 export const DoubleWaiting1440x900: Story = {
   args: { state: waiting([up("x-ray"), down()]), dispatch: fn() },
   globals: at("1440x900"),
@@ -815,7 +954,15 @@ export const DoubleWaiting1440x900: Story = {
     ).toBeEnabled();
     await expectPage(canvasElement);
     const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
-    await userEvent.click(within(row).getByRole("button", { name: "Dobro" }));
+    await expect(
+      within(row).queryByRole("button", { name: "Dobro" }),
+    ).toBeNull();
+    // Another player holds one too
+    const [inTurn, ...more] = canvas
+      .getAllByRole("button", { name: "Dobro" })
+      .filter((card) => !card.closest("[data-hand]"));
+    await expect(more).toHaveLength(0);
+    await userEvent.click(inTurn!);
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "openCardDetails",
       details: { kind: "waiting", owner: "nina" },
@@ -829,3 +976,88 @@ export const DoubleWaiting960x600: Story = pageAt(
 );
 export const DoubleWaiting2560x1080: Story = widePageAt("2560x1080");
 DoubleWaiting2560x1080.args = { state: waiting([up("double"), down()]) };
+
+/** all-or-nothing-closed: Nina's first points clear one reason, and the letter that opens half brings another. */
+export const AllOrNothingCloses: Story = {
+  render: function Closes({ dispatch }) {
+    const [state, setState] = useState(() =>
+      betGame("split", { roundPoints: 0 }),
+    );
+    return (
+      <AdminScreen
+        state={state}
+        dispatch={(action) => {
+          dispatch(action);
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+        }}
+      />
+    );
+  },
+  globals: at("1440x900"),
+  play: async ({ canvas, canvasElement }) => {
+    const bet = () =>
+      canvas.getByRole("button", {
+        name: t("ui-admin-turn-controls.playCard", {
+          card: t("i18n-cards.all-or-nothing.name"),
+        }),
+      });
+    const call = (letter: string) =>
+      userEvent.click(
+        canvas.getByRole("button", {
+          name: t("ui-alphabet.callAdmin", { letter }),
+        }),
+      );
+    await expectReason(canvasElement, "noPoints");
+    await expect(bet()).toBeDisabled();
+    await call("R");
+    await expectReason(canvasElement, null);
+    await expect(bet()).toBeEnabled();
+    await call("O");
+    await expectReason(canvasElement, "half");
+    await expect(bet()).toBeDisabled();
+    await expectPage(canvasElement);
+  },
+};
+
+/** all-or-nothing-closed: Nina's bet is on, then the letter O opens half of the word. */
+export const BetCloses: Story = {
+  render: function Closes({ dispatch }) {
+    const [state, setState] = useState(() =>
+      betGame("split", { bet: true, hand: [up("x-ray"), down()] }),
+    );
+    return (
+      <AdminScreen
+        state={state}
+        dispatch={(action) => {
+          dispatch(action);
+          setState((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+        }}
+      />
+    );
+  },
+  args: { dispatch: fn() },
+  globals: at("1440x900"),
+  play: async ({ canvas, canvasElement }) => {
+    const name = t("i18n-cards.all-or-nothing.name");
+    // It left the player's row: only its place in the turn shows it.
+    const row = canvasElement.querySelector<HTMLElement>('[data-hand="nina"]')!;
+    await expect(within(row).queryByRole("button", { name })).toBeNull();
+    await expect(canvas.getAllByRole("button", { name })).toHaveLength(1);
+    await expect(canvas.getByText("Valendo")).toBeVisible();
+    await expect(
+      canvas.getByText("Tudo ou nada vale até o fim da vez"),
+    ).toBeVisible();
+    await expect(canvas.getByText("Vale 42")).toBeVisible();
+
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: t("ui-alphabet.callAdmin", { letter: "O" }),
+      }),
+    );
+    await expect(await canvas.findByText("Vale normal")).toBeVisible();
+    await expect(canvas.queryByText("Valendo")).toBeNull();
+    await expect(canvas.getByText("Metade da palavra já aberta")).toBeVisible();
+    await expect(canvas.getByText("Vale 8")).toBeVisible();
+    await expectPage(canvasElement);
+  },
+};

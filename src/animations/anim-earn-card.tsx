@@ -2,8 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
 import { IncomingCard } from "../components/IncomingCard/IncomingCard";
-import { footer } from "../components/StageFooter/variants";
-import { wellOf } from "../components/StageFooter/wells";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
@@ -21,15 +20,18 @@ import {
 } from "./anim-earn-card.timing";
 import {
   ease,
-  extraHeight,
+  GLIDE,
+  handWell,
   home,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
+  sizeName,
   timeline,
   toLayer,
   track,
-  type Box,
   type Step,
 } from "./motion";
 
@@ -101,7 +103,8 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       length,
     }),
     inTurn: view.turn?.player === event.player && view.phase.kind === "turn",
-    well: wellOf(player.hand.length - 1 - later, player.waitingDouble),
+    // The card's place in the hand.
+    index: player.hand.length - 1 - later,
     tiles: view.tiles,
     prizePosition: view.prizePosition,
   };
@@ -124,7 +127,6 @@ export default function EarnCardAnimation({
   const card = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLDivElement>(null);
   const star = useRef<HTMLDivElement>(null);
-  const well = useRef<HTMLDivElement>(null);
   const [scene] = useState(() => sceneOf(event, view));
 
   useLayoutEffect(() => {
@@ -412,35 +414,40 @@ export default function EarnCardAnimation({
     );
     const path: Frame[] = [[0, big], ...start, [3.15, big, io]];
     let fade: Frame[] = [[3.7, { opacity: 1 }]];
-    const slot = scene.inTurn
-      ? byLabel(parts, el, "group", t("ui-stage-footer.hand"))?.children[
-          scene.well
-        ]
-      : undefined;
-    if (scene.inTurn) {
-      const x = 1235 + 201 * scene.well;
-      // The hand slot is on the footer, pinned to the bottom
-      const y = 816 + extraHeight(el);
+    const { index, player } = scene;
+    const waiting = waitingOf(player);
+    const held =
+      scene.inTurn && parts instanceof HTMLElement
+        ? handWell(parts, index, waiting)?.firstElementChild
+        : undefined;
+    if (held && parts instanceof HTMLElement) {
+      const { x, y, w } = toLayer(held, el);
+      const s = w / 186;
       path.push(
-        [3.7, P(x, y, 0.95), out],
-        [3.8, P(x, y - 4, 0.98), io],
-        [3.92, P(x, y, 0.95)],
+        [3.7, P(x, y, s), out],
+        [3.8, P(x, y - 4, s + 0.03), io],
+        [3.92, P(x, y, s)],
       );
-      // An empty well covers the slot, which already shows the new card
-      if (slot && well.current) {
-        const at: Box = toLayer(slot, el);
-        well.current.style.left = `${at.x}px`;
-        well.current.style.top = `${at.y}px`;
-        track(
-          tl.play,
-          well.current,
-          ...steps([
-            [0, { opacity: 1 }],
-            [3.7, { opacity: 1 }],
-            [3.7, { opacity: 0 }],
-          ]),
-        );
-      }
+      // The place already has the card: empty until it lands
+      track(
+        tl.play,
+        held,
+        ...steps([
+          [0, { opacity: 0 }],
+          [3.7, { opacity: 0 }],
+          [3.7, { opacity: 1 }],
+        ]),
+      );
+      const hand = {
+        index,
+        change: "in",
+        held: player.hand.length,
+        waiting,
+      } as const;
+      sizeName(tl.play, flying, hand, 3.15, 0.55, io);
+      // A letter opened the new place already, in anim-letter.
+      if (placesChange(hand) && scene.source === "steal")
+        moveHand(tl.play, parts, el, hand, 0, GLIDE);
     } else {
       const name = [...parts.querySelectorAll("*")].find(
         (e) =>
@@ -486,12 +493,6 @@ export default function EarnCardAnimation({
         <div ref={tray} className="absolute flex opacity-0">
           <StreakTray streak={length} length={length} />
         </div>
-      )}
-      {scene.inTurn && !scene.fullHand && (
-        <div
-          ref={well}
-          className={footer().well({ className: "absolute opacity-0" })}
-        />
       )}
       <div ref={frame} className="absolute -inset-x-(--bleed) inset-y-0">
         <IncomingCard {...frameProps} step="reveal" />

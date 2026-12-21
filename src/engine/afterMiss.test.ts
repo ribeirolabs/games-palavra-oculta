@@ -70,7 +70,7 @@ describe("after-miss pause", () => {
 
   it("doesn't open for a miss outside the player's own turn", () => {
     const state = missed(["second-chance"], {
-      turn: { player: "bruno", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "bruno" },
     });
     expect(offerAfterMiss(state, "ana", meta)).toBeNull();
   });

@@ -1,8 +1,8 @@
 const messages = {
-  badge: "Dobro esperando: ×{times}",
-  waiting: "Esperando",
+  badge: "Dobro ativo: ×{times}",
+  waiting: "Valendo",
   letterWorth: "Letra vale",
-  hint: "Dobro vale na próxima letra ou palavra",
+  hint: "Dobro vale até o fim da vez",
 };
 
 declare module "../../engine/types" {

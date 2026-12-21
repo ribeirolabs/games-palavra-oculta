@@ -9,7 +9,7 @@ Every word belongs to a category, such as animal or food, and the category is sh
 - **Hints:** a lobby option shows or hides the category for the whole game. It is on by default.
 - **No difficulty levels:** words are not marked easy or hard.
 - **Categories:** animals, food, places, objects, jobs, sports, movies and TV, and Brazilian expressions.
-- **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs.
+- **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs. The host can also type a word on the words page ([screens.md](screens.md)).
 - **Characters:** a word holds only letters (accents and ç included), spaces and hyphens. No apostrophes, digits or other symbols.
 - **Phrases:** the list has single words and phrases, such as "pão de queijo". Spaces and hyphens are shown from the start and don't count as letters, so that phrase has 11.
 
@@ -51,7 +51,20 @@ The host picks one of three modes in the lobby. The highest score wins in all of
 
 The host can end any game early. Ending it always shows the podium with the final scores.
 
-The end of each round shows the revealed word and one pedestal per player, as tall as their score. The podium uses the same pedestals with each player's place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
+The end of each round shows the revealed word and one pedestal per player. A pedestal is at least as tall as the player's score calls for, and taller when its content needs the room. A higher score never has a shorter pedestal than a lower one, and equal scores have equal heights.
+
+Each pedestal also shows where the player's points of the round came from. A source with no points isn't shown. Word and Letters show their points without Double, and Double shows the rest, so the sources add up to the round's points.
+
+- **Word:** the guesser's word points, after All or Nothing and any Toll.
+- **Toll:** all the points the player took with Toll. None of them count as Double's, for either player.
+- **Letters:** the player's letter points, X-Ray's included, after Curse.
+- **Double:** what the player would not have had without it: their doubled letter points minus the normal ones, and the word points they kept minus those they would have kept without Double, after the same Tolls.
+
+If All or Nothing wiped the round's points, only those earned later count, Double's included.
+
+After a correct guess, each letter it turned over shows its part of the word points before any Toll, Double's included. So the tiles add up to the word band plus the word's part of Double and any Toll.
+
+The podium uses the same pedestals, as tall as each player's score, with their place and score, in gold, silver and bronze for the top three. Names sit above the pedestals.
 
 Players who tie for first share the win.
 

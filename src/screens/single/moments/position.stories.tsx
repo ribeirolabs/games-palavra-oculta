@@ -95,7 +95,7 @@ function picking(setup: Setup, now: number): GameState {
         ...setup.round,
       }),
       roundNumber: 3,
-      turn: { player: "nina", lettersCalled: 0, guesses: 0, cardsPlayed: 0 },
+      turn: { player: "nina" },
       effects: [curse(1, "leo"), curse(2, "nina")],
       nextId: 10,
     }),
@@ -224,7 +224,9 @@ export const Paused: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Jogo pausado")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /^Posição/ })).toBeNull();
-    await expect(canvas.queryByRole("button", { name: /Cancelar/ })).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: /Cancelar/ }),
+    ).toBeDisabled();
     await userEvent.keyboard("{Escape}");
     await expect(sent(args.dispatch, "undo")).toBe(0);
     await expectPausedLine(canvasElement);
@@ -292,16 +294,18 @@ export const Cancel: Story = {
   },
 };
 
-/** Desfazer is last in the line, after Cancelar. The click and both keys each undo once. */
+/** Desfazer is last in the line, which has no Cancelar. The click and both keys each undo once. */
 export const Undo: Story = {
   args: { dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     const button = within(canvasElement).getByRole("button", {
       name: "Desfazer Raio-X",
     });
-    await expect(button.previousElementSibling).toHaveAccessibleName(
-      "Cancelar",
-    );
+    await expect(
+      within(button.parentElement!).queryByRole("button", {
+        name: "Cancelar",
+      }),
+    ).toBeNull();
     await expect(button.nextElementSibling).toHaveAccessibleName(
       "Menu da partida",
     );
@@ -314,14 +318,14 @@ export const Undo: Story = {
   },
 };
 
-/** The star's hint, the longest text, in a small window: Desfazer shortens before the hint is cut. */
+/** The star's hint, the longest text, in a small window: both fit in the line. */
 export const UndoBesideTheStarHint: Story = {
   globals: { viewport: { value: "1024x768", isRotated: false } },
   args: { setup: { round: phrase } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.hover(tile(canvasElement, 8));
-    const button = await canvas.findByRole("button", { name: "Desfazer" });
+    const button = await canvas.findByRole("button", { name: /^Desfazer/ });
     await expect(button).toBeEnabled();
     const menu = canvas.getByRole("button", { name: "Menu da partida" });
     await expect(menu.getBoundingClientRect().right).toBeLessThanOrEqual(
