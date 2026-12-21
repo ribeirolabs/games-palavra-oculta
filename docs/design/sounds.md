@@ -131,7 +131,7 @@ A bigger relative of the wrong letter: `word-wrong` hits three times, at 0, 0.15
 
 The guesses left go down with the first hit, and the turn's plate waits 0.6 s for all three. If a Double or an All or Nothing ends too, it waits for the longer of the two. A Cut In miss moves no plate, and with reduced motion nothing waits. The sound is the same however close the guess was.
 
-### The end of the timer
+## The end of the timer
 
 The last tick, falling: `timer-up` is `timer-tick` played three times with `ffmpeg`, at 0, 0.13 and 0.26 s, at 1, 0.84 and 0.67 speed, so the notes fall through a major chord and the last is the loudest. It replaced a brass reed buzzer, which the owner rejected after hearing it in the game: the buzz was ugly, too long, and didn't fit the other sounds. The owner chose it over six new sounds, and the file is ready in `src/sounds/`.
 
