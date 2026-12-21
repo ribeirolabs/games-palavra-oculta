@@ -3,7 +3,7 @@ import { tv } from "tailwind-variants";
 export const stage = tv({
   slots: {
     root: "flex size-full flex-col",
-    area: "relative flex min-h-0 flex-1 items-center justify-center overflow-hidden texture-stone",
+    area: "relative flex min-h-0 flex-1 items-center justify-center overflow-hidden",
     canvas: "relative h-[1080px] w-[1920px] shrink-0",
     players:
       "absolute top-0 left-1/2 flex max-w-[1720px] -translate-x-1/2 items-start border-t-4 border-brass-420",
@@ -16,4 +16,8 @@ export const stage = tv({
       "absolute inset-0 flex justify-center has-[>.texture-stone]:texture-stone",
     controls: "shrink-0",
   },
+  variants: {
+    clear: { true: {}, false: { area: "texture-stone" } },
+  },
+  defaultVariants: { clear: false },
 });

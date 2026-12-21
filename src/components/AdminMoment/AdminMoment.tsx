@@ -25,6 +25,7 @@ export interface AdminMomentProps {
   label?: string;
   /** Hides whatever is behind it. */
   opaque?: boolean;
+  className?: string;
   /** It scrolls under the head. */
   children: ReactNode;
 }
@@ -47,12 +48,13 @@ export function AdminMoment({
   banner,
   label,
   opaque = false,
+  className,
   children,
 }: AdminMomentProps) {
   const Root = label === undefined ? "div" : "section";
   const tone = late ? "late" : paused ? "paused" : "normal";
   return (
-    <Root aria-label={label} className={s.root({ opaque })}>
+    <Root aria-label={label} className={s.root({ opaque, className })}>
       {banner && <div className={s.banner()}>{banner}</div>}
       <div className={s.head()}>
         {timer && (

@@ -88,7 +88,10 @@ export function AttackCountdown({
   const attackSide = (
     <div className={s.cardArea({ place: attackPlace })}>
       <div className={s.column()}>
-        <div className={s.tilt({ place: attackPlace, glowing: true })}>
+        <div
+          data-part="attack-card"
+          className={s.tilt({ place: attackPlace, glowing: true })}
+        >
           <Card
             card={{ faceDown: false, card: attack.card, roundsLeft: null }}
             idle="shown"
@@ -117,7 +120,11 @@ export function AttackCountdown({
         const dim = playable !== undefined && !playable.includes(card.card);
         return (
           <div key={index} className={s.column({ defenses: count })}>
-            <div className={s.tilt({ place: defensePlace, defenses: count })}>
+            <div
+              data-part="defense-card"
+              data-index={index}
+              className={s.tilt({ place: defensePlace, defenses: count })}
+            >
               <Card
                 card={card}
                 disabled={dim}
