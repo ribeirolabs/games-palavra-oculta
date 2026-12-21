@@ -655,6 +655,7 @@ export default function LetterAnimation({
       {before && parts && (
         <Before
           view={before}
+          after={view}
           parts={oldLine ? parts : { ...parts, info: undefined }}
         />
       )}

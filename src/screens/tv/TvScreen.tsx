@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
 import { useGrowOnTurn } from "../../components/idle";
+import { useMarkExits } from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf } from "../../components/StageFooter/wells";
@@ -49,7 +50,7 @@ function TvStage({ state }: { state: GameState }) {
   const { view: live, finishing } = useOpeningFinish(
     useMemo(() => publicView(state), [state]),
   );
-  const view = useHeldRoundEnd(live);
+  const view = useMarkExits(useHeldRoundEnd(live), true);
   useGrowOnTurn(view.turn?.player);
   const now = useNow();
   const current = activePlayer(view);

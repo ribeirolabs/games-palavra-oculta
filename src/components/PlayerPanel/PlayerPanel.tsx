@@ -22,7 +22,7 @@ import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
 import { inStep, MINI_APART, PLAYERS_APART } from "../idle";
-import { marksOf } from "../marks";
+import { marksOf, timelineNow } from "../marks";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
 import { panel } from "./variants";
@@ -222,9 +222,6 @@ function label(
   return player.out ? t("ui-player-panel.out") : null;
 }
 
-/** On the document's timeline, as the exits' `start`. */
-const timelineNow = () => Number(document.timeline.currentTime ?? 0);
-
 /**
  * The flagged marks and the leaving ones, in `marksOf`'s order. A leaving
  * entry wins over the flag: once its exit is done the mark is gone, even if
@@ -360,7 +357,7 @@ function MarkSlot({
       role={leaving ? undefined : "img"}
       aria-label={leaving ? undefined : t(`i18n-cards.${card}.name`)}
       aria-hidden={leaving || undefined}
-      data-leaving={leaving || undefined}
+      data-leaving={leaving ? card : undefined}
       // A leaving mark is above its neighbours while it swells.
       className={leaving ? `${className} z-1` : className}
       style={glide}

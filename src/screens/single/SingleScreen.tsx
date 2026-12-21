@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
 import { useGrowOnTurn } from "../../components/idle";
+import { useMarkExits } from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
@@ -37,7 +38,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(live, dispatch);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
-  const drawn = useHeldRoundEnd(view);
+  const drawn = useMarkExits(useHeldRoundEnd(view), true);
   useGrowOnTurn(drawn.turn?.player);
   useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
