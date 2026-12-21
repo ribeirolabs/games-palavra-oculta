@@ -21,7 +21,7 @@ The work is planned as three tasks, in this order. Stories next to an owned file
 
 ### all-or-nothing-closed (this id)
 
-- **Files owned:** `C/AdminTurn/` (the reason only), `C/HostControls/` (a note under an action), `S/cardPlay.ts`, `S/single/moments/cardDetails.tsx`, `S/admin/moments/cardDetails.tsx`, `src/i18n/pt-BR/all-or-nothing-closed.ts` (new), `src/fixtures/all-or-nothing-closed.ts` (new), `docs/scope/screens.md` ("Word value" and a new bullet after it), `docs/scope/cards.md` (one line after the card list)
+- **Files owned:** `C/AdminTurn/` (the reason only), `C/HostControls/` (a note under an action), `S/cardPlay.ts`, `S/single/moments/cardDetails.tsx`, `S/admin/moments/cardDetails.tsx`, `S/admin/moments/turn.tsx` (the `closedReason` prop only), `S/admin/AdminScreen.stories.tsx` (one story), `src/i18n/pt-BR/all-or-nothing-closed.ts` (new), `src/fixtures/all-or-nothing-closed.ts` (new), `docs/scope/screens.md` ("Word value" and a new bullet after it), `docs/scope/cards.md` (one line after the card list)
 - **Depends on:** engine-bet-view
 
 ### ui-bet-waiting
@@ -43,11 +43,12 @@ Run the four checks in AGENTS.md after each step.
 1. **engine-bet-view.** Each waiting card stores a `slot`. A held card at index `i` sits in the `i`-th well not taken by a waiting card. A card played from index `i` stores that well as its `slot`. A second Double takes the first Double's well. A closed bet keeps its well. A missing `slot` counts as 0, and if two waiting cards share a well, the bet takes the next free one. With only Doubles, nothing changes. Add the fields and selectors in State. Check: the new tests, with the existing Double and Tudo ou nada tests unchanged.
 2. **all-or-nothing-closed.**
    - `AdminTurn` takes `closedReason` and draws it centered under Tudo ou nada's greyed Jogar (Share 13 px, `brass-305`).
-   - The line's height is kept while the card is held, so nothing moves when the reason appears. Jogar's disabled look and the reason fade over 0.2 s.
+   - Three texts, one at a time, with the same look and place: "Metade da palavra já aberta" (`half`), "Já tem um valendo" (`active`), "Sem pontos nesta rodada" (`noPoints`).
+   - The line's height is kept while the card is held, so nothing moves when the reason appears. Jogar's disabled look and the reason fade over 0.2 s, and fade back when the reason goes away.
    - `useCardPlay` returns the reason only for a Tudo ou nada in the hand (`kind` `"hand"`), never for a waiting bet. The single card details pass it as a `note` on Jogar's `HostAction`, and the admin card details draw it under their Jogar.
    - Scope text, word for word (card-cancel-window edits other bullets of screens.md):
      - screens.md, "Word value" becomes: "**Word value:** "Vale" shows what a correct word guess would score right now: double the hidden letters, with the guesser's active Doubles and All or Nothing counted. An All or Nothing played while more than half of the word was hidden stops counting once half or less is hidden. Toll doesn't lower it. During a Cut In guess it is the cutter's score, without the turn player's All or Nothing (owner decision 109)."
-     - screens.md, new bullet after it: "**All or Nothing closed:** when the turn player's All or Nothing can't be played because of the word limit or the round points, the host panel's card row and card details and the single screen's card details say why under the greyed Jogar: "Metade da palavra já aberta" when half or less of the word is hidden, otherwise "Sem pontos nesta rodada". A played All or Nothing stays lifted in its player's hand until the word guess or the end of the turn, and the host panel marks it "Valendo". Once half or less of the word is hidden, it drops and greys, the host panel reads "Vale normal", and "Vale" falls to the normal value."
+     - screens.md, new bullet after it: "**All or Nothing closed:** when the turn player's All or Nothing can't be played because of the word limit, a bet already on or the round points, the host panel's card row and card details and the single screen's card details say why under the greyed Jogar: "Metade da palavra já aberta" when half or less of the word is hidden, otherwise "Já tem um valendo" when they already have one on, otherwise "Sem pontos nesta rodada". A played All or Nothing stays lifted in its player's hand until the word guess or the end of the turn, and the host panel marks it "Valendo". Once half or less of the word is hidden, it drops and greys, the host panel reads "Vale normal", and "Vale" falls to the normal value."
      - cards.md, after the card list: "All or Nothing, once played, lasts until its player's word guess or the end of their turn. The "more than half hidden" limit is checked again at the guess: below it, a correct guess scores normally and a miss wipes nothing, though it still counts as a wrong guess (owner decision 47). How the screens show it: [screens.md](screens.md), All or Nothing closed."
    - Check: the AdminTurn and both cardDetails stories.
 3. **ui-bet-waiting, plumbing.**
@@ -99,8 +100,9 @@ Run the four checks in AGENTS.md after each step.
 ## Stories
 
 - **all-or-nothing-closed:**
-  - `AdminTurn`: half, no points, both, and closing mid-turn (a rerender adds the reason with nothing moving).
-  - Single and admin `cardDetails`: half, no points, and both. Also a waiting bet with the limit closed: its details show Jogar disabled and no reason.
+  - `AdminTurn`: half, active, no points, closing mid-turn and clearing (a rerender adds or removes the reason with nothing moving), and the narrow widths with three and four places.
+  - `AdminScreen`: the real card row, where one letter clears "Sem pontos nesta rodada" and the next closes it at half.
+  - Single and admin `cardDetails`: half, active, no points, and both. Also a waiting bet with the limit closed: its details show Jogar disabled and no reason.
 - **ui-bet-waiting:**
   - `AdminTurn`: active ("Valendo", the hint, "Vale 24"), dropped ("Vale normal", "Vale 8"), and beside a Double.
   - `StageFooter`: active, dropped, four places, and typing.
