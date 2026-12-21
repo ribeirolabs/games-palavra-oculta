@@ -30,6 +30,7 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
+import { selfPlay } from "../animations/self-play";
 import {
   missedGuess,
   moves,
@@ -55,6 +56,7 @@ const names = [
   "letter-wrong",
   "word-wrong",
   "card-turn",
+  "card-play",
   "points-up",
   "streak-step",
   "streak-full",
@@ -109,6 +111,8 @@ const secondsBefore = (event: PublicGameEvent, view: PublicView) =>
     .filter((e) => e.id < event.id)
     .reduce((sum, e) => sum + sceneSeconds(e, view, false), 0);
 
+/** A card leaves the hand, at once. */
+const cardPlay: Cue = { name: "card-play", at: 0, speed: 1 };
 const cardTurn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
 
 function sceneSounds(
@@ -246,6 +250,11 @@ function sceneSounds(
         return [];
       return [cardTurn(boughtSteps(event, view).flipAt)];
     }
+    case "cardPlayed":
+    case "doublePlayed":
+    case "allOrNothingPlayed":
+    case "lettersRemoved":
+      return [cardPlay];
     case "attackRedirected":
       return event.defense === "reverse" && !reduced
         ? [cardTurn(REVERSE_TURN_AT)]
@@ -306,6 +315,10 @@ export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
   missedGuess(before, view) === null
     ? []
     : [{ name: "word-wrong", at: 0, speed: 1 }];
+
+/** A Second Chance or an Extra Life played, at once. No event says it. */
+export const selfPlaySounds = (before: PublicView, view: PublicView): Cue[] =>
+  selfPlay(before, view) ? [cardPlay] : [];
 
 /** How long an event's scene covers the round that its action started. */
 function secondsToRound(

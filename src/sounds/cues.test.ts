@@ -15,6 +15,7 @@ import {
   shopHold,
   shopSteps,
 } from "../animations/anim-shop.timing";
+import { allCards } from "../engine/cards";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
 import { capTurnTime, holdTurnTimer, startTimer } from "../engine/timer";
@@ -37,6 +38,7 @@ import { restore } from "../storage/history";
 import {
   files,
   roundStartSounds,
+  selfPlaySounds,
   soundsFor,
   startIn,
   ticksFor,
@@ -731,7 +733,7 @@ test("reduced motion plays a full streak at once, at its diamond's speed", () =>
 
 test("other events are silent", () => {
   expect(
-    hear({ id: 1, kind: "cardPlayed", player: "ana", card: "x-ray", index: 0 }),
+    hear({ id: 1, kind: "letterBanned", player: "ana", letter: "Z" }),
   ).toEqual([]);
 });
 
@@ -888,6 +890,124 @@ describe("a wrong word guess", () => {
     expect(left.players).toHaveLength(2);
     expect(heard(next, left)).toEqual([]);
     expect(heard(left, undone(next, left))).toEqual([]);
+  });
+});
+
+describe("a card played from a hand", () => {
+  /** What the change plays, apart from the turn passing. */
+  const heard = (before: GameState, next: GameState, reduced = false) => [
+    ...allOf(hostView(next), reduced),
+    ...rounded(selfPlaySounds(hostView(before), hostView(next))),
+  ];
+  const once = [["card-play", 0, 1]];
+  const ids = allCards()
+    .filter((c) => c.timing !== "defense" && c.id !== "cut-in")
+    .map((c) => c.id);
+  /** The state before the card is played, and after. */
+  const played = (card: CardId): [GameState, GameState] => {
+    // All or Nothing needs a point of this round to bet.
+    const start = round3(
+      { hand: held(card), roundPoints: 1 },
+      {},
+      { hand: held("block") },
+    );
+    const before = card === "second-chance" ? after(start, wrong) : start;
+    return [before, after(before, { type: "playCard", player: "ana", card })];
+  };
+  const choices: Partial<Record<CardId, ActionInput>> = {
+    "x-ray": { type: "choosePosition", position: 1 },
+    "banned-letter": { type: "chooseLetter", letter: "Z" },
+    "card-steal": { type: "chooseTarget", target: "bruno" },
+    block: { type: "chooseTarget", target: "bruno" },
+    curse: { type: "chooseTarget", target: "bruno" },
+    toll: { type: "chooseTarget", target: "bruno" },
+    pressure: { type: "chooseTarget", target: "bruno" },
+  };
+  const names = (cues: ReturnType<typeof heard>) => cues.map(([name]) => name);
+
+  test.each(ids)("%s sounds once, at once, and its undo is silent", (card) => {
+    const [before, next] = played(card);
+    expect(next.players[0]!.hand).toEqual([]);
+    expect(heard(before, next)).toEqual(once);
+    expect(heard(before, next, true)).toEqual(once);
+    expect(heard(next, undone(before, next))).toEqual([]);
+    // The menu empties the events, and nothing sounds again.
+    const menu = after(next, {
+      type: "setPause",
+      reason: "menu",
+      paused: true,
+    });
+    expect(heard(next, menu)).toEqual([]);
+  });
+
+  test("doesn't sound again when its choice is made", () => {
+    const choosing = ids.filter((id) =>
+      played(id)[1].phase.kind.startsWith("choosing"),
+    );
+    expect(Object.keys(choices).sort()).toEqual([...choosing].sort());
+    for (const card of choosing) {
+      const [, next] = played(card);
+      const chosen = after(next, choices[card]!);
+      expect(chosen).not.toBe(next);
+      expect(names(heard(next, chosen))).not.toContain("card-play");
+    }
+  });
+
+  test("sounds for a second Double, and for Pressure on another player's turn", () => {
+    const [, one] = played("double");
+    const again: GameState = {
+      ...one,
+      players: one.players.map((p) =>
+        p.id === "ana" ? { ...p, hand: held("double") } : p,
+      ),
+    };
+    const two = after(again, {
+      type: "playCard",
+      player: "ana",
+      card: "double",
+    });
+    expect(heard(again, two)).toEqual(once);
+
+    const turn = round3({}, {}, { hand: held("pressure") });
+    const pressed = after(turn, {
+      type: "playCard",
+      player: "bruno",
+      card: "pressure",
+    });
+    expect(pressed.phase.kind).toBe("choosingTarget");
+    expect(heard(turn, pressed)).toEqual(once);
+  });
+
+  test("undoing a later letter is silent", () => {
+    for (const card of ["extra-life", "second-chance", "double"] as const) {
+      const [, next] = played(card);
+      const letter = after(next, { type: "callLetter", letter: "R" });
+      expect(heard(letter, undone(next, letter))).toEqual([]);
+    }
+  });
+
+  test("Cut In and a defense have their own sounds, so neither makes it", () => {
+    const turn = round3({}, {}, { hand: held("cut-in") });
+    const cutIn = after(turn, {
+      type: "playCard",
+      player: "bruno",
+      card: "cut-in",
+    });
+    expect(cutIn.phase.kind).toBe("cutInGuess");
+    expect(heard(turn, cutIn)).toEqual([]);
+
+    for (const card of ["shield", "capture", "reverse", "deflect"] as const) {
+      const start = round3({ hand: held("block") }, {}, { hand: held(card) });
+      const attack = [
+        { type: "playCard", player: "ana", card: "block" },
+        { type: "chooseTarget", target: "bruno" },
+      ] satisfies ActionInput[];
+      const reaction = attack.reduce(after, start);
+      expect(reaction.phase.kind).toBe("reaction");
+      const defended = after(reaction, { type: "playDefense", card });
+      expect(defended).not.toBe(reaction);
+      expect(names(heard(reaction, defended))).not.toContain("card-play");
+    }
   });
 });
 
