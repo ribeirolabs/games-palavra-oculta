@@ -42,6 +42,8 @@ function Details({
   return (
     <AdminMoment
       opaque
+      // Only on opening: on closing, the turn's controls are ready at once.
+      className="transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:translate-y-3 starting:opacity-0"
       timer={turnTimer}
       now={now}
       warnSeconds={config.timerWarningSeconds}
