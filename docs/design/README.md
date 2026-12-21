@@ -63,6 +63,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-double`         | The same in the smaller panel; wins for sizes and layout                                     |
 | `tv-double-full-hand`                  | Three held cards and an active Double: four places                                           |
 | `host-panel-double-full-hand`          | The same in the host's smaller panel                                                         |
+| `double-tile-points`                   | What each closed tile earns while a Double is active, at every tile size                     |
 | `tv-x-ray-position`                    | X-Ray: the TV while a position is picked                                                     |
 | `single-screen-x-ray-position`         | X-Ray: picking a position on one notebook                                                    |
 | `single-screen-x-ray-position-wrapped` | X-Ray: picking on a two-row phrase, hovering the star                                        |
