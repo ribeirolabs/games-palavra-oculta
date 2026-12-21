@@ -1,3 +1,4 @@
+import { DIAMONDS_LIGHT_AT } from "../animations/anim-earn-card.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -6,8 +7,10 @@ import {
   STAR_TURN_AFTER,
   TILE_GAP,
   WORD_SHAKES_AT,
+  letterSteps,
 } from "../animations/anim-letter.timing";
-import type { PublicGameEvent, PublicView } from "../engine/types";
+import type { PlayerId, PublicGameEvent, PublicView } from "../engine/types";
+import { sceneSeconds } from "../hooks/useRevealing";
 
 // Which sounds each event makes and when, as in docs/design/sounds.md.
 
@@ -17,6 +20,8 @@ const names = [
   "letter-wrong",
   "card-turn",
   "points-up",
+  "streak-step",
+  "streak-full",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -40,19 +45,29 @@ export interface Cue {
 /** Each step of a sound that repeats is higher than the one before, up to the last. */
 const steps = [1, 1.12, 1.26, 1.5, 1.68];
 
-function sceneSounds(
-  event: PublicGameEvent,
-  { prizePosition }: Pick<PublicView, "prizePosition">,
-): Cue[] {
+const isStreakCard = (event: PublicGameEvent) =>
+  event.kind === "cardEarned" && event.source === "streak";
+
+/** Which streak diamond the player's letter lands in the tray, from 1; 0 is none. */
+function diamondOf(view: PublicView, player: PlayerId): number {
+  // The round's last letter takes the tray away, and X-Ray doesn't count.
+  if (!view.turn || view.lastActionType === "choosePosition") return 0;
+  // The state already spent a full streak on its card.
+  if (view.events.some(isStreakCard)) return view.settings.streakLength;
+  return view.players.find((p) => p.id === player)?.streak ?? 0;
+}
+
+function sceneSounds(event: PublicGameEvent, view: PublicView): Cue[] {
   switch (event.kind) {
     case "letterRevealed": {
-      const { positions, points, prize } = event;
+      const { player, positions, points, prize } = event;
+      const diamond = diamondOf(view, player);
       const whole = Number.isInteger(points / positions.length);
       return [
         { name: "letter-right", at: RIGHT_SHOWS_AT, speed: 1 },
         ...positions.flatMap((position, i): Cue[] => {
           const at = FIRST_TILE_AT + TILE_GAP * i;
-          const star = prize && position === prizePosition;
+          const star = prize && position === view.prizePosition;
           // Points that don't divide evenly all arrive with the last tile.
           const scores = points > 0 && (whole || i === positions.length - 1);
           return [
@@ -72,28 +87,45 @@ function sceneSounds(
               : []),
           ];
         }),
+        ...(diamond > 0
+          ? [
+              {
+                name: "streak-step" as const,
+                at: letterSteps(positions.length, prize).diamondAt,
+                speed: steps[diamond - 1]!,
+              },
+            ]
+          : []),
       ];
     }
     case "letterMissed":
       return [{ name: "letter-wrong", at: WORD_SHAKES_AT, speed: 1 }];
+    case "cardEarned": {
+      if (!isStreakCard(event)) return [];
+      // Its scene waits for those before it.
+      const before = view.events
+        .filter((e) => e.id < event.id)
+        .reduce((sum, e) => sum + sceneSeconds(e, view, false), 0);
+      return [
+        { name: "streak-full", at: before + DIAMONDS_LIGHT_AT, speed: 1 },
+      ];
+    }
     default:
       return [];
   }
 }
 
-/** The sounds of one event's scene. Reduced motion skips it: each sound plays once, at once. */
+/** The sounds of one event's scene. Reduced motion skips it: each sound's first plays, at once. */
 export function soundsFor(
   event: PublicGameEvent,
-  view: Pick<PublicView, "prizePosition">,
+  view: PublicView,
   reduced: boolean,
 ): Cue[] {
   const cues = sceneSounds(event, view);
   return reduced
-    ? [...new Set(cues.map((cue) => cue.name))].map((name) => ({
-        name,
-        at: 0,
-        speed: 1,
-      }))
+    ? cues
+        .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)
+        .map((cue) => ({ ...cue, at: 0 }))
     : cues;
 }
 

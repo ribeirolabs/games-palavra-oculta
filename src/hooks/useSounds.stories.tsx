@@ -128,14 +128,14 @@ const steps = (root: HTMLElement) => {
 };
 
 const r =
-  "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1, card-turn 1.3 x1, points-up 2.64 x1.12";
+  "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1, card-turn 1.3 x1, points-up 2.64 x1.12, streak-step 2.9 x1.26, streak-full 4.4 x1";
 const one = "letter-right 0.68 x1, card-turn 1 x1, points-up 2.34 x1";
 const wrong = "letter-wrong 0.75 x1";
 
 export const Rules: Story = {
   play: async ({ canvasElement }) => {
     const click = steps(canvasElement);
-    // The letter that fills the streak plays, though the card's event is newer.
+    // The letter that fills the streak plays, then the fanfare of its card.
     await click("R", [r], "letterRevealed, cardEarned");
     await click("Again", []);
     // The menu stops it, and closing it plays nothing.
@@ -147,8 +147,8 @@ export const Rules: Story = {
     await click("Undo", ["stop"]);
     await click("R", [r]);
     // A second letter mid-scene replaces the first.
-    await click("P", ["stop", one]);
-    // The letter that ends the round plays.
+    await click("P", ["stop", `${one}, streak-step 2.6 x1`]);
+    // The letter that ends the round plays, with no diamond.
     await click("E", ["stop", one], "letterRevealed, roundEnded");
     await click("Undo", ["stop"]);
     await click("Z", [wrong]);
@@ -172,6 +172,8 @@ export const ReducedMotion: Story = {
   },
   play: async ({ canvasElement }) => {
     const click = steps(canvasElement);
-    await click("R", ["letter-right 0 x1, card-turn 0 x1, points-up 0 x1"]);
+    await click("R", [
+      "letter-right 0 x1, card-turn 0 x1, points-up 0 x1, streak-step 0 x1.26, streak-full 0 x1",
+    ]);
   },
 };
