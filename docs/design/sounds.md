@@ -18,6 +18,8 @@ Sounds are dry and start at once, as things on screen do: they lift, turn, hit a
 
 ## How to generate them
 
+To make one with the owner, follow [the sound workflow](sound-workflow.md): it covers the ElevenLabs connector and the page that tests sounds on the real animation. The notes below are about the ElevenLabs website and the prompts.
+
 Checked in the ElevenLabs docs on 2026-12-20 ([overview](https://elevenlabs.io/docs/overview/capabilities/sound-effects), [web guide](https://elevenlabs.io/docs/creative-platform/playground/sound-effects), [API](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert)).
 
 - **Model:** pick SFX v3. It follows prompts more closely and is better at musical sounds. The older v2 goes away on 2027-03-01.
