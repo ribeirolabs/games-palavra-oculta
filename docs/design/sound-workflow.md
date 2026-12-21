@@ -58,16 +58,18 @@ This is the step that matters most. Alone, two versions of the right letter soun
    }
    ```
 
-   | Field    | Meaning                                                                                                             |
-   | -------- | ------------------------------------------------------------------------------------------------------------------- |
-   | `scene`  | The scene's name in `animations/index.html`: open it, pick the scene, and read the end of the address               |
-   | `file`   | The sound's name. Every version in `src/sounds/` becomes a button, by itself                                        |
-   | `level`  | Peak volume, from 0 to 1. About 0.5 for a medium sound, 0.4 for a quiet one and 0.25 for a very quiet one           |
-   | `names`  | Optional: a few words for each version's button                                                                     |
-   | `start`  | Optional: the number of the version chosen when the page opens                                                      |
-   | `at`     | Seconds from the start of the scene, once for each time it plays                                                    |
-   | `speeds` | Optional: the play speed of each of those times. 1.12 is one step higher, so a repeated sound can climb             |
-   | `climb`  | Optional: a list of play speeds. Adds a button that plays them in order, for a sound that climbs over several turns |
+   | Field      | Meaning                                                                                                                 |
+   | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+   | `scene`    | The scene's name in `animations/index.html`: open it, pick the scene, and read the end of the address                   |
+   | `file`     | The sound's name. Every version in `src/sounds/` becomes a button, by itself                                            |
+   | `level`    | Peak volume, from 0 to 1. About 0.5 for a medium sound, 0.4 for a quiet one and 0.25 for a very quiet one               |
+   | `names`    | Optional: a few words for each version's button                                                                         |
+   | `start`    | Optional: the number of the version chosen when the page opens                                                          |
+   | `at`       | Seconds from the start of the scene, once for each time it plays                                                        |
+   | `speeds`   | Optional: the play speed of each of those times. 1.12 is one step higher, so a repeated sound can climb                 |
+   | `climb`    | Optional: a list of play speeds. Adds a button that plays them in order, for a sound that climbs over several turns     |
+   | `patterns` | Optional: named lists of play speeds, one speed for each `at`. Adds a button for each list                              |
+   | `last`     | Optional: numbers of times to play, counted from the end, such as `[5, 10, 15]` for a countdown. Adds a button for each |
 
    `swaps`, beside `scene`, is optional: pairs of old and new text in the animation page, for when the game's scene differs from the design's. [`streak-full.json`](../../tools/sound-test/streak-full.json) uses it to start with every diamond lit.
 
@@ -108,6 +110,7 @@ What the owner liked so far:
 - **A bouncy double drum hit for "no":** low and round, one hit for each swing on screen, the second lower. Too low was worse: 150 Hz won over 110 and 80 Hz.
 - **Not knocks on wood:** they sound like someone at the door.
 - **Not sour marimba notes for a mistake:** three versions of an "error" were all rejected.
+- **Not a clock, a drum or a heartbeat for the timer:** the owner hated the clock tocks and the drums, and picked a plain wooden pop, the same every second, over a heartbeat and mixes of the two.
 - **One click for everything:** of three, one was rejected, and two taking turns lost to one that never changes.
 
 **Editing is free and exact.** When the owner likes a sound but not its pitch, or the generator ignores the number of hits, change the file with `ffmpeg` instead of paying for another round. This plays one hit twice, 0.14 s apart, the second at 0.84 speed, which is three semitones lower:
