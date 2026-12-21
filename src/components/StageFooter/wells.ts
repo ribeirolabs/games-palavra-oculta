@@ -1,31 +1,62 @@
 import type { PublicCard, PublicPlayer } from "../../engine/types";
 
-export type WaitingDouble = PublicPlayer["waitingDouble"];
+/** The played cards that wait in a player's hand until the turn ends. */
+export interface Waiting {
+  double: PublicPlayer["waitingDouble"];
+  /** Tudo ou nada. */
+  bet: PublicPlayer["waitingAllOrNothing"];
+}
 
-/** A card in a player's hand: its index, or the played Double that waits there. */
-export type HandPlace = number | "waiting";
+export const noWaiting: Waiting = { double: null, bet: null };
 
-/** The waiting Double as a card: the view keeps only its slot and its "×2". */
+export const waitingOf = (player: PublicPlayer | undefined): Waiting =>
+  player
+    ? { double: player.waitingDouble, bet: player.waitingAllOrNothing }
+    : noWaiting;
+
+/** A card in a player's hand: its index, or a played one that waits there: the Double or the bet. */
+export type HandPlace = number | "waiting" | "bet";
+
+/** The waiting cards as cards: the view keeps only their slots and what they do. */
 export const waitingCard: PublicCard = {
   faceDown: false,
   card: "double",
   roundsLeft: null,
 };
+export const betCard: PublicCard = {
+  faceDown: false,
+  card: "all-or-nothing",
+  roundsLeft: null,
+};
 
-/** What goes in a hand's well: the waiting Double keeps its own, held cards fill the others in order. */
-export function placeAt(well: number, waiting: WaitingDouble): HandPlace {
-  if (well === waiting?.slot) return "waiting";
-  return waiting && well > waiting.slot ? well - 1 : well;
+/** The wells the waiting cards keep, from left to right. */
+const slotsOf = ({ double, bet }: Waiting) =>
+  [double, bet].flatMap((card) => card?.slot ?? []).sort((a, b) => a - b);
+
+/** What goes in a hand's well: a waiting card keeps its own, held cards fill the others in order. */
+export function placeAt(well: number, waiting: Waiting): HandPlace {
+  if (well === waiting.double?.slot) return "waiting";
+  if (well === waiting.bet?.slot) return "bet";
+  return well - slotsOf(waiting).filter((slot) => slot < well).length;
 }
 
 /** The well a held card is in: `placeAt` the other way around. */
-export const wellOf = (index: number, waiting: WaitingDouble) =>
-  waiting && index >= waiting.slot ? index + 1 : index;
+export const wellOf = (index: number, waiting: Waiting) =>
+  slotsOf(waiting).reduce(
+    (well, slot) => (slot <= well ? well + 1 : well),
+    index,
+  );
+
+export type Places = 3 | 4 | 5;
 
 /**
- * How many places the hand shows: three, or a fourth when three held cards sit
- * beside an active Double, which no longer counts toward the hand's limit, or
- * when the Double waits in the fourth: played after a bet from the third.
+ * How many places the hand shows: three, or more when the cards don't fit,
+ * since a waiting card no longer counts toward the hand's limit of three. One
+ * can also wait past the cards still held.
  */
-export const placesOf = (held: number, waiting: WaitingDouble): 3 | 4 =>
-  waiting && (held > 2 || waiting.slot > 2) ? 4 : 3;
+export function placesOf(held: number, waiting: Waiting): Places {
+  const slots = slotsOf(waiting);
+  if (slots.length === 0) return 3;
+  const past = slots.map((slot) => slot + 1);
+  return Math.min(5, Math.max(3, held + slots.length, ...past)) as Places;
+}

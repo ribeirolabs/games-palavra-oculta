@@ -7,6 +7,7 @@ import { PlayerPanel, PlayerRow } from "../components/PlayerPanel/PlayerPanel";
 import { RoundInfo } from "../components/RoundInfo/RoundInfo";
 import { Stage } from "../components/Stage/Stage";
 import { StageFooter } from "../components/StageFooter/StageFooter";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { toHeldCard } from "../engine/hand";
@@ -93,7 +94,7 @@ function TvStage({ view, done }: { view: PublicView; done: boolean }) {
         <StageFooter
           letters={view.letters}
           hand={player?.hand ?? []}
-          waiting={player?.waitingDouble}
+          waiting={waitingOf(player)}
         />
       }
       overlay={

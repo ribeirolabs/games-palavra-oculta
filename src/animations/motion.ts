@@ -2,7 +2,8 @@ import {
   placeAt,
   placesOf,
   wellOf,
-  type WaitingDouble,
+  type Places,
+  type Waiting,
 } from "../components/StageFooter/wells";
 import type { Letter } from "../engine/types";
 import { t } from "../i18n";
@@ -314,7 +315,7 @@ export const tileOf = (root: HTMLElement, letter: Letter) =>
 export const handWell = (
   main: HTMLElement,
   index: number,
-  waiting: WaitingDouble,
+  waiting: Waiting,
 ): HTMLElement | undefined =>
   handGroup(main)?.children[wellOf(index, waiting)] as HTMLElement | undefined;
 
@@ -338,7 +339,7 @@ const handGroup = (main: HTMLElement) =>
  * The `i`-th well's box when the hand had `places` of them, which the stage may
  * no longer draw: they share the hand's width, 12 px apart, centred in height.
  */
-function oldWell(hand: Box, places: 3 | 4, i: number): Box {
+function oldWell(hand: Box, places: Places, i: number): Box {
   const k = hand.w / 591;
   const w = ((591 - 12 * (places - 1)) / places) * k;
   const h = (w * 252) / 189;
@@ -356,7 +357,7 @@ export function leftFrom(
   layer: HTMLElement,
   index: number,
   held: number,
-  waiting: WaitingDouble,
+  waiting: Waiting,
 ): Box | undefined {
   const hand = handGroup(main);
   return hand
@@ -445,49 +446,58 @@ export function backdropIn(play: Play, root: HTMLElement, at: number) {
   if (card) shadowIn(play, card, at);
 }
 
-/** How long the hand takes to open its fourth place. */
+/** How long the hand takes to open a new place. */
 export const GLIDE = 0.25;
 
-/** A name on one of four places is drawn this much bigger than on one of three. */
-const NARROW_NAME = 37 / 32;
+/** A name in a hand of four or five places is drawn this much bigger than in one of three. */
+const nameSize = (places: Places) => (places > 3 ? 37 / 32 : 1);
 
-/** The name of a card in flight keeps the size it has on the other end of its way. */
-export const sizeName = (
+/** The name of a card that flies from the hand or to it has the size it has there on that end. */
+export function sizeName(
   play: Play,
   card: Element,
-  way: "fromFour" | "toFour",
+  hand: HandChange,
   at: number,
   duration: number,
   easing: string,
-) =>
+) {
+  const out = hand.change === "out";
+  const size = nameSize(
+    out ? placesBefore(hand) : placesOf(hand.held, hand.waiting),
+  );
+  if (size === 1) return;
+  const frames = [{ scale: size }, { scale: 1 }];
   play(
     card.querySelector('[data-part="card-name"]'),
-    way === "fromFour"
-      ? [{ scale: NARROW_NAME }, { scale: 1 }]
-      : [{ scale: 1 }, { scale: NARROW_NAME }],
+    out ? frames : frames.reverse(),
     at,
     duration,
     easing,
   );
+}
 
-/** One card left the hand or came into it, and `held` are in it now. */
+/** One card left the hand or came into it, or `cards` came in, and `held` are in it now. */
 export interface HandChange {
   /** The card's place in the hand: before it left, or now that it is in. */
   index: number;
   change: "out" | "in";
   held: number;
-  waiting: WaitingDouble;
+  /** How many came in at once, `index` the last of them. Default: one. */
+  cards?: number;
+  waiting: Waiting;
 }
 
-/** Whether the hand went from three places to four, or back. */
-export const placesChange = ({ change, held, waiting }: HandChange) =>
-  placesOf(held, waiting) !==
-  placesOf(held + (change === "out" ? 1 : -1), waiting);
+const placesBefore = ({ change, held, cards = 1, waiting }: HandChange) =>
+  placesOf(held + (change === "out" ? 1 : -cards), waiting);
+
+/** Whether the hand has more places than before, or fewer. */
+export const placesChange = (hand: HandChange) =>
+  placesOf(hand.held, hand.waiting) !== placesBefore(hand);
 
 /**
  * The hand's other cards move from where they were before the change. With as
- * many places as before, only the cards move. Between three and four, the places
- * move and change size with all they hold, and a new one opens from the gap.
+ * many places as before, only the cards move. With more or fewer, the places
+ * move and change size with all they hold, and new ones open from the gap.
  * `reached` is how far an earlier move the other way had got.
  */
 export function moveHand(
@@ -501,18 +511,19 @@ export function moveHand(
 ) {
   const group = handGroup(main);
   if (!group) return;
-  const { index, change, held, waiting } = hand;
+  const { index, change, held, cards = 1, waiting } = hand;
   const box = toLayer(group, layer);
-  const resized = placesChange(hand);
   const now = placesOf(held, waiting);
-  const was = resized ? (now === 4 ? 3 : 4) : now;
+  const was = placesBefore(hand);
+  const resized = now !== was;
   const centre = ({ x, y, w, h }: Box) => ({ x: x + w / 2, y: y + h / 2 });
 
   [...group.children].forEach((well, i) => {
     const place = placeAt(i, waiting);
-    const isNew = change === "in" && place === index;
+    const isNew =
+      change === "in" && (place === index || (cards > 1 && i >= was));
     const before =
-      place === "waiting" || place < index
+      typeof place === "string" || place < index
         ? i
         : wellOf(change === "out" ? place + 1 : place - 1, waiting);
     const to = toLayer(well, layer);
@@ -533,14 +544,14 @@ export function moveHand(
     }
     const k = to.w / (well as HTMLElement).offsetWidth;
     // A new place opens from between its neighbors.
-    const old = oldWell(box, was, isNew ? i : before);
+    const old = oldWell(box, was, isNew ? Math.min(i, was) : before);
     const from = isNew
       ? { x: old.x - 6 * k, y: centre(old).y, w: 0, h: 0 }
       : old;
     const [a, b] = [centre(from), centre(to)];
     const scale = 1 + (from.w / to.w - 1) * reached;
     // Above the next place, as the pile is while nothing moves.
-    const zIndex = place === "waiting" ? "1" : "0";
+    const zIndex = typeof place === "string" ? "1" : "0";
     play(
       well,
       [
@@ -559,7 +570,7 @@ export function moveHand(
       for (const el of well.querySelectorAll(`[data-part="${name}"]`))
         play(el, [from, rest], at, duration, ease.io);
     };
-    const name = now === 4 ? 1 / NARROW_NAME : NARROW_NAME;
+    const name = nameSize(was) / nameSize(now);
     inside("card-name", { scale: 1 + (name - 1) * reached }, { scale: 1 });
     if (place !== "waiting") return;
     // The Double's lift, the second one's offset and the badge keep their size.

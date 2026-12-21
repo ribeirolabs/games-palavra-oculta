@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { waitingOf } from "../components/StageFooter/wells";
 import type { AnimationProps } from ".";
 import {
   CARD_DOWN_AT,
@@ -19,7 +20,6 @@ import {
   moveHand,
   partsRoot,
   place,
-  placesChange,
   reducedMotion,
   shake,
   SHAKE,
@@ -85,8 +85,7 @@ function openAttack(
     0,
     WORD_AT,
   );
-  if (placesChange(hand))
-    sizeName(stage.play, card, "fromFour", 0, FLY_UP, out);
+  sizeName(stage.play, card, hand, 0, FLY_UP, out);
   moveHand(stage.play, main, layer, hand, 0, HAND_SLIDE);
   const endFlight = startFlight(index);
   moves.after(length, onDone);
@@ -146,7 +145,7 @@ export default function CardPlayAnimation({
       index: event.index,
       change: "out" as const,
       held: player?.hand.length ?? 0,
-      waiting: player?.waitingDouble ?? null,
+      waiting: waitingOf(player),
       // Another player's card isn't in the footer's hand.
       own: event.player === view.turn?.player,
     };
@@ -189,7 +188,7 @@ export default function CardPlayAnimation({
         FLY_UP,
         out,
       );
-      if (placesChange(scene)) sizeName(play, card, "fromFour", 0, FLY_UP, out);
+      sizeName(play, card, scene, 0, FLY_UP, out);
     }
     backdropIn(play, main, 0);
     for (const [el, filter] of darkened)

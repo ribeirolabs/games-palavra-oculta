@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { key } from "../components/Alphabet/variants";
 import { Card } from "../components/Card/Card";
 import { HandSlots } from "../components/StageFooter/StageFooter";
+import { noWaiting, waitingOf } from "../components/StageFooter/wells";
 import type { AnimationProps } from ".";
 import { BACKDROP_OUT, CARD_FADE, FLY_DOWN } from "./anim-ban-letter.timing";
 import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
@@ -24,7 +25,6 @@ import {
   moveHand,
   partsRoot,
   place,
-  placesChange,
   reducedMotion,
   sizeName,
   tileOf,
@@ -71,8 +71,9 @@ export default function RemoveLettersAnimation({
       // The cards go to them from left to right.
       letters: [...event.letters].sort(),
       change: "out" as const,
+      hand: player?.hand ?? [],
       held: player?.hand.length ?? 0,
-      waiting: player?.waitingDouble ?? null,
+      waiting: waitingOf(player),
     };
   });
   const [parts, setParts] = useState<Parts | null>(null);
@@ -81,7 +82,7 @@ export default function RemoveLettersAnimation({
   useLayoutEffect(() => {
     const layer = root.current;
     const main = partsRoot(layer);
-    const hand = main && handWell(main, 0, null)?.parentElement;
+    const hand = main && handWell(main, 0, noWaiting)?.parentElement;
     const tiles =
       (main && scene?.letters.flatMap((l) => tileOf(main, l) ?? [])) ?? [];
     if (
@@ -133,7 +134,6 @@ export default function RemoveLettersAnimation({
 
     const { index, held, waiting } = scene;
     const from = leftFrom(main, layer, index, held, waiting);
-    const fromFour = placesChange(scene);
     all("card").forEach((card, i) => {
       const rest = home(card, layer);
       const to = parts.keys[i]!;
@@ -169,7 +169,7 @@ export default function RemoveLettersAnimation({
         from ? place(rest, from.x, from.y, from.w / 186) : top,
         steps,
       );
-      if (fromFour) sizeName(play, card, "fromFour", 0, FLY_UP, out);
+      sizeName(play, card, scene, 0, FLY_UP, out);
       // Only the first shows until they spread.
       track(play, card, { opacity: i === 0 ? 1 : 0 }, [
         [FLY_UP, 0, { opacity: 1 }],
@@ -215,7 +215,7 @@ export default function RemoveLettersAnimation({
                 style={{ height: parts.footerTop }}
               />
               {/* The waiting Double's badge rises out of the footer: never dimmed. */}
-              {scene.waiting && (
+              {scene.waiting.double && (
                 <div
                   data-part="badge-strip"
                   className="absolute inset-x-0 top-0 overflow-hidden"
@@ -224,7 +224,7 @@ export default function RemoveLettersAnimation({
                   {/* Three 189 px wells and two 12 px gaps, as in the footer. */}
                   <Over box={parts.hand} w={591}>
                     <div className="isolate flex gap-3">
-                      <HandSlots hand={[]} waiting={scene.waiting} />
+                      <HandSlots hand={scene.hand} waiting={scene.waiting} />
                     </div>
                   </Over>
                 </div>

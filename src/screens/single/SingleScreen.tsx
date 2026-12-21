@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Animations } from "../../animations";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
-import type { HandPlace } from "../../components/StageFooter/wells";
+import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, HostView, Letter, PlayerId } from "../../engine/types";
@@ -140,7 +140,7 @@ export function SingleStage({
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
-            waiting={player?.waitingDouble}
+            waiting={waitingOf(player)}
             onLetter={onLetter}
             onCardClick={
               onCardClick && current !== undefined

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { HandSlots } from "../components/StageFooter/StageFooter";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../components/StageView/StageView";
 import type { PublicView } from "../engine/types";
 import { useNow } from "../hooks/useTicker";
@@ -62,10 +63,7 @@ export function Before({
         // Three 189 px wells and two 12 px gaps, as in the footer.
         <Over box={parts.hand} w={591}>
           <div className="isolate flex gap-3">
-            <HandSlots
-              hand={player?.hand ?? []}
-              waiting={player?.waitingDouble}
-            />
+            <HandSlots hand={player?.hand ?? []} waiting={waitingOf(player)} />
           </div>
         </Over>
       )}

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { LetterPick } from "../components/LetterPick/LetterPick";
+import { waitingOf } from "../components/StageFooter/wells";
 import { useNow } from "../hooks/useTicker";
 import type { AnimationProps } from ".";
 import {
@@ -60,7 +61,7 @@ export default function BanLetterAnimation({
       letter: event.letter,
       letters: view.letters,
       held: player?.hand.length ?? 0,
-      waiting: player?.waitingDouble ?? null,
+      waiting: waitingOf(player),
       // The letter was picked before the card reached the top.
       flight: cardFlight(),
     };

@@ -4,6 +4,7 @@ import { Animations } from "../../animations";
 import { StartupIntro } from "../../animations/anim-startup";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
+import { waitingOf } from "../../components/StageFooter/wells";
 import { StageInfo, StagePlayers } from "../../components/StageView/StageView";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
 import type { GameState, PublicView } from "../../engine/types";
@@ -65,7 +66,7 @@ function TvStage({ state }: { state: GameState }) {
           <StageFooter
             letters={view.letters}
             hand={player?.hand ?? []}
-            waiting={player?.waitingDouble}
+            waiting={waitingOf(player)}
           />
         }
         overlay={

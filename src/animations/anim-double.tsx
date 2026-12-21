@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { waitingOf } from "../components/StageFooter/wells";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import type { AnimationProps } from ".";
 import {
@@ -73,10 +74,12 @@ export default function DoubleAnimation({
         index: player.hand.findIndex((c) => !c.faceDown && c.card === "double"),
         change: "out",
         held: player.hand.length - 1,
-        waiting: player.waitingDouble,
+        waiting: waitingOf(player),
       };
-      // From a hand of four, the others close the gap and grow meanwhile.
-      if (main && hand && placesChange(hand))
+      // Behind the first one, it leaves its place: from a hand of four or
+      // five, the others close the gap and grow meanwhile. The first one stays
+      // in the place it was held in, so no place changes.
+      if (second && main && hand && placesChange(hand))
         moveHand(play, main, el, hand, 0, HAND_SLIDE);
       if (second)
         play(

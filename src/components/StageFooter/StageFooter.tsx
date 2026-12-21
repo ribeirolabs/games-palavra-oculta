@@ -5,19 +5,20 @@ import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
 import { footer } from "./variants";
 import {
+  noWaiting,
   placeAt,
   placesOf,
   waitingCard,
   type HandPlace,
-  type WaitingDouble,
+  type Waiting,
 } from "./wells";
 
 export interface StageFooterProps {
   letters: Record<Letter, LetterState>;
   /** The current player's hand; up to 3, empty places stay visible. */
   hand: PublicCard[];
-  /** Their played Double, lifted in its own place until the turn ends. */
-  waiting?: WaitingDouble;
+  /** Their played cards, each in its own place until the turn ends. */
+  waiting?: Waiting;
   /** Single screen: unused letters become buttons, and banned ones while `dimmed`. */
   onLetter?: (letter: Letter) => void;
   /** Opens a card's details. */
@@ -70,31 +71,37 @@ export function StageFooter({
   );
 }
 
-/** The hand's three or four wells, also drawn by anim-letter's copy. */
+/** The hand's wells, also drawn by the animations' copies. */
 export function HandSlots({
   hand,
-  waiting = null,
+  waiting = noWaiting,
   onCardClick,
 }: Pick<StageFooterProps, "hand" | "waiting" | "onCardClick">) {
   const places = placesOf(hand.length, waiting);
+  const { double } = waiting;
   const s = footer({ places });
   return Array.from({ length: places }, (_, i) => {
     const place = placeAt(i, waiting);
-    const card = place === "waiting" ? waitingCard : hand[place];
+    const card =
+      place === "waiting"
+        ? waitingCard
+        : place === "bet"
+          ? undefined
+          : hand[place];
     const face = card && (
       <Card
         card={card}
         size="hand"
-        narrow={places === 4}
+        narrow={places > 3}
         className={s.card()}
         onClick={onCardClick && (() => onCardClick(place))}
       />
     );
     return face ? (
       <div key={i} className={s.well()}>
-        {waiting && place === "waiting" ? (
+        {double && place === "waiting" ? (
           <div data-part="waiting-double" className={s.pile()}>
-            {waiting.times > 2 && (
+            {double.times > 2 && (
               <div
                 data-part="second-double"
                 aria-hidden="true"
@@ -103,14 +110,14 @@ export function HandSlots({
                 <Card
                   card={waitingCard}
                   size="hand"
-                  narrow={places === 4}
+                  narrow={places > 3}
                   className={s.card()}
                 />
               </div>
             )}
             {face}
             <DoubleBadge
-              times={waiting.times}
+              times={double.times}
               size="stage"
               className={s.badge()}
             />

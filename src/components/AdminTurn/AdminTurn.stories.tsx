@@ -13,6 +13,7 @@ import { publicView } from "../../engine/view";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { expectReason } from "../../fixtures/all-or-nothing-closed";
 import { t } from "../../i18n";
+import { waitingOf } from "../StageFooter/wells";
 import { AdminTurn } from "./AdminTurn";
 
 const now = 0;
@@ -72,7 +73,7 @@ function view(
     letters: v.letters,
     wordValue: v.wordValue,
     hand: v.players[0]!.hand,
-    waiting: v.players[0]!.waitingDouble,
+    waiting: waitingOf(v.players[0]),
   };
 }
 

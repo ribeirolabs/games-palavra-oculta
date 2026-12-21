@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
 import { LetterPick } from "../components/LetterPick/LetterPick";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StealPicker } from "../components/StealPicker/StealPicker";
 import { TargetPicker } from "../components/TargetPicker/TargetPicker";
 import { WordBoard } from "../components/WordBoard/WordBoard";
@@ -174,7 +175,7 @@ function CancelScene({
       index,
       change: "in",
       held: player?.hand.length ?? 0,
-      waiting: player?.waitingDouble ?? null,
+      waiting: waitingOf(player),
     } as const;
     const landing = main && handWell(main, index, hand.waiting);
     const held = landing?.firstElementChild;
@@ -247,9 +248,9 @@ function CancelScene({
     hide(held);
 
     // The others wait where they were, or where their move there had got to,
-    // then make room. A fourth place is open as the card lands.
+    // then make room. A new place is open as the card lands.
     const opens = placesChange(hand);
-    if (opens) sizeName(play, flying, "toFour", 0, CARD, io);
+    sizeName(play, flying, hand, 0, CARD, io);
     moveHand(
       play,
       main,

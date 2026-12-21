@@ -35,6 +35,10 @@ export const turnBody = tv({
       4: {
         hand: "grid-cols-4 gap-2 [&>*>:nth-child(2)]:px-0.5 [&>*>:nth-child(2)]:text-[14px]",
       },
+      // The same, a size smaller.
+      5: {
+        hand: "grid-cols-5 gap-1.5 [&>*>:nth-child(2)]:px-0 [&>*>:nth-child(2)]:text-[13px]",
+      },
     },
     swatch: {
       correct: { swatch: "border-correct-510 bg-correct-720" },

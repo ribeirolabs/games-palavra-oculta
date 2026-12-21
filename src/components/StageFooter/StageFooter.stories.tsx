@@ -10,6 +10,7 @@ import type {
 import { t } from "../../i18n";
 import { Stage } from "../Stage/Stage";
 import { StageFooter } from "./StageFooter";
+import type { Waiting } from "./wells";
 
 function letters(states: Partial<Record<Letter, LetterState>> = {}) {
   return Object.fromEntries(
@@ -26,6 +27,12 @@ const up = (card: CardId, roundsLeft: number | null = null): PublicCard => ({
   roundsLeft,
 });
 const down: PublicCard = { faceDown: true };
+
+/** A played Double, in this well. */
+const double = (slot: number, times = 2): Waiting => ({
+  double: { slot, times },
+  bet: null,
+});
 
 // The tv-round sample: A, O, T in the word, M, N, S not.
 const round = {
@@ -107,7 +114,7 @@ export const DoubleWaiting: Story = {
   ...InStage,
   args: {
     hand: [up("x-ray"), down],
-    waiting: { slot: 0, times: 2 },
+    waiting: double(0),
     onCardClick: fn(),
   },
   play: async ({ args, canvas, userEvent }) => {
@@ -125,18 +132,18 @@ export const DoubleWaiting: Story = {
 /** tv-double-waiting-two: one pile, one "×4". */
 export const TwoDoublesWaiting: Story = {
   ...InStage,
-  args: { hand: [up("x-ray"), down], waiting: { slot: 0, times: 4 } },
+  args: { hand: [up("x-ray"), down], waiting: double(0, 4) },
 };
 
 /** Played from the middle: the held cards stay on its sides. */
 export const DoubleWaitingMiddle: Story = {
   ...InStage,
-  args: { hand: [up("x-ray"), down], waiting: { slot: 1, times: 2 } },
+  args: { hand: [up("x-ray"), down], waiting: double(1) },
 };
 
 export const DoubleWaitingAlone: Story = {
   ...InStage,
-  args: { hand: [], waiting: { slot: 2, times: 4 } },
+  args: { hand: [], waiting: double(2, 4) },
 };
 
 /** A second Dobro in hand, still to be played. */
@@ -144,7 +151,7 @@ export const DoubleWaitingBesideDouble: Story = {
   ...InStage,
   args: {
     hand: [up("double"), up("block")],
-    waiting: { slot: 0, times: 2 },
+    waiting: double(0),
     onCardClick: fn(),
   },
   play: async ({ args, canvas, userEvent }) => {
@@ -161,7 +168,7 @@ export const FourPlaces: Story = {
   ...InStage,
   args: {
     hand: [up("x-ray"), down, up("second-chance")],
-    waiting: { slot: 0, times: 2 },
+    waiting: double(0),
     onCardClick: fn(),
   },
   play: async ({ canvas }) => {
@@ -173,7 +180,7 @@ export const FourPlaces: Story = {
 };
 export const FourPlacesTwoDoubles: Story = {
   ...FourPlaces,
-  args: { ...FourPlaces.args, waiting: { slot: 0, times: 4 } },
+  args: { ...FourPlaces.args, waiting: double(0, 4) },
 };
 /** Played after a bet that waits in the third place: the fourth is there with no, one or two cards held. */
 export const DoubleInFourthPlace: Story = {
@@ -186,7 +193,7 @@ export const DoubleInFourthPlace: Story = {
       ))}
     </>
   ),
-  args: { waiting: { slot: 3, times: 2 } },
+  args: { waiting: double(3) },
   play: async ({ canvas }) => {
     const hands = canvas.getAllByRole("group", {
       name: t("ui-stage-footer.hand"),
@@ -209,7 +216,7 @@ export const FourPlacesDoubleLast: Story = {
       up("all-or-nothing", 2),
       up("second-chance"),
     ],
-    waiting: { slot: 2, times: 2 },
+    waiting: double(2),
   },
 };
 
@@ -218,7 +225,7 @@ export const DoubleWaitingDimmed: Story = {
   ...InStage,
   args: {
     hand: [up("x-ray"), down],
-    waiting: { slot: 0, times: 4 },
+    waiting: double(0, 4),
     onLetter: fn(),
     dimmed: true,
   },

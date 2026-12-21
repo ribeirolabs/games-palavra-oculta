@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
+import { waitingOf } from "../../../components/StageFooter/wells";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
@@ -52,7 +53,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       canCallLetters={canCallLetters}
       wordValue={view.wordValue}
       hand={player.hand}
-      waiting={player.waitingDouble}
+      waiting={waitingOf(player)}
       playable={view.playable}
       closedReason={view.allOrNothingClosed}
       shortcuts={adminKeys(view)}

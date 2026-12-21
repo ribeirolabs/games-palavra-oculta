@@ -22,7 +22,7 @@ import {
   placesOf,
   waitingCard,
   type HandPlace,
-  type WaitingDouble,
+  type Waiting,
 } from "../StageFooter/wells";
 import { ClosedReason } from "./ClosedReason";
 import { turnBody } from "./variants";
@@ -48,8 +48,8 @@ export interface AdminTurnProps {
   wordValue: number;
   /** The current player's hand, masked by the view. */
   hand: PublicCard[];
-  /** Their played Double, until the turn ends. */
-  waiting: WaitingDouble;
+  /** Their played cards, until the turn ends. */
+  waiting: Waiting;
   /** `HostView.playable`. */
   playable: CardId[];
   /** `HostView.allOrNothingClosed`, shown under a held Tudo ou nada. */
@@ -124,7 +124,11 @@ export function AdminTurn({
   );
 
   const places = placesOf(hand.length, waiting);
-  const badge = waiting && <DoubleBadge times={waiting.times} size="panel" />;
+  const { double } = waiting;
+  /** The waiting cards' last place; -1 with none. */
+  const last = Math.max(double?.slot ?? -1, waiting.bet?.slot ?? -1);
+  const anyWaiting = last >= 0;
+  const badge = double && <DoubleBadge times={double.times} size="panel" />;
 
   return (
     <AdminMoment
@@ -240,25 +244,25 @@ export function AdminTurn({
                 {t("ui-admin-turn-controls.cards")}
               </div>
             </div>
-            {hand.length === 0 && !waiting ? (
+            {hand.length === 0 && !anyWaiting ? (
               <div className={s.noCards()}>{named("noCards")}</div>
             ) : (
               <>
-                <div className={s.hand({ raised: waiting !== null, places })}>
+                <div className={s.hand({ raised: anyWaiting, places })}>
                   {Array.from({ length: places }, (_, i) => {
                     const place = placeAt(i, waiting);
-                    if (waiting && place === "waiting")
+                    if (double && place === "waiting")
                       return (
                         <div key={i} className={s.card()}>
                           <div className={s.waiting()}>
                             <Card
                               card={waitingCard}
                               size="panel"
-                              narrow={places === 4}
+                              narrow={places > 3}
                               onClick={() => onOpenCard(place)}
                             />
                             <DoubleBadge
-                              times={waiting.times}
+                              times={double.times}
                               size="panel"
                               className={s.badge()}
                             />
@@ -275,12 +279,10 @@ export function AdminTurn({
                           </button>
                         </div>
                       );
-                    const card = place === "waiting" ? undefined : hand[place];
-                    // An empty place keeps the waiting card in its own.
-                    if (!card)
-                      return waiting && i < waiting.slot ? (
-                        <div key={i} />
-                      ) : null;
+                    const card =
+                      typeof place === "number" ? hand[place] : undefined;
+                    // An empty place keeps a waiting card in its own.
+                    if (!card) return i < last ? <div key={i} /> : null;
                     const off =
                       card.faceDown || locked || !playable.includes(card.card);
                     const isBet =
@@ -290,7 +292,7 @@ export function AdminTurn({
                         <Card
                           card={card}
                           size="panel"
-                          narrow={places === 4}
+                          narrow={places > 3}
                           onClick={() => onOpenCard(place)}
                         />
                         {card.faceDown ? (
@@ -329,7 +331,7 @@ export function AdminTurn({
                 </div>
                 <div className={s.hint()}>
                   {t(
-                    waiting
+                    double
                       ? "ui-double-waiting.hint"
                       : "ui-admin-turn-controls.cardsHint",
                   )}

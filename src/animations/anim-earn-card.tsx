@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { Card } from "../components/Card/Card";
 import { IncomingCard } from "../components/IncomingCard/IncomingCard";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { tile } from "../components/WordBoard/variants";
 import { config } from "../engine/config";
@@ -414,7 +415,7 @@ export default function EarnCardAnimation({
     const path: Frame[] = [[0, big], ...start, [3.15, big, io]];
     let fade: Frame[] = [[3.7, { opacity: 1 }]];
     const { index, player } = scene;
-    const waiting = player.waitingDouble;
+    const waiting = waitingOf(player);
     const held =
       scene.inTurn && parts instanceof HTMLElement
         ? handWell(parts, index, waiting)?.firstElementChild
@@ -443,12 +444,10 @@ export default function EarnCardAnimation({
         held: player.hand.length,
         waiting,
       } as const;
-      if (placesChange(hand)) {
-        sizeName(tl.play, flying, "toFour", 3.15, 0.55, io);
-        // A letter opened the fourth place already, in anim-letter.
-        if (scene.source === "steal")
-          moveHand(tl.play, parts, el, hand, 0, GLIDE);
-      }
+      sizeName(tl.play, flying, hand, 3.15, 0.55, io);
+      // A letter opened the new place already, in anim-letter.
+      if (placesChange(hand) && scene.source === "steal")
+        moveHand(tl.play, parts, el, hand, 0, GLIDE);
     } else {
       const name = [...parts.querySelectorAll("*")].find(
         (e) =>

@@ -90,8 +90,14 @@ function useHiddenCards(
     hide(
       [...(footer?.children ?? [])]
         .map((well) => well.firstElementChild)
-        // A waiting Double isn't in the hand, and its well may be the last.
-        .filter((el) => el && !el.matches('[data-part="waiting-double"]')),
+        // A waiting card isn't in the hand, and its well may be the last.
+        .filter(
+          (el) =>
+            el &&
+            !el.matches(
+              '[data-part="waiting-double"], [data-part="waiting-bet"]',
+            ),
+        ),
       waiting(view.turn?.player, playing + 1),
     );
 

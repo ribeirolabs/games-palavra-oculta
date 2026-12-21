@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { key } from "../components/Alphabet/variants";
+import { waitingOf } from "../components/StageFooter/wells";
 import { StreakTray } from "../components/StreakTray/StreakTray";
 import { WordBoard } from "../components/WordBoard/WordBoard";
 import { tile } from "../components/WordBoard/variants";
@@ -232,7 +233,7 @@ export default function LetterAnimation({
         hold(part("before"), gone);
       }
     }
-    // A card this letter earned needs a fourth place, open before it arrives.
+    // Cards this letter earned can need new places, open before they arrive.
     const old = before?.players[index]?.hand.length ?? 0;
     const held = view.players[index]?.hand.length ?? 0;
     const main = partsRoot(el);
@@ -240,7 +241,8 @@ export default function LetterAnimation({
       index: held - 1,
       change: "in",
       held,
-      waiting: view.players[index]?.waitingDouble ?? null,
+      cards: held - old,
+      waiting: waitingOf(view.players[index]),
     } as const;
     if (before && main && held > old && placesChange(hand))
       moveHand(flash.play, main, el, hand, gone, GLIDE);

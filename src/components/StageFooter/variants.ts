@@ -50,6 +50,11 @@ export const footer = tv({
         well: "my-[33.5px] h-[185px] w-[138.75px] rounded-[19px] p-[4.5px]",
         card: "[zoom:.6975]",
       },
+      // The same, a size smaller.
+      5: {
+        well: "my-[53.6px] h-[144.8px] w-[108.6px] rounded-[15px] p-[3.45px]",
+        card: "[zoom:.5468]",
+      },
     },
   },
   defaultVariants: { dimmed: false, places: 3 },
