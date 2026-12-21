@@ -11,6 +11,7 @@ import {
   moves,
   near,
   part,
+  realBet,
   realPile,
   record,
   settled,
@@ -94,6 +95,8 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
   const pile = realPile(root);
   const pileBox = pile && boxOf(pile);
   const placeWidth = pile && boxOf(pile.parentElement!).width;
+  const badge = pile?.querySelector<HTMLElement>('[data-part="double-badge"]');
+  const badgeBox = badge && boxOf(badge);
   const before = removed(root);
   await act(root);
   const letters = await starts(root, before);
@@ -108,6 +111,8 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
   await expect(near(atStart(cards[0]!), old.get(name)!)).toBe(true);
   for (const [held, el] of handCards(root))
     await expect(near(atStart(el), old.get(held)!)).toBe(true);
+  // From five places, the badge starts as small as it was there.
+  if (badge) await expect(near(atStart(badge), badgeBox!)).toBe(true);
 
   const tiles = letters.map((letter) => boxOf(tileOf(root, letter)!));
   for (const [i, letter] of letters.entries()) {
@@ -122,6 +127,8 @@ const removes = async (root: HTMLElement, card: CardId, count: number) => {
     .parentElement!.getBoundingClientRect();
   const veil = boxOf(part(root, "veil")!);
   await expect(Math.abs(veil.bottom - footer.top)).toBeLessThan(1);
+  const bet = realBet(root);
+  if (bet) await expect(boxOf(bet).top).toBeGreaterThan(veil.bottom);
 
   // Covered or bright at every frame: never the plain red key before the end.
   const bare = record(() =>
@@ -213,6 +220,12 @@ export const OneFromFive = oneFrom(
   ["x-ray", "remove-1-letter", "second-chance"],
   { doubles: 1, betSlot: 2, called: "at" },
 );
+/** Only a bet waits: no strip, since the lifted card stays under the veil's end. */
+export const OneWithBet = oneFrom(["x-ray", "remove-1-letter"], {
+  betSlot: 0,
+  called: "at",
+});
+export const OneWithBetSingle = single(OneWithBet);
 
 export const OneWide = at(OneWithDouble, "2560x1080");
 export const OneWideSingle = at(OneWithDoubleSingle, "2560x1080");
