@@ -546,6 +546,8 @@ async function call(
     ].filter(shown);
     // The current player's panel is the one with the bar.
     const bar = rows[0]?.querySelector('[role="progressbar"]');
+    // While the turn passes, the bar rides on the plate, between panels.
+    if (bar?.closest('[data-part="plate"]')) return "sliding";
     const current = NAMES.find((name) =>
       [...(rows[0]?.children ?? [])].some(
         (panel) => panel.contains(bar!) && panel.textContent?.includes(name),
@@ -555,15 +557,18 @@ async function call(
     return `${rows.length} row, ${current}, ${more ? "over 30 s" : "up to 30 s"}`;
   };
   const { stop } = record(panels);
+  const before = panels();
   const start = performance.now();
   await userEvent.keyboard(letter.toLowerCase());
-  await eventually(() => expect(panels()).toBe(result));
+  // The first change, the plate's start included: nothing may move before it.
+  await eventually(() => expect(panels()).not.toBe(before));
   const seconds = (performance.now() - start) / 1000;
+  await eventually(() => expect(panels()).toBe(result));
   // Until the copy leaves, so a second row would show too.
   await eventually(() =>
     expect(canvasElement.querySelector('[data-part="before"]')).toBeNull(),
   );
-  return { seen: stop(), seconds };
+  return { seen: stop().filter((frame) => frame !== "sliding"), seconds };
 }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
