@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+import { selfPlay } from "../../../animations/self-play";
+import { useUndone } from "../../../animations/undone-play";
+import { riseIn } from "../../../components/AdminMoment/variants";
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
 import { waitingOf } from "../../../components/StageFooter/wells";
 import { valueIconsOf } from "../../../components/ValueIcons/icons";
@@ -21,6 +24,9 @@ const Turn: Moment = ({ view, dispatch }) => {
   const highlight = view.events.flatMap((event) =>
     event.kind === "lettersRemoved" && event.id > seen ? event.letters : [],
   );
+  // The controls rise in as Second Chance keeps the turn, not on an undo.
+  const { scene } = useUndone(view, selfPlay);
+  const kept = scene?.card === "second-chance";
 
   const { turn, turnTimer, pauseReasons } = view;
   const player = view.players.find((p) => p.id === turn?.player);
@@ -43,6 +49,7 @@ const Turn: Moment = ({ view, dispatch }) => {
 
   return (
     <AdminTurn
+      className={kept ? riseIn : undefined}
       playerName={player.name}
       turnTimer={turnTimer}
       now={now}

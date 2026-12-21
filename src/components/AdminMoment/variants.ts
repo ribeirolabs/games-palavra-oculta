@@ -27,6 +27,10 @@ export const optionCard = "[zoom:0.56]";
 /** A moment's body: the lead card, and the rest beside it. */
 export const pick = "flex gap-7 pt-2.5 @max-[680px]:gap-4";
 
+/** A moment that rises in as it opens: 0.2 s `out`, from 12 px below. Only on opening. */
+export const riseIn =
+  "transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.33,1,0.68,1)] motion-reduce:transition-none starting:translate-y-3 starting:opacity-0";
+
 /** A moment's layout, from `host-panel-responsive`. */
 export const adminMoment = tv({
   slots: {
