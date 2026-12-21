@@ -30,6 +30,7 @@ import { t } from "../i18n";
 import { FLY_UP } from "./anim-card-play.timing";
 import { LANDS_AT } from "./anim-played-card.timing";
 import { CLOSE, LANDED_AT, OPEN } from "./card-details.timing";
+import { VD } from "./self-play";
 
 // Developer text, not game text. "Host" plays the story's next action.
 
@@ -492,7 +493,7 @@ export const PlaysAllOrNothing: Story = {
   play: lands("waiting-bet", "icon-bet", 14, 42, ["", ""]),
 };
 
-/** It has no scene: it drops with the band. */
+/** It flies to Nina's guesses left, and is gone as it lands. */
 export const PlaysExtraLife: Story = {
   ...plays(["extra-life"]),
   play: async ({ canvasElement: root }) => {
@@ -500,8 +501,20 @@ export const PlaysExtraLife: Story = {
     jogar(root);
     seek(root, 0);
     await expect(startsAt(flying(root)!, from)).toBe(true);
-    seek(root, CLOSE.drop[0]);
-    await expect(below(root)).toBe(true);
+    seek(root, VD.fly - 0.0001);
+    const counter = [
+      ...root.querySelectorAll(
+        '[data-part="players"] > :nth-child(3) [role="img"]',
+      ),
+    ].find(
+      (el) =>
+        el.getAttribute("aria-label") ===
+        t("ui-player-panel.guesses", { left: 3, max: 3 }),
+    )!;
+    const [a, b] = [centre(flying(root)!), centre(counter)];
+    await expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(1.5);
+    await expect(Number(opacity(flying(root)))).toBeLessThan(0.01);
+    seek(root, 0);
     await ended(root);
   },
 };

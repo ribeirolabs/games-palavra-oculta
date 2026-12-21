@@ -23,6 +23,7 @@ import {
   toLayer,
   type Box,
 } from "./motion";
+import { SG, target, VD } from "./self-play";
 import { ground, handOf } from "./undone-play";
 
 const styles = cardDetails({ layout: "stage" });
@@ -130,7 +131,17 @@ function goalOf(
   main: HTMLElement,
   layer: HTMLElement,
   details: PublicCardDetails,
+  view: PublicView,
 ): { card: Box; tilt: number; by: Eased } | undefined {
+  const { card, owner } = details;
+  if (
+    !card.faceDown &&
+    (card.card === "second-chance" || card.card === "extra-life")
+  ) {
+    const to = target(main, layer, view, owner, card.card);
+    const fly = card.card === "second-chance" ? SG.fly : VD.fly;
+    return to && { card: to, tilt: 0, by: [fly, "io"] };
+  }
   const waits = waitingPlace(main, details);
   if (waits) return { card: home(waits.card, layer), tilt: 0, by: PLAY.land };
   const by = [FLY_UP, "out"] as const;
@@ -217,7 +228,8 @@ const isPlayed = (
 ) =>
   (at.kind ?? "hand") === "hand" &&
   !card.faceDown &&
-  before.phase.kind === "turn" &&
+  // Second Chance is played in the pause after a miss.
+  (before.phase.kind === "turn" || before.phase.kind === "afterMiss") &&
   after.lastActionType === "playCard" &&
   after.lastCard === card.card &&
   // `lastCard` can be left from an earlier play.
@@ -320,7 +332,7 @@ export function CardDetailsMotion({
       kind === "play" ? undefined : placeOf(main, scene.view, details);
     const goal =
       kind === "play"
-        ? goalOf(main, layer, details)
+        ? goalOf(main, layer, details, scene.view)
         : place && {
             card: home(place.card, layer),
             tilt: parseFloat(getComputedStyle(place.whole).rotate) || 0,
@@ -400,6 +412,24 @@ export function CardDetailsMotion({
       faceAt,
       FACE,
     );
+    // It is gone as it lands on the player's name or guesses left.
+    const played =
+      kind === "play" && goal && !details.card.faceDown
+        ? details.card.card
+        : null;
+    const gone =
+      played === "second-chance"
+        ? SG.gone
+        : played === "extra-life"
+          ? VD.gone
+          : 0;
+    if (gone)
+      cardMoves.play(
+        flying,
+        [{ opacity: 1 }, { opacity: 0 }],
+        card[0] - gone,
+        gone,
+      );
     around.after(Math.max(veil[0], band[0], card[0]), () =>
       setState((state) => ({ ...state, scene: null })),
     );
