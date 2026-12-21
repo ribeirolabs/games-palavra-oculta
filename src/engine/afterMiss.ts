@@ -1,4 +1,5 @@
 import { getCard } from "./cards";
+import { afterWipe } from "./cards/all-or-nothing";
 import { config } from "./config";
 import { setPauseReason, startTimer } from "./timer";
 import type { ActionMeta, GameState, PlayerId } from "./types";
@@ -57,6 +58,7 @@ export const offerAfterMiss: OfferAfterMiss = (state, player, { now }) => {
       owner: player,
       durationMs: config.afterMissSeconds * 1000,
     },
-    now,
+    // Only this countdown waits: the turn timer above stops at the real `now`.
+    afterWipe(state, player, now, false),
   );
 };

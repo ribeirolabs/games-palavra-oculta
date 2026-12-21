@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import type { ActionInput, CardId, GameState, Player } from "../types";
+import { startTimer, timeLeft } from "../timer";
 import { hostView, publicView } from "../view";
+import { WIPED_SCENE_MS } from "./all-or-nothing";
+import { DOUBLE_DROP_MS } from "./double";
 
 // What the engine says when All or Nothing is played and ends. Real cards.
 
@@ -284,5 +292,121 @@ describe("All or Nothing's events", () => {
     expect(publicView(state).events).toEqual(state.events);
     expect(hostView(state).events).toEqual(state.events);
     expect(state.events).toHaveLength(1);
+  });
+});
+
+describe("the clock after a wipe", () => {
+  const NOW = 1000;
+  const turnMs = sampleSettings.turnSeconds * 1000;
+  const wiped = NOW + WIPED_SCENE_MS;
+  const wipedWithDouble = wiped + DOUBLE_DROP_MS;
+
+  /** Ana's turn timer, with 40 seconds left at `NOW`. */
+  const timed = (state: GameState) =>
+    startTimer(
+      state,
+      "turnTimer",
+      { kind: "turn", owner: "ana", durationMs: turnMs },
+      NOW - 20000,
+    );
+  const at = (state: GameState, now: number, input: ActionInput) =>
+    reduce(state, { ...input, now, seed: 1 });
+
+  it("the next turn's time starts after the wipe", () => {
+    const next = act(timed(turn()), bet, miss);
+    expect(next.turnTimer).toMatchObject({
+      owner: "bruno",
+      endsAt: wiped + turnMs,
+    });
+    expect(timeLeft(next.turnTimer!, NOW)).toBe(turnMs);
+  });
+
+  it("it waits the same when the player goes out, and when Block skips the next one", () => {
+    const out = act(turn([], { ana: { wrongGuesses: 1 } }), bet, miss);
+    expect(player(out).out).toBe(true);
+    expect(out.turnTimer?.endsAt).toBe(wiped + turnMs);
+    const blocked = turn([], { effects: [waiting("block", "bruno")] });
+    const skipped = act(blocked, bet, miss);
+    expect(skipped.turnTimer).toMatchObject({
+      owner: "carla",
+      endsAt: wiped + turnMs,
+    });
+  });
+
+  it("it also waits for a lost Double's drop, once for two Doubles", () => {
+    const one = act(turn(["double"]), play("double"));
+    expect(act(one, bet, miss).turnTimer?.endsAt).toBe(
+      wipedWithDouble + turnMs,
+    );
+    const two = act(earn(one, "double"), play("double"), bet, miss);
+    expect(two.turnTimer?.endsAt).toBe(wipedWithDouble + turnMs);
+  });
+
+  it("a next player under Pressure sees 5 seconds until the wait ends", () => {
+    const state = turn([], { effects: [waiting("pressure", "bruno")] });
+    const timer = act(state, bet, miss).turnTimer!;
+    expect(timer.endsAt).toBe(wiped + 5000);
+    expect(timeLeft(timer, NOW)).toBe(5000);
+    expect(timeLeft(timer, wiped)).toBe(5000);
+    expect(timeLeft(timer, wiped + 1000)).toBe(4000);
+  });
+
+  it("Second Chance's 5 seconds start after the wipe, and the turn timer stops at once", () => {
+    const alone = act(timed(turn(["second-chance"])), bet, miss);
+    const withDouble = act(
+      timed(turn(["double", "second-chance"])),
+      play("double"),
+      bet,
+      miss,
+    );
+    for (const next of [alone, withDouble]) {
+      expect(next.countdown).toMatchObject({
+        kind: "afterMiss",
+        endsAt: wiped + 5000,
+      });
+      expect(next.turnTimer).toMatchObject({
+        endsAt: null,
+        remainingMs: 40000,
+      });
+    }
+  });
+
+  it("Second Chance played during the wait goes on with the time the turn had", () => {
+    const missed = act(timed(turn(["second-chance"])), bet, miss);
+    const next = at(missed, NOW + 500, play("second-chance"));
+    expect(next.turn?.player).toBe("ana");
+    expect(next.turnTimer?.endsAt).toBe(NOW + 500 + 40000);
+  });
+
+  it("a pause during the wait gives the full time back with no wait", () => {
+    const pause = (paused: boolean): ActionInput => ({
+      type: "setPause",
+      reason: "manual",
+      paused,
+    });
+    const paused = at(act(turn(), bet, miss), NOW + 500, pause(true));
+    expect(paused.turnTimer?.remainingMs).toBe(turnMs);
+    const resumed = at(paused, 9000, pause(false));
+    expect(resumed.turnTimer?.endsAt).toBe(9000 + turnMs);
+  });
+
+  it("a miss with the bet closed, or with none, waits for nothing", () => {
+    const closed = act(close(act(turn(["double"]), play("double"), bet)), miss);
+    expect(closed.turnTimer?.endsAt).toBe(NOW + turnMs);
+    expect(act(turn(), miss).turnTimer?.endsAt).toBe(NOW + turnMs);
+    const offered = act(turn(["second-chance"]), miss);
+    expect(offered.countdown?.endsAt).toBe(NOW + 5000);
+  });
+
+  it("a wipe that ends the round leaves no clock", () => {
+    const state = turn([], {
+      ana: { wrongGuesses: 1 },
+      bruno: { out: true },
+      carla: { out: true },
+    });
+    const next = act(timed(state), bet, miss);
+    expect(next.phase.kind).toBe("roundEnd");
+    expect(next.turnTimer).toBeNull();
+    expect(next.countdown).toBeNull();
   });
 });

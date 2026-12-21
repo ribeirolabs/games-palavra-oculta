@@ -10,11 +10,16 @@ import type {
 } from "../types";
 import { hiddenAboveLimit } from "../word";
 import {
+  DOUBLE_DROP_MS,
+  doubleTimes,
   dropDoublePart,
   endsSilently,
   waitingWell,
   waitingWells,
 } from "./double";
+
+/** How long the TV's scene of a wiped bet lasts. anim-all-or-nothing plays it for exactly this long. */
+export const WIPED_SCENE_MS = 1800;
 
 const active = (state: GameState, player: PlayerId): ActiveEffect | undefined =>
   state.effects.find((e) => e.card === "all-or-nothing" && e.on === player);
@@ -80,6 +85,25 @@ function lose(state: GameState): GameState {
   const effect = state.effects.find((e) => e.card === "all-or-nothing");
   if (!effect || endsSilently(state)) return dropAll(state);
   return end(state, effect, "lost");
+}
+
+/**
+ * When the clock after `player`'s miss starts: `now`, or once the scene of the
+ * bet it wiped is over. With `turnPasses` their Doubles are lost too, and drop
+ * after it.
+ */
+export function afterWipe(
+  state: GameState,
+  player: PlayerId,
+  now: number,
+  turnPasses: boolean,
+): number {
+  const wiped = state.events.some(
+    (e) => e.kind === "allOrNothingEnded" && e.outcome === "wiped",
+  );
+  if (!wiped) return now;
+  const drops = turnPasses && doubleTimes(state, player) > 1;
+  return now + WIPED_SCENE_MS + (drops ? DOUBLE_DROP_MS : 0);
 }
 
 /**
