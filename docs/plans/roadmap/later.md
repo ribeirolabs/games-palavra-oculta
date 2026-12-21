@@ -246,3 +246,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/sound-word-right.md`. Shares the `roundEnded` case in `src/sounds/cues.ts` with sound-round-end
 - **Depends on:** play-sounds, play-flip-sounds (merged)
 - **Done when:** As its plan says.
+
+### fix-points-badge-timing
+
+- **Goal:** A right letter's points (the score and the +N in the player panels) appear only when the points animation lands.
+- **Covers:** owner request of 2026-12-21
+- **Files owned:** Set by the session
+- **Depends on:** nothing
+- **Done when:** As the goal says.

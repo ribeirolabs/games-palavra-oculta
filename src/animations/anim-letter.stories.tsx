@@ -56,6 +56,7 @@ import { still } from "../fixtures/idle";
 import { t } from "../i18n";
 import { AnimationLayer } from ".";
 import LetterAnimation from "./anim-letter";
+import { panelScore } from "./motion";
 
 // Developer text, not game text.
 
@@ -386,6 +387,55 @@ export const CompletesStreak: Story = {
     for (const side of ["left", "top", "width", "height"] as const)
       await expect(Math.abs(full[side] - real[side])).toBeLessThan(1);
   },
+};
+
+/**
+ * Nina's panel keeps her old 17 and +4 until the last number reaches the score,
+ * then adds the letter's points.
+ */
+const panelWaits =
+  (points: number, tiles: number): Story["play"] =>
+  async ({ canvasElement }) => {
+    const gain = (n: number) =>
+      within(canvasElement)
+        .queryAllByRole("img", {
+          name: t("ui-player-panel.roundPoints", { n }),
+          hidden: true,
+        })
+        .some(shown);
+    await eventually(() =>
+      expect(part(canvasElement, "before-players")).not.toBeNull(),
+    );
+    await expect(stageScore(canvasElement)).toBe("17");
+    await expect(gain(4)).toBe(true);
+    await expect(gain(4 + points)).toBe(false);
+    // Never a frame without a score on screen.
+    const scores = record(() => stageScore(canvasElement));
+    await eventually(() => expect(gain(4 + points)).toBe(true));
+    const chip = part(canvasElement, `chip-${tiles - 1}`)!;
+    const score = [...canvasElement.querySelectorAll('[data-part="players"]')]
+      .map((row) => panelScore(row.parentElement, 2))
+      .find(shown)!;
+    const middle = (el: Element) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x + width / 2, y + height / 2] as const;
+    };
+    const [a, b] = [middle(chip), middle(score)];
+    await expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(40);
+    await expect(score.textContent).toBe(String(17 + points));
+    await expect(scores.stop()).toEqual(["17", String(17 + points)]);
+  };
+
+const before = publicView(game());
+
+export const PanelWaitsForPoints: Story = {
+  args: { view: after("R"), before },
+  play: panelWaits(2, 2),
+};
+
+export const PanelWaitsForDoubledPoints: Story = {
+  args: { view: retold(after("R"), { points: 4 }), before },
+  play: panelWaits(4, 2),
 };
 
 /** Clickable alphabet, so the cover is a clickable key. */

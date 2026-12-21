@@ -4,7 +4,7 @@ import { HandSlots } from "../components/StageFooter/StageFooter";
 import { waitingOf } from "../components/StageFooter/wells";
 import { LeavingContext, timelineNow, withLeaving } from "../components/marks";
 import { StageInfo, StagePlayers } from "../components/StageView/StageView";
-import type { PublicView } from "../engine/types";
+import type { PublicTimer, PublicView } from "../engine/types";
 import { useNow } from "../hooks/useTicker";
 import { nextLeaving } from "./mark-exit.timing";
 import { reducedMotion, type Box, type StageParts } from "./motion";
@@ -36,10 +36,13 @@ export function Before({
   view: before,
   after,
   parts,
+  turnTimer,
 }: {
   view: PublicView;
   after?: PublicView;
   parts: StageParts;
+  /** The turn's countdown, once it may tell what the action gave it. */
+  turnTimer?: PublicTimer | null;
 }) {
   // The marks still leaving from an earlier scene, as the real row draws them.
   const pending = useContext(LeavingContext);
@@ -69,7 +72,10 @@ export function Before({
           className="absolute left-1/2 -translate-x-1/2"
           style={{ top: parts.players.y }}
         >
-          <StagePlayers view={view} now={now} />
+          <StagePlayers
+            view={turnTimer === undefined ? view : { ...view, turnTimer }}
+            now={now}
+          />
         </div>
       )}
       {parts.info && (
