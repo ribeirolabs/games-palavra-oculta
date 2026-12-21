@@ -85,6 +85,6 @@ Each sound group is its own line, and so is each stop.
 
 ## Risks
 
-A wrong word has no scene today, so its slide sets off at once. If `word-wrong` brings one, that task must check this sound's time.
+A wrong word has no scene today, so its slide sets off at once. If `word-wrong` brings one, that task must check this sound's time. The same goes for any new scene on an action that passes the turn.
 
 `play-flip-sounds` and `sound-timer` also change `cues.ts` and `sounds.md`. Merge `main` before asking for the merge.

@@ -538,18 +538,14 @@ test("a round's end and the next round have no turn sound", () => {
   const ended = after(before, { type: "guessWord", guess: "aeroporto" });
   expect(ended.phase.kind).toBe("roundEnd");
   expect(passing(before, ended)).toEqual([]);
-  const next = startTimer(
-    {
-      ...before,
-      roundNumber: 2,
-      turn: { player: "bruno" },
-      nextId: ended.nextId,
-    },
-    "turnTimer",
-    { kind: "turn", owner: "bruno", durationMs: 60_000 },
-    0,
-  );
-  expect(passing(ended, next)).toEqual([]);
+  // The last-place cards show first.
+  const cards = after(ended, { type: "nextRound" });
+  expect(passing(ended, cards)).toEqual([]);
+  const next = after(cards, { type: "closeLastPlaceCards" });
+  expect(next.roundNumber).toBe(before.roundNumber + 1);
+  expect(next.turn).not.toBeNull();
+  expect(next.turnTimer).not.toBeNull();
+  expect(passing(cards, next)).toEqual([]);
 });
 
 test("reduced motion only lands the turn, at once", () => {
