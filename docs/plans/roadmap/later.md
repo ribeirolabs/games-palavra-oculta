@@ -12,20 +12,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### anim-mark-exit
-
-- **Goal:** The marks beside a player's name (Curse, Block, Toll, Pressure and any other) animate out when they leave, on every screen with player panels.
-- **Covers:** owner playtest of 2026-12-21
-- **Files owned:** Set by its plan
-- **Depends on:** Needs design (inbox)
-- **Done when:** As its plan says.
-
 ### anim-turn-change
 
 - **Goal:** When the turn passes to another player, an animation draws the eye from the old player to the new one, so the change is obvious, on every screen with player panels.
 - **Covers:** owner request of 2026-12-21
 - **Files owned:** Set by its plan
-- **Depends on:** Needs design (`inbox/design/anim-turn-change.md`). Shares the player panels with anim-mark-exit
+- **Depends on:** anim-mark-exit (merged). Design in `inbox/design/anim-turn-change.md`; plan approved by the owner
 - **Done when:** As its plan says.
 
 ## Done
@@ -181,4 +173,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** owner request and answers of 2026-12-21, rules.md (Scoring), design 9d6c13e
 - **Files owned:** As in its plan, `docs/plans/ui-tile-points.md` (branch ui-tile-points)
 - **Depends on:** anim-idle, anim-word-value and anim-all-or-nothing (all merged). `anim-double` is now in `AN/anim-played-card`
+- **Done when:** As its plan says.
+
+### anim-mark-exit
+
+- **Goal:** The marks beside a player's name (Curse, Block, Toll, Pressure and any other) animate out when they leave, on every screen with player panels.
+- **Covers:** owner playtest of 2026-12-21
+- **Files owned:** Set by its plan
+- **Depends on:** Needs design (inbox)
 - **Done when:** As its plan says.

@@ -3,6 +3,7 @@ import { tv } from "tailwind-variants";
 
 import { AdminHeader } from "../../components/AdminHeader/AdminHeader";
 import { measure, thinScrollbar } from "../../components/AdminMoment/variants";
+import { useMarkExits } from "../../components/marks";
 import { PlayerPanel } from "../../components/PlayerPanel/PlayerPanel";
 import { StreakTray } from "../../components/StreakTray/StreakTray";
 import { WordBoard } from "../../components/WordBoard/WordBoard";
@@ -100,6 +101,8 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   useSounds(view);
   useAdminShortcuts(view, dispatch);
   const tvConnected = useTvConnected();
+  // The list draws the marks leaving, at once.
+  const { players } = useMarkExits(view, false);
   const [panel, setPanel] = useState<Panel>(null);
 
   // The page's size never depends on the tiles, so fitting them can't loop.
@@ -168,7 +171,7 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
       <div className={page.columns()}>
         <div className={page.players()}>
           <div className={page.list({ dense })}>
-            {view.players.map((player) => (
+            {players.map((player) => (
               <div
                 key={player.id}
                 ref={player.id === currentPlayer ? currentRef : undefined}

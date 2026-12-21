@@ -9,7 +9,7 @@ import { reducedMotion } from "../animations/motion";
 import type { PublicGameEvent, PublicView } from "../engine/types";
 
 /** When the event's scene shows its result: a lost card drops first. */
-function showsAt(
+export function showsAt(
   event: PublicGameEvent,
   events: PublicGameEvent[],
   cardLost: boolean,

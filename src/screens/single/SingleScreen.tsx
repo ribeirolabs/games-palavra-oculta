@@ -2,6 +2,11 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { Animations } from "../../animations";
 import { useGrowOnTurn } from "../../components/idle";
+import {
+  LeavingContext,
+  leavingOf,
+  useMarkExits,
+} from "../../components/marks";
 import { Stage } from "../../components/Stage/Stage";
 import { StageFooter } from "../../components/StageFooter/StageFooter";
 import { waitingOf, type HandPlace } from "../../components/StageFooter/wells";
@@ -38,7 +43,7 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
   useTicker(live, dispatch);
   const before = useBeforeLetter(live);
   const { view, finishing } = useOpeningFinish(live);
-  const drawn = useHeldRoundEnd(view);
+  const drawn = useMarkExits(useHeldRoundEnd(view), true);
   useGrowOnTurn(drawn.turn?.player);
   useSounds(view);
   const [panel, setPanel] = useState<Panel>(null);
@@ -63,11 +68,13 @@ export function SingleScreen({ state, dispatch }: SingleScreenProps) {
       ))}
       {/* Above the fallbacks (z-10 to z-30), clear of the 90 px control line. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-22.5 z-40">
-        <Animations
-          view={view}
-          finishing={finishing}
-          typed={view.lastActionType === "guessWord"}
-        />
+        <LeavingContext value={leavingOf(drawn)}>
+          <Animations
+            view={view}
+            finishing={finishing}
+            typed={view.lastActionType === "guessWord"}
+          />
+        </LeavingContext>
       </div>
       {before?.phase.kind === "turn" && <HeldControls view={before} />}
     </main>

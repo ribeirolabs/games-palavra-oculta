@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import type { ReactNode } from "react";
-import { expect, fn, within } from "storybook/test";
+import { useState, type ReactNode } from "react";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import { publicView } from "../../engine/view";
 import type {
@@ -11,6 +11,7 @@ import type {
   PublicPlayer,
   PublicTimer,
 } from "../../engine/types";
+import type { LeavingMark } from "../../animations/mark-exit.timing";
 import { makePlayer, makeState, sampleSettings } from "../../fixtures";
 import { StreakTray } from "../StreakTray/StreakTray";
 import { PlayerPanel, PlayerRow } from "./PlayerPanel";
@@ -368,6 +369,121 @@ export const Out: Story = {
       </AdminColumn>
     </div>
   ),
+};
+
+type MarkCard = LeavingMark["card"];
+
+/**
+ * `stays` and `leaves` on Bia, in three panels as MarksRow draws them:
+ * `leaves` starts its exit half a second after the story opens.
+ */
+function LeavingRow({
+  args,
+  stays,
+  leaves,
+  out = false,
+}: {
+  args: Story["args"];
+  stays: Marks;
+  leaves: MarkCard[];
+  out?: boolean;
+}) {
+  const [start] = useState(
+    () => Number(document.timeline.currentTime ?? 0) + 500,
+  );
+  const player = (overrides: Partial<Player>) => ({
+    ...one({ out, ...overrides }, stays),
+    leaving: leaves.map((card) => ({ card, start })),
+  });
+  return (
+    <div className="flex items-start gap-10">
+      <PlayerPanel
+        {...args}
+        layout="tv"
+        maxWrongLetters={3}
+        player={player({ hand: [up("double")] })}
+      />
+      {!out && (
+        <PlayerPanel
+          {...args}
+          layout="tv"
+          maxWrongLetters={3}
+          player={player({ name: "Nina", score: 17, roundPoints: 4 })}
+          role="current"
+          streak={<StreakTray streak={0} length={3} />}
+        />
+      )}
+      <AdminColumn>
+        <PlayerPanel
+          {...args}
+          layout="admin"
+          maxWrongLetters={3}
+          player={player({ hand: [up("double")] })}
+        />
+      </AdminColumn>
+    </div>
+  );
+}
+
+/**
+ * Each leaving mark is gone, and the `stays` marks are still labelled in every
+ * panel. `tollSizes`: the Toll's size after, in each panel.
+ */
+const leavesAll =
+  (stays: string[], panels: number, tollSizes?: number[]): Story["play"] =>
+  async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll("[data-leaving]").length).toBe(
+      panels,
+    );
+    await waitFor(
+      () => expect(canvasElement.querySelector("[data-leaving]")).toBeNull(),
+      { timeout: 3000 },
+    );
+    for (const label of stays)
+      await expect(
+        canvasElement.querySelectorAll(`[role="img"][aria-label="${label}"]`),
+      ).toHaveLength(panels);
+    if (!tollSizes) return;
+    await waitFor(() =>
+      expect(
+        [
+          ...canvasElement.querySelectorAll(
+            `[role="img"][aria-label="Pedágio"] svg`,
+          ),
+        ].map((svg) => getComputedStyle(svg).width),
+      ).toEqual(tollSizes.map((size) => `${size}px`)),
+    );
+  };
+
+/** The Curse swells, shrinks away and its space closes: the name slides back. */
+export const MarkLeaving: Story = {
+  render: (args) => <LeavingRow args={args} stays={{}} leaves={["curse"]} />,
+  play: leavesAll([], 3),
+};
+
+/** The Block leaves three marks: the other two grow to the normal size as its space closes. */
+export const MarkLeavingFromThree: Story = {
+  render: (args) => (
+    <LeavingRow
+      args={args}
+      stays={{ cursed: true, tolled: true }}
+      leaves={["block"]}
+    />
+  ),
+  play: leavesAll(["Maldição", "Pedágio"], 3, [36, 46, 17]),
+};
+
+/** A player out of the round: the same exit, in the mark's grey. */
+export const MarkLeavingOut: Story = {
+  render: (args) => (
+    <LeavingRow
+      args={args}
+      stays={{ tolled: true }}
+      leaves={["pressure"]}
+      out
+    />
+  ),
+  play: leavesAll(["Pedágio"], 2),
 };
 
 const long = one({

@@ -1,4 +1,19 @@
-import { Children, type ReactNode } from "react";
+import {
+  Children,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import {
+  MARK_CLOSES_AT,
+  MARK_EXIT,
+  MARK_GONE_AT,
+  type LeavingMark,
+} from "../../animations/mark-exit.timing";
+import { ease } from "../../animations/motion";
 
 import { config } from "../../engine/config";
 import { timeLeft } from "../../engine/timer";
@@ -7,13 +22,14 @@ import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
 import { inStep, MINI_APART, PLAYERS_APART } from "../idle";
-import { marksOf } from "../marks";
+import { marksOf, timelineNow } from "../marks";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
 import { GuessIcon, LetterIcon } from "./icons";
 import { panel } from "./variants";
 
 export interface PlayerPanelProps {
-  player: PublicPlayer;
+  /** With the marks that are leaving it, from `useMarkExits`. */
+  player: PublicPlayer & { leaving?: LeavingMark[] };
   layout: "tv" | "admin";
   /** From PublicView.turn and nextPlayer. */
   role?: "current" | "next";
@@ -44,6 +60,13 @@ const LAST_SECONDS = 3;
 type Slots = ReturnType<typeof panel>;
 type MarkCard = ReturnType<typeof marksOf>[number];
 
+/** A mark beside the name: still, waiting to leave or leaving, and whether its space is closing. */
+interface Drawn {
+  card: MarkCard;
+  start: number | null;
+  closing: boolean;
+}
+
 /** A player's score, cards, counters and marks, on the TV or in the admin's list. */
 export function PlayerPanel({
   player,
@@ -62,7 +85,7 @@ export function PlayerPanel({
 }: PlayerPanelProps) {
   const admin = layout === "admin";
   const current = role === "current";
-  const marks = marksOf(player);
+  const marks = useDrawnMarks(player);
   const s = panel({
     layout,
     current,
@@ -70,7 +93,7 @@ export function PlayerPanel({
     answering: admin && answering,
     guessing: admin && guessing,
     dense,
-    many: marks.length > 2,
+    many: marks.filter((m) => !m.closing).length > 2,
   });
   const { letters, guesses } = counters(player, maxWrongLetters, s);
   const gain = current && player.roundPoints > 0 && (
@@ -97,7 +120,7 @@ export function PlayerPanel({
     >
       <div className={s.header()}>
         <div className={s.title()}>
-          <Marks cards={marks} s={s} />
+          <Marks marks={marks} s={s} />
           {admin ? (
             <div data-cut className={s.who()}>
               <div title={player.name} className={s.name()}>
@@ -199,21 +222,158 @@ function label(
   return player.out ? t("ui-player-panel.out") : null;
 }
 
-function Marks({ cards, s }: { cards: MarkCard[]; s: Slots }) {
-  if (cards.length === 0) return null;
+/**
+ * The flagged marks and the leaving ones, in `marksOf`'s order. A leaving
+ * entry wins over the flag: once its exit is done the mark is gone, even if
+ * the view still has it. Draws again when a space starts closing or is gone.
+ */
+function useDrawnMarks(player: PlayerPanelProps["player"]): Drawn[] {
+  const [tick, setTick] = useState(0);
+  const leaving = player.leaving ?? [];
+  const now = timelineNow();
+  const flagged = marksOf(player);
+  const drawn = marksOf({
+    ...player,
+    cursed: true,
+    blocked: true,
+    tolled: true,
+    pressured: true,
+  }).flatMap((card): Drawn[] => {
+    const entry = leaving.find((m) => m.card === card);
+    if (!entry)
+      return flagged.includes(card)
+        ? [{ card, start: null, closing: false }]
+        : [];
+    const { start } = entry;
+    if (start === null) return [{ card, start, closing: false }];
+    if (now >= start + MARK_GONE_AT * 1000) return [];
+    return [{ card, start, closing: now >= start + MARK_CLOSES_AT * 1000 }];
+  });
+  const next = leaving
+    .flatMap((m) =>
+      m.start === null
+        ? []
+        : [m.start + MARK_CLOSES_AT * 1000, m.start + MARK_GONE_AT * 1000],
+    )
+    .filter((at) => at > now)
+    .sort((a, b) => a - b)[0];
+  useEffect(() => {
+    if (next === undefined) return;
+    const timer = setTimeout(
+      () => setTick((t) => t + 1),
+      next - timelineNow() + 1,
+    );
+    return () => clearTimeout(timer);
+  }, [next, tick]);
+  return drawn;
+}
+
+function Marks({ marks, s }: { marks: Drawn[]; s: Slots }) {
+  if (marks.length === 0) return null;
+  const last = marks.findLast((m) => !m.closing);
+  // Only while a space closes, so the marks that stay grow with it.
+  const glide = marks.some((m) => m.closing)
+    ? {
+        transition: ["width", "height", "margin"]
+          .map((p) => `${p} ${MARK_EXIT.close}s ${ease.io}`)
+          .join(", "),
+      }
+    : undefined;
   return (
     <div className={s.marks()}>
-      {cards.map((card) => (
-        <span
-          key={card}
-          role="img"
-          aria-label={t(`i18n-cards.${card}.name`)}
-          className="flex flex-none"
-        >
-          <CardArt card={card} className={s[card]()} />
-        </span>
+      {marks.map((mark) => (
+        <MarkSlot
+          key={mark.card}
+          mark={mark}
+          className={mark === last ? s.toName() : s.mark()}
+          artClass={s[mark.card]()}
+          glide={glide}
+        />
       ))}
     </div>
+  );
+}
+
+/**
+ * One mark and the gap after it. A leaving one swells, shrinks away, then its
+ * space closes, on the document's timeline from `start`, so a panel drawn
+ * mid-exit picks it up where it is.
+ */
+function MarkSlot({
+  mark: { card, start },
+  className,
+  artClass,
+  glide,
+}: {
+  mark: Drawn;
+  className: string;
+  artClass: string;
+  glide?: { transition: string };
+}) {
+  const slot = useRef<HTMLSpanElement>(null);
+  const size = useRef<{ start: number; width: string; margin: string }>(null);
+  // Again when its size changes (the panel stops being current), until its space starts closing.
+  useLayoutEffect(() => {
+    const el = slot.current;
+    const art = el?.firstElementChild;
+    if (start === null || !el || !art) return;
+    const { swell, swellTo, shrink, shrinkTo, close } = MARK_EXIT;
+    const icon = art.animate(
+      [
+        { transform: "scale(1)", opacity: 1, easing: ease.out },
+        {
+          transform: `scale(${swellTo})`,
+          opacity: 1,
+          offset: swell / (swell + shrink),
+          easing: ease.inn,
+        },
+        { transform: `scale(${shrinkTo})`, opacity: 0 },
+      ],
+      { duration: (swell + shrink) * 1000, fill: "both" },
+    );
+    // Its size and gap now, in its own px: the row's zoom doesn't count.
+    if (
+      size.current?.start !== start ||
+      timelineNow() < start + MARK_CLOSES_AT * 1000
+    ) {
+      const { width, marginInlineEnd } = getComputedStyle(el);
+      size.current = { start, width, margin: marginInlineEnd };
+    }
+    const { width, margin } = size.current;
+    const space = el.animate(
+      [
+        { width, marginInlineEnd: margin },
+        { width: "0px", marginInlineEnd: "0px" },
+      ],
+      {
+        delay: MARK_CLOSES_AT * 1000,
+        duration: close * 1000,
+        easing: ease.io,
+        fill: "forwards",
+      },
+    );
+    icon.startTime = start;
+    space.startTime = start;
+    return () => {
+      icon.cancel();
+      space.cancel();
+    };
+  }, [start, className, artClass]);
+  const leaving = start !== null;
+  return (
+    <span
+      ref={slot}
+      role={leaving ? undefined : "img"}
+      aria-label={leaving ? undefined : t(`i18n-cards.${card}.name`)}
+      aria-hidden={leaving || undefined}
+      data-leaving={leaving ? card : undefined}
+      // A leaving mark is above its neighbours while it swells.
+      className={leaving ? `${className} z-1` : className}
+      style={glide}
+    >
+      {/* The art's size glides with the slot's gap. */}
+      <CardArt card={card} className={`${artClass} [transition:inherit]`} />
+    </span>
   );
 }
 
