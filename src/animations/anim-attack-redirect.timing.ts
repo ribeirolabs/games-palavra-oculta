@@ -6,6 +6,8 @@ export const COUNTDOWN_LEFT_MS = 2600;
 
 /** When the attack meets the defense. */
 export const CLASH = 0.78;
+/** When a Reverse's card starts its full turn. */
+export const REVERSE_TURN_AT = CLASH + 0.08;
 
 /** When a Deflect with nobody to pick clears the cards the attack must not meet. */
 export const FALLBACK_CLEAR_AT = CLASH + 0.15;
