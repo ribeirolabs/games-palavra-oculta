@@ -17,7 +17,7 @@ import { makePlayer, makeRound, makeState, sampleSettings } from ".";
 import { down, up } from "./wire-reaction";
 
 // Games with an active Double or Tudo ou nada, and what their scenes show, for the stories of
-// anim-double and anim-letter.
+// anim-double, anim-all-or-nothing and anim-letter.
 
 export interface DoubleSetup {
   /** Doubles already active. */
@@ -232,6 +232,14 @@ export const stageScore = (root: HTMLElement) =>
     root.querySelector('[data-part="score"]'),
   ]
     .filter(shown)
+    .map((el) => el!.textContent)
+    .join("+");
+
+/** What "Palavra vale" says, on the stage's line or a scene's copy. */
+export const stageWorth = (root: HTMLElement) =>
+  [...root.querySelectorAll('[data-part="info"]')]
+    .filter(shown)
+    .map((line) => line.querySelector(":scope > :last-child > span"))
     .map((el) => el!.textContent)
     .join("+");
 
