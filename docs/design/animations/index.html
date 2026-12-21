@@ -305,7 +305,26 @@ op('rs',rewS);const sl=(k,i)=>{slots[i].style.position='relative';const d=docume
  const RM={H:7,C:2,J:9,V:21};for(const l in RM){X['rk'+l]=X.kL.replace('L: errada',l+': errada').replace('>L<','>'+l+'<');sl('rk'+l,RM[l]);const d=$('tno').cloneNode(true);d.id='rt'+l;d.firstElementChild.textContent=l;d.style.zIndex=45;d.style.transformOrigin='33px 52px';$('tno').after(d);obj('rt'+l,d,{})}
 // the prize position: the same card with its hidden, starred face on top (ry 0 = hidden, 180 = letter)
 const sb=document.createElement('div');sb.style.cssText='position:absolute;left:0;top:0';sb.innerHTML=X.sb;wc[7].style.position='relative';const t7=wc[7].firstElementChild;wc[7].append(sb);const kT=document.createElement('div');kT.innerHTML=X.kT;slots[19].style.position='relative';Object.assign(kT.firstElementChild.style,{position:'absolute',left:-slots[19].clientLeft+'px',top:-slots[19].clientTop+'px'});const kTn=kT.firstElementChild;slots[19].append(kTn);op('kT',kTn,0);obj('sbs',sb.querySelector('polygon'),{o:1},(n,v)=>{n.style.opacity=v.o});
-const worth=byt(M,'Palavra vale 8');obj('worth',worth,{v:8,o:1},(n,v)=>{n.textContent='Palavra vale '+Math.round(v.v);n.style.transformOrigin='0 50%';n.style.transform=`scale(${v.s})`});
+const worth=byt(M,'Palavra vale 8');worth.innerHTML='Palavra vale <span style="display:inline-block;transform-origin:0 50%">8</span>';obj('worth',worth,{v:8,o:1,w:0},(n,v)=>{const b=n.lastElementChild;b.textContent=Math.round(v.v);b.style.width=v.w?v.w+'px':'';b.style.transform=`scale(${v.s})`});
+// Tudo ou nada and Dobro: the art of the played card becomes the mark to the right of "Palavra vale" and its number. x, y = its center, s = 1 is 44 px,
+// a = how much it follows the number's right edge, which moves as the number grows and changes width (1 = beside it, 0 = in flight).
+// g = cream on the card (0) to gold (1), ry past 90 = its grey side. The bet card is placed by the same center, so its art and the chip always line up
+const beira=()=>{const q=pos(worth.lastElementChild);return q.x+q.w};
+const CR=[241,235,220],GO=[240,212,138],NS='http://www.w3.org/2000/svg';
+// a dark shape behind the art keeps it solid over the white tiles; t = what Double's icon reads: 2, or 4 with two active
+const D2='M33 36.500A11.500 11.500 0 1 1 53.400 43.700L45.300 54H56.500V63H33V56.200L47 40.200A3.700 3.700 0 1 0 40.800 36.500z',D4='M44 25H54V48H58.500V56H54V63H45V56H32.500V49zM45 37.500L39.800 48H45z';
+const icone=(k,card,shape,at)=>{const n=document.createElement('div');n.innerHTML=$(card).querySelector('svg[width="76"]').outerHTML;n.style.cssText='position:absolute;left:-40px;top:-40px;z-index:60;width:80px;height:80px';const g=n.firstElementChild;g.style.cssText='display:block;width:80px;height:80px';$('bet').after(n);
+ const f=document.createElementNS(NS,shape);for(const[a,v]of Object.entries(at))f.setAttribute(a,v);g.prepend(f);const art=[...n.querySelectorAll('path')],d0=art[0].getAttribute('d');
+ obj(k,n,{g:1,ry:0,a:0,t:2},(n,v)=>{tf(n,{...v,s:1});const seg=v.a&&v.o>0?(beira()-P.vale.r)*v.a:0;n.style.transform=`translate(${v.x+seg}px,${v.y}px) rotate(${v.r}deg) scale(${v.s*.55}) perspective(400px) rotateY(${v.ry>90?v.ry-180:v.ry}deg)`;
+  const c=v.ry>90?'#7d8683':`rgb(${CR.map((a,i)=>Math.round(a+(GO[i]-a)*v.g))})`;f.setAttribute('opacity',v.g);art.forEach(q=>q.setAttribute('fill',c));if(k!=='chip')art[0].setAttribute('d',v.t>2?d0.replace(D2,D4):d0)})};
+icone('chip','bet','circle',{cx:40,cy:40,r:34,fill:'#1d160c'});
+for(const k of['ic','ic2'])icone(k,'dob','rect',{x:6,y:14,width:55,height:61,rx:7,fill:'#1d160c'});
+// the card stays in the hand with Double's badge, reading ×3; q = how grey it is
+const x2=$('dob').querySelector('[aria-label^="Dobro esperando"]'),x3=x2.cloneNode(true);x3.textContent='×3';x3.setAttribute('aria-label','Tudo ou nada valendo: ×3');$('bet').firstElementChild.append(x3);obj('x3',x3,{});
+// a second Double waits behind the first: one place, one badge
+const dob2=$('dob').cloneNode(true);dob2.id='dob2';dob2.querySelector('[aria-label^="Dobro esperando"]').remove();$('dob').before(dob2);obj('dob2',dob2,{},(n,v)=>cardDraw(n,{ry:0,...v}));
+obj('x2',x2,{t:2},(n,v)=>{tf(n,v);n.textContent='×'+v.t});
+O.bet.init.q=0;O.bet.draw=(n,v)=>{cardDraw(n,{...v,x:v.x-93*v.s,y:v.y-89*v.s});n.firstElementChild.style.filter=v.q?`saturate(${1-.7*v.q}) brightness(${1-.3*v.q})`:''};
 const star7=(n,v)=>{const b=v.ry<90,flat=v.ry<=0||v.ry>=180;sb.style.visibility=b?'visible':'hidden';t7.style.visibility=b?'hidden':'visible';t7.style.transform=flat?'':'scaleX(-1)';n.style.transform=v.y||!flat?`translate(0,${v.y}px) perspective(1400px) rotateY(${flat?0:v.ry}deg)`:''};
 wc.forEach((n,i)=>i===7?obj('w7',n,{o:1,ry:180},star7):obj('w'+i,n,{o:1,ry:0},(n,v)=>{const f=i==2?fr[0]:i==6?fr[1]:null;if(f){const on=v.ry>90;f.style.visibility=on?'visible':'hidden';f.style.transform='scaleX(-1)'}n.style.transform=v.x||v.y||v.ry?`translate(${v.x}px,${v.y}px) perspective(1400px) rotateY(${v.ry}deg)`:''}));
 O.word.init.o=1;
@@ -358,18 +377,37 @@ const elimina=(L,C)=>{const T=.4,n=L.length,many=n>1,up={x:867-93,y:200,s:2};fro
  wave(end,P.rm[L[n-1]].x+33-186,P.rm[L[n-1]].y+52-252,.24);
  const q=end+.8;mark(q,'Fica vermelha');L.forEach(l=>{to('rt'+l,q,.3,{s:1},io);to('rt'+l,q,.3,{o:0},io)});to('veilT',q,.3,{o:0});to('cam',q+.5,.5,{})};
 const ptDraw=O.pt.draw;O.pt.draw=(n,v)=>{ptDraw(n,v);nina.style.zIndex=v.r?1:''}; // knocked off, the points fall over the next panel
-// Tudo ou nada: 5 of 9 letters hidden, so the bet is open; it waits lifted 28 px over its place, like Double
-const BET={x:1436,y:788,s:.95,o:1,z:1},mid=()=>({x:P.sc.x+P.sc.w/2,y:P.sc.y+P.sc.h/2}),at=(c,s)=>({x:c.x-93*s,y:c.y-126*s,s});
-const aposta=(on=true,vale=30)=>{from('hX',{o:0});from('kT',{o:1});from('w7',{ry:0});from('g0',{v:0});from('sc',{v:16});from('pt',{v:3,g:0});from('worth',{v:on?vale:10});from('bet',on?BET:{...BET,y:816})};
-// a card that pays: it swells, flies to the score and goes into it
-const paga=(k,t)=>{const s=.95,q=k==='bet'?1436:1235;to(k,t,.1,{s:s*1.06,x:q-93*.057,y:788-126*.057},out);to(k,t+.1,.1,{s,x:q,y:788},io);to(k,t+.2,.5,at(mid(),.285),io);to(k,t+.65,.06,{o:0},lin);
- set('sc',t+.7,{s:1.35});to('sc',t+.7,.25,{s:1},out)};
-// played: the card goes up and lands on the number of "Palavra vale", covering it; the number changes under it, and the triple shows as the card leaves.
-// It stays whole and solid and comes back to wait lifted: the card that pays goes to the score, shrinks and is gone
-const encosta=v=>{const T=.4,s=.62,h=T+.6,c={x:P.vale.x+P.vale.w-20-93*s,y:P.vale.y+P.vale.h/2-126*s,s};mark(T,'Joga a carta');to('bet',T,.15,{y:776},out);to('bet',T+.15,.45,c,io);
- to('bet',h,.08,{s:s*.93,x:c.x+93*s*.07,y:c.y+126*s*.07},out);to('bet',h+.08,.12,c,io);set('worth',h,{v});
- mark(h+.3,'Vale o triplo');to('bet',h+.3,.45,{x:BET.x,y:BET.y,s:BET.s},io);to('worth',h+.45,.18,{s:1.4},out);to('worth',h+1.05,.3,{s:1},io);to('cam',h+1.7,.4,{})};
-const cai=(k,t)=>to(k,t,.35,{y:856,o:0},inn);
+// Tudo ou nada: 5 of 9 letters hidden, so the bet is open. Played, the card stays in the hand, lifted with "×3" like Double, and its chip goes to the right of "Palavra vale"
+const DOB={x:1235,y:788,s:.95,o:1,z:1},HAND={x:1436+93*.95,y:816+89*.95},mid=()=>({x:P.sc.x+P.sc.w/2,y:P.sc.y+P.sc.h/2});
+const vale=(i=0)=>({x:P.vale.r+14+22+54*i,y:P.vale.y}); // i = its place: 14 px after the number, then 10 px between icons, in the order played. They hang outside the centered line, so it doesn't move when one comes or goes
+const mesa=v=>{from('hX',{o:0});from('kT',{o:1});from('w7',{ry:0});from('g0',{v:0});from('sc',{v:16});from('pt',{v:3,g:0});from('worth',{v})};
+const aposta=(on=true,v=30,i=0)=>{mesa(on?v:10);
+ from('bet',{...HAND,s:.95,o:1});if(on){from('chip',{...vale(i),o:1,a:1});from('bet',{y:HAND.y-28});from('x3',{o:1})}};
+const larga=t=>to('bet',t,.35,{y:HAND.y+40,o:0},inn); // used up, the card drops out of the hand; its icon tells how it ended
+// Dobro, in the place of the hand at x: waiting, or still held
+const dobro=(x=1235,on=true)=>{if(x===1235)from('hB',{o:0});from('dob',{...DOB,x,y:on?788:816});if(on){from('x2',{o:1});from('ic',{...vale(),o:1,a:1})}};
+const largaD=t=>to('dob',t,.35,{y:856,o:0},inn);
+const bate=t=>{set('sc',t,{s:1.35});to('sc',t,.25,{s:1},out)};
+const larg=v=>{const b=worth.lastElementChild;b.style.width='';b.style.transform='';b.textContent=v;return pos(b).w};
+const conta=(t,v,s=1.2)=>{const w=larg(Math.round(E.cur().worth.v));const z=larg(v);set('worth',t,{w});z>w?to('worth',t,.2,{w:z},out):to('worth',t+.5,.3,{w:z},io); // room for a new digit opens before it shows, and closes after it's gone: the line slides, and the number never touches the chip
+ to('worth',t,.5,{v},io);to('worth',t,.2,{s},out);to('worth',t+.5,.3,{s:1},io)}; // the number runs, larger while it does. Every fall uses this one, at 1.2; a rise goes to 1.4
+// the icon leaves the card at H in one curved move and lands as mark number i; a small bump, and the number runs up from there
+const vai=(k,H,T,v,i=0)=>{const c=vale(i);from(k,{...H,s:.95*76/44,o:0,g:0});set(k,T,{o:1});
+ to(k,T,.44,{y:c.y},io);to(k,T+.08,.44,{x:c.x},io);to(k,T,.52,{s:1,a:1},io);to(k,T+.1,.3,{g:1},lin);conta(T+.52,v,1.4);to('cam',T+1.4,.4,{})};
+const pulo=(k,t)=>{to(k,t,.12,{s:1.22},out);to(k,t+.12,.26,{s:1},io)};
+// undone: the icon goes back into its card
+const volta=(k,H,T,v)=>{conta(T+.05,v);to(k,T,.42,{x:H.x},io);to(k,T+.08,.42,{y:H.y},io);to(k,T,.5,{s:.95*76/44},io);to(k,T,.2,{a:0},io);to(k,T+.2,.3,{g:0},lin);set(k,T+.5,{o:0});mark(T+.5,'De volta na carta');to('cam',T+1.1,.5,{})};
+const selo=(k,t)=>{set(k,t,{s:.4});to(k,t,.25,{o:1,s:1},back)},tira=(k,t)=>to(k,t,.18,{o:0,s:.4},inn);
+const joga=(v,i)=>{const T=.4;mark(T,'Joga a carta');to('bet',T,.25,{y:HAND.y-28},out);selo('x3',T+.2);vai('chip',HAND,T,v,i);mark(T+.52,'Vale o triplo');pulo('chip',T+.52)};
+const desfaz=v=>{const T=.4;mark(T,'Desfaz');tira('x3',T);volta('chip',HAND,T,v);to('bet',T+.2,.3,{y:HAND.y},io)};
+// the icon that pays is tossed: it grows on the way up and goes into the score
+const ficha=(t,k='chip')=>{const c=mid();to(k,t,.55,{x:c.x,a:0},io);to(k,t,.55,{y:c.y},io);to(k,t,.28,{s:2.1},out);to(k,t+.28,.27,{s:.7},inn);to(k,t+.5,.06,{o:0},lin);bate(t+.54)};
+const letraR=(v,sc,pt,gem)=>{const s=P.kR;mark(.4,'Chama a letra');set('tok',.4,{x:s.x,y:s.y,s:1.9});to('tok',.4,.28,{s:1,o:1},inn);set('kR',.68,{o:1});wave(.68,s.x+33-186,s.y+52-252,.24);to('tok',1.8,.5,{o:0},io);
+ [2,6].forEach((i,j)=>{const t=1+j*.3;mark(t,j?'Segunda letra':'Vira na palavra');to('w'+i,t,.25,{y:-34},out);flip('w'+i,t,.5);to('w'+i,t+.3,.3,{y:0},io);
+  const k='pl'+j,q=P['w'+i];set(k,t+.45,{x:q.x+10,y:q.y-158,s:.6});to(k,t+.45,.2,{o:1,s:1},back);to(k,t+.85,.5,{x:P.sc.x-30,y:P.sc.y-10,s:.55},io);to(k,t+1.3,.06,{o:0});
+  set('sc',t+1.34,{v:sc+1+j,s:1.35});to('sc',t+1.34,.25,{s:1},out);set('pt',t+1.34,{v:pt+1+j,s:1.25});to('pt',t+1.34,.25,{s:1},out)});
+ conta(1.65,v); // one count for the whole letter, 0.35 s after its last tile starts to turn
+ mark(2.9,'Sequência');set(gem,2.9,{v:1,s:2});to(gem,2.9,.3,{s:1},out);to('cam',3,1,{})};
 // ---------- Em repouso: loops that run while nothing happens. t = seconds of the loops (-1 = off), a = how far they move (0 to 1),
 // q = the same for the light and the other players' small cards, n = seconds left on the timer, c = how far the card shown on its own turns
 // hand: px, loop, delay between cards. tile, mini, card: degrees to the sides, degrees up and down, loop, delay (mini: between cards, between players). light: loop, crossing
@@ -398,19 +436,32 @@ rep_vez(){parado(14);mark(.4,'Começa do repouso');to('idle',.4,.8,{a:1,q:1},io)
 rep_tempo(){parado(18.5);from('idle',{a:1,q:1,n:17});to('idle',0,17,{n:0},lin);mark(2,'Últimos 15 segundos');to('idle',2,.6,{q:0},io);mark(14,'Últimos 3 segundos');to('idle',17,.3,{a:0},io)},
 rep_carta(){parado(12);from('idle',{a:1,q:1});mark(.4,'Mostra a carta');set('el3a',.4,{z:1});to('veil',.4,.4,{o:.82});to('el3a',.4,.6,{x:746,y:240,s:2.3},io);to('idle',.4,.4,{a:0,q:0},io);
  mark(1,'Começa a girar');to('idle',1,.8,{c:1},io);mark(8.5,'Sai reta');to('idle',8.5,.55,{c:0},io);to('el3a',8.5,.55,{x:1436,y:816,s:.95},io);to('veil',8.5,.4,{o:0});set('el3a',9.05,{z:0});mark(9.2,'Volta a flutuar');to('idle',9.2,.8,{a:1,q:1},io)},
-ap_joga(){aposta(false);encosta(30)},
-ap_joga2(){aposta(false);from('worth',{v:20});from('hB',{o:0});from('dob',{...BET,x:1235});encosta(60)},
-ap_acerta(){aposta();mark(.4,'Acerta a palavra');paga('bet',.4);to('cam',1.6,.6,{})},
-ap_erra(){aposta();const t=.4,h=t+.9,c=mid();mark(t,'A palavra nega');[16,-13,9,-5,0].forEach((x,i)=>to('word',t+i*.07,.07,{x:P.w.x+x},io));
+ap_joga(){aposta(false);joga(30)},
+ap_joga2(){aposta(false);from('worth',{v:20});dobro();joga(60,1)},
+ap_desfaz(){aposta();desfaz(10)},
+ap_fecha(){aposta();letraR(6,16,3,'g0');
+ // the word is half open: the chip turns to its grey side, the card loses its "×3", drops most of the way and goes grey, and the number runs down to the normal value
+ mark(1.65,'Metade aberta');to('x3',1.65,.18,{o:0,s:.4},inn);to('bet',1.65,.4,{y:HAND.y-8,q:1},io);to('chip',1.65,.45,{ry:180},io);to('cam',3.2,.6,{})},
+ap_acerta(){aposta();mark(.4,'Acerta a palavra');ficha(.4);larga(.6);to('cam',1.6,.6,{})},
+ap_erra(){aposta();const t=.4,h=t+.9,c=mid(),q=vale();mark(t,'A palavra nega');[16,-13,9,-5,0].forEach((x,i)=>to('word',t+i*.07,.07,{x:P.w.x+x},io));
  set('ch',t+.35,{v:1,s:1.7,r:1});to('ch',t+.35,.35,{s:1},out);set('ch',t+1.25,{r:0});
- // the card pulls back, then hits the points: it stays big and speeds up, unlike the one that pays
- mark(t+.35,'A carta cobra');to('bet',t+.35,.25,{y:812,r:7},out);to('bet',t+.6,.3,{x:c.x-93*.8,y:c.y+22,s:.8,r:-8},inn);
- mark(h,'Perde os pontos');shake(h,7);set('worth',h,{v:10});
+ // the chip leaves the label, so the number runs down; it pulls back, then hits the points: it gets bigger and speeds up, unlike the one that pays
+ mark(t+.35,'A ficha cobra');larga(t+.35);conta(t+.35,10);to('chip',t+.35,.25,{x:q.x+34,y:q.y+30,s:1.6,r:14},out);to('chip',t+.68,.22,{a:0,x:c.x},inn);to('chip',t+.6,.3,{y:c.y+92,s:2.5,r:-30},inn);
+ mark(h,'Perde os pontos');shake(h,7);
  set('pt',h,{r:1});to('pt',h,.55,{x:110,g:70},lin);to('pt',h,.15,{y:-26},out);to('pt',h+.15,.4,{y:200},inn);to('pt',h+.4,.15,{o:0},lin);
  set('sc',h,{r:1,s:1.35});to('sc',h+.08,.4,{v:13},lin);to('sc',h+.48,.25,{s:1},out);set('sc',h+.9,{r:0});
- to('bet',h,.12,{y:c.y+52,r:-3},out);to('bet',h+.12,.5,{y:1130,x:c.x-93*.8-60,r:-32},inn);set('bet',h+.62,{o:0});to('cam',h+1,.6,{})},
-ap_solta(){aposta();mark(.4,'A vez acaba');cai('bet',.4);set('worth',.4,{v:10});to('cam',1.2,.6,{})},
-ap_dobro(){aposta(true,60);from('hB',{o:0});from('dob',{...BET,x:1235});mark(.4,'A aposta paga');paga('bet',.4);mark(.9,'O Dobro paga');set('dob',.4,{z:0});paga('dob',.7);to('cam',2,.6,{})},
+ to('chip',h,.12,{y:c.y+118,r:-20},out);to('chip',h+.12,.5,{y:1140,x:c.x-70,r:-150},inn);set('chip',h+.62,{o:0});to('cam',h+1,.6,{})},
+ap_solta(){aposta();mark(.4,'A vez acaba');const q=vale();larga(.4);to('chip',.4,.35,{y:q.y+64,o:0},inn);conta(.4,10);to('cam',1.4,.6,{})},
+ap_dobro(){aposta(true,60,1);dobro();mark(.4,'A aposta paga');ficha(.4);larga(.6);mark(.75,'O Dobro paga');ficha(.75,'ic');largaD(.95);to('cam',2,.6,{})},
+// Dobro: the same moves as the bet, with its own icon. A right letter doesn't touch the card or the icon: the Double lasts until the turn ends
+db_joga(){mesa(10);dobro(1436,false);const T=.4;mark(T,'Joga a carta');to('dob',T,.25,{y:788},out);selo('x2',T+.2);vai('ic',HAND,T,20);mark(T+.52,'Vale o dobro');pulo('ic',T+.52)},
+db_joga2(){mesa(20);dobro();from('dob2',{x:1436,y:816,s:.95,o:1});const T=.4;mark(T,'Joga o segundo');
+ // the card slides in behind the first, whose badge reads ×4; its icon flies into the first one, which then reads ×4 too
+ set('dob2',T,{x:1235,y:788});to('dob2',T,.3,{x:1251,y:774},out);set('x2',T,{t:4,s:.6});to('x2',T,.25,{s:1},back);
+ vai('ic2',HAND,T,40);set('ic2',T+.52,{o:0});set('ic',T+.52,{t:4});mark(T+.52,'Vale quatro vezes');pulo('ic',T+.52)},
+db_desfaz(){mesa(20);dobro(1436);const T=.4;mark(T,'Desfaz');tira('x2',T);volta('ic',HAND,T,10);to('dob',T+.2,.3,{y:816},io)},
+db_acerta(){mesa(20);dobro(1436);mark(.4,'Acerta a palavra');ficha(.4,'ic');largaD(.6);to('cam',1.6,.6,{})},
+db_solta(){mesa(20);dobro(1436);mark(.4,'A vez acaba');largaD(.4);to('ic',.4,.35,{y:vale().y+64,o:0},inn);conta(.4,10);to('cam',1.4,.6,{})},
 hit(){opening('Reverso');const z=4.9;to('ring',z,5,{n:0},lin);let t=z+5;to('ring',t,.4,{s:1.07},io);to('ring',t+.4,.4,{s:1},io);t+=.8;
  mark(t,'Ataque entra');ringOut(t);go('kA',t);go('kReverso',t);go('hDD',t);go('hNA',t);
  to('atk',t,.32,{x:150,r:-12,s:2.1},out);to('atk',t+.34,.2,{x:1000,r:4},inn);const h=t+.54;
@@ -449,11 +500,7 @@ Desvio(){opening('Desvio');to('ring',4.9,2.4,{n:2.6},lin);const t=7.3,c='dDesvio
  to(c,z+.4,.35,{x:120,y:420,s:1.15,r:-10},io);set('atk',z+.4,{x:420,y:-560,r:30});to('atk',z+.4,.45,{x:348,y:176,r:-4},out);shake(z+.82,4);come('kA0',z+.9,0,20);
  come('hBD',z+.6,90);const p=P.row;set('cBDef',z+.45,{x:p.x,y:p.y,s:.24,ry:180,o:1});to('cBDef',z+.45,.6,{x:1306,y:176,s:2,r:4},io);flip('cBDef',z+1.1);come('kBE',z+1.5,0,20);
  mark(z+1,'Bia se defende?');set('ring',z+1.55,{n:5,s:.3});to('ring',z+1.55,.35,{s:1,o:1},back);to('ring',z+1.9,2.2,{n:2.8},lin)},
-certa(){const s=P.kR;mark(.4,'Chama a letra');set('tok',.4,{x:s.x,y:s.y,s:1.9});to('tok',.4,.28,{s:1,o:1},inn);set('kR',.68,{o:1});wave(.68,s.x+33-186,s.y+52-252,.24);to('tok',1.8,.5,{o:0},io);
- [2,6].forEach((i,j)=>{const t=1+j*.3;mark(t,j?'Segunda letra':'Vira na palavra');to('w'+i,t,.25,{y:-34},out);flip('w'+i,t,.5);to('w'+i,t+.3,.3,{y:0},io);
-  const k='pl'+j,q=P['w'+i];set(k,t+.45,{x:q.x+10,y:q.y-158,s:.6});to(k,t+.45,.2,{o:1,s:1},back);to(k,t+.85,.5,{x:P.sc.x-30,y:P.sc.y-10,s:.55},io);to(k,t+1.3,.06,{o:0});
-  set('sc',t+1.34,{v:18+j,s:1.35});to('sc',t+1.34,.25,{s:1},out);set('pt',t+1.34,{v:5+j,s:1.25});to('pt',t+1.34,.25,{s:1},out)});
- set('worth',1.25,{v:6,s:1.18});to('worth',1.25,.25,{s:1},out);set('worth',1.6,{v:4,s:1.18});to('worth',1.6,.25,{s:1},out);mark(2.9,'Sequência');set('g1',2.9,{v:1,s:2});to('g1',2.9,.3,{s:1},out);to('cam',3,1,{})},
+certa(){letraR(4,17,4,'g1')},
 errada(){const s=P.kL;mark(.4,'Chama a letra');set('tno',.4,{x:s.x,y:s.y,s:1.9});to('tno',.4,.28,{s:1,o:1},inn);set('kL',.68,{o:1});to('tno',1.8,.5,{o:0},io);
  mark(.75,'A palavra nega');[16,-13,9,-5,0].forEach((x,i)=>to('word',.75+i*.07,.07,{x:P.w.x+x},io));
  mark(1.3,'Perde uma chance');set('wl',1.3,{v:1,s:1.7,r:1});to('wl',1.3,.35,{s:1},out);set('wl',2.2,{r:0});
@@ -470,7 +517,7 @@ estrela(){const s=P.kT,w={x:P.w.x+142*7,y:P.w.y};from('hX',{o:0});from('kT',{o:1
  mark(.4,'Chama a letra');set('tokT',.4,{x:s.x,y:s.y,s:1.9});to('tokT',.4,.28,{s:1,o:1},inn);set('kT',.68,{o:0});wave(.68,s.x+33-186,s.y+52-252,.24);to('tokT',2,.5,{o:0},io);
  // the letter turns and leaves the star in the air
  mark(1,'A estrela se solta');const sx=w.x+139-75,sy=w.y+9+43+114-75;to('w7',1,.25,{y:-34},out);to('w7',1.04,.5,{ry:180},io);to('w7',1.32,.3,{y:0},io);
- set('star',1,{x:sx,y:sy,o:1});set('sbs',1,{o:0});to('star',1.02,.5,{x:w.x+84-75,y:w.y-118,s:1.12,r:72},out);to('star',1.52,.5,{y:w.y-108},io);set('worth',1.3,{v:8,s:1.18});to('worth',1.3,.25,{s:1},out);
+ set('star',1,{x:sx,y:sy,o:1});set('sbs',1,{o:0});to('star',1.02,.5,{x:w.x+84-75,y:w.y-118,s:1.12,r:72},out);to('star',1.52,.5,{y:w.y-108},io);conta(1.35,8);
  set('pl0',1.5,{x:w.x-142+4,y:w.y-98,s:.6});to('pl0',1.5,.2,{o:1,s:1},back);to('pl0',1.9,.45,{x:P.sc.x-30,y:P.sc.y-10,s:.55},io);to('pl0',2.35,.06,{o:0});set('sc',2.37,{v:17,s:1.35});to('sc',2.37,.25,{s:1},out);set('pt',2.37,{v:4,s:1.25});to('pt',2.37,.25,{s:1},out);
  set('g0',2.5,{v:1,s:2});to('g0',2.5,.3,{s:1},out);
  // it becomes the back of the prize card
@@ -482,11 +529,11 @@ um(){elimina(['H'],['el1'])},
 tres(){elimina(['C','J','V'],['el3b','el3a','el3c'])},
 carta(){from('hX',{o:0});ganha();
  mark(3.6,'Vai para a mão');to('veil',3.6,.4,{o:0});to('rew',3.6,.55,{x:1436,y:816,s:.95},io);to('rew',4.15,.1,{s:.98,y:812},out);to('rew',4.25,.12,{s:.95,y:816},io);to('cam',4.4,.5,{})}};
-const measure=()=>{const r=$('r2').firstElementChild,w=pos(mword.firstElementChild);worth.textContent='Palavra vale 30';
- P={w:{x:w.x,y:w.y},d1:pos(tray(davi)[0]),d3:pos(tray(davi)[2]),b:pos(bdg),kR:pos(slots[17]),kL:pos(slots[11]),kT:pos(slots[19]),rm:Object.fromEntries(Object.entries(RM).map(([l,i])=>[l,pos(slots[i])])),sc:pos(O.sc.n),vale:pos(worth),rs:pos(rewS),w2:{},w6:{}};
+const measure=()=>{const r=$('r2').firstElementChild,w=pos(mword.firstElementChild);worth.lastElementChild.textContent='30';
+ P={w:{x:w.x,y:w.y},d1:pos(tray(davi)[0]),d3:pos(tray(davi)[2]),b:pos(bdg),kR:pos(slots[17]),kL:pos(slots[11]),kT:pos(slots[19]),rm:Object.fromEntries(Object.entries(RM).map(([l,i])=>[l,pos(slots[i])])),sc:pos(O.sc.n),vale:(q=>({r:q.x+q.w,y:q.y+q.h/2}))(pos(worth.lastElementChild)),rs:pos(rewS),w2:{},w6:{}};
  O.word.init.x=w.x;O.word.init.y=w.y;[2,6].forEach(i=>P['w'+i]={x:w.x+142*i,y:w.y+60});
  const m=[...$('r0').querySelectorAll('div')].find(e=>/width: 45px; height: 76px/.test(e.getAttribute('style')||''));const p=pos(m);P.row={x:p.x,y:p.y}};
-const N={hit:['Não se defende','Ataque'],Escudo:['Escudo','Ataque'],Reverso:['Reverso','Ataque'],Desvio:['Desvio','Ataque'],Captura:['Captura','Ataque'],certa:['Letra certa','Na vez'],errada:['Letra errada','Na vez'],estrela:['Letra com estrela','Na vez'],carta:['Ganha uma carta','Na vez'],cheia:['Ganha com a mão cheia','Na vez'],um:['Eliminar 1 letra','Na vez'],tres:['Eliminar 3 letras','Na vez'],rep_vez:['Vez de Nina','Em repouso'],rep_tempo:['Tempo acabando','Em repouso'],rep_carta:['Carta sozinha','Em repouso'],ap_joga:['Joga','Tudo ou nada'],ap_joga2:['Joga com Dobro ao lado','Tudo ou nada'],ap_acerta:['Acerta','Tudo ou nada'],ap_erra:['Erra','Tudo ou nada'],ap_solta:['Vez acaba sem chute','Tudo ou nada'],ap_dobro:['Acerta com Dobro ao lado','Tudo ou nada']};
+const N={hit:['Não se defende','Ataque'],Escudo:['Escudo','Ataque'],Reverso:['Reverso','Ataque'],Desvio:['Desvio','Ataque'],Captura:['Captura','Ataque'],certa:['Letra certa','Na vez'],errada:['Letra errada','Na vez'],estrela:['Letra com estrela','Na vez'],carta:['Ganha uma carta','Na vez'],cheia:['Ganha com a mão cheia','Na vez'],um:['Eliminar 1 letra','Na vez'],tres:['Eliminar 3 letras','Na vez'],rep_vez:['Vez de Nina','Em repouso'],rep_tempo:['Tempo acabando','Em repouso'],rep_carta:['Carta sozinha','Em repouso'],ap_joga:['Joga','Tudo ou nada'],ap_joga2:['Joga com Dobro ao lado','Tudo ou nada'],ap_desfaz:['Desfaz','Tudo ou nada'],ap_fecha:['Metade aberta','Tudo ou nada'],ap_acerta:['Acerta','Tudo ou nada'],ap_erra:['Erra','Tudo ou nada'],ap_solta:['Vez acaba sem chute','Tudo ou nada'],ap_dobro:['Acerta com Dobro ao lado','Tudo ou nada'],db_joga:['Joga','Dobro'],db_joga2:['Joga o segundo','Dobro'],db_desfaz:['Desfaz','Dobro'],db_acerta:['Acerta','Dobro'],db_solta:['Vez acaba','Dobro']};
 return{measure,scenes:Object.fromEntries(Object.keys(N).map(k=>[k,{name:N[k][0],group:N[k][1],play:S[k]}]))}});
 addStage('st-rodada',(E,st)=>{const{obj,op,tf,collect,to,set,from,mark,come,go,shake}=E,X=JSON.parse($('data-rodada').textContent);
 const q=(n,s)=>n.querySelector(s),mix=(a,b,p)=>`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*p))})`;
