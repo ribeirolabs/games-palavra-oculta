@@ -15,9 +15,9 @@ The time left to cancel a played card doesn't tick: it is part of the turn's tim
 
 ## Files owned
 
-- New: `src/hooks/useTicks.ts`, `src/hooks/useTicks.stories.tsx`, `src/engine/actions/setTickSeconds.ts` and its test
+- New: `src/hooks/useTicks.ts`, `src/hooks/useTicks.stories.tsx`, `src/engine/actions/setTickSeconds.ts` and its test, `src/components/Segmented/`
 - Changed: `src/sounds/cues.ts`, `src/sounds/cues.test.ts`, `src/engine/config.ts`, `src/screens/admin/AdminScreen.tsx`, `src/screens/single/SingleScreen.tsx`, `docs/design/sounds.md`, `docs/scope/technical.md`, `docs/scope/screens.md`
-- Changed for the setting: `src/engine/types.ts`, `src/engine/reduce.ts`, `src/engine/reduce.test.ts`, `src/engine/actions/lobby.ts` and its test, `src/storage/history.ts`, `src/screens/undo.ts`, `src/fixtures/index.ts`, `src/components/LobbyMoreOptions/`, `src/components/GameMenu/`, `src/screens/gameMenu.ts`, their stories and `src/i18n/pt-BR/`
+- Changed for the setting: `src/engine/types.ts`, `src/engine/reduce.ts`, `src/engine/reduce.test.ts`, `src/engine/actions/lobby.ts` and its test, `src/storage/history.ts`, `src/screens/undo.ts`, `src/fixtures/index.ts`, `src/components/LobbySettings/`, `src/components/LobbyMoreOptions/`, `src/components/GameMenu/`, `src/screens/gameMenu.ts`, their stories and `src/i18n/pt-BR/`
 - Already committed here: the sound file and `tools/sound-test`
 
 ## Steps
@@ -59,7 +59,11 @@ The ticks are planned on the audio clock as soon as a timer starts, so a slow fr
 
 ### 4. The lobby and the menu
 
-As the design session answers in `inbox/dev/sound-timer.md`. What was asked: a row in the lobby's Mais opções, and a control in the game menu, each with the four choices. The game menu gets `tickSeconds` and `onTickSeconds` through `gameMenuProps`, so both screens share it.
+The design is in `lobby-responsive-full.html` and `host-panel-responsive-menu.html`. In both places the label is "Som nos últimos segundos" and the choices are "Desligado", "5 s", "10 s" and "15 s".
+
+- **Shared control:** `Segmented` moves out of `LobbySettings` to `src/components/Segmented/`, with its variants and its own stories. It gains a size that fills the width, for the menu: "Desligado" takes its own width and the times share the rest.
+- **Lobby:** the first row of Mais opções, with the shop on or off. It uses the size of "Fim do jogo", and the label wraps in a narrow panel.
+- **Game menu:** under Pausar/Continuar and its note, after "Ver a palavra" on the single screen, and before the line above "Jogadores". Always enabled, also at a round end, in the shop and at the podium. A click changes it at once and the menu stays open. It gets `tickSeconds` and `onTickSeconds` through `gameMenuProps`, so both screens share it.
 
 ### 5. Docs
 
@@ -107,7 +111,7 @@ Engine, with the setting:
 - **Rules:** a turn asks for its ticks once; the same state again asks nothing; the menu stops them; closing it asks for new ones; a letter stops and asks again; a pass stops and asks for the next turn's; an attack sent back stops the old countdown's ticks and asks for the new one's; unmounting stops.
 - **Setting:** a new length chosen in the menu asks for ticks only once the menu closes. Off asks for none.
 
-The lobby's options and the game menu get a story for each choice, as their design says.
+`Segmented`: each size. The lobby's Mais opções and the game menu: each choice, a click that changes it, Mais opções with the shop off, and the menu with 8 players in a 1024x640 window.
 
 ## Risks
 
