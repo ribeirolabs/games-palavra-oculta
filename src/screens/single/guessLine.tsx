@@ -154,6 +154,7 @@ export function useGuessLine({
         }
       />
     ),
-    addLetter: paused ? undefined : addLetter,
+    // Under a pause or once the word is full, the on-screen letters aren't buttons.
+    addLetter: paused || left === 0 ? undefined : addLetter,
   };
 }
