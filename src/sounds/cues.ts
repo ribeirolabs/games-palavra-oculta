@@ -417,13 +417,13 @@ const MAX_LATE = 0.2;
 export const startIn = (at: number, waited: number): number | null =>
   waited - at > MAX_LATE ? null : Math.max(0, at - waited);
 
-/** A tick as each of a running countdown's last `seconds` appears, down to 1, then, for a turn only, the buzzer at zero, also with no ticks. */
+/** A tick as each of a running turn's last `seconds` appears, down to 1, then the buzzer at zero, also with no ticks. Every other countdown is silent. */
 export function ticksFor(
   timer: PublicTimer | null,
   seconds: number,
   now: number,
 ): Cue[] {
-  if (!timer || timer.endsAt === null) return [];
+  if (!timer || timer.kind !== "turn" || timer.endsAt === null) return [];
   const { endsAt, durationMs, remainingMs, heldUntil = -Infinity } = timer;
   const ticks = Array.from({ length: seconds }, (_, i) => (seconds - i) * 1000)
     .filter((left) => left <= durationMs && endsAt - left >= heldUntil)
@@ -437,7 +437,7 @@ export function ticksFor(
     .map(({ at }): Cue => ({ name: "timer-tick", at, speed: 1 }));
   // A turn waits at zero for the host, so a resume there has nothing left to announce.
   const upAt = (endsAt - now) / 1000;
-  return timer.kind === "turn" && remainingMs > 0 && upAt >= 0
+  return remainingMs > 0 && upAt >= 0
     ? [...ticks, { name: "timer-up", at: upAt, speed: 1 }]
     : ticks;
 }

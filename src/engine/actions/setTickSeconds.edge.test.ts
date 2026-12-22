@@ -6,7 +6,7 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { down, reacting, up } from "../../fixtures/wire-reaction";
+import { down, up } from "../../fixtures/wire-reaction";
 import { ticksFor } from "../../sounds/cues";
 import { followUp, noHistory, restore } from "../../storage/history";
 import { config, tickSeconds } from "../config";
@@ -21,7 +21,6 @@ import type {
   GameState,
   Letter,
   PauseReason,
-  Timer,
 } from "../types";
 import { hostView } from "../view";
 import { newLobby } from "./lobby";
@@ -37,11 +36,6 @@ const set = (seconds: number): ActionInput => ({
   type: "setTickSeconds",
   seconds,
 });
-/** When each tick plays, in seconds from `now`. */
-const ticks = (timer: Timer | null, now = 0, last = 10) =>
-  ticksFor(timer, last, now)
-    .filter(({ name }) => name === "timer-tick")
-    .map(({ at }) => Number(at.toFixed(3)));
 
 const older = { ...sampleSettings };
 delete older.tickSeconds;
@@ -84,14 +78,6 @@ it("the words page stays as it was when the length changes", () => {
   const game = act(next, { type: "createGame" });
   expect(game.phase.kind).not.toBe("lobby");
   expect(tickSeconds(game.settings)).toBe(15);
-});
-
-it("a pause just after a countdown opens doesn't tick its first second again", () => {
-  const open = reacting({ path: "countdown" }, "split", 0);
-  expect(ticks(open.countdown)[0]).toBe(0);
-  // Paused with 4.9 s left: the tick of the 5 has played.
-  const resumed = act(act(open, pause(true), 100), pause(false), 3000);
-  expect(ticks(resumed.countdown, 3000)).toEqual([0.9, 1.9, 2.9, 3.9]);
 });
 
 /**
@@ -231,7 +217,8 @@ describe("random games with the length changed along the way", () => {
     const last = tickSeconds(s.settings) * 1000;
     return slots.flatMap((slot) => {
       const timer = s[slot];
-      if (!timer) return [];
+      // Only a turn ticks (decision 219).
+      if (timer?.kind !== "turn") return [];
       const found: number[] = [];
       for (let at = from; at < to; at += 10) {
         const left = timeLeft(timer, at);
@@ -338,15 +325,12 @@ describe("random games with the length changed along the way", () => {
     }
   }
 
-  it("every running clock ticks once at each of its last seconds, and only then", () => {
+  it("a running turn ticks once at each of its last seconds, and only then", () => {
     const seen: Record<string, number> = {};
     for (let seed = 1; seed <= 120; seed++) randomGame(seed, seen);
     // The games reach what they are here for.
     for (const name of [
       "ticks in turn",
-      "ticks in reaction",
-      "ticks in afterMiss",
-      "ticks in shop",
       "set in a full hand",
       "set in reaction",
       "set in choosingRedirectTarget",

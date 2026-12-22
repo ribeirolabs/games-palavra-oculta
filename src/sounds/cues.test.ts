@@ -1595,21 +1595,23 @@ describe("timer ticks", () => {
     });
   });
 
-  test("a defense countdown and the pause after a miss tick from start to end", () => {
+  test("only a turn's countdown ticks: a defense, the pause after a miss and the shop are silent", () => {
     const reaction = reacting({ path: "countdown" }, "split", 0);
     expect(reaction.phase.kind).toBe("reaction");
-    expect(ticks(reaction.countdown)).toEqual(each(0, 5));
+    expect(reaction.countdown?.endsAt).not.toBeNull();
+    expect(ticksFor(reaction.countdown, 10, 0)).toEqual([]);
     expect(ticks(reaction.turnTimer)).toEqual([]);
     const missedOne = act(timed(60, { hand: held("second-chance") }), {
       type: "callLetter",
       letter: "Z",
     });
     expect(missedOne.phase.kind).toBe("afterMiss");
-    // From when the wrong letter has shown.
-    expect(ticks(missedOne.countdown)).toEqual(each(1.2, 5));
+    expect(ticksFor(missedOne.countdown, 10, 0)).toEqual([]);
+    // The turn that follows still ticks.
+    expect(ticks(timed(60).turnTimer)).toEqual(each(50, 10));
   });
 
-  test("each buyer's time in the shop ticks", () => {
+  test("each buyer's time in the shop is silent", () => {
     const shop = act(
       makeState({
         settings: { ...sampleSettings, shop: true },
@@ -1623,13 +1625,8 @@ describe("timer ticks", () => {
       { type: "nextRound" },
     );
     expect(shop.phase.kind).toBe("shop");
-    expect(ticks(shop.countdown)).toEqual(each(5, 10));
-  });
-
-  test("the first tick of a whole countdown still plays a moment late, and no other", () => {
-    const { countdown } = reacting({ path: "countdown" }, "split", 0);
-    expect(ticks(countdown, 10, 30)).toEqual([-0.03, 0.97, 1.97, 2.97, 3.97]);
-    expect(ticks(countdown, 10, 1030)).toEqual([0.97, 1.97, 2.97]);
+    expect(shop.countdown?.endsAt).not.toBeNull();
+    expect(ticksFor(shop.countdown, 15, 0)).toEqual([]);
   });
 
   test("a stopped, missing or finished countdown is silent", () => {
@@ -1663,7 +1660,17 @@ describe("timer ticks", () => {
     );
   });
 
-  test("the pause after a wiped All or Nothing ticks from the end of its wait", () => {
+  test("the first tick of a whole countdown still plays a moment late, and no other", () => {
+    const state = pressed(40);
+    const now = state.turnTimer!.endsAt! - 1000;
+    const { turnTimer } = act(state, letterR, now);
+    expect(ticks(turnTimer, 10, now + 30)).toEqual([
+      -0.03, 0.97, 1.97, 2.97, 3.97,
+    ]);
+    expect(ticks(turnTimer, 10, now + 1030)).toEqual([0.97, 1.97, 2.97]);
+  });
+
+  test("the pause after a wiped All or Nothing is silent", () => {
     const bet = act(
       timed(60, {
         hand: held("all-or-nothing", "second-chance"),
@@ -1677,9 +1684,8 @@ describe("timer ticks", () => {
       correct: false,
     });
     expect(phase.kind).toBe("afterMiss");
-    const wait = countdown!.endsAt! / 1000 - 5;
-    expect(wait).toBeGreaterThan(0);
-    expect(ticks(countdown)).toEqual(each(wait, 5));
+    expect(countdown?.endsAt).not.toBeNull();
+    expect(ticksFor(countdown, 10, 0)).toEqual([]);
   });
 
   test("a held turn ticks nothing until its scene ends", () => {
