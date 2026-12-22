@@ -1,13 +1,13 @@
 # shop-clock-wait
 
-Owner decision 222 (with 216 and 219): after a purchase or a skip in the shop, the next buyer's 15 seconds start when the TV's purchase or skip scene ends, so decision 216's lock never eats into them.
+Owner decision 227 (with 216 and 219): after a purchase or a skip in the shop, the next buyer's 15 seconds start when the TV's purchase or skip scene ends, so decision 216's lock never eats into them.
 
 ## How
 
 The lengths go in `src/engine/config.ts`, next to `choiceWaitSeconds`, as numbers that cover the timing files (decision 101), the way decision 219 does. The engine imports nothing from `src/animations`.
 
 ```ts
-// Scope (getting-cards.md, Card shop; owner decision 222): seconds the next
+// Scope (getting-cards.md, Card shop; owner decision 227): seconds the next
 // buyer's clock waits for the TV's purchase or skip scene. They cover
 // `anim-shop.timing.ts` (`shopSteps` with a next buyer) and
 // `anim-shop-skip.timing.ts` (`TAP + ROLL`).

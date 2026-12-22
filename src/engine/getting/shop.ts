@@ -22,7 +22,7 @@ function broke(state: GameState, id: PlayerId): boolean {
 }
 
 /**
- * Owner decision 222: after a purchase or a skip, the 15 seconds start when
+ * Owner decision 227: after a purchase or a skip, the 15 seconds start when
  * the TV's scene ends, `waitMs` after `now`; `timeLeft` shows 15 until then.
  */
 function startShopTimer(

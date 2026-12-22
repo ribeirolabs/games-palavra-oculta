@@ -18,8 +18,8 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 
 ### shop-clock-wait
 
-- **Goal:** Apply owner decision 222. After a purchase or a skip in the shop, the next buyer's 15 seconds start when the TV's purchase or skip scene ends, not at the action's `now`, so the lock from decision 216 never eats into them. The scene lengths reach the engine the way decision 219's `config.choiceWaitSeconds` does (config values or exported constants; the plan picks one, and the engine stays pure). The TV and host screens show the full 15 at the scene's end.
-- **Covers:** getting-cards.md (card shop: timer), owner decisions 216 and 222
+- **Goal:** Apply owner decision 227. After a purchase or a skip in the shop, the next buyer's 15 seconds start when the TV's purchase or skip scene ends, not at the action's `now`, so the lock from decision 216 never eats into them. The scene lengths reach the engine the way decision 219's `config.choiceWaitSeconds` does (config values or exported constants; the plan picks one, and the engine stays pure). The TV and host screens show the full 15 at the scene's end.
+- **Covers:** getting-cards.md (card shop: timer), owner decisions 216 and 227
 - **Files owned:** `G/shop.ts` and its tests, `src/engine/config.ts` if the lengths go there, and the shop cases in `E/resume.ts` and `E/timer.ts` only if the plan needs them
 - **Depends on:** shop-leave-rules, anim-shop-skip (the skip scene lengths). Runs in parallel with wire-shop (owner, 2026-12-22): it stays in the engine, and whichever merges second merges main in first
 - **Done when:** Tests, each named after its rule, show: after a purchase the next buyer's `endsAt` is the action's `now` + the purchase scene + 15 s; after a skip, `now` + the skip scene + 15 s; a broke player's turn still has no clock; the last purchase or skip starts the round as today; under a host pause the clock stays stopped; the same actions replay to the same game. rules-tester joins.

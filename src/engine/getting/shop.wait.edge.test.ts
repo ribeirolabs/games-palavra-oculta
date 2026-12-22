@@ -8,7 +8,7 @@ import {
 import { reduce } from "../reduce";
 import type { Action, GameState, PlayerId } from "../types";
 
-// Owner decision 222 through the real `reduce`: the next buyer's clock waits
+// Owner decision 227 through the real `reduce`: the next buyer's clock waits
 // for the TV's skip scene (1590 ms) before its 15 s.
 
 const at = (now: number) => ({ now, seed: 3 });

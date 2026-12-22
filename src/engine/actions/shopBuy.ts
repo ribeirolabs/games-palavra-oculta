@@ -99,7 +99,7 @@ const handlers = {
       ],
       nextId: state.nextId + 1,
     };
-    // Owner decision 222: the next buyer's clock waits for the purchase's scene.
+    // Owner decision 227: the next buyer's clock waits for the purchase's scene.
     const wait = config.shopWaitSeconds;
     const waitMs = Math.round(
       1000 *

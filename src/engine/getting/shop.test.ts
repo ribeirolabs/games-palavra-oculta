@@ -293,7 +293,7 @@ describe("nextShopper", () => {
   });
 });
 
-// Owner decision 222: the next buyer's 15 seconds start when the TV's purchase
+// Owner decision 227: the next buyer's 15 seconds start when the TV's purchase
 // or skip scene ends. Literal lengths, from the timing files.
 describe("the shop clock waits for the scene", () => {
   beforeEach(() => vi.mocked(reduce).mockClear());
