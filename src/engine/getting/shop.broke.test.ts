@@ -231,6 +231,28 @@ describe("shop with broke players", () => {
     expect(next.countdown).toBeNull();
   });
 
+  it("a payer after the leaver still gets the shop", () => {
+    const opened = act(
+      atRoundEnd({ ana: 10, bruno: 0, carla: 10 }),
+      nextRound,
+      goOn,
+    );
+    const next = act(opened, {
+      type: "playerLeaves",
+      player: "ana",
+      now: 5000,
+      seed: 3,
+    });
+    expect(next.events).toEqual([]);
+    expect(next.phase).toEqual({
+      kind: "shop",
+      order: ["bruno", "carla"],
+      index: 0,
+      option: null,
+    });
+    expect(next.countdown).toBeNull();
+  });
+
   it("the same values give the same shop", () => {
     const run = () =>
       act(

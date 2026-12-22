@@ -527,6 +527,7 @@ describe("playerLeaves during the shopping round", () => {
     const next = run(state, leave("carla"));
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.roundNumber).toBe(2);
+    expect(next.events.some((e) => e.kind === "shopSkipped")).toBe(false);
   });
 
   it("the shop never waits on a player who left", () => {

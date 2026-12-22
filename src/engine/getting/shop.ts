@@ -37,6 +37,31 @@ function startShopTimer(state: GameState, now: number): GameState {
   );
 }
 
+/** The "nobody can buy" notice: nobody has a turn and no clock runs. */
+function showNotice(state: GameState, order: PlayerId[]): GameState {
+  return {
+    ...state,
+    phase: {
+      kind: "shop",
+      order,
+      index: order.length,
+      option: null,
+      nobodyCanBuy: true,
+    },
+    countdown: null,
+    events: [
+      ...state.events,
+      {
+        id: state.nextId,
+        kind: "shopSkipped",
+        player: null,
+        reason: "nobodyCanBuy",
+      },
+    ],
+    nextId: state.nextId + 1,
+  };
+}
+
 /**
  * `roundNumber` is the round just played; `startRound` raises it. When nobody
  * can pay, the "nobody can buy" notice waits for Continuar, with no timer.
@@ -48,27 +73,7 @@ export const openShop: GiveCards = (state, meta) => {
   const start = Math.max(0, ids.indexOf(nextStarter(state)));
   const order = [...ids.slice(start), ...ids.slice(0, start)];
   if (state.players.every((p) => broke(state, p.id))) {
-    return {
-      ...state,
-      phase: {
-        kind: "shop",
-        order,
-        index: order.length,
-        option: null,
-        nobodyCanBuy: true,
-      },
-      countdown: null,
-      events: [
-        ...state.events,
-        {
-          id: state.nextId,
-          kind: "shopSkipped",
-          player: null,
-          reason: "nobodyCanBuy",
-        },
-      ],
-      nextId: state.nextId + 1,
-    };
+    return showNotice(state, order);
   }
   return seatFrom(
     { ...state, phase: { kind: "shop", order, index: 0, option: null } },
@@ -119,4 +124,40 @@ export function endShop(state: GameState, meta: ActionMeta): GameState {
   // `reduce` starts from empty events; keep this action's skip or purchase.
   if (next === cleared) return cleared;
   return { ...next, events: [...cleared.events, ...next.events] };
+}
+
+/**
+ * `player` left during the shop; `removed` is the game without them. When a
+ * payer still to shop leaves only broke players from the current place on,
+ * the "nobody can buy" notice comes up (owner decision 215).
+ */
+export function leaveShop(
+  before: GameState,
+  removed: GameState,
+  player: PlayerId,
+  meta: ActionMeta,
+): GameState {
+  const { phase } = before;
+  if (phase.kind !== "shop") return removed;
+  const at = phase.order.indexOf(player);
+  const order = phase.order.filter((id) => id !== player);
+  const rest = order.slice(phase.index);
+  if (
+    !broke(before, player) &&
+    at >= phase.index &&
+    rest.length > 0 &&
+    rest.every((id) => broke(removed, id))
+  ) {
+    return showNotice(removed, order);
+  }
+  if (at === phase.index) {
+    // screens.md: on their shop turn, they skip and pay nothing. No
+    // `shopSkipped`: the screens could no longer find the player.
+    return nextShopper(
+      { ...removed, phase: { ...phase, order, index: at - 1 } },
+      meta,
+    );
+  }
+  const index = at !== -1 && at < phase.index ? phase.index - 1 : phase.index;
+  return { ...removed, phase: { ...phase, order, index } };
 }

@@ -287,28 +287,80 @@ describe("broke players in the shop, edge cases", () => {
     expect(next.pauseReasons).not.toContain("incomingCard");
   });
 
-  it("the same values give the same game through broke turns, a leave and the round start", () => {
+  it("the last payer leaving with only broke players after them gives the notice", () => {
+    const opened = act(
+      atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
+      nextRound,
+      goOn,
+    );
+    expect(opened.countdown?.owner).toBe("ana");
+    const next = act(opened, leave("ana", 5000));
+    expect(next.phase).toEqual({
+      kind: "shop",
+      order: ["bruno", "carla"],
+      index: 2,
+      option: null,
+      nobodyCanBuy: true,
+    });
+    expect(next.events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "shopSkipped",
+        player: null,
+        reason: "nobodyCanBuy",
+      },
+    ]);
+    expect(next.countdown).toBeNull();
+  });
+
+  it("a payer leaving during a broke turn with only broke players left gives the notice", () => {
+    const opened = act(
+      atRoundEnd({ ana: 10, bruno: 0, carla: 10, dani: 0 }),
+      nextRound,
+      goOn,
+    );
+    const atBruno = act(opened, skipAt(2000));
+    expect(atBruno.phase).toMatchObject({ index: 1 });
+    expect(atBruno.countdown).toBeNull();
+    const next = act(atBruno, leave("carla", 3000));
+    expect(next.phase).toMatchObject({
+      order: ["ana", "bruno", "dani"],
+      index: 3,
+      nobodyCanBuy: true,
+    });
+    expect(shopEvents(next)).toHaveLength(1);
+  });
+
+  it("a leave during the notice keeps it waiting", () => {
+    const notice = act(
+      atRoundEnd({ ana: 0, bruno: 0, carla: 0, dani: 0 }),
+      nextRound,
+    );
+    const next = act(notice, leave("bruno", 3000));
+    expect(next.phase).toEqual({
+      kind: "shop",
+      order: ["ana", "carla", "dani"],
+      index: 3,
+      option: null,
+      nobodyCanBuy: true,
+    });
+    expect(next.events).toEqual([]);
+    expect(next.countdown).toBeNull();
+  });
+
+  it("the same actions replay to the same game", () => {
     const run = () =>
       act(
-        atRoundEnd({ ana: 0, bruno: 10, carla: 0 }),
+        atRoundEnd({ ana: 0, bruno: 10, carla: 0, dani: 0 }),
         nextRound,
         goOn,
         skipAt(1500),
-        { type: "shopChoose", option: "rare", now: 2000, seed: 5 },
-        { type: "shopBuy", now: 2000, seed: 5 },
-        skipAt(2500),
+        leave("bruno", 2000),
+        { type: "closeNobodyCanBuy", now: 3000, seed: 5 },
       );
     const first = run();
     expect(first.phase.kind).toBe("turn");
+    expect(first.turnTimer?.endsAt).toBe(3000 + turnMs);
     expect(first).toEqual(run());
-
-    const leaveRun = () =>
-      act(
-        atRoundEnd({ ana: 10, bruno: 0, carla: 0, dani: 0 }),
-        nextRound,
-        goOn,
-        leave("ana", 5000),
-      );
-    expect(leaveRun()).toEqual(leaveRun());
   });
 });
