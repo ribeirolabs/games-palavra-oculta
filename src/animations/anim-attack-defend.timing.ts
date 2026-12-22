@@ -10,6 +10,8 @@ export const LUNGE = 0.48;
 /** When the attack meets the defense, per outcome. */
 export const DEFENDED_CLASH = LUNGE_AT + LUNGE;
 export const HIT_CLASH = 0.54;
+/** With no countdown, when the card lands on the target's name. */
+export const DIRECT_HIT = 0.6;
 
 /** When the copy opens onto the stage, per outcome. */
 export const SHIELD_EXIT = DEFENDED_CLASH + 2.7;
@@ -21,6 +23,6 @@ export const SHIELD_LENGTH = SHIELD_EXIT + 0.6;
 export const CAPTURE_LENGTH = CAPTURE_EXIT + 0.9;
 export const HIT_LENGTH = HIT_EXIT + 0.9;
 /** A hit with no countdown: the card flies straight to the target. */
-export const DIRECT_LENGTH = 0.9;
+export const DIRECT_LENGTH = DIRECT_HIT + 0.3;
 /** Any outcome with a duel, under reduced motion. */
 export const REDUCED_LENGTH = 2;

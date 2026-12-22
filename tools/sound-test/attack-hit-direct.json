@@ -1,0 +1,41 @@
+{
+  "scene": "hit",
+  "swaps": [
+    [
+      "hit(){opening('Reverso');",
+      "hit(){const T=3.1;mark(.4,'Joga a carta');set('hB',.4,{o:0});set('atk',.4,{x:1235,y:816,s:.95,o:1,z:1});to('atk',.4,.55,{x:754,y:130,s:2.2,r:-3},out);to('duel',1.15,.5,{a:1040,b:1040},io);slam(1.1);to('atk',1.2,.5,{x:348,y:176,s:2,r:-4},io);shake(1.6,5);come('hNA',1.5,-90);come('kA0',1.65,0,24);come('hQ',1.55,90);[0,1,2,3].forEach(i=>come('r'+i,1.6+i*.07,160,0,.45));set('sel',T-.1,{y:474,x:0,s:1.12});to('sel',T-.1,.1,{o:1,s:1},out);mark(T,'Voa at\u00e9 o alvo');[0,1,2,3].forEach(i=>go('r'+i,T,120));go('sel',T);go('hQ',T,90);go('hNA',T,-90);go('kA0',T);to('duel',T,.4,{a:-260,b:2180},io);to('word',T,.4,{x:P.w.x,y:P.w.y,s:1,o:1},io);to('shelf',T,.4,{o:0});to('atk',T,.6,{x:P.b.x-2,y:P.b.y-8,s:.24,r:0},io);to('dn',T+.5,.2,{x:46},out);to('atk',T+.6,.12,{o:0});set('bdg',T+.6,{s:1.9});to('bdg',T+.6,.28,{o:1,s:1},out);to('dn',T+2,.01,{x:46});return;opening('Reverso');"
+    ]
+  ],
+  "sounds": [
+    {
+      "file": "attack-hit",
+      "label": "Attack hits",
+      "level": 0.7,
+      "at": [3.4]
+    },
+    {
+      "file": "click",
+      "label": "Clicks",
+      "level": 0.24,
+      "at": [0.32, 3.1]
+    },
+    {
+      "file": "card-play",
+      "label": "Card played",
+      "level": 0.4,
+      "at": [0.4]
+    },
+    {
+      "file": "letter-wrong",
+      "label": "Wrong letter",
+      "level": 0.5,
+      "at": [99]
+    },
+    {
+      "file": "word-wrong",
+      "label": "Wrong word",
+      "level": 0.6,
+      "at": [99]
+    }
+  ]
+}
