@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { makeRound, makePlayer, makeState } from "../fixtures";
 import { openShop } from "./getting/shop";
 import { toHeldCard } from "./hand";
 import { startAttack } from "./reaction";
@@ -61,7 +61,14 @@ function shop(): GameState {
   const players = ["ana", "bruno", "carla"].map((id) =>
     makePlayer(id, { score: 10 }),
   );
-  return openShop(makeState({ roundNumber: 1, players }), { now: 0, seed: 1 });
+  return openShop(
+    makeState({
+      roundNumber: 1,
+      round: makeRound({ startingPlayer: "carla" }),
+      players,
+    }),
+    { now: 0, seed: 1 },
+  );
 }
 
 describe("pause gate edge cases", () => {
