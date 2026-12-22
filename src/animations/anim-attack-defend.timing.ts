@@ -23,6 +23,6 @@ export const SHIELD_LENGTH = SHIELD_EXIT + 0.6;
 export const CAPTURE_LENGTH = CAPTURE_EXIT + 0.9;
 export const HIT_LENGTH = HIT_EXIT + 0.9;
 /** A hit with no countdown: the card flies straight to the target. */
-export const DIRECT_LENGTH = 0.9;
+export const DIRECT_LENGTH = DIRECT_HIT + 0.3;
 /** Any outcome with a duel, under reduced motion. */
 export const REDUCED_LENGTH = 2;
