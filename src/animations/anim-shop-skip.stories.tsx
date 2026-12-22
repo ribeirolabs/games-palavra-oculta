@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
-import { expect, waitFor } from "storybook/test";
+import { useEffect, useState, type ComponentType } from "react";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { Shop } from "../components/Shop/Shop";
 import { Stage } from "../components/Stage/Stage";
@@ -15,21 +15,30 @@ import type {
 import { publicView } from "../engine/view";
 import { makePlayer, makeRound, makeState } from "../fixtures";
 import { fakeReducedMotion } from "../fixtures/anim-attack-open";
-import { AnimationQueue, AnimationLayer } from ".";
+import { t } from "../i18n";
+import { AnimationLayer, AnimationQueue, type AnimationProps } from ".";
 import ShopAnimation from "./anim-shop";
-import ShopSkipAnimation, { ShopNotice } from "./anim-shop-skip";
-import {
-  noticeEvent,
-  SHOP_NOTICE,
-  SHOP_NOTICE_CLOSED,
-} from "./anim-shop-skip.timing";
+import ShopSkipAnimation, {
+  ShopNotice,
+  ShopNoticeExit,
+} from "./anim-shop-skip";
+import { noticeShown } from "./anim-shop-skip.timing";
 
 // Developer text, not game text. "Replay" plays the action again; the notice
-// stories' "Continuar" sends its placeholder event.
+// stories' "Continuar" gives the round, as its action does.
 
+/** How many scenes mounted since the story started. */
+const mounted = { n: 0 };
+const counted = (Scene: ComponentType<AnimationProps>) =>
+  function Counted(props: AnimationProps) {
+    useEffect(() => {
+      mounted.n += 1;
+    }, []);
+    return <Scene {...props} />;
+  };
 const files = {
-  "anim-shop": ShopAnimation,
-  "anim-shop-skip": ShopSkipAnimation,
+  "anim-shop": counted(ShopAnimation),
+  "anim-shop-skip": counted(ShopSkipAnimation),
 };
 
 const up = (card: CardId): HeldCard => ({
@@ -118,14 +127,33 @@ const round = (events: GameEvent[] = [], over: Partial<GameState> = {}) =>
     }),
   );
 
-/** Waiting on the notice, phase left as the action found it. */
+// ponytail: shop-leave-rules adds `nobodyCanBuy` to the shop phase.
+const noticePhase = {
+  kind: "shop" as const,
+  order,
+  index: 0,
+  option: null,
+  nobodyCanBuy: true as const,
+};
+/** Waiting on the notice's Continuar. */
 const waiting = (events: GameEvent[], over: Partial<GameState> = {}) =>
-  publicView(state({ events, nextId: events.length + 1, ...over }));
+  publicView(
+    state({ phase: noticePhase, events, nextId: events.length + 1, ...over }),
+  );
+/** The round's results, before the shop. */
+const results = (over: Partial<GameState> = {}) => publicView(state(over));
 
 const skip = (id: number, player: string): GameEvent => ({
   id,
   kind: "shopSkipped",
   player,
+});
+/** The "nobody can buy" notice comes up. */
+const notice = (id: number): GameEvent => ({
+  id,
+  kind: "shopSkipped",
+  player: null,
+  reason: "nobodyCanBuy",
 });
 /** Bia buys a Comum and gets X-Ray, 9 → 7. */
 const purchase = (id: number): GameEvent[] => [
@@ -155,7 +183,7 @@ const bought = () =>
 function Under({ view, resting }: { view: PublicView; resting: boolean }) {
   const { phase } = view;
   const shopper =
-    phase.kind === "shop"
+    phase.kind === "shop" && !noticeShown(view)
       ? view.players.find((p) => p.id === phase.order[phase.index])
       : undefined;
   return (
@@ -215,9 +243,7 @@ function Replay({
     const timer = setTimeout(() => setView(after));
     return () => clearTimeout(timer);
   }, [run, before, after]);
-  const events: readonly { kind: string }[] = view.events;
-  const resting =
-    idle === view.events && events.some((e) => e.kind === SHOP_NOTICE);
+  const resting = idle === view.events && noticeShown(view);
   const done = view === after && idle === view.events;
   return (
     <div>
@@ -239,6 +265,7 @@ function Replay({
             files={files}
             onIdle={setIdle}
           />
+          <ShopNoticeExit view={view} />
         </AnimationLayer>
       </main>
     </div>
@@ -249,6 +276,9 @@ const meta = {
   title: "Animations/ShopSkip",
   component: Replay,
   parameters: { layout: "fullscreen" },
+  beforeEach: () => {
+    mounted.n = 0;
+  },
 } satisfies Meta<typeof Replay>;
 
 export default meta;
@@ -287,49 +317,77 @@ export const BrokeTurn: Story = {
 /** Davi skips, and broke Rui rolls in: the cards stay dim. */
 export const SecondBroke: Story = {
   args: { before: shopAt(1), after: shopAt(2, [skip(1, "davi")]) },
-  play: plays,
+  play: async (context) => {
+    await plays(context);
+    const dim = context.canvasElement.querySelectorAll(".brightness-36");
+    await expect(dim).toHaveLength(4);
+  },
 };
 
 /** Rui skips, and Bia rolls in: the cards light up and the clock pops in at 15. */
 export const PayerAfterBroke: Story = {
   args: { before: shopAt(2), after: shopAt(3, [skip(1, "rui")]) },
-  play: plays,
+  play: async (context) => {
+    await plays(context);
+    await expect(
+      context.canvas.getByRole("timer", {
+        name: t("ui-countdown-ring.label", { n: 15 }),
+      }),
+    ).toBeVisible();
+  },
 };
 
 const nobody = { nina: 0, bia: 1 };
 
-/** Nobody can pay at the opening: the veil, then the notice, no "Fecha a loja". */
+/** The notice is up once its scenes end. */
+const noticeUp: Story["play"] = async (context) => {
+  await plays(context);
+  await expect(context.canvasElement.textContent).toContain(
+    t("shop-leave-rules.nobodyCanBuy"),
+  );
+};
+const exit = (root: HTMLElement) =>
+  root.querySelector('[data-part="notice-exit"]');
+
+/** Nobody can pay at the opening: the veil, then the notice, no "Fecha a loja". Continuar plays its exit. */
 export const NoticeAtOpening: Story = {
   args: {
-    before: waiting([], { players: players(nobody) }),
-    after: waiting([noticeEvent(1, SHOP_NOTICE)], { players: players(nobody) }),
-    closed: round([noticeEvent(2, SHOP_NOTICE_CLOSED)]),
+    before: results({ players: players(nobody) }),
+    after: waiting([notice(1)], { players: players(nobody) }),
+    closed: round([]),
   },
-  play: plays,
+  play: async (context) => {
+    await noticeUp(context);
+    await userEvent.click(
+      context.canvas.getByRole("button", { name: "Continuar" }),
+    );
+    await expect(exit(context.canvasElement)).not.toBeNull();
+    await waitFor(() => expect(exit(context.canvasElement)).toBeNull(), {
+      timeout: 5_000,
+    });
+  },
 };
 
 /** Nina skips with only broke players after her: the tap, the close, then the notice. */
 export const NoticeMidShop: Story = {
   args: {
     before: shopAt(0, [], { bia: 1 }),
-    after: waiting([skip(1, "nina"), noticeEvent(2, SHOP_NOTICE)], {
+    after: waiting([skip(1, "nina"), notice(2)], {
       players: players({ bia: 1 }),
     }),
-    closed: round([noticeEvent(3, SHOP_NOTICE_CLOSED)]),
+    closed: round([]),
   },
-  play: plays,
+  play: noticeUp,
 };
 
 /** Bia buys, and nobody after her can: anim-shop closes with the veil kept, then the notice. */
 export const NoticeAfterPurchase: Story = {
   args: {
     before: shopAt(3),
-    after: waiting([...purchase(1), noticeEvent(3, SHOP_NOTICE)], {
-      players: bought(),
-    }),
-    closed: round([noticeEvent(4, SHOP_NOTICE_CLOSED)]),
+    after: waiting([...purchase(1), notice(3)], { players: bought() }),
+    closed: round([]),
   },
-  play: plays,
+  play: noticeUp,
 };
 
 /** Bia, the last shopper, skips: "Fecha a loja", and the round is there. */
@@ -349,8 +407,11 @@ export const CloseAfterLastPurchase: Story = {
 
 /** No shop: nothing plays. */
 export const RoundStartNoShop: Story = {
-  args: { before: waiting([]), after: round([]) },
-  play: plays,
+  args: { before: results(), after: round([]) },
+  play: async (context) => {
+    await plays(context);
+    await expect(mounted.n).toBe(0);
+  },
 };
 
 export const BrokeTurnReducedMotion: Story = {
@@ -358,9 +419,17 @@ export const BrokeTurnReducedMotion: Story = {
   beforeEach: fakeReducedMotion,
 };
 
+/** The notice shows at once, and Continuar takes it away with no exit. */
 export const NoticeAtOpeningReducedMotion: Story = {
   ...NoticeAtOpening,
   beforeEach: fakeReducedMotion,
+  play: async (context) => {
+    await noticeUp(context);
+    await userEvent.click(
+      context.canvas.getByRole("button", { name: "Continuar" }),
+    );
+    await expect(exit(context.canvasElement)).toBeNull();
+  },
 };
 
 export const CloseAfterLastPurchaseReducedMotion: Story = {

@@ -20,10 +20,8 @@ import {
   shopSteps,
 } from "../animations/anim-shop.timing";
 import {
-  noticeEvent,
-  SHOP_CLOSE,
-  SHOP_NOTICE_CLOSED,
   NOTICE_OUT,
+  SHOP_CLOSE,
   TAP,
 } from "../animations/anim-shop-skip.timing";
 import { LANDED_AT } from "../animations/card-details.timing";
@@ -1410,16 +1408,17 @@ test("the next round sounds once the shop closes on its last skip", () => {
 });
 
 test("the next round sounds once the notice's Continuar has played", () => {
-  const before = shopping(0);
-  // ponytail: built by hand until shop-leave-rules sends the Continuar action.
-  const next = makeState({
-    usedWords: [...before.usedWords, "aeroporto"],
-    events: [noticeEvent(100, SHOP_NOTICE_CLOSED)],
-    nextId: 101,
-  });
+  // ponytail: built by hand until shop-leave-rules adds `nobodyCanBuy` and
+  // the `closeNobodyCanBuy` action: then reduce `notice` with it.
+  const shop = shopping(0);
+  const phase = { ...shop.phase, nobodyCanBuy: true as const };
+  const notice = { ...shop, phase };
+  const next = makeState({ usedWords: [...shop.usedWords, "aeroporto"] });
   expect(next.turn).not.toBeNull();
-  expect(starting(before, next)).toEqual(startsAt(NOTICE_OUT));
-  expect(starting(before, next, true)).toEqual(startsAt(0));
+  expect(starting(notice, next)).toEqual(startsAt(NOTICE_OUT));
+  expect(starting(notice, next, true)).toEqual(startsAt(0));
+  // Without the notice, the same round start sounds at once.
+  expect(starting(shop, next)).toEqual(startsAt(0));
 });
 
 test("an undo never sounds a new word", () => {
