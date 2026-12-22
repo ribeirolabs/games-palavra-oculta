@@ -781,6 +781,21 @@ HX.forEach((x,i)=>obj('c'+i,$('ljc'+i),{x,y:HY,w:344.1,m:1,g:1,ry:0,d:0,f:0,o:1}
 // ---------- result text; the row slides right when the card goes to the hand
 ['I','D'].forEach(k=>{obj('r'+k,$('ljr'+k),{l:684},(n,v)=>{n.style.left=v.l+'px';n.style.transform=`translateY(${v.y}px)`});op('ra'+k,$('ljra'+k),0);op('rm'+k,$('ljrm'+k),0);[0,1].forEach(i=>$(`ljrl${k}${i}`)&&op('rl'+k+i,$(`ljrl${k}${i}`),0));
  obj('rn'+k,$('ljrn'+k),{v:17,c:1},(n,v)=>{n.textContent=Math.round(v.v);n.style.opacity=v.o;n.style.color=mix(GOLD,WHITE,v.c);n.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.s})`})});
+// ---------- skipped players and the notice: one header row and one footer row per player; Davi has 1 point, Rui 0, Bia 9
+const ROW2={A:{h:['nA','qA','vA','kA','oA'],f:[0,1,2,3].flatMap(i=>['lA'+i,'zA'+i])}};
+const GD='font-weight:bold;color:#f0d48a',pts=n=>`<b style="${GD}">${n} ponto${n==1?'':'s'}</b>`;
+const row2=(k,l1,l2,foot)=>{const h=$('ljhd').firstElementChild.cloneNode(true);h.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+ // a long name gets its own "…"; the sentence around it stays whole
+ h.children[0].innerHTML=`<span style="display:inline-block;max-width:900px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom">${l1[0]}</span>${l1[1]}`;h.children[1].innerHTML=l2;$('ljhd').append(h);op('h'+k,h,0);
+ ROW2[k]={h:['h'+k],f:foot.map((v,i)=>{const s=typeof v=='string',n=$('ljf'+(s?3:i)).children[s?1:0].cloneNode(true);n.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  n.style.left=HX[i]+'px';n.lastElementChild.textContent=s?v:v[1];if(!s)n.firstElementChild.style.visibility='';$('ljf'+i).append(n);op('f'+k+i,n,0);return'f'+k+i})}};
+row2('B1',['Davi',' não tem pontos suficientes'],'Você tem '+pts(1),['Falta 1','Falta 1','Falta 3','Falta 6']);
+row2('B2',['Rui',' não tem pontos suficientes'],'Você tem '+pts(0),['Falta 2','Falta 2','Falta 4','Falta 7']);
+row2('P',['Bia',', quer comprar uma carta?'],'Você tem '+pts(9),[[0,7],[0,7],[0,5],[0,2]]);
+// the notice sits on the veil, in the header's type, a little above the middle, with Continuar in Pular's look under it
+{const n=document.createElement('div');n.className='n';n.id='ljnb';n.style.width='1920px';
+ n.innerHTML=`<div style="position:absolute;left:0;top:402px;width:1920px;text-align:center"><div style="font-family:'Frank Ruhl Libre',Georgia,serif;font-size:66px;line-height:76px;font-weight:500;color:#e9e3d3">Ninguém tem pontos para comprar</div><div style="font-family:'Share','Trebuchet MS',sans-serif;font-size:36px;line-height:46px;color:#d8d1c0">A rodada vai começar</div><div style="display:flex;justify-content:center;margin-top:44px"><div id="ljnbc" style="display:flex;align-items:center;gap:18px"><div style="font-family:'Share','Trebuchet MS',sans-serif;font-size:52px;line-height:60px;font-weight:700;color:#f0d48a;white-space:nowrap">Continuar</div><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" style="flex:none"><path fill="#f0d48a" d="M5 4l14 8-14 8z"/></svg></div></div></div>`;
+ $('ljhd').parentNode.append(n);op('nb',n,0);op('nbc',$('ljnbc'))}
 let P={};
 const measure=()=>{const c=k=>{const p=pos($(k));return{x:p.x+p.w/2,y:p.y+p.h/2,w:p.w,l:p.x}},a=c('ljkA');P={k:a,rows:{}};
  ['I','D'].forEach(k=>{const n=c('ljrn'+k);P['s'+k]={x:a.x-n.x,y:a.y-n.y};P['y'+k]=914-n.y});
@@ -816,6 +831,16 @@ const roll=(a,b,t)=>{to(a,t,.2,{y:-26,o:0},inn);set(b,t+.2,{y:24});to(b,t+.2,.24
 const toDavi=t=>{mark(t,'Vez de Davi');roll('nA','nD',t);to('qA',t+.06,.36,{x:P.q},io);roll('kA','kD',t+.08);to('vA',t+.14,.36,{x:P.v},io);to('oA',t+.14,.36,{x:P.o},io);
  for(let i=0;i<4;i++){const u=t+.2+i*.07;roll('zA'+i,'zD'+i,u);if(i<3)to('lA'+i,u+.06,.32,{x:P['l'+i]},io);else{to('lA3',u,.2,{y:-26,o:0},inn);to('c3',u,.35,{d:1})}}
  down(HAND.N,t+.1);up(HAND.D,t+.5);to('tm',t+.1,.5,{n:15},io);set('bgD',t+.3,{o:1})};
+// one player's row gives way to the next: header and footers roll, cards dim for a broke player, the hands swap.
+// A broke player still has a live Pular and no clock: nothing moves on until it is pressed (owner, 2026-12-22)
+const passa=(t,a,b,ha,hb,ok)=>{const A=ROW2[a],B=ROW2[b],out_=(k,u)=>to(k,u,.2,{y:-26,o:0},inn),in_=(k,u)=>{set(k,u,{y:24});to(k,u,.24,{y:0,o:1},out)};
+ A.h.forEach(k=>out_(k,t));B.h.forEach(k=>in_(k,t+.2));for(let i=0;i<4;i++){const u=t+.2+i*.07;A.f.filter(k=>k.endsWith(i)).forEach(k=>out_(k,u));in_(B.f[i],u+.2);to('c'+i,u,.35,{d:ok?0:1})}
+ down(HAND[ha],t+.1);up(HAND[hb],t+.5);set('bgD',t+.3,{o:1});
+ if(ok){set('tm',t+.5,{n:15,s:.3});to('tm',t+.5,.35,{s:1,o:1},back)}else if(a=='A')to('tm',t,.2,{s:.5,o:0},inn)};
+// the table closes as in "Fecha a loja", but the veil stays for the notice
+const fecha=e=>{to('tm',e,.2,{s:.5,o:0},inn);leaveCards(e+.08,[0,1,2,3]);go('ljhd',e,0,-24);go('ljdv',e);go('ljpu',e,90);down(HAND.N,e);slots(e+.25,0);to('tb',e+.4,.45,{y:560},inn)};
+// the notice waits for Continuar (owner, 2026-12-22); z = when it is pressed
+const aviso=(t,z)=>{come('nb',t,0,30,.4);mark(z,'Continuar');to('nbc',z,.1,{s:.9},out);to('nbc',z+.1,.22,{s:1.12},out);to('nbc',z+.32,.2,{s:1},io);go('nb',z+.5,0,-24);to('ljveil',z+.6,.4,{o:0});to('cam',z+1.8,.1,{})};
 const S={
 lj_compra(){set('tb',0,{y:560});HX.forEach((x,i)=>from('c'+i,{x:2060,y:HY+50,r:10,s:1.05}));
  mark(.4,'Abre a loja');to('ljveil',.4,.4,{o:.985});to('tb',.55,.5,{y:0},out);come('ljhd',.85,0,-30);
@@ -832,8 +857,14 @@ lj_pula(){shop('N',12);clock(0,1.2);mark(1.2,'Nina pula');tap(1.2);toDavi(1.75);
  const t=3;clock(t,2);mark(t+2,'O tempo corre');to('tm',t+2,1.6,{n:5},lin);const r=t+3.6;mark(r,'Últimos segundos');clock(r,5);
  const z=r+5;mark(z,'Tempo esgotado');[8,-6,4,-2,0].forEach((x,i)=>to('tm',z+.05+i*.05,.05,{x},lin));tap(z+.5);
  const e=z+1.1;mark(e,'Fecha a loja');to('tm',e,.2,{s:.5,o:0},inn);leaveCards(e+.08,[0,1,2,3]);go('ljhd',e,0,-24);go('ljdv',e);go('ljpu',e,90);down(HAND.D,e);slots(e+.25,0);
- to('tb',e+.4,.45,{y:560},inn);to('ljveil',e+.6,.4,{o:0});to('cam',e+1.9,.1,{})}};
-return{measure,scenes:{lj_compra:{name:'Compra uma carta',group:'Loja',play:S.lj_compra},lj_cheia:{name:'Mão cheia',group:'Loja',play:S.lj_cheia},lj_defesa:{name:'Compra uma defesa',group:'Loja',play:S.lj_defesa},lj_pula:{name:'Pula e passa a vez',group:'Loja',play:S.lj_pula}}}});
+ to('tb',e+.4,.45,{y:560},inn);to('ljveil',e+.6,.4,{o:0});to('cam',e+1.9,.1,{})},
+lj_sempontos(){shop('N',12);clock(0,1.2);mark(1.2,'Nina pula');tap(1.2);
+ let t=1.75;mark(t,'Davi sem pontos');passa(t,'A','B1','N','D');t+=2.4;mark(t,'Davi pula');tap(t);t+=.55;mark(t,'Rui sem pontos');passa(t,'B1','B2','D','F');
+ t+=2.4;mark(t,'Rui pula');tap(t);t+=.55;mark(t,'Vez de Bia');passa(t,'B2','P','F','N',1);clock(t+.9,2);to('cam',t+3.2,.1,{})},
+lj_ninguem(){set('tb',0,{y:560});HX.forEach((x,i)=>from('c'+i,{x:2060,y:HY+50,r:10,s:1.05}));
+ mark(.4,'Ninguém pode comprar');to('ljveil',.4,.4,{o:.985});aviso(.6,3.4)},
+lj_ninguem_meio(){shop('N',12);clock(0,1.2);mark(1.2,'Nina pula');tap(1.2);const e=1.5;mark(e,'Ninguém mais pode comprar');fecha(e);aviso(e+.6,e+3.4)}};
+return{measure,scenes:{lj_compra:{name:'Compra uma carta',group:'Loja',play:S.lj_compra},lj_cheia:{name:'Mão cheia',group:'Loja',play:S.lj_cheia},lj_defesa:{name:'Compra uma defesa',group:'Loja',play:S.lj_defesa},lj_pula:{name:'Pula e passa a vez',group:'Loja',play:S.lj_pula},lj_sempontos:{name:'Sem pontos, um depois do outro',group:'Loja',play:S.lj_sempontos},lj_ninguem:{name:'Ninguém pode comprar',group:'Loja',play:S.lj_ninguem},lj_ninguem_meio:{name:'Ninguém mais pode comprar',group:'Loja',play:S.lj_ninguem_meio}}}});
 // ===== player =====
 const size=()=>{const fs=!!document.fullscreenElement,W=document.documentElement.clientWidth,H=innerHeight,w=fs?Math.min(W,H*16/9):Math.min(W,Math.max(320,(H-250)*16/9));K=w/1920;box.style.width=w+'px';box.style.height=w*9/16+'px';box.style.marginTop=fs?(H-w*9/16)/2+'px':0;$('ui').hidden=fs;$('ui').style.display=fs?'none':''};
 let id,t=0,run=true,speed=1,last=0,end=1,marks=[],A;
