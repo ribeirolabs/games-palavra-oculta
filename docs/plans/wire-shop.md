@@ -8,14 +8,16 @@ With the shop on, the shopping round before each round from round 2 on can be se
 
 ## Changes for owner decision 215
 
+**Names from shop-leave-rules (approved, 2026-12-22):** the notice is the `shop` phase with `nobodyCanBuy: true`, `index === order.length`, `option: null` and `countdown: null`. Continuar sends `{ type: "closeNobodyCanBuy" }`, which also works under the host's pause. A broke turn is an ordinary shop turn with `countdown: null`, where only `shopSkip` is accepted. `shopSkipped` loses `reason: "broke"`. The notice's text keys are `shop-leave-rules.nobodyCanBuy`, `.roundStarts` and `.continue`. shop-leave-rules' stopgap in `S/single/moments/shop.tsx` is replaced by this task's moment when it merges main in.
+
 Re-check only these:
 
-- **Depends on shop-leave-rules,** which names the broke turn's view, the notice's view and the notice's action. Until its plan is approved they are written here as `<broke turn>`, `<notice>` and `<shop-leave-rules action>`.
+- **Depends on shop-leave-rules,** which names the broke turn's view, the notice's view and the notice's action. Until its plan is approved they are written here as broke turn (`order[index]` set, `countdown: null`), the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) and `{ type: "closeNobodyCanBuy" }`.
 - **The broke turn** (steps 2 and 3): the normal shop controls, no clock, only Pular enabled.
-- **The notice** (steps 2 and 3): a Continuar that sends `<shop-leave-rules action>`.
+- **The notice** (steps 2 and 3): a Continuar that sends `{ type: "closeNobodyCanBuy" }`.
 - **The pop** (step 4) keys on the shoppers left in the phase, not on a timer or event id. That way a broke turn, which has no countdown, and a shopper leaving on their own turn, which emits no event, both pop. The scope settles that a broke turn pops: "each new buyer" in Done when, "The shop's buyers will use the pop too" in sounds.md, and 215's normal turn.
-- **The gate** (steps 1 to 3): `openShop` adds no `shop` phase when nobody can pay (`G/shop.ts:48`), so the moments show while the phase is `shop` or the view shows `<notice>`. Re-check this once shop-leave-rules is approved.
-- **The resting notice** (steps 1 and 3): the TV and the single screen draw it from `<notice>` while it waits, as the last-place moment does, so a reload still shows it. anim-shop-skip only animates its arrival (main 996f369).
+- **The gate** (steps 1 to 3): `openShop` adds no `shop` phase when nobody can pay (`G/shop.ts:48`), so the moments show while the phase is `shop` or `view.phase.nobodyCanBuy` is set. Re-check this once shop-leave-rules is approved.
+- **The resting notice** (steps 1 and 3): the TV and the single screen draw it from the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) while it waits, as the last-place moment does, so a reload still shows it. anim-shop-skip only animates its arrival (main 996f369).
 - **The single screen's Continuar** sits above the animation layer, so anim-shop-skip's held veil never covers it (main 996f369).
 - **The manual check, the stories and the tests** gain the broke turn, the notice and the leave. `BrokeWait` is dropped.
 - **Q1** now asks only about the last buyer's scene. **Q2** also covers the notice's Continuar.
@@ -40,7 +42,7 @@ The roadmap gives `{3}/shop.tsx` and their stories. The plan also needs these fi
 - `src/storage/history.ts`: only `followUp` and its comment, plus a new `src/storage/history.test.ts` beside it.
 - `src/sounds/cues.ts` and `cues.test.ts`, `src/hooks/useSounds.ts`, and the shop-buyers line of `docs/design/sounds.md`.
 
-**Depends on** the roadmap's list plus shop-leave-rules, for `<broke turn>`, `<notice>` and `<shop-leave-rules action>`.
+**Depends on** the roadmap's list plus shop-leave-rules, for broke turn (`order[index]` set, `countdown: null`), the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) and `{ type: "closeNobodyCanBuy" }`.
 
 ## How a choice dispatches
 
@@ -50,32 +52,32 @@ The roadmap gives `{3}/shop.tsx` and their stories. The plan also needs these fi
 - **Discard `i`:** `shopBuy({ discard: i })`.
 - **Voltar:** `shopChoose(null)`.
 - **Pular:** `shopSkip`.
-- **Continuar on the notice:** `<shop-leave-rules action>`.
+- **Continuar on the notice:** `{ type: "closeNobodyCanBuy" }`.
 
-On a `<broke turn>` the options are already disabled, since they cost too much, and the timer passed is `null`, so no ring shows. Pular is the only enabled control.
+On a broke turn (`order[index]` set, `countdown: null`) the options are already disabled, since they cost too much, and the timer passed is `null`, so no ring shows. Pular is the only enabled control.
 
 Both components get `option={full ? phase.option : null}`, so a choice left over from a refused `shopBuy` doesn't hide the options.
 
 ## Steps
 
-Each moment uses the outer/inner split of `S/single/moments/turn.tsx`. Each shows while the phase is `shop` or the view shows `<notice>`.
+Each moment uses the outer/inner split of `S/single/moments/turn.tsx`. Each shows while the phase is `shop` or `view.phase.nobodyCanBuy` is set.
 
 1. **TV:** `S/tv/moments/shop.tsx`.
    - When the phase is `shop` and the buyer is found, it renders `Shop` with no handlers in `Stage`'s overlay.
-   - On `<notice>` it draws the notice at rest, the last frame of `lj_ninguem`, as `lastPlaceCards.tsx` draws its moment, so a reload shows it.
+   - On the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) it draws the notice at rest, the last frame of `lj_ninguem`, as `lastPlaceCards.tsx` draws its moment, so a reload shows it.
    - Check it against `tv-shop.html`.
 2. **Admin:** `S/admin/moments/shop.tsx`.
    - In the `shop` phase it shows while `cardDetails` is `null` and no card waits. It renders `AdminShop`, which already uses `C/AdminMoment/`, with `nextRound={view.roundNumber + 1}`.
    - `locked` is on under any `heldByHost` reason. Continuar (`onResume`, drawn as `ResumeButton` before Voltar) shows only under `manual`.
-   - On a `<broke turn>` it is the same `AdminShop`, as above.
-   - On the `<notice>` it shows an `AdminMoment` with the shop's title and a `ResumeButton` that sends `<shop-leave-rules action>`, with no new text, since the TV carries the notice.
+   - On a broke turn (`order[index]` set, `countdown: null`) it is the same `AdminShop`, as above.
+   - On the the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) it shows an `AdminMoment` with the shop's title and a `ResumeButton` that sends `{ type: "closeNobodyCanBuy" }`, with no new text, since the TV carries the notice.
    - It binds no keys. Check it against `host-panel.html`.
 3. **Single screen:** `S/single/moments/shop.tsx` replaces the fallback.
    - It uses `SingleStage` with `inert={isCovered(view)}`, and it binds its keys only while `!isCovered(view)`, with `capture: true`.
    - **The board:** `Shop` with the handlers, and `onOpenCard` going to `onCardClick`.
    - **The line:** the four options, disabled when they cost too much, then Pular (Esc). At the discard step the line shows `ui-shop.whichLeaves`, Voltar and Pular. `undoAction` comes last, before the menu.
-   - **A `<broke turn>`:** the same line, with the options disabled and Pular (Esc) enabled.
-   - **The `<notice>`:** the board draws the notice at rest, as on the TV. The line holds only a Continuar button that sends `<shop-leave-rules action>`, with no key (Q2). It sits above the animation layer, so anim-shop-skip's held veil never covers it.
+   - **A broke turn (`order[index]` set, `countdown: null`):** the same line, with the options disabled and Pular (Esc) enabled.
+   - **The the notice (`phase.kind === "shop" && phase.nobodyCanBuy`):** the board draws the notice at rest, as on the TV. The line holds only a Continuar button that sends `{ type: "closeNobodyCanBuy" }`, with no key (Q2). It sits above the animation layer, so anim-shop-skip's held veil never covers it.
    - **Under `manual`:** `PausedLine` replaces the line, Space resumes, and the board gets no handlers, as in `incomingCard.tsx`.
    - Add `shopBuy` to `followUp`, and make its comment name the shop's purchase next to the card play. Clean up `fallbacks.stories.tsx`.
 4. **Sound:**
@@ -120,7 +122,7 @@ The shop countdown starts at first render, as in `Fresh` in `AdminScreen.stories
 - **Single `UnderPeek` and `UnderMenu`:** the stage is inert, and Esc sends no `shopSkip`.
 - **Single `CarriedPause`:** Continuar shows, Space resumes, and the board has no buttons.
 - **`BrokeTurn` on the admin and the single screen:** no ring, every option disabled, and Pular sends `shopSkip` (Esc too on the single screen).
-- **`Notice` on the TV, the admin and the single screen:** the resting notice shows from the view alone, Continuar sends `<shop-leave-rules action>`, and nothing else is enabled.
+- **`Notice` on the TV, the admin and the single screen:** the resting notice shows from the view alone, Continuar sends `{ type: "closeNobodyCanBuy" }`, and nothing else is enabled.
 - **If Q1 is answered as recommended, `LastScene` on both:** every choice is disabled while the last purchase's scene plays.
 
 ## Owner answers (approved 2026-12-22)
