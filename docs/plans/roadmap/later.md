@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-remove-letters (merged)
 - **Done when:** As its plan says.
 
-### sound-card-help
-
-- **Goal:** Make the sound of a card that helps its player, `card-help`, with the owner and play it for Second Chance and Extra Life.
-- **Covers:** `docs/design/sounds.md` (the `card-help` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-card-help.md`
-- **Depends on:** sound-card-play, anim-second-chance (merged)
-- **Done when:** As its plan says.
-
 ### sound-attack-warning
 
 - **Goal:** Make the attack warning sound, `attack-warning`, with the owner and play it each time a defense countdown opens.
@@ -365,4 +357,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `boost` row), owner request of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-boost.md`
 - **Depends on:** sound-card-play, anim-double, anim-all-or-nothing (merged)
+- **Done when:** As its plan says.
+
+### sound-card-help
+
+- **Goal:** Make the sound of a card that helps its player, `card-help`, with the owner and play it for Second Chance and Extra Life.
+- **Covers:** `docs/design/sounds.md` (the `card-help` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-card-help.md`
+- **Depends on:** sound-card-play, anim-second-chance (merged)
 - **Done when:** As its plan says.
