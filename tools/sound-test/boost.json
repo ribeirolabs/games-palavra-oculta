@@ -1,0 +1,32 @@
+{
+  "scene": "db_joga",
+  "sounds": [
+    {
+      "file": "click",
+      "label": "1. Click",
+      "level": 0.24,
+      "at": [0.32]
+    },
+    {
+      "file": "card-play",
+      "label": "2. Card played",
+      "level": 0.4,
+      "at": [0.4]
+    },
+    {
+      "file": "boost",
+      "label": "3. Boost",
+      "level": 0.5,
+      "names": {
+        "1": "pop and two notes",
+        "2": "pop and two notes",
+        "3": "deep pop that rises",
+        "4": "deep pop that rises",
+        "5": "points, low then high",
+        "6": "points, one low chord"
+      },
+      "at": [0.92],
+      "start": 3
+    }
+  ]
+}
