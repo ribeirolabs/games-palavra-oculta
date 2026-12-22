@@ -38,11 +38,19 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 
 ### fix-countdown-sounds
 
-- **Goal:** Only the player's turn countdown plays the countdown sound (decision 219). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
-- **Covers:** owner request, 2026-12-22; decision 219
+- **Goal:** Only the player's turn countdown plays the countdown sound (decision 220). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
+- **Covers:** owner request, 2026-12-22; decision 220
 - **Files owned:** the sound cue and timer-sound files under `src/sounds/` and `src/hooks/` that play the countdown, and their tests and stories (the session lists them in its plan)
 - **Depends on:** nothing
 - **Done when:** A test per timer shows only the turn timer plays the countdown sound; the sound docs (`docs/design/sounds.md`) say so.
+
+### fix-held-card-rules
+
+- **Goal:** Apply decisions 221 to 223 on held streak and prize cards. (1) On the last round the podium waits for Continuar on a held card (today `nextRound` goes to the podium and drops it). (2) A player joining at round end waits for Continuar while a card is shown (today it is allowed). (3) Rename `cardEarned.fullHand` to `waits` everywhere it is read (engine, screens, sounds, stories, docs).
+- **Covers:** rules-tester findings, 2026-12-21; decisions 221 to 223
+- **Files owned:** the held-card code under `src/engine/getting/` and its edge tests, `nextRound`, the join action, and every reader of `fullHand`, plus `docs/scope/getting-cards.md` (the session lists them in its plan)
+- **Depends on:** nothing
+- **Done when:** Tests per rule pass, the rules-tester finds nothing new, and no `fullHand` is left.
 
 ## Done
 
