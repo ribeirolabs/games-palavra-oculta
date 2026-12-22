@@ -3,9 +3,10 @@ import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
+import type { Dispatch } from "../../../storage/useGame";
 
 import {
-  notice,
+  brokeResults,
   shopping,
   up,
   useShopClock,
@@ -19,14 +20,21 @@ function Show({ state, dispatch }: AdminScreenProps) {
 }
 
 /** Every action goes through the engine, with the same draw on every run. */
-function Live({ state }: { state: AdminScreenProps["state"] }) {
+function Live({
+  state,
+  spy,
+}: {
+  spy?: (action: Parameters<Dispatch>[0]) => void;
+  state: AdminScreenProps["state"];
+}) {
   const [live, setLive] = useState(useShopClock(state));
   return (
     <AdminScreen
       state={live}
-      dispatch={(action) =>
-        setLive((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
-      }
+      dispatch={(action) => {
+        spy?.(action);
+        setLive((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+      }}
     />
   );
 }
@@ -158,16 +166,24 @@ export const BrokeTurn: Story = {
   },
 };
 
-/** Nobody can pay: only Continuar, which starts the round. */
+/** Nobody can pay: Continuar waits for the TV's notice to arrive, then starts the round. */
 export const Notice: Story = {
-  args: { state: notice() },
+  args: { state: brokeResults() },
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
   play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: t("screen-single.nextRound"),
+      }),
+    );
     const buttons = shopIn(canvasElement).getAllByRole("button");
     await expect(buttons.map((b) => b.textContent)).toEqual([
       t("ui-host-controls.resume"),
     ]);
+    await expect(buttons[0]).toBeDisabled();
+    await waitFor(() => expect(buttons[0]).toBeEnabled(), { timeout: 10_000 });
     await userEvent.click(buttons[0]!);
-    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+    await expect(args.dispatch).toHaveBeenLastCalledWith(
       sent("closeNobodyCanBuy"),
     );
   },

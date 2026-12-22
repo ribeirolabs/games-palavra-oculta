@@ -69,6 +69,10 @@ export const notice = (
     screenMode,
   );
 
+/** Round 2 over with everyone on 1 point: Próxima rodada opens the notice. */
+export const brokeResults = (screenMode: "split" | "single" = "split") =>
+  notice({ phase: { kind: "roundEnd", end: { kind: "nobody" } } }, screenMode);
+
 /**
  * The state with the buyer's 15 s started at the story's first render, 12
  * left, so it never runs out while Storybook loads. As in the engine, a broke

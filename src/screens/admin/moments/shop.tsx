@@ -1,6 +1,6 @@
 import { AdminShop } from "../../../components/AdminChoice/AdminChoice";
 import { AdminMoment } from "../../../components/AdminMoment/AdminMoment";
-import { ResumeButton } from "../../../components/AdminMoment/PickActions";
+import { adminButton } from "../../../components/AdminMoment/variants";
 import { config } from "../../../engine/config";
 import { heldByHost } from "../../../engine/reduce";
 import type { Phase } from "../../../engine/types";
@@ -24,7 +24,7 @@ const ShopMoment: Moment = (props) => {
   )
     return null;
   if (view.phase.nobodyCanBuy) {
-    // The TV carries the notice: here only its Continuar, which the host's pause doesn't stop.
+    // The TV carries the notice: here only its Continuar, which the host's pause doesn't stop, once the TV's scene ends.
     const title = t("ui-admin-choice.shopTitle", { n: view.roundNumber + 1 });
     return (
       <AdminMoment
@@ -34,9 +34,18 @@ const ShopMoment: Moment = (props) => {
         title={title}
         subtitle={t("shop-leave-rules.nobodyCanBuy")}
         actions={
-          <ResumeButton
+          // ResumeButton's look, disabled while the TV still plays the last scene.
+          <button
+            type="button"
+            disabled={revealing}
             onClick={() => props.dispatch({ type: "closeNobodyCanBuy" })}
-          />
+            className={adminButton({ disabled: revealing })}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M7 4l13 8-13 8z" fill="currentColor" />
+            </svg>
+            <span>{t("ui-host-controls.resume")}</span>
+          </button>
         }
       >
         {null}

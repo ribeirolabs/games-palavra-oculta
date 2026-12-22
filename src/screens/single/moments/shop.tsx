@@ -116,6 +116,8 @@ function Buyer({
                 {
                   label: t("shop-leave-rules.continue"),
                   tone: "gold",
+                  // Not while the TV still plays the last scene.
+                  disabled: revealing,
                   onClick: () => dispatch({ type: "closeNobodyCanBuy" }),
                 },
               ]}

@@ -3,10 +3,11 @@ import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
+import type { Dispatch } from "../../../storage/useGame";
 
 import type { GameState, PauseReason } from "../../../engine/types";
 import {
-  notice,
+  brokeResults,
   shopping,
   up,
   useShopClock,
@@ -25,14 +26,21 @@ const single = (...[nina, state]: Parameters<typeof shopping>): GameState =>
 const under = (reason: PauseReason) => single({}, { pauseReasons: [reason] });
 
 /** Every action goes through the engine, with the same draw on every run. */
-function Live({ state }: { state: GameState }) {
+function Live({
+  state,
+  spy,
+}: {
+  spy?: (action: Parameters<Dispatch>[0]) => void;
+  state: GameState;
+}) {
   const [live, setLive] = useState(useShopClock(state));
   return (
     <SingleScreen
       state={live}
-      dispatch={(action) =>
-        setLive((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
-      }
+      dispatch={(action) => {
+        spy?.(action);
+        setLive((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }));
+      }}
     />
   );
 }
@@ -213,24 +221,35 @@ export const BrokeTurn: Story = {
   },
 };
 
-/** Nobody can pay: the resting notice on the board, and the line holds only Continuar, with no key, beside the menu. */
+/** Nobody can pay: the resting notice on the board once the arrival ends, and the line holds only Continuar, with no key, beside the menu, disabled until then. */
 export const Notice: Story = {
-  args: { state: notice({}, "single") },
+  args: { state: brokeResults("single") },
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
   play: async ({ args, canvasElement }) => {
-    await expect(
-      within(canvasElement).getAllByText(t("shop-leave-rules.nobodyCanBuy")),
-    ).toHaveLength(1);
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: new RegExp(t("screen-single.nextRound")),
+      }),
+    );
     const line = lineButtons(canvasElement);
     await expect(line.map((b) => b.textContent)).toEqual([
       t("shop-leave-rules.continue"),
       "",
     ]);
+    await expect(line[0]).toBeDisabled();
+    await waitFor(() => expect(line[0]).toBeEnabled(), { timeout: 10_000 });
+    // The arrival's last 0.28 s (HANDOVER) lie over the resting copy, then it goes.
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getAllByText(t("shop-leave-rules.nobodyCanBuy")),
+      ).toHaveLength(1),
+    );
     await expect(line[0]).not.toHaveAttribute("aria-keyshortcuts");
     await userEvent.keyboard("{Escape}");
     await userEvent.keyboard(" ");
-    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expect(args.dispatch).toHaveBeenCalledOnce();
     await userEvent.click(line[0]!);
-    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+    await expect(args.dispatch).toHaveBeenLastCalledWith(
       sent("closeNobodyCanBuy"),
     );
   },
