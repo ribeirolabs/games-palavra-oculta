@@ -36,14 +36,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
 - **Done when:** As its plan says.
 
-### fix-held-card-discard
-
-- **Goal:** A held streak or prize card (`isHeldCard`) with room in the hand accepts only Continuar. `resolveIncomingCard` must refuse any choice but `discard === hand.length` for it, so no card is thrown away or given up. Merge the tests from branch `worktree-agent-a5f58110d8f7e30ee` (commit e8d0c0e, `src/engine/getting/streak.hold.edge.test.ts`); its two failing tests must pass.
-- **Covers:** rules-tester finding on held cards, 2026-12-21 (follow-ups in `roadmap.md`)
-- **Files owned:** `src/engine/getting/resolveIncomingCard.ts`, `src/engine/getting/streak.hold.edge.test.ts`
-- **Depends on:** nothing
-- **Done when:** The two failing tests pass, the engine suite passes, and rules-tester finds nothing new.
-
 ### fix-countdown-sounds
 
 - **Goal:** Only the player's turn countdown plays the countdown sound (decision 219). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
@@ -53,6 +45,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Done when:** A test per timer shows only the turn timer plays the countdown sound; the sound docs (`docs/design/sounds.md`) say so.
 
 ## Done
+
+### fix-held-card-discard
+
+- **Goal:** A held streak or prize card (`isHeldCard`) with room in the hand accepts only Continuar. `resolveIncomingCard` must refuse any choice but `discard === hand.length` for it, so no card is thrown away or given up. Merge the tests from branch `worktree-agent-a5f58110d8f7e30ee` (commit e8d0c0e, `src/engine/getting/streak.hold.edge.test.ts`); its two failing tests must pass.
+- **Covers:** rules-tester finding on held cards, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/engine/getting/resolveIncomingCard.ts`, `src/engine/getting/streak.hold.edge.test.ts`
+- **Depends on:** nothing
+- **Done when:** The two failing tests pass, the engine suite passes, and rules-tester finds nothing new.
 
 ### fix-layer-stories
 
