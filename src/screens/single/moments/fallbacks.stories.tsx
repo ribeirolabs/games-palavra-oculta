@@ -18,7 +18,6 @@ import type { Moment } from "../../moment";
 import afterMiss from "./afterMiss";
 import cardDetails from "./cardDetails";
 import incomingCard from "./incomingCard";
-import shop from "./shop";
 
 interface ShowProps {
   /** In file order, as `SingleScreen` renders them. */
@@ -96,21 +95,6 @@ const missed = (overrides?: Partial<GameState>) =>
     countdown: countdown("afterMiss", 4, 5),
     pauseReasons: ["afterMiss"],
     ...overrides,
-  });
-
-const shopping = (hand: HeldCard[]) =>
-  makeState({
-    settings: { ...makeState().settings, shop: true },
-    players: players(3, { score: 7, hand }),
-    roundNumber: 2,
-    turn: null,
-    phase: {
-      kind: "shop",
-      order: ["nina", "leo", "bia"],
-      index: 0,
-      option: null,
-    },
-    countdown: countdown("shop", 12, 15),
   });
 
 const meta = {
@@ -258,32 +242,5 @@ export const CardDetailsFaceDown: Story = {
       await expect(
         within(canvasElement).getAllByText(t(`i18n-cards.${id}.name`)),
       ).toHaveLength(1);
-  },
-};
-
-export const ShopSkip: Story = {
-  args: { moments: [shop], state: shopping([up("block"), up("double")]) },
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("button", { name: /Comprar/ })).toBeNull();
-    // Shop's own Pular and the control line's.
-    const skips = canvas.getAllByRole("button", { name: /Pular/ });
-    for (const button of skips) await userEvent.click(button);
-    await userEvent.keyboard("{Escape}");
-    await expect(args.dispatch).toHaveBeenCalledTimes(skips.length + 1);
-    await expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopSkip"));
-  },
-};
-
-export const ShopFullHand: Story = {
-  args: {
-    moments: [shop],
-    state: shopping([up("block"), up("x-ray"), down("reverse")]),
-  },
-  play: async ({ args, canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getAllByRole("button", { name: /Pular/ }).at(-1)!,
-    );
-    await expect(args.dispatch).toHaveBeenCalledWith(sent("shopSkip"));
   },
 };

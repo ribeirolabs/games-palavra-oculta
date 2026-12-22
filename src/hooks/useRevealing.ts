@@ -14,6 +14,7 @@ import { lastPlaceSeconds } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
 import { endedSeconds } from "../animations/anim-played-card.timing";
 import { podiumSteps } from "../animations/anim-podium.timing";
+import { boughtSeconds, shopHold } from "../animations/anim-shop.timing";
 import { skipSeconds } from "../animations/anim-shop-skip.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { reducedMotion } from "../animations/motion";
@@ -74,6 +75,18 @@ export function sceneSeconds(
     case "allOrNothingEnded":
     case "doubleEnded":
       return reduced ? 0 : endedSeconds(event, view.events);
+    case "shopBought": {
+      if (!reduced) return boughtSeconds(event, view);
+      // The still result, as anim-shop holds it.
+      const earned = view.events.find(
+        (e) =>
+          e.id > event.id && e.kind === "cardEarned" && e.source === "shop",
+      );
+      return shopHold(
+        view.phase.kind === "shop",
+        earned?.kind === "cardEarned" && earned.card.faceDown,
+      );
+    }
     case "podium":
       return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
     // The host's shop choices stay locked while it plays (decision 216).

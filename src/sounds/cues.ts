@@ -444,6 +444,45 @@ function secondsToRound(
   }
 }
 
+/** How long the last action's scenes play, by `pick`'s length for each. */
+const totalSeconds = (
+  view: PublicView,
+  reduced: boolean,
+  pick: typeof sceneSeconds,
+): number =>
+  view.events.reduce((sum, event) => sum + pick(event, view, reduced), 0);
+
+const shoppersLeft = (view: PublicView) =>
+  view.phase.kind === "shop" ? view.phase.order.length - view.phase.index : 0;
+
+/**
+ * The turn's pop for each new buyer, once the scene before them ends: when the
+ * shop opens, or when fewer shoppers are left. An undo raises that count or
+ * comes from another phase, and a pause or a reload keeps it.
+ */
+export function buyerSounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  if (
+    view.phase.kind !== "shop" ||
+    // The "nobody can buy" notice has no buyer.
+    view.phase.nobodyCanBuy ||
+    (before.phase.kind !== "roundEnd" &&
+      shoppersLeft(before) <= shoppersLeft(view))
+  )
+    return [];
+  // The shop opens as the round's scenes end; in it, a purchase with a buyer
+  // after it holds its result shorter, as `sceneSeconds` counts it.
+  const at = totalSeconds(
+    view,
+    reduced,
+    before.phase.kind === "roundEnd" ? secondsToRound : sceneSeconds,
+  );
+  return [{ name: "turn-change", at, speed: 1 }];
+}
+
 /**
  * The sound of a new word, as the turn's plate sets off. Only a new round adds
  * a used word and has a turn: Play Again keeps the words, and an undo never
