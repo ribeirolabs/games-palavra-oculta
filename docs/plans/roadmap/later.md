@@ -28,14 +28,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-attack-open (merged)
 - **Done when:** As its plan says.
 
-### sound-attack-hit
-
-- **Goal:** Make the attack hit sound, `attack-hit`, with the owner and play it as an attack lands. Settle with the owner what a banned letter plays.
-- **Covers:** `docs/design/sounds.md` (the `attack-hit` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-attack-hit.md`
-- **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
-- **Done when:** As its plan says.
-
 ### fix-countdown-sounds
 
 - **Goal:** Only the player's turn countdown plays the countdown sound (decision 220). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
@@ -381,4 +373,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `card-help` row), owner request of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-card-help.md`
 - **Depends on:** sound-card-play, anim-second-chance (merged)
+- **Done when:** As its plan says.
+
+### sound-attack-hit
+
+- **Goal:** Make the attack hit sound, `attack-hit`, with the owner and play it as an attack lands. Settle with the owner what a banned letter plays.
+- **Covers:** `docs/design/sounds.md` (the `attack-hit` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-attack-hit.md`
+- **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
 - **Done when:** As its plan says.
