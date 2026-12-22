@@ -1,4 +1,9 @@
-import { REVERSE_TURN_AT } from "../animations/anim-attack-redirect.timing";
+import { DIRECT_HIT, HIT_CLASH } from "../animations/anim-attack-defend.timing";
+import {
+  FALLBACK_LENGTH,
+  REVERSE_LENGTH,
+  REVERSE_TURN_AT,
+} from "../animations/anim-attack-redirect.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
 import {
   DIAMONDS_LIGHT_AT,
@@ -75,6 +80,7 @@ const names = [
   "click",
   "timer-tick",
   "timer-up",
+  "attack-hit",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -119,6 +125,9 @@ const secondsBefore = (event: PublicGameEvent, view: PublicView) =>
 /** A card leaves the hand, at once. */
 const cardPlay: Cue = { name: "card-play", at: 0, speed: 1 };
 const cardTurn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
+
+/** `attack-hit` swings this long before its chord, the impact. */
+const SWING = 0.3;
 
 /** An earned card appears this long into anim-earn-card, unless it leaves the streak tray. */
 const ARRIVES_AT = 0.45;
@@ -285,6 +294,23 @@ function sceneSounds(
     case "cardPlayed":
     case "lettersRemoved":
       return [cardPlay];
+    case "attackHit": {
+      // A Reverse, or a Deflect with nobody to pick, sent it back in this same
+      // action: the hit's scene waits for theirs. A picked target's comes later.
+      const redirect = view.events.find(
+        (e) => e.id < event.id && e.kind === "attackRedirected",
+      );
+      const wait =
+        redirect?.kind !== "attackRedirected"
+          ? 0
+          : redirect.defense === "reverse"
+            ? REVERSE_LENGTH
+            : FALLBACK_LENGTH;
+      // As anim-attack-defend picks its scene: only a let-through had a countdown.
+      const impact =
+        view.lastActionType === "letAttackThrough" ? HIT_CLASH : DIRECT_HIT;
+      return [{ name: "attack-hit", at: wait + impact - SWING, speed: 1 }];
+    }
     case "attackRedirected":
       return event.defense === "reverse" && !reduced
         ? [cardTurn(REVERSE_TURN_AT)]

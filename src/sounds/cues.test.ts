@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 
+import { DIRECT_HIT, HIT_CLASH } from "../animations/anim-attack-defend.timing";
 import {
   CLASH,
+  FALLBACK_LENGTH,
+  REVERSE_LENGTH,
   REVERSE_TURN_AT,
 } from "../animations/anim-attack-redirect.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
@@ -29,6 +32,7 @@ import type {
   ActiveEffect,
   CardId,
   GameState,
+  HeldCard,
   Letter,
   Player,
   PublicGameEvent,
@@ -1721,5 +1725,119 @@ describe("timer ticks", () => {
     // The menu opened and closed while the turn waits at zero.
     const atZero = act(act(timed(8), menu(true), 9000), menu(false), 12_000);
     expect(ends(atZero.turnTimer, 10, 12_000)).toEqual([]);
+  });
+});
+
+describe("an attack that lands", () => {
+  /** Ana attacks Bruno, who holds `bruno`; Carla, unless `two`, holds nothing. */
+  const aimed = (
+    bruno: (CardId | HeldCard)[],
+    { card = "block" as CardId, two = false } = {},
+  ) => {
+    const hand = bruno.map((c) => (typeof c === "string" ? toHeldCard(c) : c));
+    const start = round3({ hand: held(card) });
+    const players = start.players
+      .filter((p) => !two || p.id !== "carla")
+      .map((p) => (p.id === "bruno" ? { ...p, hand } : p));
+    const attack: ActionInput[] = [
+      { type: "playCard", player: "ana", card },
+      { type: "chooseTarget", target: "bruno" },
+    ];
+    return attack.reduce(after, { ...start, players });
+  };
+  const hits = (state: GameState, reduced = false) =>
+    allOf(hostView(state), reduced).filter(([name]) => name === "attack-hit");
+  /** The sound starts this long before the impact. */
+  const hitAt = (impact: number) => [["attack-hit", seconds(impact - 0.3), 1]];
+
+  test("with no defense, it sounds as the card flies, with its chord on the target's name", () => {
+    const hit = aimed([]);
+    expect(kinds(hostView(hit))).toEqual(["attackHit"]);
+    expect(hits(hit)).toEqual(hitAt(DIRECT_HIT));
+  });
+
+  test("let through after a countdown, its chord comes at the clash", () => {
+    const reaction = aimed(["shield"]);
+    expect(reaction.phase.kind).toBe("reaction");
+    expect(hits(reaction)).toEqual([]);
+    const hit = after(reaction, { type: "letAttackThrough" });
+    expect(hits(hit)).toEqual(hitAt(HIT_CLASH));
+  });
+
+  test("a Shield or a Capture is no hit", () => {
+    for (const card of ["shield", "capture"] as const) {
+      const defended = after(aimed([card]), { type: "playDefense", card });
+      expect(kinds(hostView(defended))).toContain("attackDefended");
+      expect(hits(defended)).toEqual([]);
+    }
+  });
+
+  test("sent back by a Reverse, it waits for the Reverse's scene", () => {
+    const back = after(aimed(["reverse"]), {
+      type: "playDefense",
+      card: "reverse",
+    });
+    expect(kinds(hostView(back))).toEqual(["attackRedirected", "attackHit"]);
+    expect(hits(back)).toEqual(hitAt(REVERSE_LENGTH + DIRECT_HIT));
+  });
+
+  test("sent back by a Deflect with nobody to pick, it waits for the fall", () => {
+    const back = after(aimed(["deflect"], { two: true }), {
+      type: "playDefense",
+      card: "deflect",
+    });
+    expect(kinds(hostView(back))).toEqual(["attackRedirected", "attackHit"]);
+    expect(hits(back)).toEqual(hitAt(FALLBACK_LENGTH + DIRECT_HIT));
+  });
+
+  test("on a Deflect's picked target, it waits for nothing", () => {
+    const picking = after(aimed(["deflect"]), {
+      type: "playDefense",
+      card: "deflect",
+    });
+    expect(picking.phase.kind).toBe("choosingRedirectTarget");
+    expect(hits(picking)).toEqual([]);
+    const hit = after(picking, {
+      type: "chooseRedirectTarget",
+      target: "carla",
+    });
+    expect(kinds(hostView(hit))).toEqual(["attackHit"]);
+    expect(hits(hit)).toEqual(hitAt(DIRECT_HIT));
+  });
+
+  test("sent back when the only one left to pick leaves, it flies at once", () => {
+    const picking = after(aimed(["deflect"]), {
+      type: "playDefense",
+      card: "deflect",
+    });
+    const left = after(picking, { type: "playerLeaves", player: "carla" });
+    expect(kinds(hostView(left))).toContain("attackHit");
+    expect(hits(left)).toEqual(hitAt(DIRECT_HIT));
+  });
+
+  test("Card Steal sounds once as it lands, and the stolen card only arrives", () => {
+    const xRay = { ...toHeldCard("x-ray"), faceUp: true };
+    const stealing = aimed([xRay], { card: "card-steal" });
+    expect(stealing.phase.kind).toBe("choosingSteal");
+    expect(hits(stealing)).toEqual(hitAt(DIRECT_HIT));
+    const stolen = after(stealing, {
+      type: "chooseSteal",
+      from: "bruno",
+      card: "x-ray",
+    });
+    const names = allOf(hostView(stolen)).map(([name]) => name);
+    expect(names).toContain("card-arrive");
+    expect(names).not.toContain("attack-hit");
+  });
+
+  test("with reduced motion, it sounds at once", () => {
+    expect(hits(aimed([]), true)).toEqual([["attack-hit", 0, 1]]);
+    const hit = after(aimed(["shield"]), { type: "letAttackThrough" });
+    expect(hits(hit, true)).toEqual([["attack-hit", 0, 1]]);
+    const back = after(aimed(["reverse"]), {
+      type: "playDefense",
+      card: "reverse",
+    });
+    expect(hits(back, true)).toEqual([["attack-hit", 0, 1]]);
   });
 });
