@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
+import { reduce } from "../../../engine/reduce";
 
 import type { GameState, PauseReason } from "../../../engine/types";
 import { shopping, up, useShopClock } from "../../../fixtures/wire-shop";
@@ -15,6 +18,19 @@ function Show({ state, dispatch }: SingleScreenProps) {
 const single = (...[nina, state]: Parameters<typeof shopping>): GameState =>
   shopping(nina, { lastAction: { type: "shopSkip" }, ...state }, "single");
 const under = (reason: PauseReason) => single({}, { pauseReasons: [reason] });
+
+/** Every action goes through the engine, with the same draw on every run. */
+function Live({ state }: { state: GameState }) {
+  const [live, setLive] = useState(useShopClock(state));
+  return (
+    <SingleScreen
+      state={live}
+      dispatch={(action) =>
+        setLive((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+      }
+    />
+  );
+}
 
 const meta = {
   title: "Screens/Single/Shop",
@@ -147,5 +163,26 @@ export const CarriedPause: Story = {
         sent("setPause", { reason: "manual", paused: false }),
       );
     });
+  },
+};
+
+/** Nina buys: Leo's choices wait while her purchase plays, and Esc skips nothing. */
+export const LastScene: Story = {
+  render: ({ state }) => <Live state={state} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Comprar Incomum" }),
+    );
+    await waitFor(() =>
+      expect(canvas.getByText("Leo", { selector: "span" })).toBeVisible(),
+    );
+    for (const name of ["Defesa", "Comum"])
+      await expect(canvas.getByRole("button", { name })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: /^Comprar/ })).toBeNull();
+    await waitFor(
+      () => expect(canvas.getByRole("button", { name: "Comum" })).toBeEnabled(),
+      { timeout: 10_000 },
+    );
   },
 };

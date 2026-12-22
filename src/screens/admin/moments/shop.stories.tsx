@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
+import { reduce } from "../../../engine/reduce";
 
 import { shopping, up, useShopClock } from "../../../fixtures/wire-shop";
 import { t } from "../../../i18n";
@@ -8,6 +11,19 @@ import { viewport } from "../pageCheck";
 
 function Show({ state, dispatch }: AdminScreenProps) {
   return <AdminScreen state={useShopClock(state)} dispatch={dispatch} />;
+}
+
+/** Every action goes through the engine, with the same draw on every run. */
+function Live({ state }: { state: AdminScreenProps["state"] }) {
+  const [live, setLive] = useState(useShopClock(state));
+  return (
+    <AdminScreen
+      state={live}
+      dispatch={(action) =>
+        setLive((s) => reduce(s, { ...action, now: Date.now(), seed: 1 }))
+      }
+    />
+  );
 }
 
 const meta = {
@@ -95,6 +111,29 @@ export const CarriedPause: Story = {
     );
     await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
       sent("setPause", { reason: "manual", paused: false }),
+    );
+  },
+};
+
+/** Nina buys: Leo's choices wait while the TV plays her purchase. */
+export const LastScene: Story = {
+  render: ({ state }) => <Live state={state} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      shopIn(canvasElement).getByRole("button", { name: /^Incomum/ }),
+    );
+    await waitFor(() =>
+      expect(regionIn(canvasElement)).toHaveTextContent("Leo quer comprar?"),
+    );
+    const shop = shopIn(canvasElement);
+    for (const name of [/^Defesa/, /^Comum/, /^Pular/])
+      await expect(shop.getByRole("button", { name })).toBeDisabled();
+    await waitFor(
+      () =>
+        expect(
+          shopIn(canvasElement).getByRole("button", { name: /^Comum/ }),
+        ).toBeEnabled(),
+      { timeout: 10_000 },
     );
   },
 };
