@@ -20,14 +20,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-remove-letters (merged)
 - **Done when:** As its plan says.
 
-### sound-boost
-
-- **Goal:** Make the sound of a boost, `boost`, with the owner and play it as a Double or an All or Nothing reaches the word's value.
-- **Covers:** `docs/design/sounds.md` (the `boost` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-boost.md`
-- **Depends on:** sound-card-play, anim-double, anim-all-or-nothing (merged)
-- **Done when:** As its plan says.
-
 ### sound-card-help
 
 - **Goal:** Make the sound of a card that helps its player, `card-help`, with the owner and play it for Second Chance and Extra Life.
@@ -358,3 +350,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** `src/sounds/timer-up.mp3`, `tools/sound-test/timer-up.json`
 - **Depends on:** sound-timer (merged)
 - **Done when:** The new sound is in the game. The owner approved it on the test page and skipped trying it in the game.
+
+### sound-boost
+
+- **Goal:** Make the sound of a boost, `boost`, with the owner and play it as a Double or an All or Nothing reaches the word's value.
+- **Covers:** `docs/design/sounds.md` (the `boost` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-boost.md`
+- **Depends on:** sound-card-play, anim-double, anim-all-or-nothing (merged)
+- **Done when:** As its plan says.
