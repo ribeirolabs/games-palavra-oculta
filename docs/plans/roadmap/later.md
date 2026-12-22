@@ -60,6 +60,8 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing
 - **Done when:** The stories pass, also on the retry, and the cause is reported.
 
+## Done
+
 ### fix-details-stories
 
 - **Goal:** The three admin card details stories pass: `screens/admin/moments` bannedLetter "Details Open", position "Row Card Opens Details", incomingCard "Under Card Details". The details title exists but is not visible when the story checks it.
@@ -67,8 +69,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** `src/screens/admin/moments/*.stories.tsx`
 - **Depends on:** nothing
 - **Done when:** The stories pass, also on the retry, and the cause is reported.
-
-## Done
 
 ### fix-flaky-stories
 
