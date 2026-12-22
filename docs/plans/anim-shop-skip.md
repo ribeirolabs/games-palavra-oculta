@@ -15,6 +15,7 @@ These are copied from the roadmap:
 - In `C/Shop/`, only the broke row: `Shop.tsx`, `variants.ts` and `Shop.stories.tsx`, plus a new `broke.ts`.
 - `src/i18n/pt-BR/anim-shop-skip.ts`.
 - In `src/sounds/cues.ts`, only the shop cases in `secondsToRound`, plus their case in `src/sounds/cues.test.ts`.
+- In `src/hooks/useRevealing.ts`, only the `shopSkipped` case of `sceneSeconds` (wire-shop owns `shopBought` there).
 
 ## Placeholders (rename once shop-leave-rules merges)
 
@@ -82,6 +83,8 @@ The notice's texts ("Ninguém tem pontos para comprar", "A rodada vai começar",
      - A closing skip adds `TAP + SHOP_CLOSE`, or 0 with reduced motion.
      - `shopBought` adds `SHOP_CLOSE` when `closesShop` holds without reduced motion. With reduced motion it keeps today's `shopHold`.
      - `shopNoticeClosed` adds `NOTICE_OUT`, or 0 with reduced motion.
+   - In `sceneSeconds` (`src/hooks/useRevealing.ts`), a `shopSkipped` case returns the skip scene's length (`TAP + ROLL`, or `TAP + SHOP_CLOSE` when it closes the shop; 0 with reduced motion), so the host's shop choices stay locked while the TV plays it (owner decision 216).
+   - The reduced-motion `shopBought` row keeps `shopHold(false, …)`: `secondsToRound` runs only for an action that starts the round, so its purchase is always the last one and no buyer follows. The next buyer's pop is wire-shop's.
    - Check: `pnpm test:run`, with the new case.
 
 **Reduced motion.** The rows swap and the notice appears without moving. A skip, the close and the notice's exit draw nothing and call `onDone` at once. The dim, "Falta N" and the buttons look the same.
