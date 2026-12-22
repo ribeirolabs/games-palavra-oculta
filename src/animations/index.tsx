@@ -12,6 +12,11 @@ import { activePlayer } from "../engine/view";
 import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
+import {
+  SHOP_NOTICE,
+  SHOP_NOTICE_CLOSED,
+  type ShopPlaceholderKind,
+} from "./anim-shop-skip.timing";
 import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
 import { SelfPlay } from "./SelfPlay";
@@ -35,7 +40,7 @@ export interface AnimationProps {
 type AnimationFiles = Partial<Record<string, ComponentType<AnimationProps>>>;
 
 /** The file that plays each event kind. */
-const fileFor: Record<GameEvent["kind"], string> = {
+const fileFor: Record<GameEvent["kind"] | ShopPlaceholderKind, string> = {
   letterRevealed: "anim-letter",
   letterMissed: "anim-letter",
   cardEarned: "anim-earn-card",
@@ -52,7 +57,9 @@ const fileFor: Record<GameEvent["kind"], string> = {
   allOrNothingPlayed: "anim-played-card",
   allOrNothingEnded: "anim-played-card",
   shopBought: "anim-shop",
-  shopSkipped: "anim-shop",
+  shopSkipped: "anim-shop-skip",
+  [SHOP_NOTICE]: "anim-shop-skip",
+  [SHOP_NOTICE_CLOSED]: "anim-shop-skip",
   lastPlaceShown: "anim-last-place",
   lastPlaceClosed: "anim-last-place",
   incomingCardResolved: "anim-discard",
