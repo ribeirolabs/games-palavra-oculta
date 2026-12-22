@@ -1,0 +1,30 @@
+{
+  "scene": "hit",
+  "swaps": [
+    [
+      "hit(){opening('Reverso');const z=4.9;",
+      "hit(){opening('Reverso');const z=4.9;to('ring',z,5,{n:0},lin);to('cam',z+5,.6,{});return;"
+    ]
+  ],
+  "sounds": [
+    { "file": "click", "label": "1. Click", "level": 0.24, "at": [0.32, 2.98] },
+    {
+      "file": "card-play",
+      "label": "2. Card played",
+      "level": 0.4,
+      "at": [0.4]
+    },
+    {
+      "file": "attack-open",
+      "label": "3. Attack opens",
+      "level": 0.6,
+      "at": [1.19]
+    },
+    {
+      "file": "attack-warning",
+      "label": "4. Target picked",
+      "level": 0.5,
+      "at": [3.45]
+    }
+  ]
+}

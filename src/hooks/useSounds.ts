@@ -8,6 +8,8 @@ import {
 import { ground } from "../animations/undone-play";
 import type { PublicView } from "../engine/types";
 import {
+  attackOpenSounds,
+  attackWarningSounds,
   selfPlaySounds,
   soundsFor,
   turnSounds,
@@ -34,13 +36,20 @@ export function useSounds(
   // Details a closing view left. CardDetailsMotion keeps them through its close
   // scene, about 0.3 s; here only for the view right after.
   const closed = useRef<ReturnType<typeof closedDetails>>(null);
+  // The sword of an attack's board: only an undo stops it, never the pick.
+  const sword = useRef<(() => void) | null>(null);
   const playNew = useEffectEvent(() => {
     const details = last.current.cardDetails ?? closed.current;
     const fromDetails = playedFromDetails(details, last.current, view);
     // All the new ones: a letter can come before the card or round end it brings.
-    const cues = view.events
-      .filter((event) => event.id > seen.current)
-      .flatMap((event) => soundsFor(event, view, reducedMotion(), fromDetails));
+    const fresh = view.events.filter((event) => event.id > seen.current);
+    const cues = fresh.flatMap((event) =>
+      soundsFor(event, view, reducedMotion(), fromDetails),
+    );
+    const opens = fresh.flatMap((event) =>
+      attackOpenSounds(event, view, reducedMotion()),
+    );
+    if (opens.length > 0) sword.current = play(opens);
     seen.current = highest;
     return cues.length > 0 ? play(cues) : undefined;
   });
@@ -55,9 +64,28 @@ export function useSounds(
     return cues.length > 0 ? play(cues) : undefined;
   });
   useLayoutEffect(() => playTurn(), [view.turn?.player]);
+  // A defense countdown opening has no event. Before the effect that moves
+  // `last` on, which it compares with.
+  const playWarning = useEffectEvent(() => {
+    const cues = attackWarningSounds(last.current, view, reducedMotion());
+    return cues.length > 0 ? play(cues) : undefined;
+  });
+  useLayoutEffect(() => playWarning(), [view.countdown?.id]);
   // A card's help still to come, and the scene it waits for: it drops with it.
   const helping = useRef<{ stop: () => void; ground: string } | null>(null);
   const playEventless = useEffectEvent(() => {
+    // An undo empties the events and leaves the pick. A pick that opens a
+    // countdown has no events either, so it is told apart: the sword must
+    // sound the same whatever the target holds.
+    if (
+      sword.current &&
+      view.events.length === 0 &&
+      view.phase.kind !== "choosingTarget" &&
+      view.lastActionType !== "chooseTarget"
+    ) {
+      sword.current();
+      sword.current = null;
+    }
     if (helping.current && helping.current.ground !== ground(view)) {
       helping.current.stop();
       helping.current = null;
@@ -73,6 +101,8 @@ export function useSounds(
     () => () => {
       helping.current?.stop();
       helping.current = null;
+      sword.current?.();
+      sword.current = null;
     },
     [],
   );

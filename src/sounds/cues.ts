@@ -91,6 +91,8 @@ const names = [
   "timer-tick",
   "timer-up",
   "attack-hit",
+  "attack-open",
+  "attack-warning",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -135,6 +137,11 @@ const secondsBefore = (event: PublicGameEvent, view: PublicView) =>
 /** A card leaves the hand, at once. */
 const cardPlay: Cue = { name: "card-play", at: 0, speed: 1 };
 const cardTurn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
+
+/** The sword of an attack's board, as the owner heard it: its drum lands just after the halves' clash. */
+export const SWORD_AT = 0.79;
+/** A countdown's low hit after the pick, as the list closes. */
+export const PICK_AFTER = 0.45;
 
 /** `attack-hit` swings this long before its chord, the impact. */
 const SWING = 0.3;
@@ -358,6 +365,51 @@ export function soundsFor(
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)
         .map((cue) => ({ ...cue, at: 0 }))
     : cues;
+}
+
+/**
+ * The sword as the turn player's card opens its attack board, by
+ * `anim-card-play`'s test for it. Reduced motion opens no board. It plays on
+ * its own: what the pick leads to must never cut it, or it would tell a defense.
+ */
+export const attackOpenSounds = (
+  event: PublicGameEvent,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] =>
+  !reduced &&
+  event.kind === "cardPlayed" &&
+  view.phase.kind === "choosingTarget" &&
+  event.player === view.turn?.player
+    ? [{ name: "attack-open", at: SWORD_AT, speed: 1 }]
+    : [];
+
+/**
+ * The low hit as a defense countdown opens, the same for every defense. New:
+ * another id, with all its time left, which an undo's restored one hasn't.
+ * After a Reverse, or a Deflect with nobody to pick, it waits for their scene.
+ */
+export function attackWarningSounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  const timer = view.countdown;
+  if (
+    timer?.kind !== "reaction" ||
+    timer.id === before.countdown?.id ||
+    timer.remainingMs !== timer.durationMs
+  )
+    return [];
+  const redirect = view.events.find((e) => e.kind === "attackRedirected");
+  const at = reduced
+    ? 0
+    : redirect?.kind !== "attackRedirected"
+      ? PICK_AFTER
+      : redirect.defense === "reverse"
+        ? REVERSE_LENGTH
+        : FALLBACK_LENGTH;
+  return [{ name: "attack-warning", at, speed: 1 }];
 }
 
 /**

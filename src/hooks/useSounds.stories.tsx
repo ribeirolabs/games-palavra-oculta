@@ -28,11 +28,13 @@ function Listener({
 }
 
 /** A game whose "aeroporto" lacks E, R and P, and what the hook asks the player for. */
-function Demo() {
-  // The next letter gives a card.
+function Demo({ attack = false }: { attack?: boolean }) {
+  // The next letter gives a card. In an attack, Nina holds Block and Davi a Shield.
   const [state, setState] = useState(() =>
     doubleGame(
-      { doubles: 0, streak: 2, hand: ["double", "extra-life"] },
+      attack
+        ? { doubles: 0, streak: 2, hand: ["block"], defense: "shield" }
+        : { doubles: 0, streak: 2, hand: ["double", "extra-life"] },
       "split",
       Date.now(),
     ),
@@ -75,9 +77,16 @@ function Demo() {
       (letter): [string, () => void] => [letter, () => call(letter)],
     ),
     ["Wrong word", () => act({ type: "guessWord", guess: "avião" })],
-    ...(["double", "extra-life"] as const).map((card): [string, () => void] => [
-      card,
-      () => act({ type: "playCard", player: "nina", card }),
+    ...(["double", "extra-life", "block"] as const).map(
+      (card): [string, () => void] => [
+        card,
+        () => act({ type: "playCard", player: "nina", card }),
+      ],
+    ),
+    // A pick adds no undo step: undo goes back to before the card.
+    ...(["davi", "bia"] as const).map((target): [string, () => void] => [
+      `Pick ${target}`,
+      () => setState(apply(state, { type: "chooseTarget", target })),
     ]),
     // The Double's details, and Jogar: the closing and the play in one view.
     [
@@ -306,5 +315,22 @@ export const ReducedMotion: Story = {
     await click("Wrong word", ["turn-change 0 x1", "word-wrong 0 x1"]);
     await click("Undo", ["stop"]);
     await click("double", ["card-play 0 x1, boost 0 x1"]);
+  },
+};
+
+/** The sword as Block's board opens, then the low hit as Davi's countdown opens. Bia has no defense: no low hit, and the sword goes on either way. */
+export const Attack: Story = {
+  args: { attack: true },
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    const played = ["attack-open 0.79 x1", "card-play 0 x1"];
+    await click("block", played, "cardPlayed");
+    await click("Pick davi", ["stop", "attack-warning 0.45 x1"], "");
+    await click("Again", []);
+    // Undo stops the low hit and the sword still to come.
+    await click("Undo", ["stop", "stop"]);
+    await click("block", played);
+    await click("Pick bia", ["stop", "attack-hit 0.3 x1"], "attackHit");
+    await click("Undo", ["stop", "stop"]);
   },
 };

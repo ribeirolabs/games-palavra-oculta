@@ -112,6 +112,7 @@ What the owner liked so far:
 - **Not sour marimba notes for a mistake:** three versions of an "error" were all rejected.
 - **Not a clock, a drum or a heartbeat for the timer:** the owner hated the clock tocks and the drums, and picked a plain wooden pop, the same every second, over a heartbeat and mixes of the two.
 - **For time running out, the tick itself, falling:** three ticks, each lower than the one before, made from `timer-tick`. It won over one deep pop, falling marimba notes, double hits on a tongue drum and the low tick twice. Before that, bells, a gong, big pops, horns, klaxons and electric buzzers were rejected. A brass reed in a wooden box was picked on the test page, then rejected in the game as ugly, long and out of place: no buzzers.
+- **A sword on the attack's board, not at the countdown:** a low sword drawn from its scabbard, ending on a drum, fits as the board closes over the stage. At the countdown it was rejected: the attack may still be defended, so nothing that sounds like an attack plays there. The countdown opens with one low hit instead.
 - **One click for everything:** of three, one was rejected, and two taking turns lost to one that never changes.
 
 **Editing is free and exact.** When the owner likes a sound but not its pitch, or the generator ignores the number of hits, change the file with `ffmpeg` instead of paying for another round. This plays one hit twice, 0.14 s apart, the second at 0.84 speed, which is three semitones lower:
