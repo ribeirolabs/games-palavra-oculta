@@ -167,6 +167,7 @@ function Outline() {
 }
 
 const layerFiles = { "anim-letter": Outline };
+const layerView = publicView(makeState());
 
 function LayerDemo({ width, height }: { width: number; height: number }) {
   const [clicks, setClicks] = useState(0);
@@ -177,7 +178,7 @@ function LayerDemo({ width, height }: { width: number; height: number }) {
     const timer = setTimeout(() => setEvents(actionEvents(1).slice(0, 1)));
     return () => clearTimeout(timer);
   }, []);
-  const view = { events } as unknown as PublicView;
+  const view = { ...layerView, events };
 
   const box = (label?: string) => (
     <div aria-label={label} className="size-full border-2 border-dashed" />

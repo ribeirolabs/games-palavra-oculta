@@ -1,6 +1,10 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 
 import { reducedMotion } from "../animations/motion";
+import {
+  closedDetails,
+  playedFromDetails,
+} from "../animations/played-from-details";
 import { ground } from "../animations/undone-play";
 import type { PublicView } from "../engine/types";
 import {
@@ -25,11 +29,18 @@ export function useSounds(
 
   const highest = Math.max(0, ...view.events.map((event) => event.id));
   const seen = useRef(highest);
+  // The view before: the effects below read it before the last one moves it on.
+  const last = useRef(view);
+  // Details a closing view left. CardDetailsMotion keeps them through its close
+  // scene, about 0.3 s; here only for the view right after.
+  const closed = useRef<ReturnType<typeof closedDetails>>(null);
   const playNew = useEffectEvent(() => {
+    const details = last.current.cardDetails ?? closed.current;
+    const fromDetails = playedFromDetails(details, last.current, view);
     // All the new ones: a letter can come before the card or round end it brings.
     const cues = view.events
       .filter((event) => event.id > seen.current)
-      .flatMap((event) => soundsFor(event, view, reducedMotion()));
+      .flatMap((event) => soundsFor(event, view, reducedMotion(), fromDetails));
     seen.current = highest;
     return cues.length > 0 ? play(cues) : undefined;
   });
@@ -39,7 +50,6 @@ export function useSounds(
 
   // The turn passing has no event. Its own effect, so the menu, which empties
   // the events, doesn't stop it: the plate goes on too.
-  const last = useRef(view);
   const playTurn = useEffectEvent(() => {
     const cues = turnSounds(last.current, view, reducedMotion());
     return cues.length > 0 ? play(cues) : undefined;
@@ -69,6 +79,7 @@ export function useSounds(
   // After the one above, which needs the view before.
   useLayoutEffect(() => {
     playEventless();
+    closed.current = closedDetails(last.current, view);
     last.current = view;
   }, [view]);
 }

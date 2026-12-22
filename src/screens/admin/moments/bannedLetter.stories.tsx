@@ -312,9 +312,12 @@ export const DetailsOpen: Story = {
   args: { setup: { after: { cardDetails: { owner: "bia", index: 0 } } } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("heading", { name: "Defesa na TV" }),
-    ).toBeVisible();
+    // It rises in.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("heading", { name: "Defesa na TV" }),
+      ).toBeVisible(),
+    );
     await expect(canvas.queryByText("Letra proibida: qual letra?")).toBeNull();
     await expect(free(canvasElement)).toBe("");
   },

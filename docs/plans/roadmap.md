@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 5     | 33   |
+| [Later](roadmap/later.md)   | 5     | 38   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -75,6 +75,8 @@ Neither blocks a task.
 
 Found during wave 6. Not tasks yet.
 
+- **A held card with room in the hand accepts a discard choice.** `resolveIncomingCard` has no check that only `discard === hand.length` is allowed while `isHeldCard`; `discard: 0` throws a held card out and `discard: "new"` gives the new one up. Screens can't send it, but the engine should refuse. Failing tests are on branch `worktree-agent-a5f58110d8f7e30ee` (e8d0c0e, `src/engine/getting/streak.hold.edge.test.ts`). (rules-tester on fix-streak-card-dismiss, 2026-12-21)
+- **Held card questions for the owner.** (1) On the last round, should the podium also wait for Continuar on a card that can no longer be played? Today `nextRound` goes to the podium and drops it. (2) Is a player joining at round end something that must wait for Continuar? It is allowed today. (3) `cardEarned.fullHand` is now true for every streak and prize card; rename or split it (for example `waits`)? (rules-tester, 2026-12-21)
 - **Flash on the single screen at round end.** When a word guess earns a card, the bottom line changes from the guess state to Continuar and flashes for a moment. The owner accepted it and will look later. (fix-streak-card-dismiss, 2026-12-21)
 - **Engine change without the rules tester.** fix-streak-card-dismiss changed `callLetter`, `hand`, `resume` and `view` in `src/engine` and merged without `rules-tester`. Run it when convenient. (2026-12-21)
 - **`useSounds` story "Rules" fails.** In `src/hooks/useSounds.stories.tsx` the sound log has extra round-end sounds (failing on main). (idle animations, 2026-12-21)
@@ -109,3 +111,4 @@ Found during wave 6. Not tasks yet.
 - **Playtest check: the Reverse scene** covers about 2 of the new target's 5 seconds on the TV.
 - **Card Steal's tilted card covers its caption.** In `C/AttackCountdown`, the card covers the top of the first line ("Pegue uma carta aberta de outro jogador."), at 1024x768 and 1440x900 on the single screen. Older than wire-reaction.
 - **After-miss keys work under the old controls.** On the single screen, 1 and Esc act while the previous controls still cover the new ones: 1.2 s after a letter, and 0.35 s more with a Double, a wrong word guess included. Judged harmless, since Desfazer undoes it. The fix: leave `shortcuts` empty in `afterMiss.tsx` during the hold.
+- **The all-or-nothing fuzz test times out under load.** In `src/engine/cards/all-or-nothing.view.edge.test.ts`, "any sequence of moves" passes alone in about 2 s but went over 5 s in the full `pnpm test:run`. Give it a longer timeout or fewer runs. (sound-boost, 2026-12-22)

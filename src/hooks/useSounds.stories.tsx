@@ -48,9 +48,11 @@ function Demo() {
     setLog((l) => [...l, line.join(", ")]);
     return () => setLog((l) => [...l, "stop"]);
   };
-  const act = (action: ActionInput) => {
+  const act = (action: ActionInput) => run(state, action);
+  /** Plays an action from `from`, saving the state before for Undo. */
+  const run = (from: GameState, action: ActionInput) => {
     setSaved([...saved, { state, at: Date.now() }]);
-    setState(apply(state, action));
+    setState(apply(from, action));
   };
   const call = (letter: Letter) => act({ type: "callLetter", letter });
   const undo = () => {
@@ -77,6 +79,27 @@ function Demo() {
       card,
       () => act({ type: "playCard", player: "nina", card }),
     ]),
+    // The Double's details, and Jogar: the closing and the play in one view.
+    [
+      "Details",
+      () =>
+        setState(
+          apply(state, {
+            type: "openCardDetails",
+            details: { owner: "nina", index: 0 },
+          }),
+        ),
+    ],
+    ["Close", () => setState(apply(state, { type: "closeCardDetails" }))],
+    [
+      "Jogar",
+      () =>
+        run(apply(state, { type: "closeCardDetails" }), {
+          type: "playCard",
+          player: "nina",
+          card: "double",
+        }),
+    ],
     // The streak card waits for Continuar, then goes to the hand.
     [
       "Continue",
@@ -175,8 +198,11 @@ export const Rules: Story = {
     // Continuar stops the fanfare, and plays nothing itself.
     await click("Continue", ["stop"]);
     await click("P", [`${one}, streak-step 2.6 x1`]);
-    // The letter that ends the round plays, with no diamond.
-    await click("E", ["stop", one], "letterRevealed, roundEnded");
+    // The letter that ends the round plays, with no diamond, then the round's
+    // end: its title, the pedestals changing places and the last-place card.
+    const end =
+      "round-end 4.5 x1, turn-slide 7.12 x1, turn-change 7.67 x1, card-free 8.87 x1";
+    await click("E", ["stop", `${one}, ${end}`], "letterRevealed, roundEnded");
     await click("Undo", ["stop"]);
     await click("Z", [wrong, turn]);
     // Unmounting stops both, and events seen on mount are silent.
@@ -219,12 +245,14 @@ export const WrongWord: Story = {
   },
 };
 
-/** A played card sounds once, whether an event says it (Double) or not (Extra Life, which also helps as it lands). */
+const boost = "card-play 0 x1, boost 0.52 x1";
+
+/** A played card sounds once, whether an event says it (Double) or not (Extra Life). The Double boosts, and Extra Life helps as it lands. */
 export const PlayedCard: Story = {
   play: async ({ canvasElement }) => {
     const click = steps(canvasElement);
     for (const [card, asked, events] of [
-      ["double", "card-play 0 x1", "doublePlayed"],
+      ["double", boost, "doublePlayed"],
       ["extra-life", "card-play 0 x1, card-help 0.5 x1", ""],
     ] as const) {
       await click(card, [asked], events);
@@ -233,6 +261,26 @@ export const PlayedCard: Story = {
       await click(card, [asked], events);
       await click("Undo", ["stop"]);
     }
+  },
+};
+
+/** From its details, the boost waits for the big card to land, also when the closing comes as its own view. */
+export const FromDetails: Story = {
+  play: async ({ canvasElement }) => {
+    const click = steps(canvasElement);
+    const landed = "card-play 0 x1, boost 0.84 x1";
+    await click("Details", []);
+    await click("Jogar", [landed], "doublePlayed");
+    await click("Undo", ["stop"], "");
+    await click("Details", []);
+    await click("Close", []);
+    await click("double", [landed]);
+    await click("Undo", ["stop"]);
+    // A view between the closing and the play: from the hand.
+    await click("Details", []);
+    await click("Close", []);
+    await click("Again", []);
+    await click("double", [boost]);
   },
 };
 
@@ -256,5 +304,7 @@ export const ReducedMotion: Story = {
     await click("Z", ["letter-wrong 0 x1", "turn-change 0 x1"]);
     await click("Undo", ["stop", "stop"]);
     await click("Wrong word", ["turn-change 0 x1", "word-wrong 0 x1"]);
+    await click("Undo", ["stop"]);
+    await click("double", ["card-play 0 x1, boost 0 x1"]);
   },
 };

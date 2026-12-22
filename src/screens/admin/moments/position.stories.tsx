@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 import { startTimer } from "../../../engine/timer";
@@ -313,9 +313,12 @@ export const RowCardOpensDetails: Story = {
       type: "openCardDetails",
       details: { kind: "hand", owner: "bia", index: 1 },
     });
-    await expect(
-      within(canvasElement).getByRole("heading", { name: "Dobro na TV" }),
-    ).toBeVisible();
+    // It rises in.
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByRole("heading", { name: "Dobro na TV" }),
+      ).toBeVisible(),
+    );
   },
 };
 

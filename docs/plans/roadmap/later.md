@@ -12,28 +12,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-buzzer
-
-- **Goal:** Replace the buzzer at the end of the turn timer, `timer-up`, with a new sound the owner likes. When it plays doesn't change (owner decision 211).
-- **Covers:** `docs/design/sounds.md` (the `timer-up` row), owner request of 2026-12-21
-- **Files owned:** `src/sounds/timer-up.mp3`, `tools/sound-test/timer-up.json`
-- **Depends on:** sound-timer (merged)
-- **Done when:** The new sound plays in the game and the owner has approved it there.
-
 ### sound-letter-out
 
 - **Goal:** Make the sound of an eliminated letter, `letter-out`, with the owner and play it for each letter Eliminar 1 or 3 letras removes.
 - **Covers:** `docs/design/sounds.md` (the `letter-out` row), owner request of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-letter-out.md`
 - **Depends on:** sound-card-play, anim-remove-letters (merged)
-- **Done when:** As its plan says.
-
-### sound-boost
-
-- **Goal:** Make the sound of a boost, `boost`, with the owner and play it as a Double or an All or Nothing reaches the word's value.
-- **Covers:** `docs/design/sounds.md` (the `boost` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-boost.md`
-- **Depends on:** sound-card-play, anim-double, anim-all-or-nothing (merged)
 - **Done when:** As its plan says.
 
 ### sound-card-help
@@ -44,7 +28,55 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-second-chance (merged)
 - **Done when:** As its plan says.
 
+### sound-attack-warning
+
+- **Goal:** Make the attack warning sound, `attack-warning`, with the owner and play it each time a defense countdown opens.
+- **Covers:** `docs/design/sounds.md` (the `attack-warning` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-attack-warning.md`
+- **Depends on:** sound-card-play, anim-attack-open (merged)
+- **Done when:** As its plan says.
+
+### sound-attack-hit
+
+- **Goal:** Make the attack hit sound, `attack-hit`, with the owner and play it as an attack lands. Settle with the owner what a banned letter plays.
+- **Covers:** `docs/design/sounds.md` (the `attack-hit` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-attack-hit.md`
+- **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
+- **Done when:** As its plan says.
+
+### fix-held-card-discard
+
+- **Goal:** A held streak or prize card (`isHeldCard`) with room in the hand accepts only Continuar. `resolveIncomingCard` must refuse any choice but `discard === hand.length` for it, so no card is thrown away or given up. Merge the tests from branch `worktree-agent-a5f58110d8f7e30ee` (commit e8d0c0e, `src/engine/getting/streak.hold.edge.test.ts`); its two failing tests must pass.
+- **Covers:** rules-tester finding on held cards, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/engine/getting/resolveIncomingCard.ts`, `src/engine/getting/streak.hold.edge.test.ts`
+- **Depends on:** nothing
+- **Done when:** The two failing tests pass, the engine suite passes, and rules-tester finds nothing new.
+
 ## Done
+
+### fix-layer-stories
+
+- **Goal:** The five "Layer …" stories in `src/animations/index.stories.tsx` pass: their mock view lacks `phase`, and `activePlayer` reads it.
+- **Covers:** failing stories found on main, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/animations/index.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The stories pass, also on the retry, and the cause is reported.
+
+### fix-details-stories
+
+- **Goal:** The three admin card details stories pass: `screens/admin/moments` bannedLetter "Details Open", position "Row Card Opens Details", incomingCard "Under Card Details". The details title exists but is not visible when the story checks it.
+- **Covers:** failing stories found on main, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/screens/admin/moments/*.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The stories pass, also on the retry, and the cause is reported.
+
+### fix-flaky-stories
+
+- **Goal:** `components/XRayPick` "Stage Long Name" (measures the card while the idle turn moves it) and `Hooks/useSounds` "Rules" (the sound log has extra round-end sounds) pass every time.
+- **Covers:** failing stories found on main, 2026-12-21 (follow-ups in `roadmap.md`)
+- **Files owned:** `src/components/XRayPick/XRayPick.stories.tsx`, `src/hooks/useSounds.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** The stories pass, also on the retry, and the cause is reported.
 
 ### anim-ban-letter
 
@@ -318,3 +350,19 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** Set by the session
 - **Depends on:** nothing
 - **Done when:** As the goal says. Scope updated in `getting-cards.md` and `rules.md`. The rules tester did not run.
+
+### sound-buzzer
+
+- **Goal:** Replace the buzzer at the end of the turn timer, `timer-up`, with a new sound the owner likes: three falling ticks made from `timer-tick`. When it plays doesn't change (owner decision 211).
+- **Covers:** `docs/design/sounds.md` (the `timer-up` row), owner request of 2026-12-21
+- **Files owned:** `src/sounds/timer-up.mp3`, `tools/sound-test/timer-up.json`
+- **Depends on:** sound-timer (merged)
+- **Done when:** The new sound is in the game. The owner approved it on the test page and skipped trying it in the game.
+
+### sound-boost
+
+- **Goal:** Make the sound of a boost, `boost`, with the owner and play it as a Double or an All or Nothing reaches the word's value.
+- **Covers:** `docs/design/sounds.md` (the `boost` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-boost.md`
+- **Depends on:** sound-card-play, anim-double, anim-all-or-nothing (merged)
+- **Done when:** As its plan says.

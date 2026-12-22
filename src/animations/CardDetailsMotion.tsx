@@ -23,8 +23,9 @@ import {
   toLayer,
   type Box,
 } from "./motion";
+import { isPlayed } from "./played-from-details";
 import { flatten, target, VD } from "./self-play";
-import { ground, handOf } from "./undone-play";
+import { ground } from "./undone-play";
 
 const styles = cardDetails({ layout: "stage" });
 
@@ -215,20 +216,6 @@ function emptied(place: Place | undefined) {
     style.opacity = "";
   };
 }
-
-/** Whether this change played the card from its details, with Jogar. */
-const isPlayed = (
-  { at, owner, card }: PublicCardDetails,
-  before: PublicView,
-  after: PublicView,
-) =>
-  (at.kind ?? "hand") === "hand" &&
-  !card.faceDown &&
-  before.phase.kind === "turn" &&
-  after.lastActionType === "playCard" &&
-  after.lastCard === card.card &&
-  // `lastCard` can be left from an earlier play.
-  handOf(after, owner).length < handOf(before, owner).length;
 
 /** The scene that starts between a view and the one before, if any. */
 function sceneOf(before: PublicView, after: PublicView): Scene | null {
