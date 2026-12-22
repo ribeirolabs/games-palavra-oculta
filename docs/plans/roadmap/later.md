@@ -20,6 +20,8 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-attack-open (merged)
 - **Done when:** As its plan says.
 
+## Done
+
 ### fix-held-card-rules
 
 - **Goal:** Apply decisions 221 to 223 on held streak and prize cards. (1) On the last round the podium waits for Continuar on a held card (today `nextRound` goes to the podium and drops it). (2) A player joining at round end waits for Continuar while a card is shown (today it is allowed). (3) Rename `cardEarned.fullHand` to `waits` everywhere it is read (engine, screens, sounds, stories, docs).
@@ -27,8 +29,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** the held-card code under `src/engine/getting/` and its edge tests, `nextRound`, the join action, and every reader of `fullHand`, plus `docs/scope/getting-cards.md` (the session lists them in its plan)
 - **Depends on:** nothing
 - **Done when:** Tests per rule pass, the rules-tester finds nothing new, and no `fullHand` is left.
-
-## Done
 
 ### fix-held-card-discard
 
