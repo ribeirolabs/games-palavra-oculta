@@ -16,13 +16,12 @@
 | Extra Life, from the hand or its details | Yes        | `card-play` 0, `card-help` 0.5 |
 | A second Extra Life                      | Yes        | The same                       |
 | Undo of either, or of a later action     | No         | None                           |
-| Covered (menu or peek)                   | Yes        | Both at 0                      |
 | Reduced motion                           | Yes        | Both at 0, as `soundsFor` does |
 
 ## Steps
 
 1. **The sound.** `src/sounds/card-help.mp3` is version 6, peak -6 dB (level 0.5), no silence before the hit. The numbered `card-help-1` to `-6` are not committed and are deleted once the owner approves this plan, since `cues.ts` bundles every file in the folder.
-2. **`cues.ts`.** Add `card-help` to `names`. `selfPlaySounds(before, view, reduced)` returns `card-play` at 0 and `card-help` at `SG.fly` or `VD.fly` by the card (imported from `animations/self-play.ts`). Both are at 0 when `reduced`, and also when `covered(view)` (from `animations/undone-play.ts`), since `SelfPlay` then skips the fly: the card still took effect, so it sounds at once, as with reduced motion.
+2. **`cues.ts`.** Add `card-help` to `names`. `selfPlaySounds(before, view, reduced)` returns `card-play` at 0 and `card-help` at `SG.fly` or `VD.fly` by the card (imported from `animations/self-play.ts`). Both are at 0 when `reduced`. No `covered` case: the engine refuses `playCard` under the menu or peek.
 3. **`useSounds.ts`.** Passes `reducedMotion()` to `selfPlaySounds` and plays its cues in their own `play` call, so `wrongWordSounds` keeps no stop. That stop is kept in a ref with `ground(view)`, and the eventless effect calls it when a later view's `ground` differs: the sound drops exactly when `useUndone` drops the scene (an undo, the menu, card details, a later action), and not for a new view of the same state, such as a re-read of the saved game. The ref is set only when `selfPlaySounds` returns cues, and cleared once its stop runs, so a stale stop never runs twice.
 4. **Docs.** `sounds.md`: the row is `Done`, with its times, real length (0.68 s) and the edit that made it; "The game plays only…" gains the cards that help.
 
@@ -35,7 +34,6 @@ No engine change.
 - The existing "sounds once, at once" `test.each` leaves out Second Chance and Extra Life, which get their own: `card-play` 0 then `card-help` 0.5, both at 0 with reduced motion, and nothing on their undo or the menu after.
 - Second Chance after a wrong letter, after a wrong word, with a Double active, and played by the host after the pause reached zero: the same two cues.
 - Extra Life, and a second one (limit 3 to 4): the same. From its details too, built by the real sequence (details open, closed, then played), so `after` isn't covered.
-- Played while the screen is covered (a `peek` pause): both at 0. If the engine refuses `playCard` under `peek`, the case is dropped: `reduced` covers the same branch.
 - "Não usar": nothing.
 
 ## Stories
@@ -51,4 +49,4 @@ No engine change.
 ## Risks
 
 - `sound-letter-out`, `sound-boost` and `sound-buzzer` also change `sounds.md`, `cues.ts` and `cues.test.ts`. Merge `main` before asking for the merge.
-- With reduced motion or a covered screen, `card-help` starts with `card-play`, as every reduced-motion scene does.
+- With reduced motion, `card-help` starts with `card-play`, as every reduced-motion scene does.
