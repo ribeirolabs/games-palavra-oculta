@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { nextStarter } from "../actions/startRound";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type { ActionMeta, GameState, PlayerId } from "../types";
@@ -6,13 +7,8 @@ import type { GiveCards } from "./index";
 
 // Scope (getting-cards.md, Card shop): before each round from the second on,
 // each player in turn order buys one card or skips, with 15 seconds each. A
-// player who can't afford the cheapest option is skipped; when nobody can,
-// the shopping round is skipped.
-
-/** How long the TV's scene for one broke skip lasts. anim-shop-skip plays it for exactly this long. */
-export const BROKE_SCENE_MS = 1500;
-/** How long the TV's "nobody can buy" notice lasts. anim-shop-skip plays it for exactly this long. */
-export const NOBODY_CAN_BUY_MS = 2500;
+// player who can't afford the cheapest option gets a turn with no clock, where
+// only Pular moves on (owner decision 215).
 
 /** The lowest shop price, as the host set it in the lobby. */
 function cheapest(state: GameState): number {
@@ -41,28 +37,44 @@ function startShopTimer(state: GameState, now: number): GameState {
   );
 }
 
+/** The "nobody can buy" notice: nobody has a turn and no clock runs. */
+function showNotice(state: GameState, order: PlayerId[]): GameState {
+  return {
+    ...state,
+    phase: {
+      kind: "shop",
+      order,
+      index: order.length,
+      option: null,
+      nobodyCanBuy: true,
+    },
+    countdown: null,
+    events: [
+      ...state.events,
+      {
+        id: state.nextId,
+        kind: "shopSkipped",
+        player: null,
+        reason: "nobodyCanBuy",
+      },
+    ],
+    nextId: state.nextId + 1,
+  };
+}
+
 /**
  * `roundNumber` is the round just played; `startRound` raises it. When nobody
- * can pay, only the "nobody can buy" notice is added: no `shop` phase, no timer.
+ * can pay, the "nobody can buy" notice waits for Continuar, with no timer.
  */
 export const openShop: GiveCards = (state, meta) => {
   if (state.roundNumber + 1 < config.shopFromRound) return state;
+  // The coming round's turn order, from its starting player.
+  const ids = state.players.map((p) => p.id);
+  const start = Math.max(0, ids.indexOf(nextStarter(state)));
+  const order = [...ids.slice(start), ...ids.slice(0, start)];
   if (state.players.every((p) => broke(state, p.id))) {
-    return {
-      ...state,
-      events: [
-        ...state.events,
-        {
-          id: state.nextId,
-          kind: "shopSkipped",
-          player: null,
-          reason: "nobodyCanBuy",
-        },
-      ],
-      nextId: state.nextId + 1,
-    };
+    return showNotice(state, order);
   }
-  const order = state.players.map((p) => p.id);
   return seatFrom(
     { ...state, phase: { kind: "shop", order, index: 0, option: null } },
     0,
@@ -78,9 +90,9 @@ export function nextShopper(state: GameState, meta: ActionMeta): GameState {
 }
 
 /**
- * From `index` on: a `broke` skip for each player who can't pay, then the
- * first one who can gets the turn, or the round starts. The next clock waits
- * for the broke scenes.
+ * The player at `index` gets the turn: with the 15 seconds, or with no clock
+ * when broke, where only Pular moves on (owner decision 215). Past the end,
+ * the round starts.
  */
 function seatFrom(
   state: GameState,
@@ -89,31 +101,63 @@ function seatFrom(
 ): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
-  const events = [...state.events];
-  let nextId = state.nextId;
-  let i = index;
-  for (; i < phase.order.length; i++) {
-    const id = phase.order[i];
-    if (id === undefined || !broke(state, id)) break;
-    events.push({
-      id: nextId++,
-      kind: "shopSkipped",
-      player: id,
-      reason: "broke",
-    });
-  }
-  const skipped: GameState = { ...state, events, nextId };
-  const now = meta.now + (i - index) * BROKE_SCENE_MS;
-  if (i < phase.order.length) {
-    return startShopTimer(
-      { ...skipped, phase: { ...phase, index: i, option: null } },
-      now,
-    );
-  }
-  const cleared: GameState = { ...skipped, countdown: null };
+  const id = phase.order[index];
+  if (id === undefined) return endShop(state, meta);
+  const seated: GameState = {
+    ...state,
+    phase: { ...phase, index, option: null },
+  };
+  return broke(state, id)
+    ? { ...seated, countdown: null }
+    : startShopTimer(seated, meta.now);
+}
+
+/** Clears the shop clock and starts the round at `meta.now`, keeping this action's events. */
+export function endShop(state: GameState, meta: ActionMeta): GameState {
+  const cleared: GameState = { ...state, countdown: null };
   // Called here, never at load time: reduce → actions → getting → reduce.
-  const next = reduce(cleared, { type: "startRound", now, seed: meta.seed });
-  // `reduce` starts from empty events; keep this action's skips or purchase.
+  const next = reduce(cleared, {
+    type: "startRound",
+    now: meta.now,
+    seed: meta.seed,
+  });
+  // `reduce` starts from empty events; keep this action's skip or purchase.
   if (next === cleared) return cleared;
   return { ...next, events: [...cleared.events, ...next.events] };
+}
+
+/**
+ * `player` left during the shop; `removed` is the game without them. When a
+ * payer still to shop leaves only broke players from the current place on,
+ * the "nobody can buy" notice comes up (owner decision 215).
+ */
+export function leaveShop(
+  before: GameState,
+  removed: GameState,
+  player: PlayerId,
+  meta: ActionMeta,
+): GameState {
+  const { phase } = before;
+  if (phase.kind !== "shop") return removed;
+  const at = phase.order.indexOf(player);
+  const order = phase.order.filter((id) => id !== player);
+  const rest = order.slice(phase.index);
+  if (
+    !broke(before, player) &&
+    at >= phase.index &&
+    rest.length > 0 &&
+    rest.every((id) => broke(removed, id))
+  ) {
+    return showNotice(removed, order);
+  }
+  if (at === phase.index) {
+    // screens.md: on their shop turn, they skip and pay nothing. No
+    // `shopSkipped`: the screens could no longer find the player.
+    return nextShopper(
+      { ...removed, phase: { ...phase, order, index: at - 1 } },
+      meta,
+    );
+  }
+  const index = at !== -1 && at < phase.index ? phase.index - 1 : phase.index;
+  return { ...removed, phase: { ...phase, order, index } };
 }

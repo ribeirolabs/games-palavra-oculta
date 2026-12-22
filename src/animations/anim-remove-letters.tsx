@@ -9,12 +9,10 @@ import { BACKDROP_OUT, CARD_FADE, FLY_DOWN } from "./anim-ban-letter.timing";
 import { BACKDROP_IN, FLY_UP, HAND_SLIDE } from "./anim-card-play.timing";
 import {
   BRIGHT_HOLD,
-  CARD_GAP,
-  LEAVES_AT,
+  landsAt,
   LETTER_POP,
   REMOVE_TOP,
   RING,
-  SEVERAL_LEAVE_AT,
   SPREAD,
 } from "./anim-remove-letters.timing";
 import { Over } from "./Before";
@@ -115,21 +113,19 @@ export default function RemoveLettersAnimation({
       layer.querySelectorAll<HTMLElement>(`[data-part="${name}"]`);
 
     const count = parts.keys.length;
-    const leavesAt = (i: number) =>
-      (count > 1 ? SEVERAL_LEAVE_AT : LEAVES_AT) + CARD_GAP * i;
-    const landsAt = (i: number) => (parts.still ? 0 : leavesAt(i) + FLY_DOWN);
-    const lastLandsAt = landsAt(count - 1);
+    const lands = (i: number) => (parts.still ? 0 : landsAt(i, count));
+    const lastLandsAt = lands(count - 1);
     const settlesAt = lastLandsAt + BRIGHT_HOLD;
     after(settlesAt + BACKDROP_OUT, onDone);
 
     all("bright").forEach((letter, i) => {
       track(play, letter, { opacity: parts.still ? 1 : 0 }, [
-        [landsAt(i), 0, { opacity: 1 }],
+        [lands(i), 0, { opacity: 1 }],
         [settlesAt, BACKDROP_OUT, { opacity: 0 }, io],
       ]);
       if (!parts.still)
         track(play, letter, { scale: 1 }, [
-          [landsAt(i), LETTER_POP, { scale: 1.35 }, back],
+          [lands(i), LETTER_POP, { scale: 1.35 }, back],
           [settlesAt, BACKDROP_OUT, { scale: 1 }, io],
         ]);
     });
@@ -162,7 +158,7 @@ export default function RemoveLettersAnimation({
         ]);
       }
       steps.push([
-        leavesAt(i),
+        lands(i) - FLY_DOWN,
         FLY_DOWN,
         place(rest, to.x + to.w / 2 - 93 * s, to.y, s),
         io,
@@ -177,13 +173,13 @@ export default function RemoveLettersAnimation({
       // Only the first shows until they spread.
       track(play, card, { opacity: i === 0 ? 1 : 0 }, [
         [FLY_UP, 0, { opacity: 1 }],
-        [landsAt(i), CARD_FADE, { opacity: 0 }],
+        [lands(i), CARD_FADE, { opacity: 0 }],
       ]);
     });
     moveHand(play, main, layer, scene, 0, HAND_SLIDE);
 
     all("cover").forEach((cover, i) =>
-      track(play, cover, { opacity: 1 }, [[landsAt(i), 0, { opacity: 0 }]]),
+      track(play, cover, { opacity: 1 }, [[lands(i), 0, { opacity: 0 }]]),
     );
     for (const veil of all("veil"))
       track(play, veil, { opacity: big ? 1 : 0 }, [

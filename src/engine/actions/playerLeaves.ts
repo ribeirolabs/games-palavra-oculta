@@ -1,7 +1,7 @@
 import { stealVictim } from "../cards/card-steal";
 import { deflectFallback } from "../cards/deflect";
 import { config } from "../config";
-import { nextShopper } from "../getting/shop";
+import { leaveShop } from "../getting/shop";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { closeRound, roundOver } from "../round";
@@ -194,21 +194,8 @@ export default {
       remove(endWaiting(state, player, now), player, now),
       { now, seed },
     );
-    if (phase.kind === "shop") {
-      const at = phase.order.indexOf(player);
-      const order = phase.order.filter((id) => id !== player);
-      if (at === phase.index) {
-        // screens.md: on their shop turn, they skip and pay nothing. No
-        // `shopSkipped`: the screens could no longer find the player.
-        return nextShopper(
-          { ...removed, phase: { ...phase, order, index: at - 1 } },
-          { now, seed },
-        );
-      }
-      const index =
-        at !== -1 && at < phase.index ? phase.index - 1 : phase.index;
-      return { ...removed, phase: { ...phase, order, index } };
-    }
+    if (phase.kind === "shop")
+      return leaveShop(state, removed, player, { now, seed });
     if (phase.kind === "roundEnd") return removed;
     const end = roundOver(removed);
     if (end) return closeRound(removed, end);

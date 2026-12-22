@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import {
+  makeRound,
+  makePlayer,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
 import { config } from "../config";
 import { defenses, drawCard } from "../deck";
 import { openShop } from "../getting/shop";
@@ -65,6 +70,7 @@ function shop(
   return openShop(
     makeState({
       roundNumber: 1,
+      round: makeRound({ startingPlayer: "carla" }),
       players: [
         makePlayer("ana", { score: 10, ...ana }),
         makePlayer("bruno", { score: 10 }),

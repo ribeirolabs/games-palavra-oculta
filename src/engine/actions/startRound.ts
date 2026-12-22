@@ -44,7 +44,7 @@ export function pickPrizePosition(word: string, rng: Rng): number | null {
 }
 
 /** The player after the last round's starter, or the first player. */
-function nextStarter(state: GameState): PlayerId {
+export function nextStarter(state: GameState): PlayerId {
   const { players, round } = state;
   const first = players[0]?.id ?? "";
   if (!round) return first;

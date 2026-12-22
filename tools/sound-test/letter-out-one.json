@@ -1,0 +1,31 @@
+{
+  "scene": "um",
+  "sounds": [
+    {
+      "file": "click",
+      "label": "1. Click",
+      "level": 0.24,
+      "at": [0.32]
+    },
+    {
+      "file": "card-play",
+      "label": "2. Card played",
+      "level": 0.4,
+      "at": [0.4]
+    },
+    {
+      "file": "letter-out",
+      "label": "3. Letter out",
+      "level": 0.4,
+      "names": {
+        "1": "wooden pop with air A",
+        "2": "wooden pop with air B",
+        "3": "card tap and kalimba A",
+        "4": "card tap and kalimba B",
+        "5": "points, lower and shorter",
+        "6": "timer pop with a card flip"
+      },
+      "at": [1.65]
+    }
+  ]
+}

@@ -463,7 +463,7 @@ describe("reverse edge cases", () => {
       const waiting: GameState = {
         ...withShield(),
         pendingCards: [
-          { id: 50, player: "carla", card: "x-ray", source: "streak" },
+          { id: 50, player: "carla", card: "x-ray", source: "shop" },
         ],
       };
       expect(reduce(waiting, defend("reverse"))).toBe(waiting);

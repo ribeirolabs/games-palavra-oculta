@@ -53,7 +53,7 @@ function withoutLeavers(state: GameState): GameState {
  * cards.md, Hand rules: the game waits while a full-hand choice waits, or the
  * last-place cards are shown. Carries on with what was held back once neither
  * does, and turns the `incomingCard` pause on and off with the choices. The turn
- * timer that goes on, or starts, still waits for the choice's scene.
+ * timer or shop clock that goes on, or starts, still waits for the choice's scene.
  */
 export function settleIncoming(
   before: GameState,
@@ -68,7 +68,19 @@ export function settleIncoming(
   // A timer the resumed step started paused resumes at the same `now`.
   if (before.pendingCards.length > 0 !== has)
     state = setPauseReason(state, "incomingCard", has, meta.now);
-  return holdTurnTimer(state, choiceSceneMs(state), meta.now);
+  const ms = choiceSceneMs(state);
+  return holdShopClock(holdTurnTimer(state, ms, meta.now), ms, meta.now);
+}
+
+/** Owner decision 219: a running shop clock also waits for the choice's scene. */
+function holdShopClock(state: GameState, ms: number, now: number): GameState {
+  const timer = state.countdown;
+  if (!timer || timer.kind !== "shop" || timer.endsAt === null || ms === 0)
+    return state;
+  return {
+    ...state,
+    countdown: { ...timer, endsAt: timer.endsAt + ms, heldUntil: now + ms },
+  };
 }
 
 /** How long the choice just made plays; 0 without one. */
