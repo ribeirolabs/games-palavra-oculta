@@ -6,6 +6,7 @@ import { shop as shopStyles } from "../components/Shop/variants";
 import type { PublicCard, PublicGameEvent, PublicTimer } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
+import { closesShop, noticeFollows, SHOP_CLOSE } from "./anim-shop-skip.timing";
 import { shopHold, shopSteps } from "./anim-shop.timing";
 import {
   ease,
@@ -14,6 +15,7 @@ import {
   toLayer,
   track,
   type Box,
+  type Step,
 } from "./motion";
 
 const { out, io, inn } = ease;
@@ -94,6 +96,10 @@ function read(event: Bought, view: AnimationProps["view"]) {
     price,
     next,
     nextRound: next ? view.roundNumber + 1 : view.roundNumber,
+    // anim-shop-skip's "Fecha a loja" plays at the end, on these parts; a
+    // notice after it keeps the veil.
+    closes: closesShop(event, view) || noticeFollows(event, view),
+    keepVeil: noticeFollows(event, view),
   };
 }
 
@@ -133,7 +139,8 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
   const big = useRef<HTMLDivElement>(null);
   const small = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
-  const { card, option, discardedIndex, price, score } = scene;
+  const { card, option, discardedIndex, price, score, closes, keepVeil } =
+    scene;
   const full = discardedIndex !== null;
   const defense = card.faceDown;
 
@@ -261,6 +268,9 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       scene.next,
       defense,
     );
+    // "Fecha a loja" from the end: each step below that uses `close` adds it
+    // to a track that already moves that part.
+    const close = (steps: Step[]) => (closes ? steps : []);
     // No opacity at the start: a faded "fica com" fades from where it is.
     const go = (
       el: Element | null | undefined,
@@ -313,10 +323,12 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
           [down, 0.32, { translate: `0 ${DOWN}px` }, inn],
           [up, 0, { translate: `0 ${DOWN}px` }, lin],
           [up, 0.4, { translate: "0 0" }, out],
+          ...close([[end + i * 0.04, 0.32, { translate: `0 ${DOWN}px` }, inn]]),
         ]);
         track(play, el, { opacity: 1 }, [
           [down + 0.32, 0, { opacity: 0 }, lin],
           [up, 0, { opacity: 1 }, lin],
+          ...close([[end + i * 0.04 + 0.32, 0, { opacity: 0 }, lin]]),
         ]);
       });
     for (const el of discarded ? [discarded] : empty) {
@@ -324,6 +336,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       track(play, el, { opacity: 1 }, [
         [a + 0.25 + i * 0.04, 0.15, { opacity: 0 }, lin],
         [q + 0.3 + i * 0.04, 0.15, { opacity: 1 }, lin],
+        ...close([[end + 0.25 + i * 0.04, 0.15, { opacity: 0 }, lin]]),
       ]);
     }
 
@@ -354,6 +367,20 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       [q + 0.2, 0.65, { ...center(slot), opacity: 1 }, io],
       [q + 0.85, 0.09, { ...center(slot, 1.03, -4), opacity: 1 }, out],
       [q + 0.94, 0.14, { ...center(slot), opacity: 1 }, io],
+      ...close([
+        [
+          end + held.length * 0.04,
+          0.32,
+          { ...center(slot, 1, DOWN), opacity: 1 },
+          inn,
+        ],
+        [
+          end + held.length * 0.04 + 0.32,
+          0,
+          { ...center(slot, 1, DOWN), opacity: 0 },
+          lin,
+        ],
+      ]),
     ]);
     // In the middle it turns slowly, and it lands flat
     track(play, fly.current, { "--idle-card": 0 }, [
@@ -448,12 +475,36 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     };
     frame = requestAnimationFrame(count);
 
-    after(end, onDone);
+    if (closes) {
+      // The result's row and the table leave, then the veil lifts.
+      track(play, info, { translate: "0 0", opacity: 1 }, [
+        [end, 0.22, { translate: "0 14px", opacity: 0 }, inn],
+      ]);
+      track(play, floor, { translate: "0 0" }, [
+        [end + 0.4, 0.45, { translate: "0 560px" }, inn],
+      ]);
+      if (!keepVeil)
+        track(play, shopRoot.firstElementChild, { opacity: 1 }, [
+          [end + 0.6, 0.4, { opacity: 0 }, lin],
+        ]);
+    }
+    after(closes ? end + SHOP_CLOSE : end, onDone);
     return () => {
       stop();
       cancelAnimationFrame(frame);
     };
-  }, [scene, onDone, full, discardedIndex, option, price, score, defense]);
+  }, [
+    scene,
+    onDone,
+    full,
+    discardedIndex,
+    option,
+    price,
+    score,
+    defense,
+    closes,
+    keepVeil,
+  ]);
 
   // The card as it ends: detail size, and the hand look over it for the drop.
   const front = (
