@@ -203,7 +203,7 @@ describe("shop with broke players", () => {
     ]);
     expect(next.countdown).toMatchObject({
       owner: "bruno",
-      endsAt: 4000 + 15000,
+      endsAt: 4000 + 1590 + 15000,
     });
   });
 

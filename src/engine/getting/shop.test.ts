@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { reduce } from "../reduce";
-import type { GameEvent, GameState, ShopOption, Timer } from "../types";
+import type {
+  GameEvent,
+  GameState,
+  HeldCard,
+  ShopOption,
+  Timer,
+} from "../types";
+import shopBuy from "../actions/shopBuy";
 import shopSkip from "../actions/shopSkip";
+import { setPauseReason, timeLeft } from "../timer";
 import { nextShopper, openShop } from "./shop";
 
 // The round start goes through `reduce`; a fake one checks the call without
@@ -282,5 +290,94 @@ describe("nextShopper", () => {
     const state = makeState({ phase: { kind: "turn" } });
     expect(nextShopper(state, meta)).toBe(state);
     expect(reduce).not.toHaveBeenCalled();
+  });
+});
+
+// Owner decision 222: the next buyer's 15 seconds start when the TV's purchase
+// or skip scene ends. Literal lengths, from the timing files.
+describe("the shop clock waits for the scene", () => {
+  beforeEach(() => vi.mocked(reduce).mockClear());
+
+  const fullHand: HeldCard[] = [
+    { card: "double", faceUp: true, roundsLeft: null },
+    { card: "x-ray", faceUp: true, roundsLeft: null },
+    { card: "block", faceUp: true, roundsLeft: null },
+  ];
+  const buy = (state: GameState, discard?: number) =>
+    shopBuy.shopBuy(state, { type: "shopBuy", ...meta, discard });
+  const skip = (state: GameState) =>
+    shopSkip.shopSkip(state, { type: "shopSkip", ...meta });
+
+  it("after a purchase the next buyer's clock ends at now + the purchase scene + 15 s", () => {
+    const next = buy(shopAt(0, {}, "rare"));
+    expect(next.countdown).toMatchObject({
+      owner: "bruno",
+      endsAt: 1000 + 5010 + 15000,
+      heldUntil: 1000 + 5010,
+    });
+    expect(timeLeft(next.countdown!, 1000)).toBe(15000);
+    expect(timeLeft(next.countdown!, 6010)).toBe(15000);
+    expect(timeLeft(next.countdown!, 7010)).toBe(14000);
+  });
+
+  it("a full-hand discard and a face-down defense lengthen the purchase scene", () => {
+    const players = [
+      makePlayer("ana", { score: 10, hand: fullHand }),
+      ...rich.slice(1),
+    ];
+    const next = buy(shopAt(0, { players }, "defense"), 0);
+    expect(next.countdown).toMatchObject({
+      owner: "bruno",
+      endsAt: 1000 + 5460 + 15000,
+    });
+  });
+
+  it("after a skip the next buyer's clock ends at now + the skip scene + 15 s", () => {
+    const next = skip(shopAt(0));
+    expect(next.countdown).toMatchObject({
+      owner: "bruno",
+      endsAt: 1000 + 1590 + 15000,
+      heldUntil: 1000 + 1590,
+    });
+  });
+
+  it("a broke next player still has no clock after a purchase or a skip", () => {
+    const players = scored({ ana: 10, bruno: 0, carla: 10 });
+    expect(buy(shopAt(0, { players }, "rare")).countdown).toBeNull();
+    expect(skip(shopAt(0, { players })).countdown).toBeNull();
+  });
+
+  it("the last purchase or skip starts the round at now", () => {
+    buy(
+      shopAt(2, {
+        phase: {
+          kind: "shop",
+          order: ["ana", "bruno", "carla"],
+          index: 2,
+          option: "rare",
+        },
+      }),
+    );
+    skip(shopAt(2));
+    expect(vi.mocked(reduce).mock.calls.map((c) => c[1])).toEqual([
+      { type: "startRound", now: 1000, seed: 3 },
+      { type: "startRound", now: 1000, seed: 3 },
+    ]);
+  });
+
+  it("a host pause during the scene keeps the shop clock stopped with 15 s left", () => {
+    const paused = setPauseReason(skip(shopAt(0)), "manual", true, 2000);
+    expect(paused.countdown).toMatchObject({
+      endsAt: null,
+      remainingMs: 15000,
+    });
+    expect(
+      setPauseReason(paused, "manual", true, 9000).countdown?.endsAt,
+    ).toBeNull();
+  });
+
+  it("the same actions replay to the same game", () => {
+    const play = () => skip(buy(shopAt(0, {}, "rare")));
+    expect(play()).toEqual(play());
   });
 });
