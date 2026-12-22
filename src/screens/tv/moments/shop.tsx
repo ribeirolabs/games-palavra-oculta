@@ -14,8 +14,9 @@ export default ShopMoment;
 
 function TvShop({ view, phase }: { view: PublicView; phase: ShopPhase }) {
   const now = useNow();
+  // The "nobody can buy" notice has no buyer: nothing here yet.
   const player = view.players.find((p) => p.id === phase.order[phase.index]);
-  if (!player) return null;
+  if (phase.nobodyCanBuy || !player) return null;
   const full = player.hand.length >= config.handSize;
   return (
     <div className="absolute inset-0">

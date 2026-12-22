@@ -1,9 +1,12 @@
 import { AdminShop } from "../../../components/AdminChoice/AdminChoice";
+import { AdminMoment } from "../../../components/AdminMoment/AdminMoment";
+import { ResumeButton } from "../../../components/AdminMoment/PickActions";
 import { config } from "../../../engine/config";
 import { heldByHost } from "../../../engine/reduce";
 import type { Phase } from "../../../engine/types";
 import { useRevealing } from "../../../hooks/useRevealing";
 import { useNow } from "../../../hooks/useTicker";
+import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
 
 type ShopPhase = Extract<Phase, { kind: "shop" }>;
@@ -20,6 +23,26 @@ const ShopMoment: Moment = (props) => {
     view.pendingCards.length > 0
   )
     return null;
+  if (view.phase.nobodyCanBuy) {
+    // The TV carries the notice: here only its Continuar, which the host's pause doesn't stop.
+    const title = t("ui-admin-choice.shopTitle", { n: view.roundNumber + 1 });
+    return (
+      <AdminMoment
+        label={title}
+        timer={null}
+        now={0}
+        title={title}
+        subtitle={t("shop-leave-rules.nobodyCanBuy")}
+        actions={
+          <ResumeButton
+            onClick={() => props.dispatch({ type: "closeNobodyCanBuy" })}
+          />
+        }
+      >
+        {null}
+      </AdminMoment>
+    );
+  }
   return <Buyer {...props} phase={view.phase} revealing={revealing} />;
 };
 

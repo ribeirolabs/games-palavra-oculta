@@ -61,8 +61,15 @@ function Buyer({
   const skip = () => dispatch({ type: "shopSkip" });
   const resume = () =>
     dispatch({ type: "setPause", reason: "manual", paused: false });
+  const notice = phase.nobodyCanBuy === true;
   useShortcuts(
-    covered ? {} : paused ? { Space: resume } : locked ? {} : { Escape: skip },
+    covered || notice
+      ? {}
+      : paused
+        ? { Space: resume }
+        : locked
+          ? {}
+          : { Escape: skip },
     { capture: true },
   );
 
@@ -99,7 +106,19 @@ function Buyer({
           )
         }
         controls={
-          paused ? (
+          // The notice's Continuar has no key, and the host's pause doesn't stop it.
+          notice ? (
+            <HostControls
+              actions={[
+                {
+                  label: t("shop-leave-rules.continue"),
+                  tone: "gold",
+                  onClick: () => dispatch({ type: "closeNobodyCanBuy" }),
+                },
+              ]}
+              onMenu={menu}
+            />
+          ) : paused ? (
             <PausedLine view={view} dispatch={dispatch} />
           ) : (
             <HostControls
