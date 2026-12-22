@@ -28,14 +28,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-attack-open (merged)
 - **Done when:** As its plan says.
 
-### fix-countdown-sounds
-
-- **Goal:** Only the player's turn countdown plays the countdown sound (decision 220). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
-- **Covers:** owner request, 2026-12-22; decision 220
-- **Files owned:** the sound cue and timer-sound files under `src/sounds/` and `src/hooks/` that play the countdown, and their tests and stories (the session lists them in its plan)
-- **Depends on:** nothing
-- **Done when:** A test per timer shows only the turn timer plays the countdown sound; the sound docs (`docs/design/sounds.md`) say so.
-
 ### fix-held-card-rules
 
 - **Goal:** Apply decisions 221 to 223 on held streak and prize cards. (1) On the last round the podium waits for Continuar on a held card (today `nextRound` goes to the podium and drops it). (2) A player joining at round end waits for Continuar while a card is shown (today it is allowed). (3) Rename `cardEarned.fullHand` to `waits` everywhere it is read (engine, screens, sounds, stories, docs).
@@ -382,3 +374,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/sound-attack-hit.md`
 - **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
 - **Done when:** As its plan says.
+
+### fix-countdown-sounds
+
+- **Goal:** Only the player's turn countdown plays the countdown sound (decision 220). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
+- **Covers:** owner request, 2026-12-22; decision 220
+- **Files owned:** the sound cue and timer-sound files under `src/sounds/` and `src/hooks/` that play the countdown, and their tests and stories (the session lists them in its plan)
+- **Depends on:** nothing
+- **Done when:** A test per timer shows only the turn timer plays the countdown sound; the sound docs (`docs/design/sounds.md`) say so.
