@@ -160,11 +160,11 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
   I promised to draw any of these if the design reviewer asks.
 
+- **A broke player in the shop is skipped by hand** (owner, 2026-12-22, replacing the automatic scenes of decisions 86, 88, 100 and 103): in the Loja group, "Sem pontos, um depois do outro" keeps the table, rolls the row to "{nome} não tem pontos suficientes", dims all four cards with "Falta N" under each, takes the clock away, and leaves Pular gold and live until it's pressed. "Ninguém pode comprar" and "Ninguém mais pode comprar" show the notice on the veil with "A rodada vai começar" and a Continuar ▶ in Pular's look, and wait for it. Why: an automatic skip goes by too fast and starts a "why couldn't I buy?" debate. Rejected: a greyed Pular with a 1 to 1.5 s automatic roll, and a 2 to 2.5 s notice with no button. The host panel and the single screen aren't drawn: their normal controls, with only Pular or Continuar.
 - **Animations missing from `animations/index.html`:**
   - Cut In, which has no animation at all
   - the active Double's pop on a hit
   - the "+2" badge popping inside a tile on two-row round ends
-  - the nobody-can-afford shop notice and the skipped-buyer scene (owner decisions 86 and 88; their wording is proposed in those tasks)
 - **The `single-screen` frames still draw the old keycaps beside quiet commands.** `single-screen-control-line` overrides them. Redraw the frames when convenient.
 - **The new "Sem mais letras" status is a wording change.** The owner hasn't confirmed it yet.
 - **The share image** was never exported as a PNG. Its title font didn't load where it was made, so render it somewhere the fonts load.
