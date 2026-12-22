@@ -208,7 +208,10 @@ describe("the last-place card while the shop is held back", () => {
 
     const after = choose(held, "new", 40000);
     expect(after.phase.kind).toBe("shop");
-    expect(after.countdown).toMatchObject({ kind: "shop", endsAt: 55000 });
+    expect(after.countdown).toMatchObject({
+      kind: "shop",
+      endsAt: 55000 + config.choiceWaitSeconds.refuse * 1000,
+    });
     expect(after.heldBack).toEqual([]);
   });
 
@@ -256,6 +259,56 @@ describe("a choice settled by a player leaving", () => {
       after.players.find((p) => p.id === "carla")?.hand[0]?.roundsLeft,
     ).toBe(config.rareExpiryRounds - 1);
     expect(act(after, { type: "nextRound" }, 51000)).toBe(after);
+  });
+
+  it("the last-place owner leaving during the choice with nobody able to pay gives the notice once", () => {
+    const state = roundEnd({
+      settings: { ...makeState().settings, shop: true },
+      players: [
+        makePlayer("ana", { score: 0, hand: full.map(toHeldCard) }),
+        makePlayer("bruno", { score: 1, hand: [toHeldCard("toll")] }),
+        makePlayer("carla", { score: 1 }),
+        makePlayer("dani", { score: 1 }),
+      ],
+    });
+    const held = act(state, { type: "nextRound" }, 30000);
+    expect(held.pendingCards).toMatchObject([{ player: "ana" }]);
+
+    const left = act(held, { type: "playerLeaves", player: "ana" }, 40000);
+    expect(left.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    expect(
+      left.events.filter((e) => e.kind === "shopSkipped" && e.player === null),
+    ).toHaveLength(1);
+    expect(left.heldBack).toEqual([]);
+    expect(left.pauseReasons).toEqual([]);
+    const toll = () =>
+      left.players.find((p) => p.id === "bruno")?.hand[0]?.roundsLeft;
+    expect(toll()).toBe(config.rareExpiryRounds - 1);
+
+    const started = act(left, { type: "closeNobodyCanBuy" }, 41000);
+    expect(started.phase.kind).toBe("turn");
+    expect(
+      started.players.find((p) => p.id === "bruno")?.hand[0]?.roundsLeft,
+    ).toBe(config.rareExpiryRounds - 1);
+  });
+
+  it("under a host pause the owner leaving during the choice opens the shop with its clock stopped at full time", () => {
+    const state = roundEnd({
+      settings: { ...makeState().settings, shop: true },
+    });
+    const held = act(state, { type: "nextRound" }, 30000);
+    const paused = act(
+      held,
+      { type: "setPause", reason: "manual", paused: true },
+      35000,
+    );
+    const after = act(paused, { type: "playerLeaves", player: "ana" }, 40000);
+    expect(after.phase.kind).toBe("shop");
+    expect(after.countdown).toMatchObject({
+      kind: "shop",
+      endsAt: null,
+      remainingMs: config.shopSeconds * 1000,
+    });
   });
 
   it("another player leaving changes nothing about the pause", () => {
