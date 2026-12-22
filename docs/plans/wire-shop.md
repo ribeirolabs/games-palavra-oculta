@@ -134,4 +134,4 @@ The shop countdown starts at first render, as in `Fresh` in `AdminScreen.stories
 ## Risks
 
 - `anim-shop-skip` also edits `secondsToRound` in `cues.ts`. Its scene lengths will then delay the pop as they should, but the two tasks share the file.
-- The resting notice's text lives in `src/i18n/pt-BR/anim-shop-skip.ts`, which anim-shop-skip owns. Reusing its keys makes wire-shop wait for anim-shop-skip. The roadmap must pick one: add that dependency, or give wire-shop the notice's keys.
+- The resting notice's text ("Ninguém tem pontos para comprar", "A rodada vai começar", "Continuar") comes from `src/i18n/pt-BR/shop-leave-rules.ts`, added by shop-leave-rules (roadmap 171ff1e). wire-shop adds no keys of its own.
