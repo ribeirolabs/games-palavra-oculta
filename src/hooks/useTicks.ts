@@ -29,7 +29,7 @@ function useTimerTicks(
 
 /**
  * Ticks over the last seconds of a turn, for as long as the host chose,
- * and buzzes when it reaches zero. The other countdowns are silent (decision 219).
+ * and buzzes when it reaches zero. The other countdowns are silent (decision 220).
  * Only the host's window calls it, never the TV.
  */
 export function useTicks(

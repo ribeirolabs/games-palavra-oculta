@@ -217,7 +217,7 @@ describe("random games with the length changed along the way", () => {
     const last = tickSeconds(s.settings) * 1000;
     return slots.flatMap((slot) => {
       const timer = s[slot];
-      // Only a turn ticks (decision 219).
+      // Only a turn ticks (decision 220).
       if (timer?.kind !== "turn") return [];
       const found: number[] = [];
       for (let at = from; at < to; at += 10) {

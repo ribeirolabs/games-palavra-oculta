@@ -140,7 +140,7 @@ export const Rules: Story = {
   },
 };
 
-/** Only a turn ticks: the defense countdowns are silent (decision 219). */
+/** Only a turn ticks: the defense countdowns are silent (decision 220). */
 export const AttackSentBack: Story = {
   play: async ({ canvasElement }) => {
     const click = await steps(canvasElement);
