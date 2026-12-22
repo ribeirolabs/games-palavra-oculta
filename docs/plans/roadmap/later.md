@@ -44,6 +44,14 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing
 - **Done when:** The two failing tests pass, the engine suite passes, and rules-tester finds nothing new.
 
+### fix-countdown-sounds
+
+- **Goal:** Only the player's turn countdown plays the countdown sound (decision 219). Every other timer that starts at 5 (shop, pauses, other countdowns) stays silent: no ticks. The turn timer's sounds do not change.
+- **Covers:** owner request, 2026-12-22; decision 219
+- **Files owned:** the sound cue and timer-sound files under `src/sounds/` and `src/hooks/` that play the countdown, and their tests and stories (the session lists them in its plan)
+- **Depends on:** nothing
+- **Done when:** A test per timer shows only the turn timer plays the countdown sound; the sound docs (`docs/design/sounds.md`) say so.
+
 ## Done
 
 ### fix-layer-stories
