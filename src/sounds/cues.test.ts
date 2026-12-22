@@ -1894,7 +1894,13 @@ describe("the shop's buyers", () => {
     const next = after(broke, { type: "shopSkip" });
     expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
     expect(next.countdown).toBeNull();
-    expect(buying(broke, next)).toEqual([["turn-change", 0, 1]]);
+    // After the skip's scene, as any buyer.
+    const view = hostView(next);
+    expect(buying(broke, next)).toEqual(
+      popAt(
+        view.events.reduce((sum, e) => sum + sceneSeconds(e, view, false), 0),
+      ),
+    );
   });
 
   test("the nobody-can-buy notice has no pop", () => {
