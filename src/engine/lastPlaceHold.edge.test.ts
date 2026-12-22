@@ -312,7 +312,7 @@ describe("the shop after the hold", () => {
     const shop = goOn(joined);
     expect(shop.phase).toMatchObject({
       kind: "shop",
-      order: ["ana", "bruno", "carla", eva.id],
+      order: ["bruno", "carla", eva.id, "ana"],
     });
     expect(handOf(shop, eva.id)).toEqual([]);
   });

@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { nextStarter } from "../actions/startRound";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type { ActionMeta, GameState, PlayerId } from "../types";
@@ -62,7 +63,10 @@ export const openShop: GiveCards = (state, meta) => {
       nextId: state.nextId + 1,
     };
   }
-  const order = state.players.map((p) => p.id);
+  // The coming round's turn order, from its starting player.
+  const ids = state.players.map((p) => p.id);
+  const start = Math.max(0, ids.indexOf(nextStarter(state)));
+  const order = [...ids.slice(start), ...ids.slice(0, start)];
   return seatFrom(
     { ...state, phase: { kind: "shop", order, index: 0, option: null } },
     0,

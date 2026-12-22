@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { makeRound, makePlayer, makeState } from "../../fixtures";
 import { openShop } from "../getting/shop";
 import { reduce } from "../reduce";
 import { setPauseReason } from "../timer";
@@ -21,7 +21,12 @@ const paying = ["ana", "bruno", "carla"].map((id) =>
 
 function shop(overrides: Partial<GameState> = {}): GameState {
   return openShop(
-    makeState({ roundNumber: 1, players: paying, ...overrides }),
+    makeState({
+      roundNumber: 1,
+      round: makeRound({ startingPlayer: "carla" }),
+      players: paying,
+      ...overrides,
+    }),
     meta,
   );
 }

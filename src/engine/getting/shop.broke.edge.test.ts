@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
 import { config } from "../config";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -22,6 +27,8 @@ function atRoundEnd(
     phase: { kind: "roundEnd", end: { kind: "completed" } },
     turn: null,
     roundNumber: 1,
+    // The last seat started round 1, so the shop and round 2 start at the first.
+    round: makeRound({ startingPlayer: Object.keys(scores).at(-1) }),
     settings: { ...sampleSettings, shop: true },
     players: Object.entries(scores).map(([id, score]) =>
       makePlayer(id, { score, hand: hands[id] ?? [] }),
@@ -367,7 +374,9 @@ describe("broke players in the shop, edge cases", () => {
       ...meta,
     });
     const carla = joined.players[2]!.id;
-    const opened = act(joined, nextRound, goOn);
+    // As if the newcomer had started round 1, so the shop starts with ana.
+    const round = makeRound({ startingPlayer: carla });
+    const opened = act({ ...joined, round }, nextRound, goOn);
     expect(opened.countdown?.owner).toBe("ana");
     const next = act(opened, skipAt(3000));
     expect(shopEvents(next)).toEqual([

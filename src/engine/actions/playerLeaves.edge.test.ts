@@ -667,7 +667,13 @@ describe("playerLeaves in the shop", () => {
   /** The shop after round 1, opened at 0, at `index`. */
   function shopAt(index: number, overrides: Partial<GameState> = {}) {
     const opened = openShop(
-      makeState({ roundNumber: 1, turn: null, players, ...overrides }),
+      makeState({
+        roundNumber: 1,
+        round: makeRound({ startingPlayer: "carla" }),
+        turn: null,
+        players,
+        ...overrides,
+      }),
       { now: 0, seed: 0 },
     );
     if (opened.phase.kind !== "shop") throw new Error("no shop");
@@ -703,6 +709,6 @@ describe("playerLeaves in the shop", () => {
     });
     const left = reduce(state, leave("bruno"));
     const shop = openShop(left, meta);
-    expect(shop.phase).toMatchObject({ order: ["ana", "carla"], index: 0 });
+    expect(shop.phase).toMatchObject({ order: ["carla", "ana"], index: 0 });
   });
 });

@@ -470,10 +470,18 @@ function shopAt(index: number): GameState {
   const players = ["ana", "bruno", "carla"].map((id) =>
     makePlayer(id, { score: 10 }),
   );
-  const opened = openShop(makeState({ roundNumber: 1, turn: null, players }), {
-    now: 0,
-    seed: 0,
-  });
+  const opened = openShop(
+    makeState({
+      roundNumber: 1,
+      round: makeRound({ startingPlayer: "carla" }),
+      turn: null,
+      players,
+    }),
+    {
+      now: 0,
+      seed: 0,
+    },
+  );
   return { ...opened, phase: { ...opened.phase, index } } as GameState;
 }
 
