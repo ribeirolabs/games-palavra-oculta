@@ -51,7 +51,7 @@ No type changes. Used as they are: `GiveCards` (`getting/index.ts`), `drawCard` 
 - Common and uncommon both come up: sweep → both levels appear (catches a pool that drops a level).
 - A defense is dealt face down: sweep until a hand holds a defense → that card has `faceUp: false`, every other card `faceUp: true`.
 - The same seed deals the same hands: two calls with `{ now: 0, seed: 7 }` → equal states.
-- Each card dealt is announced: 3 players, shop off → 6 `cardEarned` events with `source: "start"` and `fullHand: false`.
+- Each card dealt is announced: 3 players, shop off → 6 `cardEarned` events with `source: "start"` and `waits: false`.
 - Eight players each get their cards: 8 players → 16 cards, every hand of 2 distinct cards.
 
 ## Risks and questions

@@ -405,7 +405,7 @@ export type GameEvent = { id: number } & (
       player: PlayerId;
       card: CardId;
       source: CardSource;
-      fullHand: boolean;
+      waits: boolean;
     }
   | { kind: "attackHit"; attack: Attack }
   /** Shield or Capture. */

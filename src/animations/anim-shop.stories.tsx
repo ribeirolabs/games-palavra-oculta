@@ -66,7 +66,7 @@ function after({
       player: "nina",
       card: bought.card,
       source: "shop",
-      fullHand: discarded !== undefined,
+      waits: discarded !== undefined,
     },
   ];
   return publicView(

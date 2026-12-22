@@ -67,7 +67,7 @@ New export: `drawPrize(state, player, meta)`.
 - The prize card is common 60%, uncommon 30%, rare 10%: `fixed.values` `[0.59, 0]` → a common Advantage card (`remove-1-letter` or `second-chance`); `[0.61, 0]` → uncommon (`double`, `x-ray`, `extra-life`); `[0.89, 0]` → uncommon; `[0.91, 0]` → rare (`all-or-nothing`, `remove-3-letters`).
 - Never an attack or a defense: seeds 1 to 300 → every card has `cardType` `advantage`; `drawCard` called with `only: "advantage"`.
 - No copy of a held card: ana holds `double`, values that would draw `double` → another uncommon Advantage card.
-- A full hand gets the prize card as waiting: ana holds three cards → hand unchanged, one pending card with `source: "prize"`, `cardEarned` with `fullHand: true`.
+- A full hand gets the prize card as waiting: ana holds three cards → hand unchanged, one pending card with `source: "prize"`, `cardEarned` with `waits: true`.
 - A rare prize card counts its 3 rounds from now: `[0.95, 0]` → `roundsLeft: config.rareExpiryRounds`.
 - Only the revealing player earns: `reveal.player: "bruno"` → bruno's hand, not ana's.
 - The prize card is given with the shop on: `settings.shop: true` through `afterReveal` → a prize card.

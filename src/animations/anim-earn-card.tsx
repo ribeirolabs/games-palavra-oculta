@@ -92,16 +92,16 @@ function sceneOf(event: AnimationProps["event"], view: PublicView) {
       e.kind === "cardEarned" &&
       e.id > event.id &&
       e.player === event.player &&
-      !e.fullHand,
+      !e.waits,
   ).length;
   const length = view.settings.streakLength;
   // Shown until Continuar: the moment takes over, then anim-discard flies it.
-  const held = event.fullHand && isHeldCard(event, view.players);
+  const held = event.waits && isHeldCard(event, view.players);
   return {
     held,
     card: event.card,
     source: event.source,
-    fullHand: event.fullHand && !held,
+    choice: event.waits && !held,
     // The choice comes up under the last scene; any other leads to a scene.
     last: view.events.at(-1)?.id === event.id,
     player,
@@ -151,7 +151,7 @@ export default function EarnCardAnimation({
     }
     if (reducedMotion()) {
       // The choose step, or the held card, is already under the layer.
-      if (scene.fullHand || scene.held) onDone();
+      if (scene.choice || scene.held) onDone();
       else tl.after(REDUCED_LENGTH, onDone);
       return tl.stop;
     }
@@ -289,7 +289,7 @@ export default function EarnCardAnimation({
       );
 
     // Facing us, it turns slowly until it leaves. A full hand's waits for the choice.
-    if (!scene.fullHand)
+    if (!scene.choice)
       track(
         tl.play,
         flying,
@@ -309,7 +309,7 @@ export default function EarnCardAnimation({
     const veil = reveal?.querySelector('[data-part="veil"]');
     const caption = reveal?.querySelector('[data-part="caption"]');
 
-    if (scene.fullHand) {
+    if (scene.choice) {
       const T = streak ? TRAY_CHOOSE_AT : CHOOSE_AT;
       track(tl.play, flying, ...steps([[0, big], ...start, [T, big]]));
       track(
@@ -549,7 +549,7 @@ export default function EarnCardAnimation({
       <div ref={frame} className="absolute -inset-x-(--bleed) inset-y-0">
         <IncomingCard {...frameProps} step="reveal" />
       </div>
-      {scene.fullHand && (
+      {scene.choice && (
         <div
           ref={choose}
           className="absolute -inset-x-(--bleed) inset-y-0 opacity-0"

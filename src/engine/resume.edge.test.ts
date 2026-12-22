@@ -345,7 +345,7 @@ describe("a choice settled by a player leaving, with other rules in play", () =>
     expect(after.players.map((p) => p.score)).toEqual([4, 2]);
   });
 
-  it("a player who leaves and comes back as a new one while the round start is held plays the next round, with no last-place card", () => {
+  it("a player who leaves while the round start is held can't come back before the choice", () => {
     const shown = act(
       roundEnd({}, ["ana", "bruno"]),
       { type: "nextRound" },
@@ -354,15 +354,12 @@ describe("a choice settled by a player leaving, with other rules in play", () =>
     const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
     const left = act(held, { type: "playerLeaves", player: "bruno" }, 31000);
     const back = act(left, { type: "playerJoins", name: "bruno" }, 32000);
-    const newcomer = back.players[2]?.id ?? "";
-    expect(newcomer).not.toBe("bruno");
-    expect(back.phase.kind).toBe("roundEnd");
+    expect(back).toBe(left);
 
     const after = choose(back, "new", 40000);
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(2);
-    expect(after.players.map((p) => p.id)).toEqual(["ana", "carla", newcomer]);
-    expect(handOf(after, newcomer)).toEqual([]);
+    expect(after.players.map((p) => p.id)).toEqual(["ana", "carla"]);
     expect(after.pendingCards).toEqual([]);
   });
 });

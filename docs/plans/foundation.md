@@ -164,7 +164,7 @@ All of these live in `src/engine/types.ts`. Field lists are the contract. Names 
 - `CardDetails`: `{ owner: PlayerId; index: number }`.
 - `GameEvent`: `{ id: number }` plus one of these, by `kind`:
   - `letterRevealed` (with `prize: boolean`), `letterMissed`
-  - `cardEarned` (with `fullHand`)
+  - `cardEarned` (with `waits`)
   - `attackHit`, `attackDefended` (Shield or Capture), `attackRedirected` (Reverse or Deflect)
   - `roundEnded`, `podium`
   - `shopBought`, `shopSkipped`

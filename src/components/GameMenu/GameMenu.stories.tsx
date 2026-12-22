@@ -75,6 +75,11 @@ export const AddingOffInShop: Story = {
   args: { addBlocked: "shop" },
 };
 
+/** A streak, prize or last-place card is shown, or a full-hand choice waits. */
+export const AddingOffWhileCardWaits: Story = {
+  args: { addBlocked: "card" },
+};
+
 /** The note says what happens once the menu closes: the clock is stopped under it anyway. */
 export const Paused: Story = { args: { paused: true } };
 

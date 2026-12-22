@@ -13,7 +13,7 @@ export interface GameMenuProps {
   /** False when removing one more would leave fewer than 2 players. */
   canRemove: boolean;
   /** Why adding is off; undefined when it is allowed. */
-  addBlocked?: "midRound" | "shop" | "full" | "podium";
+  addBlocked?: "midRound" | "shop" | "card" | "full" | "podium";
   /** `nameIsFree` from the engine, bound to the current players. */
   isNameFree: (name: string) => boolean;
   screenMode: ScreenMode;
@@ -44,6 +44,7 @@ type Open = { kind: "remove"; player: PlayerId } | { kind: "add" | "end" };
 const blockedNote = {
   midRound: () => t("ui-game-menu.addMidRound"),
   shop: () => t("ui-game-menu.addShop"),
+  card: () => t("ui-game-menu.addCard"),
   full: () => t("ui-game-menu.addFull", { max: config.maxPlayers }),
   podium: () => t("wire-game-menu.gameOver"),
 };

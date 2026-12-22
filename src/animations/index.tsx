@@ -86,7 +86,7 @@ function useHiddenCards(
           event.id >= from &&
           event.player === player &&
           event.source !== "shop" &&
-          !event.fullHand,
+          !event.waits,
       ).length;
 
     for (const hand of parts.querySelectorAll<HTMLElement>("[data-hand]"))

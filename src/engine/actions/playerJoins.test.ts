@@ -101,12 +101,8 @@ describe("playerJoins", () => {
       { card: "shield", faceUp: false, roundsLeft: null },
     ];
     before.players[1]!.hand = [{ card: "cut-in", faceUp: true, roundsLeft: 2 }];
-    before.pendingCards = [
-      { id: 4, player: "p2", card: "block", source: "lastPlace" },
-    ];
     const after = join(before);
     expect(after.players[3]!.hand).toEqual([]);
-    expect(after.pendingCards).toEqual(before.pendingCards);
   });
 
   it("a joiner is marked for the last-place card", () => {

@@ -85,7 +85,7 @@ describe("startingHand", () => {
     const earned = next.events.filter((e) => e.kind === "cardEarned");
     expect(earned).toHaveLength(6);
     for (const e of earned) {
-      expect(e).toMatchObject({ source: "start", fullHand: false });
+      expect(e).toMatchObject({ source: "start", waits: false });
     }
   });
 

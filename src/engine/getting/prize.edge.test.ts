@@ -131,7 +131,7 @@ describe("prize and streak on the same letter", () => {
       const [streak, prize] = earnedEvents(next);
       expect(streak?.source).toBe("streak");
       expect(prize?.source).toBe("prize");
-      expect(prize?.fullHand).toBe(true);
+      expect(prize?.waits).toBe(true);
       expect(hand(next)).toHaveLength(3);
       expect(hand(next)).not.toContain(prize!.card);
       expect(next.pendingCards).toEqual([
@@ -178,7 +178,7 @@ describe("prize and streak on the same letter", () => {
       expect(prize).toBeDefined();
       expect(cardType[prize!.card]).toBe("advantage");
       expect(prize!.card).not.toBe(streakCard.card);
-      expect(prize!.fullHand).toBe(true);
+      expect(prize!.waits).toBe(true);
     }
   });
 

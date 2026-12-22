@@ -122,20 +122,17 @@ describe("ending the game by its mode", () => {
     expect(after.phase).toEqual({ kind: "podium", winners: ["ana", "carla"] });
   });
 
-  it("the game end drops a waiting card", () => {
-    const after = next(
-      atRoundEnd(
-        {
-          roundNumber: 5,
-          pendingCards: [
-            { id: 50, player: "ana", card: "block", source: "streak" },
-          ],
-        },
-        { kind: "rounds", rounds: 5 },
-      ),
+  it("the game end waits for a waiting card", () => {
+    const state = atRoundEnd(
+      {
+        roundNumber: 5,
+        pendingCards: [
+          { id: 50, player: "ana", card: "block", source: "streak" },
+        ],
+      },
+      { kind: "rounds", rounds: 5 },
     );
-    expect(after.phase.kind).toBe("podium");
-    expect(after.pendingCards).toEqual([]);
+    expect(next(state)).toBe(state);
   });
 
   it.each<Phase>([

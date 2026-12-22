@@ -103,7 +103,7 @@ export function heldCards(
         player: idOf(p),
         card: p.card,
         source: "lastPlace",
-        fullHand: waiting.includes(p),
+        waits: waiting.includes(p),
       })),
       { id: 130, kind: "lastPlaceShown" },
     ],
