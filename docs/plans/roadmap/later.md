@@ -52,6 +52,8 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** sound-card-play, anim-attack-defend, anim-ban-letter (merged)
 - **Done when:** As its plan says.
 
+## Done
+
 ### fix-layer-stories
 
 - **Goal:** The five "Layer …" stories in `src/animations/index.stories.tsx` pass: their mock view lacks `phase`, and `activePlayer` reads it.
@@ -75,8 +77,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** `src/components/XRayPick/XRayPick.stories.tsx`, `src/hooks/useSounds.stories.tsx`
 - **Depends on:** nothing
 - **Done when:** The stories pass, also on the retry, and the cause is reported.
-
-## Done
 
 ### anim-ban-letter
 

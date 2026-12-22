@@ -201,7 +201,10 @@ export const UnderCardDetails: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Eliminar 1 letra na TV")).toBeVisible();
+    // It rises in.
+    await waitFor(() =>
+      expect(canvas.getByText("Eliminar 1 letra na TV")).toBeVisible(),
+    );
     await expect(canvas.queryByText("Qual carta sai?")).toBeNull();
     await userEvent.keyboard("{Escape}");
     await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(

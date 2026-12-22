@@ -198,14 +198,14 @@ export const StageLongName: StageStory = {
     const name = canvas.getByText(args.playerName);
     await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
     const stage = canvasElement.querySelector('[style*="zoom"]')!;
-    const { left, right, width } = stage.getBoundingClientRect();
+    const { right, width } = stage.getBoundingClientRect();
     const margin = (100 / 1920) * width - 1;
-    const card = canvas.getByRole("group", {
-      name: t("i18n-cards.x-ray.name"),
-    });
-    await expect(card.getBoundingClientRect().left - left).toBeGreaterThan(
-      margin,
-    );
+    // The card turns while idle, so its box moves: read its layout offset,
+    // in stage pixels, which no transform touches.
+    const card = canvasElement.querySelector<HTMLElement>(
+      '[data-part="pick-card"]',
+    )!;
+    await expect(card.offsetLeft).toBeGreaterThan(99);
     const uses = canvas.getByText("usa Raio-X").getBoundingClientRect();
     await expect(right - uses.right).toBeGreaterThan(margin);
   },
