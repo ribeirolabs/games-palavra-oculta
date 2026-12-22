@@ -27,6 +27,13 @@ import {
   TURN_AT,
 } from "../animations/anim-round-end.timing";
 import {
+  closesShop,
+  isPlaceholder,
+  NOTICE_OUT,
+  SHOP_CLOSE,
+  SHOP_NOTICE_CLOSED,
+} from "../animations/anim-shop-skip.timing";
+import {
   boughtSeconds,
   boughtSteps,
   shopHold,
@@ -357,13 +364,19 @@ function secondsToRound(
   view: PublicView,
   reduced: boolean,
 ): number {
+  // The notice's Continuar: it leaves and the veil lifts.
+  if (isPlaceholder(event, SHOP_NOTICE_CLOSED)) return reduced ? 0 : NOTICE_OUT;
   switch (event.kind) {
     case "lastPlaceClosed":
       return reduced ? 0 : CLOSE;
     case "incomingCardResolved":
       return reduced ? 0 : discardSteps(event.discard, true).length;
     case "shopBought": {
-      if (!reduced) return boughtSeconds(event, view);
+      if (!reduced)
+        return (
+          boughtSeconds(event, view) +
+          (closesShop(event, view) ? SHOP_CLOSE : 0)
+        );
       // Its result still shows, without moving.
       const earned = view.events.find(
         (e) => e.kind === "cardEarned" && e.source === "shop",

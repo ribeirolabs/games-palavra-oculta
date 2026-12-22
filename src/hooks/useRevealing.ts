@@ -14,6 +14,7 @@ import { lastPlaceSeconds } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
 import { endedSeconds } from "../animations/anim-played-card.timing";
 import { podiumSteps } from "../animations/anim-podium.timing";
+import { skipSeconds } from "../animations/anim-shop-skip.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import { reducedMotion } from "../animations/motion";
 import type { PublicGameEvent, PublicView } from "../engine/types";
@@ -75,6 +76,9 @@ export function sceneSeconds(
       return reduced ? 0 : endedSeconds(event, view.events);
     case "podium":
       return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
+    // The host's shop choices stay locked while it plays (decision 216).
+    case "shopSkipped":
+      return skipSeconds(event, view, reduced);
     default:
       return 0;
   }

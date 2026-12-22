@@ -19,6 +19,13 @@ import {
   shopHold,
   shopSteps,
 } from "../animations/anim-shop.timing";
+import {
+  noticeEvent,
+  SHOP_CLOSE,
+  SHOP_NOTICE_CLOSED,
+  NOTICE_OUT,
+  TAP,
+} from "../animations/anim-shop-skip.timing";
 import { LANDED_AT } from "../animations/card-details.timing";
 import { allCards } from "../engine/cards";
 import { toHeldCard } from "../engine/hand";
@@ -1371,7 +1378,7 @@ test("the next round sounds after the full-hand choice's scene", () => {
   }
 });
 
-test("the next round sounds after the shop's last purchase", () => {
+test("the next round sounds after the shop's last purchase and its close", () => {
   for (const option of ["common", "defense"] as const) {
     const before = shopping(2, option);
     const next = after(before, { type: "shopBuy" });
@@ -1380,7 +1387,10 @@ test("the next round sounds after the shop's last purchase", () => {
     const { events } = hostView(next);
     expect(events.some((e) => e.kind === "cardEarned")).toBe(true);
     expect(starting(before, next)).toEqual(
-      startsAt(boughtSeconds({ ...event, discarded: null }, hostView(next))),
+      startsAt(
+        boughtSeconds({ ...event, discarded: null }, hostView(next)) +
+          SHOP_CLOSE,
+      ),
     );
     // Its still result stays longer for a defense.
     expect(starting(before, next, true)).toEqual(
@@ -1391,11 +1401,25 @@ test("the next round sounds after the shop's last purchase", () => {
   expect(starting(first, after(first, { type: "shopBuy" }))).toEqual([]);
 });
 
-test("the next round sounds at once after the shop's last skip", () => {
+test("the next round sounds once the shop closes on its last skip", () => {
   const before = shopping(2);
   const next = after(before, { type: "shopSkip" });
   expect(next.turn).not.toBeNull();
-  expect(starting(before, next)).toEqual(startsAt(0));
+  expect(starting(before, next)).toEqual(startsAt(TAP + SHOP_CLOSE));
+  expect(starting(before, next, true)).toEqual(startsAt(0));
+});
+
+test("the next round sounds once the notice's Continuar has played", () => {
+  const before = shopping(0);
+  // ponytail: built by hand until shop-leave-rules sends the Continuar action.
+  const next = makeState({
+    usedWords: [...before.usedWords, "aeroporto"],
+    events: [noticeEvent(100, SHOP_NOTICE_CLOSED)],
+    nextId: 101,
+  });
+  expect(next.turn).not.toBeNull();
+  expect(starting(before, next)).toEqual(startsAt(NOTICE_OUT));
+  expect(starting(before, next, true)).toEqual(startsAt(0));
 });
 
 test("an undo never sounds a new word", () => {
