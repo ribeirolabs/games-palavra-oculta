@@ -1,0 +1,21 @@
+{
+  "scene": "vid_joga",
+  "sounds": [
+    { "file": "click", "label": "1. Click", "level": 0.24, "at": [0.92] },
+    { "file": "card-play", "label": "2. Card played", "level": 0.4, "at": [1] },
+    {
+      "file": "card-help",
+      "label": "3. Saved",
+      "level": 0.5,
+      "names": {
+        "1": "soft pop, one chord (a)",
+        "2": "soft pop, one chord (b)",
+        "3": "pop, two notes up (a)",
+        "4": "pop, two notes up (b)",
+        "5": "right letter, lower",
+        "6": "points, low then higher"
+      },
+      "at": [1.5]
+    }
+  ]
+}

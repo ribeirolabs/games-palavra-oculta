@@ -5,7 +5,7 @@ import type { PublicTimer, PublicView } from "../engine/types";
 import { ticksFor } from "../sounds/cues";
 import { playSounds } from "../sounds/player";
 
-/** Plans the ticks and the buzzer each time the countdown starts, stops or changes, and stops the old ones. */
+/** Plans the ticks and the buzzer each time the turn timer starts, stops or changes, and stops the old ones. */
 function useTimerTicks(
   timer: PublicTimer | null,
   seconds: number,
@@ -28,16 +28,15 @@ function useTimerTicks(
 }
 
 /**
- * Ticks over the last seconds of any countdown, for as long as the host chose,
- * and buzzes when a turn reaches zero.
+ * Ticks over the last seconds of a turn, for as long as the host chose,
+ * and buzzes when it reaches zero. The other countdowns are silent (decision 220).
  * Only the host's window calls it, never the TV.
  */
 export function useTicks(
-  view: Pick<PublicView, "turnTimer" | "countdown" | "settings">,
+  view: Pick<PublicView, "turnTimer" | "settings">,
   /** Returns what stops the ticks still to come. Only stories pass one. */
   play: typeof playSounds = playSounds,
 ): void {
   const seconds = tickSeconds(view.settings);
   useTimerTicks(view.turnTimer, seconds, play);
-  useTimerTicks(view.countdown, seconds, play);
 }

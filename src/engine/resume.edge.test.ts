@@ -267,7 +267,10 @@ describe("a choice settled by a player leaving", () => {
 
   it("the turn player leaving while someone else's card waits: the next turn starts held, with its full time once chosen", () => {
     const state = setPauseReason(
-      turn({ pendingCards: [waiting(50, "carla", "block")], nextId: 100 }),
+      turn({
+        pendingCards: [waiting(50, "carla", "block", "shop")],
+        nextId: 100,
+      }),
       "incomingCard",
       true,
       10000,

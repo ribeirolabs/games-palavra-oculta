@@ -1,4 +1,9 @@
-import { REVERSE_TURN_AT } from "../animations/anim-attack-redirect.timing";
+import { DIRECT_HIT, HIT_CLASH } from "../animations/anim-attack-defend.timing";
+import {
+  FALLBACK_LENGTH,
+  REVERSE_LENGTH,
+  REVERSE_TURN_AT,
+} from "../animations/anim-attack-redirect.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
 import {
   DIAMONDS_LIGHT_AT,
@@ -6,6 +11,7 @@ import {
   TRAY_FLIP_AT,
 } from "../animations/anim-earn-card.timing";
 import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
+import { LANDS_AT } from "../animations/anim-played-card.timing";
 import { landsAt } from "../animations/anim-remove-letters.timing";
 import { FLY_UP } from "../animations/anim-card-play.timing";
 import {
@@ -32,7 +38,8 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
-import { selfPlay } from "../animations/self-play";
+import { LANDED_AT } from "../animations/card-details.timing";
+import { selfPlay, SG, VD } from "../animations/self-play";
 import {
   missedGuess,
   moves,
@@ -59,6 +66,8 @@ const names = [
   "word-wrong",
   "card-turn",
   "card-play",
+  "card-help",
+  "boost",
   "card-spread",
   "letter-out",
   "card-arrive",
@@ -75,6 +84,7 @@ const names = [
   "click",
   "timer-tick",
   "timer-up",
+  "attack-hit",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -120,6 +130,9 @@ const secondsBefore = (event: PublicGameEvent, view: PublicView) =>
 const cardPlay: Cue = { name: "card-play", at: 0, speed: 1 };
 const cardTurn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
 
+/** `attack-hit` swings this long before its chord, the impact. */
+const SWING = 0.3;
+
 /** An earned card appears this long into anim-earn-card, unless it leaves the streak tray. */
 const ARRIVES_AT = 0.45;
 /** The same for every card, so it never tells a face-down defense. */
@@ -133,6 +146,7 @@ function sceneSounds(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
+  fromDetails: boolean,
 ): Cue[] {
   switch (event.kind) {
     case "letterRevealed": {
@@ -274,9 +288,14 @@ function sceneSounds(
         ...(earned.card.faceDown || reduced ? [] : [cardTurn(flipAt)]),
       ];
     }
-    case "cardPlayed":
     case "doublePlayed":
-    case "allOrNothingPlayed":
+    case "allOrNothingPlayed": {
+      // The icon reaches the word's value, after the big card lands when it came from its details.
+      const lands =
+        secondsBefore(event, view) + LANDS_AT + (fromDetails ? LANDED_AT : 0);
+      return [cardPlay, { name: "boost", at: lands, speed: 1 }];
+    }
+    case "cardPlayed":
       return [cardPlay];
     case "lettersRemoved": {
       const count = event.letters.length;
@@ -293,6 +312,23 @@ function sceneSounds(
         })),
       ];
     }
+    case "attackHit": {
+      // A Reverse, or a Deflect with nobody to pick, sent it back in this same
+      // action: the hit's scene waits for theirs. A picked target's comes later.
+      const redirect = view.events.find(
+        (e) => e.id < event.id && e.kind === "attackRedirected",
+      );
+      const wait =
+        redirect?.kind !== "attackRedirected"
+          ? 0
+          : redirect.defense === "reverse"
+            ? REVERSE_LENGTH
+            : FALLBACK_LENGTH;
+      // As anim-attack-defend picks its scene: only a let-through had a countdown.
+      const impact =
+        view.lastActionType === "letAttackThrough" ? HIT_CLASH : DIRECT_HIT;
+      return [{ name: "attack-hit", at: wait + impact - SWING, speed: 1 }];
+    }
     case "attackRedirected":
       return event.defense === "reverse" && !reduced
         ? [cardTurn(REVERSE_TURN_AT)]
@@ -307,8 +343,10 @@ export function soundsFor(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
+  /** The card was played from its open details, by `playedFromDetails`. */
+  fromDetails = false,
 ): Cue[] {
-  const cues = sceneSounds(event, view, reduced);
+  const cues = sceneSounds(event, view, reduced, fromDetails);
   return reduced
     ? cues
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)
@@ -354,9 +392,20 @@ export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
     ? []
     : [{ name: "word-wrong", at: 0, speed: 1 }];
 
-/** A Second Chance or an Extra Life played, at once. No event says it. */
-export const selfPlaySounds = (before: PublicView, view: PublicView): Cue[] =>
-  selfPlay(before, view) ? [cardPlay] : [];
+/**
+ * A Second Chance or an Extra Life played, at once, and its help as the card
+ * lands. No event says it. With reduced motion, both at once.
+ */
+export function selfPlaySounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  const scene = selfPlay(before, view);
+  if (!scene) return [];
+  const at = reduced ? 0 : scene.card === "second-chance" ? SG.fly : VD.fly;
+  return [cardPlay, { name: "card-help", at, speed: 1 }];
+}
 
 /** How long an event's scene covers the round that its action started. */
 function secondsToRound(
@@ -412,13 +461,13 @@ const MAX_LATE = 0.2;
 export const startIn = (at: number, waited: number): number | null =>
   waited - at > MAX_LATE ? null : Math.max(0, at - waited);
 
-/** A tick as each of a running countdown's last `seconds` appears, down to 1, then, for a turn only, the buzzer at zero, also with no ticks. */
+/** A tick as each of a running turn's last `seconds` appears, down to 1, then the buzzer at zero, also with no ticks. Every other countdown is silent. */
 export function ticksFor(
   timer: PublicTimer | null,
   seconds: number,
   now: number,
 ): Cue[] {
-  if (!timer || timer.endsAt === null) return [];
+  if (!timer || timer.kind !== "turn" || timer.endsAt === null) return [];
   const { endsAt, durationMs, remainingMs, heldUntil = -Infinity } = timer;
   const ticks = Array.from({ length: seconds }, (_, i) => (seconds - i) * 1000)
     .filter((left) => left <= durationMs && endsAt - left >= heldUntil)
@@ -432,7 +481,7 @@ export function ticksFor(
     .map(({ at }): Cue => ({ name: "timer-tick", at, speed: 1 }));
   // A turn waits at zero for the host, so a resume there has nothing left to announce.
   const upAt = (endsAt - now) / 1000;
-  return timer.kind === "turn" && remainingMs > 0 && upAt >= 0
+  return remainingMs > 0 && upAt >= 0
     ? [...ticks, { name: "timer-up", at: upAt, speed: 1 }]
     : ticks;
 }

@@ -77,7 +77,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   - "Desfazer" is the last command on the right, before the menu, in every moment, so it doesn't move when a card opens a picker. It goes on the far left only when nothing else is there (the pause after a miss, the defense countdown). It stays enabled during a pause.
   - See `single-screen-control-line`. It wins over the keycaps drawn inside the `single-screen` frames.
 - **The Partida menu starts with Pausar, or a gold Continuar when the host has paused the game.** The clock is always stopped while the menu is open, so a note under the button says what happens next: "Ao fechar, o jogo continua" or "Ao fechar, o jogo fica pausado". The menu's head stays and the rest scrolls. In the host panel it opens at the panel's right edge, not the window's.
-- **"Som nos últimos segundos" sets how long a countdown ticks** (design session, 2026-12-21): Desligado, 5 s, 10 s or 15 s, with the lobby's option buttons. In the lobby it is the first row of Mais opções, with the shop on or off. In the Partida menu it sits right under Pausar and its note, with the other clock control. Rejected: beside the screen mode button, because with 8 players it falls below the names and needs scrolling on a small notebook, in the middle of a turn.
+- **"Som nos últimos segundos" sets how long the turn countdown ticks** (design session, 2026-12-21): Desligado, 5 s, 10 s or 15 s, with the lobby's option buttons. In the lobby it is the first row of Mais opções, with the shop on or off. In the Partida menu it sits right under Pausar and its note, with the other clock control. Rejected: beside the screen mode button, because with 8 players it falls below the names and needs scrolling on a small notebook, in the middle of a turn.
 - **Undo names what it undoes.**
   - Host panel: "Desfazer · letra O", with a dot.
   - Single screen: "Desfazer letra O", without one.
@@ -160,11 +160,11 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 
   I promised to draw any of these if the design reviewer asks.
 
+- **A broke player in the shop is skipped by hand** (owner, 2026-12-22, replacing the automatic scenes of decisions 86, 88, 100 and 103): in the Loja group, "Sem pontos, um depois do outro" keeps the table, rolls the row to "{nome} não tem pontos suficientes", dims all four cards with "Falta N" under each, takes the clock away, and leaves Pular gold and live until it's pressed. "Ninguém pode comprar" and "Ninguém mais pode comprar" show the notice on the veil with "A rodada vai começar" and a Continuar ▶ in Pular's look, and wait for it. Why: an automatic skip goes by too fast and starts a "why couldn't I buy?" debate. Rejected: a greyed Pular with a 1 to 1.5 s automatic roll, and a 2 to 2.5 s notice with no button. The host panel and the single screen aren't drawn: their normal controls, with only Pular or Continuar.
 - **Animations missing from `animations/index.html`:**
   - Cut In, which has no animation at all
   - the active Double's pop on a hit
   - the "+2" badge popping inside a tile on two-row round ends
-  - the nobody-can-afford shop notice and the skipped-buyer scene (owner decisions 86 and 88; their wording is proposed in those tasks)
 - **The `single-screen` frames still draw the old keycaps beside quiet commands.** `single-screen-control-line` overrides them. Redraw the frames when convenient.
 - **The new "Sem mais letras" status is a wording change.** The owner hasn't confirmed it yet.
 - **The share image** was never exported as a PNG. Its title font didn't load where it was made, so render it somewhere the fonts load.
