@@ -39,6 +39,7 @@ import { hostView } from "../engine/view";
 import { positionsOf } from "../engine/word";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { reacting } from "../fixtures/wire-reaction";
+import { sceneSeconds } from "../hooks/useRevealing";
 import { restore } from "../storage/history";
 import {
   buyerSounds,
@@ -48,7 +49,6 @@ import {
   soundsFor,
   startIn,
   ticksFor,
-  toRoundSeconds,
   turnSounds,
   wrongWordSounds,
   type Cue,
@@ -1664,7 +1664,12 @@ describe("the shop's buyers", () => {
 
     const skipped = after(shopping(0), { type: "shopSkip" });
     expect(buying(shopping(0), skipped)).toEqual(
-      popAt(toRoundSeconds(hostView(skipped), false)),
+      popAt(
+        hostView(skipped).events.reduce(
+          (sum, e) => sum + sceneSeconds(e, hostView(skipped), false),
+          0,
+        ),
+      ),
     );
 
     for (const option of ["common", "defense"] as const) {
@@ -1676,7 +1681,8 @@ describe("the shop's buyers", () => {
       if (event?.kind !== "shopBought") continue;
       expect(buying(before, bought)).toEqual(popAt(boughtSeconds(event, view)));
       expect(buying(before, bought, true)).toEqual(
-        popAt(shopHold(false, option === "defense")),
+        // The result holds shorter with a buyer after it.
+        popAt(shopHold(true, option === "defense")),
       );
     }
 

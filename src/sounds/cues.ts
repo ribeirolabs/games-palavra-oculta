@@ -378,12 +378,13 @@ function secondsToRound(
   }
 }
 
-/** How long the last action's scenes cover what comes after them. */
-export const toRoundSeconds = (view: PublicView, reduced: boolean): number =>
-  view.events.reduce(
-    (sum, event) => sum + secondsToRound(event, view, reduced),
-    0,
-  );
+/** How long the last action's scenes play, by `pick`'s length for each. */
+const totalSeconds = (
+  view: PublicView,
+  reduced: boolean,
+  pick: typeof sceneSeconds,
+): number =>
+  view.events.reduce((sum, event) => sum + pick(event, view, reduced), 0);
 
 const shoppersLeft = (view: PublicView) =>
   view.phase.kind === "shop" ? view.phase.order.length - view.phase.index : 0;
@@ -404,7 +405,14 @@ export function buyerSounds(
       shoppersLeft(before) <= shoppersLeft(view))
   )
     return [];
-  return [{ name: "turn-change", at: toRoundSeconds(view, reduced), speed: 1 }];
+  // The shop opens as the round's scenes end; in it, a purchase with a buyer
+  // after it holds its result shorter, as `sceneSeconds` counts it.
+  const at = totalSeconds(
+    view,
+    reduced,
+    before.phase.kind === "roundEnd" ? secondsToRound : sceneSeconds,
+  );
+  return [{ name: "turn-change", at, speed: 1 }];
 }
 
 /**
