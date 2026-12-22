@@ -1,0 +1,39 @@
+{
+  "scene": "seg_joga",
+  "swaps": [["const T=1,L=T+SG.fly", "const T=3.6,L=T+SG.fly"]],
+  "sounds": [
+    {
+      "file": "letter-wrong",
+      "label": "1. Wrong letter",
+      "level": 0.5,
+      "at": [0.5]
+    },
+    {
+      "file": "timer-tick",
+      "label": "2. Pause ticks",
+      "level": 0.4,
+      "at": [0.95, 1.95, 2.95]
+    },
+    { "file": "click", "label": "3. Click", "level": 0.24, "at": [3.52] },
+    {
+      "file": "card-play",
+      "label": "4. Card played",
+      "level": 0.4,
+      "at": [3.6]
+    },
+    {
+      "file": "card-help",
+      "label": "5. Saved",
+      "level": 0.5,
+      "names": {
+        "1": "soft pop, one chord (a)",
+        "2": "soft pop, one chord (b)",
+        "3": "pop, two notes up (a)",
+        "4": "pop, two notes up (b)",
+        "5": "right letter, lower",
+        "6": "points, low then higher"
+      },
+      "at": [4.1]
+    }
+  ]
+}

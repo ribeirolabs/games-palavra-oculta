@@ -991,12 +991,14 @@ describe("a card played from a hand", () => {
   /** What the change plays, apart from the turn passing. */
   const heard = (before: GameState, next: GameState, reduced = false) => [
     ...allOf(hostView(next), reduced),
-    ...rounded(selfPlaySounds(hostView(before), hostView(next))),
+    ...rounded(selfPlaySounds(hostView(before), hostView(next), reduced)),
   ];
   const once = [["card-play", 0, 1]];
+  const helpers: CardId[] = ["second-chance", "extra-life"];
   const ids = allCards()
     .filter((c) => c.timing !== "defense" && c.id !== "cut-in")
-    .map((c) => c.id);
+    .map((c) => c.id)
+    .filter((id) => !helpers.includes(id));
   /** The state before the card is played, and after. */
   const played = (card: CardId): [GameState, GameState] => {
     // All or Nothing needs a point of this round to bet.
@@ -1032,6 +1034,91 @@ describe("a card played from a hand", () => {
       paused: true,
     });
     expect(heard(next, menu)).toEqual([]);
+  });
+
+  const helped = [
+    ["card-play", 0, 1],
+    ["card-help", 0.5, 1],
+  ];
+  const atOnce = [
+    ["card-play", 0, 1],
+    ["card-help", 0, 1],
+  ];
+  const use = (state: GameState, card: CardId, now = 0) =>
+    reduce(state, { type: "playCard", player: "ana", card, now, seed: 1 });
+
+  test.each(helpers)(
+    "%s helps as it lands, at once with reduced motion, and its undo is silent",
+    (card) => {
+      const [before, next] = played(card);
+      expect(next.players[0]!.hand).toEqual([]);
+      expect(heard(before, next)).toEqual(helped);
+      expect(heard(before, next, true)).toEqual(atOnce);
+      expect(heard(next, undone(before, next))).toEqual([]);
+      const menu = after(next, {
+        type: "setPause",
+        reason: "menu",
+        paused: true,
+      });
+      expect(heard(next, menu)).toEqual([]);
+    },
+  );
+
+  test("Second Chance helps after a wrong word, with a Double, and when the host plays it at zero", () => {
+    const missedWord = after(
+      round3({ hand: held("second-chance") }),
+      guessWrong,
+    );
+    expect(missedWord.phase.kind).toBe("afterMiss");
+    expect(heard(missedWord, use(missedWord, "second-chance"))).toEqual(helped);
+
+    const doubled = after(round3({ hand: held("double", "second-chance") }), {
+      type: "playCard",
+      player: "ana",
+      card: "double",
+    });
+    const missed = after(doubled, wrong);
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(heard(missed, use(missed, "second-chance"))).toEqual(helped);
+
+    const [missedLetter] = played("second-chance");
+    // Long after the pause reached zero, waiting for the host.
+    const late = use(missedLetter, "second-chance", 60_000);
+    expect(late.phase.kind).toBe("turn");
+    expect(heard(missedLetter, late)).toEqual(helped);
+  });
+
+  test("Not using Second Chance is silent", () => {
+    const [missed] = played("second-chance");
+    expect(heard(missed, after(missed, { type: "declineAfterMiss" }))).toEqual(
+      [],
+    );
+  });
+
+  test("a second Extra Life helps too, and one played from its details", () => {
+    const [, one] = played("extra-life");
+    const again: GameState = {
+      ...one,
+      players: one.players.map((p) =>
+        p.id === "ana" ? { ...p, hand: held("extra-life") } : p,
+      ),
+    };
+    const two = use(again, "extra-life");
+    const limit = (state: GameState) =>
+      hostView(state).players[0]!.maxWrongGuesses;
+    expect(limit(two)).toBe(limit(one) + 1);
+    expect(heard(again, two)).toEqual(helped);
+
+    const start = round3({ hand: held("block", "extra-life") });
+    const open = after(start, {
+      type: "openCardDetails",
+      details: { owner: "ana", index: 1 },
+    });
+    expect(open.cardDetails).not.toBeNull();
+    const closed = after(open, { type: "closeCardDetails" });
+    const fromDetails = use(closed, "extra-life");
+    expect(fromDetails.players[0]!.hand).toEqual(held("block"));
+    expect(heard(closed, fromDetails)).toEqual(helped);
   });
 
   test("doesn't sound again when its choice is made", () => {

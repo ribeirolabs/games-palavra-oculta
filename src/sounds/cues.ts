@@ -30,7 +30,7 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
-import { selfPlay } from "../animations/self-play";
+import { selfPlay, SG, VD } from "../animations/self-play";
 import {
   missedGuess,
   moves,
@@ -57,6 +57,7 @@ const names = [
   "word-wrong",
   "card-turn",
   "card-play",
+  "card-help",
   "card-arrive",
   "points-up",
   "streak-step",
@@ -336,9 +337,20 @@ export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
     ? []
     : [{ name: "word-wrong", at: 0, speed: 1 }];
 
-/** A Second Chance or an Extra Life played, at once. No event says it. */
-export const selfPlaySounds = (before: PublicView, view: PublicView): Cue[] =>
-  selfPlay(before, view) ? [cardPlay] : [];
+/**
+ * A Second Chance or an Extra Life played, at once, and its help as the card
+ * lands. No event says it. With reduced motion, both at once.
+ */
+export function selfPlaySounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  const scene = selfPlay(before, view);
+  if (!scene) return [];
+  const at = reduced ? 0 : scene.card === "second-chance" ? SG.fly : VD.fly;
+  return [cardPlay, { name: "card-help", at, speed: 1 }];
+}
 
 /** How long an event's scene covers the round that its action started. */
 function secondsToRound(

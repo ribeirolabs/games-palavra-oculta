@@ -219,19 +219,19 @@ export const WrongWord: Story = {
   },
 };
 
-/** A played card sounds once, whether an event says it (Double) or not (Extra Life). */
+/** A played card sounds once, whether an event says it (Double) or not (Extra Life, which also helps as it lands). */
 export const PlayedCard: Story = {
   play: async ({ canvasElement }) => {
     const click = steps(canvasElement);
-    for (const [card, events, stopped] of [
-      ["double", "doublePlayed", ["stop"]],
-      ["extra-life", "", []],
+    for (const [card, asked, events] of [
+      ["double", "card-play 0 x1", "doublePlayed"],
+      ["extra-life", "card-play 0 x1, card-help 0.5 x1", ""],
     ] as const) {
-      await click(card, ["card-play 0 x1"], events);
+      await click(card, [asked], events);
       await click("Again", []);
-      await click("Undo", [...stopped], "");
-      await click(card, ["card-play 0 x1"], events);
-      await click("Undo", [...stopped]);
+      await click("Undo", ["stop"], "");
+      await click(card, [asked], events);
+      await click("Undo", ["stop"]);
     }
   },
 };
