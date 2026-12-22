@@ -1,8 +1,10 @@
 import { expect, test } from "vitest";
 
-import type { GameEvent, GameState } from "../engine/types";
+import { reduce } from "../engine/reduce";
+import type { ActionInput, GameEvent, GameState } from "../engine/types";
 import { publicView } from "../engine/view";
-import { makePlayer, makeState } from "../fixtures";
+import { makePlayer, makeState, sampleSettings } from "../fixtures";
+import { restore } from "../storage/history";
 import {
   closesShop,
   NOTICE_AFTER_VEIL,
@@ -10,10 +12,12 @@ import {
   NOTICE_RISE,
   noticeCloses,
   noticeFrom,
+  noticeShown,
   ROLL,
   SHOP_CLOSE,
   skipSeconds,
   TAP,
+  viewBefore,
 } from "./anim-shop-skip.timing";
 
 const shop: GameState["phase"] = {
@@ -94,11 +98,32 @@ test("the notice comes in after the veil, after the close, or alone after a purc
   expect(skipSeconds(skip(2, null), bought, true)).toBe(0);
 });
 
-test("Continuar's exit plays only when the notice was up and the shop is over", () => {
-  // ponytail: `nobodyCanBuy` comes with shop-leave-rules.
-  const phase = { ...shop, nobodyCanBuy: true as const };
-  const waiting = { phase };
-  expect(noticeCloses(waiting, { phase: round })).toBe(true);
-  expect(noticeCloses({ phase: shop }, { phase: round })).toBe(false);
-  expect(noticeCloses(waiting, waiting)).toBe(false);
+test("Continuar's exit plays after Continuar only, not after an undo past the notice", () => {
+  const results = makeState({
+    phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    settings: { ...sampleSettings, shop: true },
+    turn: null,
+    players: [makePlayer("ana"), makePlayer("bia")],
+    usedWords: ["pão de queijo"],
+  });
+  const act = (state: GameState, action: ActionInput) =>
+    reduce(state, { ...action, now: 0, seed: 1 });
+  const notice = act(results, { type: "nextRound" });
+  expect(noticeShown(publicView(notice))).toBe(true);
+  const started = act(notice, { type: "closeNobodyCanBuy" });
+  expect(noticeCloses(notice, publicView(started))).toBe(true);
+
+  const back = restore({ state: results, at: 0 }, notice, 0);
+  expect(noticeCloses(notice, publicView(back))).toBe(false);
+  expect(noticeCloses(results, publicView(started))).toBe(false);
+});
+
+test("the queue keeps the view before the action while the action's events stay", () => {
+  const before = view([]);
+  const after = view([skip(1)]);
+  const tick = view([skip(1)]);
+  expect(viewBefore(before, null, after)).toBe(before);
+  expect(viewBefore(after, before, tick)).toBe(before);
+  const next = view([skip(2)]);
+  expect(viewBefore(tick, before, next)).toBe(tick);
 });

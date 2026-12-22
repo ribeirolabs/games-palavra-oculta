@@ -1568,17 +1568,20 @@ test("the next round sounds once the shop closes on its last skip", () => {
 });
 
 test("the next round sounds once the notice's Continuar has played", () => {
-  // ponytail: built by hand until shop-leave-rules adds `nobodyCanBuy` and
-  // the `closeNobodyCanBuy` action: then reduce `notice` with it.
-  const shop = shopping(0);
-  const phase = { ...shop.phase, nobodyCanBuy: true as const };
-  const notice = { ...shop, phase };
-  const next = makeState({ usedWords: [...shop.usedWords, "aeroporto"] });
+  const notice: GameState = {
+    ...shopping(0),
+    phase: {
+      kind: "shop",
+      order: ["ana", "bruno", "carla"],
+      index: 3,
+      option: null,
+      nobodyCanBuy: true,
+    },
+  };
+  const next = after(notice, { type: "closeNobodyCanBuy" });
   expect(next.turn).not.toBeNull();
   expect(starting(notice, next)).toEqual(startsAt(NOTICE_OUT));
   expect(starting(notice, next, true)).toEqual(startsAt(0));
-  // Without the notice, the same round start sounds at once.
-  expect(starting(shop, next)).toEqual(startsAt(0));
 });
 
 test("an undo never sounds a new word", () => {

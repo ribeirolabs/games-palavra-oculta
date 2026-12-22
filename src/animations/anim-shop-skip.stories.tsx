@@ -127,19 +127,20 @@ const round = (events: GameEvent[] = [], over: Partial<GameState> = {}) =>
     }),
   );
 
-// ponytail: shop-leave-rules adds `nobodyCanBuy` to the shop phase.
-const noticePhase = {
-  kind: "shop" as const,
+const noticePhase: GameState["phase"] = {
+  kind: "shop",
   order,
-  index: 0,
+  index: order.length,
   option: null,
-  nobodyCanBuy: true as const,
+  nobodyCanBuy: true,
 };
 /** Waiting on the notice's Continuar. */
 const waiting = (events: GameEvent[], over: Partial<GameState> = {}) =>
   publicView(
     state({ phase: noticePhase, events, nextId: events.length + 1, ...over }),
   );
+/** Continuar's result: the round, with no event. */
+const continued = round([], { lastAction: { type: "closeNobodyCanBuy" } });
 /** The round's results, before the shop. */
 const results = (over: Partial<GameState> = {}) => publicView(state(over));
 
@@ -354,7 +355,7 @@ export const NoticeAtOpening: Story = {
   args: {
     before: results({ players: players(nobody) }),
     after: waiting([notice(1)], { players: players(nobody) }),
-    closed: round([]),
+    closed: continued,
   },
   play: async (context) => {
     await noticeUp(context);
@@ -375,7 +376,7 @@ export const NoticeMidShop: Story = {
     after: waiting([skip(1, "nina"), notice(2)], {
       players: players({ bia: 1 }),
     }),
-    closed: round([]),
+    closed: continued,
   },
   play: noticeUp,
 };
@@ -385,7 +386,7 @@ export const NoticeAfterPurchase: Story = {
   args: {
     before: shopAt(3),
     after: waiting([...purchase(1), notice(3)], { players: bought() }),
-    closed: round([]),
+    closed: continued,
   },
   play: noticeUp,
 };
