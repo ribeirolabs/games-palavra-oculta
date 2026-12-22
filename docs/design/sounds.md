@@ -156,7 +156,7 @@ Two sounds: `turn-slide`, quiet, as the wooden plate sets off, and `turn-change`
 - **Only when the plate goes to someone else.** The same player getting another turn is silent, and a blocked player adds nothing: the plate goes past them.
 - **A new round** plays `round-start` instead.
 - **An undo** moves the plate back in silence.
-- **The shop's buyers** will use the pop too, once the shop's screen is wired.
+- **Each new shop buyer** gets the pop alone, never the slide: when the shop opens, and after a skip, a purchase or a leave, once the scene before them ends. An undo, a pause and a reload are silent.
 
 ## A new round
 

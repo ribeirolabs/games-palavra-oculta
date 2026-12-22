@@ -367,6 +367,35 @@ function secondsToRound(
   }
 }
 
+/** How long the last action's scenes cover what comes after them. */
+export const toRoundSeconds = (view: PublicView, reduced: boolean): number =>
+  view.events.reduce(
+    (sum, event) => sum + secondsToRound(event, view, reduced),
+    0,
+  );
+
+const shoppersLeft = (view: PublicView) =>
+  view.phase.kind === "shop" ? view.phase.order.length - view.phase.index : 0;
+
+/**
+ * The turn's pop for each new buyer, once the scene before them ends: when the
+ * shop opens, or when fewer shoppers are left. An undo raises that count or
+ * comes from another phase, and a pause or a reload keeps it.
+ */
+export function buyerSounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  if (
+    view.phase.kind !== "shop" ||
+    (before.phase.kind !== "roundEnd" &&
+      shoppersLeft(before) <= shoppersLeft(view))
+  )
+    return [];
+  return [{ name: "turn-change", at: toRoundSeconds(view, reduced), speed: 1 }];
+}
+
 /**
  * The sound of a new word, as the turn's plate sets off. Only a new round adds
  * a used word and has a turn: Play Again keeps the words, and an undo never

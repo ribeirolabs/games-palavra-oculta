@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { reducedMotion } from "../animations/motion";
 import type { PublicView } from "../engine/types";
 import {
+  buyerSounds,
   selfPlaySounds,
   soundsFor,
   turnSounds,
@@ -11,7 +12,7 @@ import {
 import { playSounds, prepareOnGesture } from "../sounds/player";
 
 /**
- * Plays the last action's sounds, a wrong word guess, a card with no event and the turn passing, in time with their scenes, by `AnimationQueue`'s
+ * Plays the last action's sounds, a wrong word guess, a card with no event, the turn passing and each new shop buyer, in time with their scenes, by `AnimationQueue`'s
  * rule: events seen on mount are silent, and an empty list (after an undo)
  * resets the ids seen. Only the host's window calls it, never the TV.
  */
@@ -44,6 +45,14 @@ export function useSounds(
     return cues.length > 0 ? play(cues) : undefined;
   });
   useLayoutEffect(() => playTurn(), [view.turn?.player]);
+  // A new buyer has no turn either: the pop alone, on its own key.
+  const buyer =
+    view.phase.kind === "shop" ? view.phase.order[view.phase.index] : null;
+  const playBuyer = useEffectEvent(() => {
+    const cues = buyerSounds(last.current, view, reducedMotion());
+    return cues.length > 0 ? play(cues) : undefined;
+  });
+  useLayoutEffect(() => playBuyer(), [buyer]);
   const playEventless = useEffectEvent(() => {
     const cues = [
       ...wrongWordSounds(last.current, view),

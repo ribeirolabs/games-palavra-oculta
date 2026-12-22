@@ -36,12 +36,14 @@ import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { reacting } from "../fixtures/wire-reaction";
 import { restore } from "../storage/history";
 import {
+  buyerSounds,
   files,
   roundStartSounds,
   selfPlaySounds,
   soundsFor,
   startIn,
   ticksFor,
+  toRoundSeconds,
   turnSounds,
   wrongWordSounds,
   type Cue,
@@ -1561,5 +1563,89 @@ describe("timer ticks", () => {
     // The menu opened and closed while the turn waits at zero.
     const atZero = act(act(timed(8), menu(true), 9000), menu(false), 12_000);
     expect(ends(atZero.turnTimer, 10, 12_000)).toEqual([]);
+  });
+});
+
+describe("the shop's buyers", () => {
+  const buying = (before: GameState, next: GameState, reduced = false) =>
+    rounded(buyerSounds(hostView(before), hostView(next), reduced));
+  const popAt = (at: number) => [["turn-change", seconds(at), 1]];
+  /** Round 1 over with equal scores, so no last-place card comes first. */
+  const ended = () =>
+    makeState({
+      settings: { ...sampleSettings, shop: true },
+      phase: { kind: "roundEnd", end: { kind: "nobody" } },
+      turn: null,
+      players: ["ana", "bruno", "carla"].map((id) =>
+        makePlayer(id, { score: 10 }),
+      ),
+      usedWords: ["pão de queijo"],
+      nextId: 100,
+    });
+
+  test("each new buyer pops once their scene ends", () => {
+    const results = ended();
+    const open = after(results, { type: "nextRound" });
+    expect(open.phase.kind).toBe("shop");
+    expect(buying(results, open)).toEqual(popAt(0));
+
+    const skipped = after(shopping(0), { type: "shopSkip" });
+    expect(buying(shopping(0), skipped)).toEqual(
+      popAt(toRoundSeconds(hostView(skipped), false)),
+    );
+
+    for (const option of ["common", "defense"] as const) {
+      const before = shopping(0, option);
+      const bought = after(before, { type: "shopBuy" });
+      const view = hostView(bought);
+      const event = view.events.find((e) => e.kind === "shopBought");
+      expect(event?.kind).toBe("shopBought");
+      if (event?.kind !== "shopBought") continue;
+      expect(buying(before, bought)).toEqual(popAt(boughtSeconds(event, view)));
+      expect(buying(before, bought, true)).toEqual(
+        popAt(shopHold(false, option === "defense")),
+      );
+    }
+
+    const left = after(shopping(0), { type: "playerLeaves", player: "ana" });
+    expect(left.phase).toMatchObject({ kind: "shop", index: 0 });
+    expect(buying(shopping(0), left)).toEqual(popAt(0));
+  });
+
+  test("an undo in the shop is silent", () => {
+    const first = shopping(0);
+    const second = after(first, { type: "shopSkip" });
+    expect(buying(second, undone(first, second))).toEqual([]);
+
+    const last = shopping(2);
+    const round = after(last, { type: "shopSkip" });
+    expect(round.phase.kind).toBe("turn");
+    expect(buying(round, undone(last, round))).toEqual([]);
+
+    const results = ended();
+    const open = after(results, { type: "nextRound" });
+    expect(buying(open, undone(results, open))).toEqual([]);
+  });
+
+  test("the same view twice is silent", () => {
+    expect(buying(shopping(1), shopping(1))).toEqual([]);
+  });
+
+  test("a pause and resume in the shop is silent", () => {
+    const pause = (state: GameState, paused: boolean) =>
+      after(state, { type: "setPause", reason: "manual", paused });
+    const paused = pause(shopping(1), true);
+    expect(buying(shopping(1), paused)).toEqual([]);
+    expect(buying(paused, pause(paused, false))).toEqual([]);
+  });
+
+  test("the round after the shop gets round-start and no pop", () => {
+    for (const option of [null, "common"] as const) {
+      const before = shopping(2, option);
+      const next = after(before, { type: option ? "shopBuy" : "shopSkip" });
+      expect(next.turn).not.toBeNull();
+      expect(buying(before, next)).toEqual([]);
+      expect(starting(before, next)).toHaveLength(1);
+    }
   });
 });
