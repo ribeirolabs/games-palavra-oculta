@@ -6,6 +6,8 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 
 ## To do
 
+## Done
+
 ### wire-shop
 
 - **Goal:** Wire the shopping round in all views. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both. The plan decides with the owner whether the host's shop choices lock while the TV still plays the last purchase or skip scene.
@@ -21,8 +23,6 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 - **Files owned:** `G/shop.ts` and its tests, `src/engine/config.ts` if the lengths go there, and the shop cases in `E/resume.ts` and `E/timer.ts` only if the plan needs them
 - **Depends on:** shop-leave-rules, anim-shop-skip (the skip scene lengths). Runs in parallel with wire-shop (owner, 2026-12-22): it stays in the engine, and whichever merges second merges main in first
 - **Done when:** Tests, each named after its rule, show: after a purchase the next buyer's `endsAt` is the action's `now` + the purchase scene + 15 s; after a skip, `now` + the skip scene + 15 s; a broke player's turn still has no clock; the last purchase or skip starts the round as today; under a host pause the clock stays stopped; the same actions replay to the same game. rules-tester joins.
-
-## Done
 
 ### fix-anim-letter-stories
 
