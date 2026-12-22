@@ -43,12 +43,9 @@ import {
   dropCard,
   dropIcon,
   ease,
-  GLIDE,
   LIFTED,
-  moveHand,
   panelScore,
   partsRoot,
-  placesChange,
   pointsIn,
   pointsOn,
   pointsOut,
@@ -316,21 +313,6 @@ export default function LetterAnimation({
             hold(old, gone);
       }
     }
-    // Cards this letter earned can need new places, open before they arrive.
-    const old = before?.players[index]?.hand.length ?? 0;
-    const held = view.players[index]?.hand.length ?? 0;
-    const main = partsRoot(el);
-    const waiting = waitingOf(view.players[index]);
-    const hand = {
-      index: held - 1,
-      change: "in",
-      held,
-      cards: held - old,
-      // A bet that drops meanwhile starts from its lift.
-      waiting: betDrops ? { ...waiting, bet: openBet } : waiting,
-    } as const;
-    if (before && main && held > old && placesChange(hand))
-      moveHand(flash.play, main, el, hand, gone, GLIDE);
     if (betDrops) {
       const at = letterCountsAt(hit ? event.positions.length : 1);
       dropBet(open.play, parts.bet, at, BET_DROP);

@@ -22,8 +22,10 @@ import {
   extraHeight,
   handWell,
   home,
+  moveHand,
   partsRoot,
   place,
+  placesChange,
   reducedMotion,
   sizeName,
   timeline,
@@ -171,6 +173,12 @@ export default function DiscardAnimation(props: AnimationProps) {
         [ENTER_AT + ENTER + BOUNCE_UP, BOUNCE_DOWN, place(box, x, y, s), io],
       ]);
       nameTo(fresh, discard, ENTER_AT, ENTER);
+      // A held card's place opens only now, as it heads in, not with its letter.
+      if (held && footer && main) {
+        const opens = { index: discard, change: "in", ...footer } as const;
+        if (placesChange(opens))
+          moveHand(play, main, layer, opens, ENTER_AT, ENTER);
+      }
     }
     hand.forEach((card, i) => {
       if (card === leaving) return;
