@@ -91,7 +91,7 @@ describe("card-steal", () => {
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.turn?.player).toBe("ana");
     expect(next.events.filter((e) => e.kind === "cardEarned")).toMatchObject([
-      { player: "ana", card: "double", source: "steal", fullHand: false },
+      { player: "ana", card: "double", source: "steal", waits: false },
     ]);
   });
 

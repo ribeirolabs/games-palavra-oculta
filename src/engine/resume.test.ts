@@ -131,7 +131,7 @@ describe("a player whose card waits leaves", () => {
 });
 
 describe("the game end", () => {
-  it("a game that ends with a card waiting goes to the podium, not to a new round", () => {
+  it("a game that ends with a card waiting goes to the podium after Continuar, not to a new round", () => {
     const state = makeState({
       phase: { kind: "roundEnd", end: { kind: "completed" } },
       turn: null,
@@ -140,10 +140,15 @@ describe("the game end", () => {
         gameEnd: { kind: "rounds", rounds: 1 },
       },
       pendingCards: [waiting(50, "ana", "block")],
-      heldBack: [{ kind: "shopOrRoundStart" }],
       pauseReasons: ["incomingCard"],
     });
-    const after = act(state, { type: "nextRound" }, 30000);
+    expect(act(state, { type: "nextRound" }, 30000)).toBe(state);
+    const kept = act(
+      state,
+      { type: "resolveIncomingCard", pending: 50, discard: 0 },
+      30000,
+    );
+    const after = act(kept, { type: "nextRound" }, 31000);
     expect(after.phase.kind).toBe("podium");
     expect(after.roundNumber).toBe(1);
   });

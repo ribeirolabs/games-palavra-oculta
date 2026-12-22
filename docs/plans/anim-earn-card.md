@@ -79,7 +79,7 @@ It follows [anim-kit](anim-kit.md)'s contract, with the helpers of `src/animatio
 
 ### 3. A full hand
 
-When `event.fullHand`: the same scene up to the hold. Then, at `T`, the flip's end plus 0.8 s, instead of going to the hand. `T` is 2.85 for a streak (the reference's 3.3 minus 0.45) and 2.65 for the other sources.
+When `event.waits`: the same scene up to the hold. Then, at `T`, the flip's end plus 0.8 s, instead of going to the hand. `T` is 2.85 for a streak (the reference's 3.3 minus 0.45) and 2.65 for the other sources.
 
 - A state update switches the frame copy to `step="choose"`, and the flying card stays where it is, over the new card's place. The veil darkens from the reveal's 0.82 to the choose step's 0.93 (opacity keyframe on the frame's veil, 0.3 s).
 - **Hand cards:** they are found in the copy by their accessible names, and each one's parent is the moving part. Card `i` appears (0.2 s, linear), lifts 8 px at `T + 0.08·i + 0.1` (0.16 s with `out`), then settles (0.2 s with `io`).

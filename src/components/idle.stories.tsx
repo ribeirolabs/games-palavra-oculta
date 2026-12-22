@@ -701,7 +701,7 @@ const earns =
         player: "nina",
         card: held.card,
         source: "steal",
-        fullHand: false,
+        waits: false,
       },
     ],
   });
@@ -752,7 +752,7 @@ export const CardLandsBought: Story = {
             player: "nina",
             card: "x-ray",
             source: "shop",
-            fullHand: false,
+            waits: false,
           },
         ],
       }),

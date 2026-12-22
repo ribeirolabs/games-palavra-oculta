@@ -73,7 +73,7 @@ const waiting = (
         player: "nina",
         card,
         source,
-        fullHand: true,
+        waits: true,
       },
     ],
     pauseReasons: ["incomingCard"],

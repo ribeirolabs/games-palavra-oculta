@@ -250,7 +250,7 @@ test("a streak's card turns over after the fanfare", () => {
 test("a full hand doesn't change a full streak's sounds", () => {
   const hand = held("double", "x-ray", "curse");
   const view = call(game({ streak: 2, hand }), "R");
-  expect(view.events.at(-1)).toMatchObject({ fullHand: true });
+  expect(view.events.at(-1)).toMatchObject({ waits: true });
   expect(streakOf(view)).toEqual([
     ["streak-step", 2.9, 1.26],
     ["streak-full", 4.4, 1],
@@ -679,7 +679,7 @@ const earned = (source: Earned["source"], card: Earned["card"]): Earned => ({
   player: "ana",
   card,
   source,
-  fullHand: false,
+  waits: false,
 });
 const turn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
 const arrive = (at: number): Cue => ({ name: "card-arrive", at, speed: 1 });

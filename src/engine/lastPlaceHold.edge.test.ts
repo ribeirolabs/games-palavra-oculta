@@ -305,34 +305,19 @@ describe("the shop after the hold", () => {
     expect(shop.pauseReasons).toEqual([]);
   });
 
-  it("a player who joined during the hold takes a shop turn but gets no last-place card", () => {
+  it("a player can't join during the hold before the shop", () => {
     const held = next(
       roundEnd([seat("ana", 3), seat("bruno", 5), seat("carla", 9)], withShop),
     );
-    const joined = act(held, { type: "playerJoins", name: "Eva" });
-    const eva = joined.players.at(-1)!;
-    expect(shown(joined)).toEqual(["ana"]);
-    const shop = goOn(joined);
-    expect(shop.phase).toMatchObject({
-      kind: "shop",
-      order: ["bruno", "carla", eva.id, "ana"],
-    });
-    expect(handOf(shop, eva.id)).toEqual([]);
+    expect(act(held, { type: "playerJoins", name: "Eva" })).toBe(held);
   });
 });
 
 describe("players who come and go during the hold", () => {
-  it("a shown player who leaves and comes back is a new player with no card", () => {
+  it("a shown player who leaves can't come back while the other cards are shown", () => {
     const left = leave(next(tied()), "bruno");
-    const back = act(left, { type: "playerJoins", name: "bruno" });
-    const again = back.players.at(-1)!;
-    expect(again).toMatchObject({ name: "bruno", score: 0, hand: [] });
-    expect(again.id).not.toBe("bruno");
-    expect(shown(back)).toEqual(["ana"]);
-
-    const started = giveUp(goOn(back));
-    expect(started.phase.kind).toBe("turn");
-    expect(handOf(started, again.id)).toEqual([]);
+    expect(shown(left)).toEqual(["ana"]);
+    expect(act(left, { type: "playerJoins", name: "bruno" })).toBe(left);
   });
 
   it("the last shown player leaving from the menu starts the round stopped, with a whole clock", () => {

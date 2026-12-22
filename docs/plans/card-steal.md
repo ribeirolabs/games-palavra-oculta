@@ -48,7 +48,7 @@ Check: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:run`. Comm
 
 - Refuse (return `state`) when there is no marker for the thief or `choice.from` isn't its victim.
 - Refuse when the victim doesn't hold `choice.card` face up, or the thief already holds it.
-- Otherwise remove the card from the victim's hand and append the same `HeldCard` (face up, `roundsLeft` kept) to the thief's, straight into the hand, not through `giveCard`. Remove the marker and add `{ kind: "cardEarned", player: thief, card, source: "steal", fullHand: false }`.
+- Otherwise remove the card from the victim's hand and append the same `HeldCard` (face up, `roundsLeft` kept) to the thief's, straight into the hand, not through `giveCard`. Remove the marker and add `{ kind: "cardEarned", player: thief, card, source: "steal", waits: false }`.
 
 Check as above. Commit: `feat: take the chosen card with Card Steal`.
 
@@ -73,7 +73,7 @@ No type changes. A `card-steal` `ActiveEffect` marks the victim while `choosingS
 
 - Card Steal is registered: `getCard("card-steal")` has `type: "attack"`, `timing: "turn"`, `needs: "target"`.
 - Card Steal opens the card choice once it lands: `aim("bruno")` → phase `choosingSteal { play: { player: "ana", card: "card-steal" } }`, one `card-steal` effect from ana on bruno.
-- Card Steal takes the chosen card: then `chooseSteal { from: "bruno", card: "double" }` → ana's hand ends with `double` face up, bruno's hand is `[x-ray]`, no `card-steal` effect, phase `turn`, `turn.player` ana, one `cardEarned { source: "steal", fullHand: false }`.
+- Card Steal takes the chosen card: then `chooseSteal { from: "bruno", card: "double" }` → ana's hand ends with `double` face up, bruno's hand is `[x-ray]`, no `card-steal` effect, phase `turn`, `turn.player` ana, one `cardEarned { source: "steal", waits: false }`.
 - Only the attacked player's cards can be taken: carla holds `curse` face up → `chooseSteal { from: "carla", card: "curse" }` returns the same object.
 - A face-down defense can't be taken: sample state in `choosingSteal` with the marker on bruno, bruno holds a face-down `shield` → `chooseSteal { from: "bruno", card: "shield" }` returns the same object.
 - A card the thief already holds can't be taken: ana also holds `double` → `chooseSteal double` returns the same object.

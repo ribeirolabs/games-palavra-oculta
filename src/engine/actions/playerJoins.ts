@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { lastPlaceHold } from "../getting/last-place";
 import { cleanName, nameIsFree } from "../names";
 import type { ActionHandlers } from "../types";
 
@@ -6,6 +7,8 @@ export default {
   // screens.md: only at the end of a round, never during the shop.
   playerJoins(state, { name }) {
     if (state.phase.kind !== "roundEnd") return state;
+    // getting-cards.md: a shown or waiting card holds everything, joins too.
+    if (state.pendingCards.length > 0 || lastPlaceHold(state)) return state;
     if (state.players.length >= config.maxPlayers) return state;
     if (!nameIsFree(state.players, name)) return state;
 

@@ -341,3 +341,100 @@ describe("a held card only takes Continuar, whatever its source and room", () =>
     expect(handOf(swapped)).toEqual([prize.card, "double", handOf(s)[2]]);
   });
 });
+
+describe("the last round waits for a waiting card", () => {
+  /** The game's last round, the word one letter (E) from done. */
+  const lastRound = (hand: CardId[] = [], round: Partial<RoundState> = {}) => {
+    const s = table(hand, { revealed: allButE, ...round });
+    return {
+      ...s,
+      settings: {
+        ...s.settings,
+        gameEnd: { kind: "rounds" as const, rounds: s.roundNumber },
+      },
+    };
+  };
+  const next = (s: GameState, now = T + 5000) =>
+    act(s, { type: "nextRound" }, now);
+  const noStreak = (s: GameState): GameState => ({
+    ...s,
+    players: s.players.map((p) => (p.id === "ana" ? { ...p, streak: 0 } : p)),
+  });
+
+  it("on the last round the podium waits for Continuar on a held card", () => {
+    const s = callE(lastRound());
+    expect(s.phase.kind).toBe("roundEnd");
+    expect(next(s)).toBe(s);
+    const after = proceed(s, T + 1000);
+    expect(handOf(after)).toEqual([s.pendingCards[0]!.card]);
+    expect(next(after).phase.kind).toBe("podium");
+  });
+
+  it("on the last round the podium waits for Continuar on a held prize card", () => {
+    const s = callE(noStreak(lastRound([], { prizePosition: 5 })));
+    expect(s.pendingCards).toEqual([
+      expect.objectContaining({ source: "prize" }),
+    ]);
+    expect(next(s)).toBe(s);
+    expect(next(proceed(s, T + 1000)).phase.kind).toBe("podium");
+  });
+
+  it("on the last round a letter that earns a streak and a prize card gives two Continuars before the podium", () => {
+    const s = callE(lastRound([], { prizePosition: 5 }));
+    expect(next(s)).toBe(s);
+    const prize = proceed(s, T + 1000);
+    expect(prize.pendingCards).toEqual([
+      expect.objectContaining({ source: "prize" }),
+    ]);
+    expect(next(prize)).toBe(prize);
+    const after = proceed(prize, T + 2000);
+    expect(handOf(after)).toHaveLength(2);
+    expect(next(after).phase.kind).toBe("podium");
+  });
+
+  it("on the last round the podium waits for a full-hand choice", () => {
+    const s = callE(lastRound(["pressure", "double", "x-ray"]));
+    expect(isHeldCard(s.pendingCards[0]!, s.players)).toBe(false);
+    expect(next(s)).toBe(s);
+    const kept = act(
+      s,
+      {
+        type: "resolveIncomingCard",
+        pending: s.pendingCards[0]!.id,
+        discard: "new",
+      },
+      T + 1000,
+    );
+    expect(next(kept).phase.kind).toBe("podium");
+  });
+});
+
+describe("a player joining at the round end waits", () => {
+  const join = (s: GameState) =>
+    act(s, { type: "playerJoins", name: "Davi" }, T + 1000);
+  const joined = (s: GameState) => s.players.some((p) => p.name === "Davi");
+
+  it("a player joining at the round end waits for Continuar on a held card", () => {
+    const s = callE(table([], { revealed: allButE }));
+    expect(s.phase.kind).toBe("roundEnd");
+    expect(join(s)).toBe(s);
+    expect(joined(join(proceed(s, T + 1000)))).toBe(true);
+  });
+
+  it("a player joining at the round end waits for a full-hand choice", () => {
+    const s = callE(
+      table(["pressure", "double", "x-ray"], { revealed: allButE }),
+    );
+    expect(s.pendingCards).toHaveLength(1);
+    expect(join(s)).toBe(s);
+  });
+
+  it("a player joining waits for Continuar on the last-place cards", () => {
+    const s = callE(table([], { revealed: allButE }));
+    const shown = {
+      ...proceed(s, T + 1000),
+      heldBack: [{ kind: "lastPlaceCards" as const, players: ["bruno"] }],
+    };
+    expect(join(shown)).toBe(shown);
+  });
+});

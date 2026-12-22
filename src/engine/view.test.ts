@@ -368,7 +368,7 @@ describe("hidden defenses", () => {
       player: "ana",
       card,
       source: "streak" as const,
-      fullHand: false,
+      waits: false,
     });
     const view = publicView(
       makeState({ events: [earned(1, "capture"), earned(2, "toll")] }),
