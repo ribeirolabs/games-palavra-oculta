@@ -1,71 +1,136 @@
-import { HostControls } from "../../../components/HostControls/HostControls";
+import {
+  HostControls,
+  type HostAction,
+} from "../../../components/HostControls/HostControls";
 import { Shop } from "../../../components/Shop/Shop";
-import { Stage } from "../../../components/Stage/Stage";
-import type { Phase } from "../../../engine/types";
+import { config } from "../../../engine/config";
+import type { Phase, ShopOption } from "../../../engine/types";
+import { useRevealing } from "../../../hooks/useRevealing";
 import { useShortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
 import { t } from "../../../i18n";
 import type { Moment, MomentProps } from "../../moment";
+import { isCovered } from "../covered";
+import { PausedLine } from "../PausedLine";
+import { SingleStage } from "../SingleScreen";
+import { undoAction } from "../undoAction";
 
 type ShopPhase = Extract<Phase, { kind: "shop" }>;
 
-/** Plain fallback until `wire-shop`: no buying, only Pular; the timer skips too. */
-function ShopFallback({
+const options = ["defense", "common", "uncommon", "rare"] as const;
+
+const optionName = (option: ShopOption) =>
+  option === "defense"
+    ? t("i18n-cards.type.defense")
+    : t(`i18n-cards.rarity.${option}`);
+
+/** The shopping round over the stage: the buyer's options, then which card leaves with a full hand. Esc skips. */
+const ShopMoment: Moment = (props) => {
+  // Before the return: it must be mounted when the scene starts.
+  const revealing = useRevealing(props.view);
+  return props.view.phase.kind === "shop" ? (
+    <Buyer {...props} phase={props.view.phase} revealing={revealing} />
+  ) : null;
+};
+
+export default ShopMoment;
+
+function Buyer({
   view,
   dispatch,
+  onCardClick,
   phase,
-}: MomentProps & { phase: ShopPhase }) {
+  revealing,
+}: MomentProps & { phase: ShopPhase; revealing: boolean }) {
   const now = useNow();
-  const covered =
-    view.pendingCards.length > 0 ||
-    view.cardDetails !== null ||
-    view.pauseReasons.includes("menu");
-  const skip = () => dispatch({ type: "shopSkip" });
-  useShortcuts(covered ? {} : { Escape: skip }, { capture: true });
+  const covered = isCovered(view);
+  // The engine refuses shop choices under the host's pause.
+  const paused = view.pauseReasons.includes("manual");
+  // While the TV still plays the last scene, nothing is chosen.
+  const locked = paused || revealing;
   const player = view.players.find((p) => p.id === phase.order[phase.index]);
+  const full = (player?.hand.length ?? 0) >= config.handSize;
+  const option = full ? phase.option : null;
+
+  const choose = (o: ShopOption) => {
+    dispatch({ type: "shopChoose", option: o });
+    if (!full) dispatch({ type: "shopBuy" });
+  };
+  const discard = (i: number) => dispatch({ type: "shopBuy", discard: i });
+  const back = () => dispatch({ type: "shopChoose", option: null });
+  const skip = () => dispatch({ type: "shopSkip" });
+  const resume = () =>
+    dispatch({ type: "setPause", reason: "manual", paused: false });
+  useShortcuts(
+    covered ? {} : paused ? { Space: resume } : locked ? {} : { Escape: skip },
+    { capture: true },
+  );
+
+  const skipAction: HostAction = {
+    label: t("ui-shop.skip"),
+    keys: [t("ui-host-controls.keyEsc")],
+    shortcut: "Escape",
+    tone: "neutral",
+    disabled: locked,
+    onClick: skip,
+  };
+  const menu = () =>
+    dispatch({ type: "setPause", reason: "menu", paused: true });
 
   return (
     <div className="fixed inset-0" inert={covered}>
-      <Stage
-        players={null}
-        word={null}
-        info={null}
-        footer={null}
+      <SingleStage
+        view={view}
+        inert={covered}
         overlay={
           player && (
             <Shop
               player={player}
               prices={view.settings.shopPrices}
-              option={phase.option}
+              option={option}
               timer={view.countdown}
               now={now}
-              onSkip={skip}
+              onChoose={locked ? undefined : choose}
+              onDiscard={locked ? undefined : discard}
+              onBack={locked ? undefined : back}
+              onSkip={locked ? undefined : skip}
+              onOpenCard={(i) => onCardClick?.(player.id, i)}
             />
           )
         }
         controls={
-          <HostControls
-            actions={[
-              {
-                label: t("ui-shop.skip"),
-                keys: [t("ui-host-controls.keyEsc")],
-                shortcut: "Escape",
-                onClick: skip,
-              },
-            ]}
-            onMenu={() =>
-              dispatch({ type: "setPause", reason: "menu", paused: true })
-            }
-          />
+          paused ? (
+            <PausedLine view={view} dispatch={dispatch} />
+          ) : (
+            <HostControls
+              status={
+                option === null ? undefined : { text: t("ui-shop.whichLeaves") }
+              }
+              actions={[
+                ...(option === null
+                  ? options.map((o): HostAction => ({
+                      label: optionName(o),
+                      disabled:
+                        locked ||
+                        !player ||
+                        view.settings.shopPrices[o] > player.score,
+                      onClick: () => choose(o),
+                    }))
+                  : [
+                      {
+                        label: t("ui-shop.back"),
+                        disabled: locked,
+                        onClick: back,
+                      },
+                    ]),
+                skipAction,
+                undoAction(view, dispatch),
+              ]}
+              onMenu={menu}
+            />
+          )
         }
       />
     </div>
   );
 }
-
-const ShopMoment: Moment = (props) =>
-  props.view.phase.kind === "shop" ? (
-    <ShopFallback {...props} phase={props.view.phase} />
-  ) : null;
-
-export default ShopMoment;
