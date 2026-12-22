@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -24,13 +25,13 @@ import {
   NOTICE_IN,
   NOTICE_OUT,
   NOTICE_RISE,
+  noticeCloses,
   noticeFollows,
-  SHOP_NOTICE,
-  SHOP_NOTICE_CLOSED,
+  noticeFrom,
+  noticeSeconds,
   skipSeconds,
   TAP,
   VEIL_IN,
-  type ShopEvent,
 } from "./anim-shop-skip.timing";
 import {
   ease,
@@ -84,35 +85,36 @@ export default function ShopSkipAnimation({
 
   if (!scene || reduced) return null;
   if (scene.kind === "skip") return <Skip scene={scene} onDone={onDone} />;
-  if (scene.kind === "noticeIn")
-    return <NoticeIn scene={scene} onDone={onDone} />;
-  return <NoticeOut onDone={onDone} />;
+  return <NoticeIn scene={scene} onDone={onDone} />;
 }
 
-/** Everything drawn, frozen at mount. */
-function read(e: ShopEvent, view: PublicView, before: PublicView | null) {
+/** Everything drawn, frozen at mount. `before` is the view before the action. */
+function read(e: PublicGameEvent, view: PublicView, before: PublicView | null) {
   const prices = view.settings.shopPrices;
-  if (e.kind === "shopSkipped") return readSkip(e, view, prices);
-  if (e.kind === SHOP_NOTICE_CLOSED) return { kind: "noticeOut" as const };
-  if (e.kind !== SHOP_NOTICE) return null;
-  const events: readonly ShopEvent[] = view.events;
-  const bought = events.some((x) => x.id < e.id && x.kind === "shopBought");
-  // Mid-shop, the last shopper's table is still up: it closes first.
+  if (e.kind !== "shopSkipped") return null;
+  if (e.player !== null) return readSkip(e, view, prices);
+  const from = noticeFrom(e, view, before);
+  // Mid-shop, the last shopper's table is still up: it closes first. The
+  // skipper, or whoever was shopping before the action.
+  const skipped = view.events.find(
+    (x) => x.id < e.id && x.kind === "shopSkipped" && x.player !== null,
+  );
+  const phase = before?.phase;
+  const id =
+    skipped?.kind === "shopSkipped"
+      ? skipped.player
+      : phase?.kind === "shop"
+        ? phase.order[phase.index]
+        : undefined;
   const shopper =
-    !bought && before?.phase.kind === "shop"
-      ? before.players.find(
-          (p) =>
-            before.phase.kind === "shop" &&
-            p.id === before.phase.order[before.phase.index],
-        )
+    from === "shop"
+      ? (before?.players ?? view.players).find((p) => p.id === id)
       : undefined;
   return {
     kind: "noticeIn" as const,
-    from: bought
-      ? ("purchase" as const)
-      : shopper
-        ? ("shop" as const)
-        : ("opening" as const),
+    // No table to close when the shopper can't be found.
+    from: from === "shop" && !shopper ? ("purchase" as const) : from,
+    length: noticeSeconds(from),
     shopper: shopper && { player: shopper, timer: timerOf(shopper, prices) },
     prices,
   };
@@ -122,7 +124,6 @@ const timerOf = (player: PublicPlayer, prices: Prices, left = 12) =>
   isBroke(player, prices) ? null : clock(left);
 
 function readSkip(event: Skipped, view: PublicView, prices: Prices) {
-  if (event.player === null) return null;
   const skipper = view.players.find((p) => p.id === event.player);
   const { phase } = view;
   const next =
@@ -142,7 +143,7 @@ function readSkip(event: Skipped, view: PublicView, prices: Prices) {
   };
 }
 
-type SkipScene = Extract<ReturnType<typeof readSkip>, { kind: "skip" }>;
+type SkipScene = ReturnType<typeof readSkip>;
 type NoticeInScene = Extract<
   NonNullable<ReturnType<typeof read>>,
   { kind: "noticeIn" }
@@ -393,7 +394,7 @@ export function ShopNotice() {
   const s = shopStyles();
   return (
     <div className="absolute inset-x-0 top-100.5 text-center font-ui">
-      <div className={s.title()}>{t("shop-leave-rules.nobody")}</div>
+      <div className={s.title()}>{t("shop-leave-rules.nobodyCanBuy")}</div>
       <div className={s.points()}>{t("shop-leave-rules.roundStarts")}</div>
       <div className="mt-11 flex justify-center">
         <div className={s.skip()}>
@@ -444,7 +445,7 @@ function NoticeIn({
   const copy = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
   const notice = useRef<HTMLDivElement>(null);
-  const { from, shopper } = scene;
+  const { from, shopper, length } = scene;
 
   useLayoutEffect(() => {
     const layer = root.current;
@@ -463,9 +464,9 @@ function NoticeIn({
     track(play, notice.current, { translate: "0 30px", opacity: 0 }, [
       [at, NOTICE_RISE, { translate: "0 0", opacity: 1 }, out],
     ]);
-    after(at + NOTICE_RISE, onDone);
+    after(length, onDone);
     return stop;
-  }, [from, shopper, onDone]);
+  }, [from, shopper, length, onDone]);
 
   return (
     <div ref={root} className="absolute inset-0">
@@ -496,5 +497,25 @@ function NoticeOut({ onDone }: { onDone: () => void }) {
     return stop;
   }, [onDone]);
 
-  return <NoticeLayer veil={veil} notice={notice} />;
+  return (
+    <div data-part="notice-exit" className="absolute inset-0">
+      <NoticeLayer veil={veil} notice={notice} />
+    </div>
+  );
+}
+
+/**
+ * Continuar's action sends no event, so this watches the views: once the
+ * notice was up and the shop is over, it plays the exit over the round.
+ */
+export function ShopNoticeExit({ view }: { view: PublicView }) {
+  const [last, setLast] = useState(view);
+  const [exits, setExits] = useState(0);
+  const [done, setDone] = useState(0);
+  if (last !== view) {
+    setLast(view);
+    if (noticeCloses(last, view) && !reducedMotion()) setExits(exits + 1);
+  }
+  const onDone = useCallback(() => setDone(exits), [exits]);
+  return exits > done ? <NoticeOut key={exits} onDone={onDone} /> : null;
 }

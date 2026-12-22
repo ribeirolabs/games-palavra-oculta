@@ -28,10 +28,9 @@ import {
 } from "../animations/anim-round-end.timing";
 import {
   closesShop,
-  isPlaceholder,
   NOTICE_OUT,
+  noticeCloses,
   SHOP_CLOSE,
-  SHOP_NOTICE_CLOSED,
 } from "../animations/anim-shop-skip.timing";
 import {
   boughtSeconds,
@@ -364,8 +363,6 @@ function secondsToRound(
   view: PublicView,
   reduced: boolean,
 ): number {
-  // The notice's Continuar: it leaves and the veil lifts.
-  if (isPlaceholder(event, SHOP_NOTICE_CLOSED)) return reduced ? 0 : NOTICE_OUT;
   switch (event.kind) {
     case "lastPlaceClosed":
       return reduced ? 0 : CLOSE;
@@ -404,9 +401,11 @@ export function roundStartSounds(
   if (!state.turn || state.usedWords.length <= before.usedWords.length)
     return [];
   const view = publicView(state);
+  // The notice's Continuar sends no event: it leaves, and the veil lifts.
+  const notice = noticeCloses(before, state) && !reduced ? NOTICE_OUT : 0;
   const at = view.events.reduce(
     (sum, event) => sum + secondsToRound(event, view, reduced),
-    0,
+    notice,
   );
   return [{ name: "round-start", at, speed: 1 }];
 }

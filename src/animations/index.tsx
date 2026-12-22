@@ -12,11 +12,7 @@ import { activePlayer } from "../engine/view";
 import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
-import {
-  SHOP_NOTICE,
-  SHOP_NOTICE_CLOSED,
-  type ShopPlaceholderKind,
-} from "./anim-shop-skip.timing";
+import { ShopNoticeExit } from "./anim-shop-skip";
 import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
 import { SelfPlay } from "./SelfPlay";
@@ -40,7 +36,7 @@ export interface AnimationProps {
 type AnimationFiles = Partial<Record<string, ComponentType<AnimationProps>>>;
 
 /** The file that plays each event kind. */
-const fileFor: Record<GameEvent["kind"] | ShopPlaceholderKind, string> = {
+const fileFor: Record<GameEvent["kind"], string> = {
   letterRevealed: "anim-letter",
   letterMissed: "anim-letter",
   cardEarned: "anim-earn-card",
@@ -58,8 +54,6 @@ const fileFor: Record<GameEvent["kind"] | ShopPlaceholderKind, string> = {
   allOrNothingEnded: "anim-played-card",
   shopBought: "anim-shop",
   shopSkipped: "anim-shop-skip",
-  [SHOP_NOTICE]: "anim-shop-skip",
-  [SHOP_NOTICE_CLOSED]: "anim-shop-skip",
   lastPlaceShown: "anim-last-place",
   lastPlaceClosed: "anim-last-place",
   incomingCardResolved: "anim-discard",
@@ -148,6 +142,8 @@ function useHiddenResults(
   }, [marker, view, playing]);
 }
 
+const ids = (view: PublicView) => view.events.map((e) => e.id).join();
+
 /**
  * Plays the events of the last action, one at a time, in order. Events seen
  * on mount don't play, and an empty list (after an undo) resets the ids seen,
@@ -173,7 +169,13 @@ export function AnimationQueue({
     view: PublicView;
     before: PublicView | null;
   }>({ view, before: null });
-  if (views.view !== view) setViews({ view, before: views.view });
+  // Pinned per action: a later view with the same events, as a clock tick
+  // gives, keeps the view from before the action.
+  if (views.view !== view)
+    setViews({
+      view,
+      before: ids(view) === ids(views.view) ? views.before : views.view,
+    });
 
   const event = view.events.find(
     (event) => event.id > lastId && files[fileFor[event.kind]],
@@ -278,6 +280,7 @@ export function Animations({
       <CancelPlay view={view} />
       <UndoPlay view={view} />
       <SelfPlay view={view} />
+      <ShopNoticeExit view={view} />
     </AnimationLayer>
   );
 }
