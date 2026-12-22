@@ -37,7 +37,7 @@ export function useSounds(
   // scene, about 0.3 s; here only for the view right after.
   const closed = useRef<ReturnType<typeof closedDetails>>(null);
   // The sword of an attack's board: only an undo stops it, never the pick.
-  const sword = useRef<(() => void) | null>(null);
+  const sword = useRef<{ stop: () => void; player: string } | null>(null);
   const playNew = useEffectEvent(() => {
     const details = last.current.cardDetails ?? closed.current;
     const fromDetails = playedFromDetails(details, last.current, view);
@@ -49,7 +49,9 @@ export function useSounds(
     const opens = fresh.flatMap((event) =>
       attackOpenSounds(event, view, reducedMotion()),
     );
-    if (opens.length > 0) sword.current = play(opens);
+    const player = view.turn?.player;
+    if (opens.length > 0 && player)
+      sword.current = { stop: play(opens), player };
     seen.current = highest;
     return cues.length > 0 ? play(cues) : undefined;
   });
@@ -74,16 +76,17 @@ export function useSounds(
   // A card's help still to come, and the scene it waits for: it drops with it.
   const helping = useRef<{ stop: () => void; ground: string } | null>(null);
   const playEventless = useEffectEvent(() => {
-    // An undo empties the events and leaves the pick. A pick that opens a
-    // countdown has no events either, so it is told apart: the sword must
-    // sound the same whatever the target holds.
+    // An undo gives the card back. A pick, a pause or a defense never grows
+    // the attacker's hand, so the sword sounds the same whatever the target holds.
+    const handOf = (v: PublicView, id: string) =>
+      v.players.find((p) => p.id === id)?.hand.length ?? 0;
     if (
       sword.current &&
       view.events.length === 0 &&
-      view.phase.kind !== "choosingTarget" &&
-      view.lastActionType !== "chooseTarget"
+      handOf(view, sword.current.player) >
+        handOf(last.current, sword.current.player)
     ) {
-      sword.current();
+      sword.current.stop();
       sword.current = null;
     }
     if (helping.current && helping.current.ground !== ground(view)) {
@@ -101,7 +104,7 @@ export function useSounds(
     () => () => {
       helping.current?.stop();
       helping.current = null;
-      sword.current?.();
+      sword.current?.stop();
       sword.current = null;
     },
     [],

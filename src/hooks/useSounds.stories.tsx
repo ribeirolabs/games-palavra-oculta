@@ -29,11 +29,11 @@ function Listener({
 
 /** A game whose "aeroporto" lacks E, R and P, and what the hook asks the player for. */
 function Demo({ attack = false }: { attack?: boolean }) {
-  // The next letter gives a card. In an attack, Nina holds Block and Davi a Shield.
+  // The next letter gives a card. In an attack, Nina holds Block and Curse, and Davi a Shield.
   const [state, setState] = useState(() =>
     doubleGame(
       attack
-        ? { doubles: 0, streak: 2, hand: ["block"], defense: "shield" }
+        ? { doubles: 0, streak: 2, hand: ["block", "curse"], defense: "shield" }
         : { doubles: 0, streak: 2, hand: ["double", "extra-life"] },
       "split",
       Date.now(),
@@ -77,7 +77,7 @@ function Demo({ attack = false }: { attack?: boolean }) {
       (letter): [string, () => void] => [letter, () => call(letter)],
     ),
     ["Wrong word", () => act({ type: "guessWord", guess: "avião" })],
-    ...(["double", "extra-life", "block"] as const).map(
+    ...(["double", "extra-life", "block", "curse"] as const).map(
       (card): [string, () => void] => [
         card,
         () => act({ type: "playCard", player: "nina", card }),
@@ -331,6 +331,11 @@ export const Attack: Story = {
     await click("Undo", ["stop", "stop"]);
     await click("block", played);
     await click("Pick bia", ["stop", "attack-hit 0.3 x1"], "attackHit");
+    await click("Undo", ["stop", "stop"]);
+    // An undo whose state still names the last pick stops the sword too.
+    await click("block", played);
+    await click("Pick bia", ["stop", "attack-hit 0.3 x1"]);
+    await click("curse", ["stop", ...played]);
     await click("Undo", ["stop", "stop"]);
   },
 };
