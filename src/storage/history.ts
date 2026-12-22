@@ -17,8 +17,9 @@ export const noHistory: ReadonlySet<ActionInput["type"]> = new Set([
 ]);
 
 /**
- * The choices that finish a card play: they add no entry, so undo goes back to
- * before the card in one press. Unlike `noHistory`, `lastAction` still names
+ * The choices that finish a card play, and the shop's purchase after its
+ * choice: they add no entry, so undo goes back to before the card or the
+ * choice in one press. Unlike `noHistory`, `lastAction` still names
  * them (X-Ray's animation reads `choosePosition`).
  */
 export const followUp: ReadonlySet<ActionInput["type"]> = new Set([
@@ -27,6 +28,7 @@ export const followUp: ReadonlySet<ActionInput["type"]> = new Set([
   "chooseLetter",
   "chooseSteal",
   "chooseRedirectTarget",
+  "shopBuy",
 ]);
 
 /** Start a new game: they empty the history and add no entry. */
