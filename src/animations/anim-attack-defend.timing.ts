@@ -10,6 +10,8 @@ export const LUNGE = 0.48;
 /** When the attack meets the defense, per outcome. */
 export const DEFENDED_CLASH = LUNGE_AT + LUNGE;
 export const HIT_CLASH = 0.54;
+/** With no countdown, when the card lands on the target's name. */
+export const DIRECT_HIT = 0.6;
 
 /** When the copy opens onto the stage, per outcome. */
 export const SHIELD_EXIT = DEFENDED_CLASH + 2.7;
