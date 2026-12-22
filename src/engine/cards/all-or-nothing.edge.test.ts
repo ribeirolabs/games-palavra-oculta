@@ -410,7 +410,7 @@ describe("all-or-nothing edge cases", () => {
         id: 99,
         player: "ana",
         card: "shield",
-        source: "prize",
+        source: "shop",
       } as const;
       const waiting = { ...turn(), pendingCards: [pending], nextId: 100 };
       expect(reduce(waiting, aon)).toBe(waiting);
