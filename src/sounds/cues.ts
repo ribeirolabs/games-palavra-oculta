@@ -11,6 +11,7 @@ import {
   TRAY_FLIP_AT,
 } from "../animations/anim-earn-card.timing";
 import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
+import { LANDS_AT } from "../animations/anim-played-card.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -35,7 +36,8 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
-import { selfPlay } from "../animations/self-play";
+import { LANDED_AT } from "../animations/card-details.timing";
+import { selfPlay, SG, VD } from "../animations/self-play";
 import {
   missedGuess,
   moves,
@@ -62,6 +64,8 @@ const names = [
   "word-wrong",
   "card-turn",
   "card-play",
+  "card-help",
+  "boost",
   "card-arrive",
   "points-up",
   "streak-step",
@@ -138,6 +142,7 @@ function sceneSounds(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
+  fromDetails: boolean,
 ): Cue[] {
   switch (event.kind) {
     case "letterRevealed": {
@@ -279,9 +284,14 @@ function sceneSounds(
         ...(earned.card.faceDown || reduced ? [] : [cardTurn(flipAt)]),
       ];
     }
-    case "cardPlayed":
     case "doublePlayed":
-    case "allOrNothingPlayed":
+    case "allOrNothingPlayed": {
+      // The icon reaches the word's value, after the big card lands when it came from its details.
+      const lands =
+        secondsBefore(event, view) + LANDS_AT + (fromDetails ? LANDED_AT : 0);
+      return [cardPlay, { name: "boost", at: lands, speed: 1 }];
+    }
+    case "cardPlayed":
     case "lettersRemoved":
       return [cardPlay];
     case "attackHit": {
@@ -315,8 +325,10 @@ export function soundsFor(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
+  /** The card was played from its open details, by `playedFromDetails`. */
+  fromDetails = false,
 ): Cue[] {
-  const cues = sceneSounds(event, view, reduced);
+  const cues = sceneSounds(event, view, reduced, fromDetails);
   return reduced
     ? cues
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)
@@ -362,9 +374,20 @@ export const wrongWordSounds = (before: PublicView, view: PublicView): Cue[] =>
     ? []
     : [{ name: "word-wrong", at: 0, speed: 1 }];
 
-/** A Second Chance or an Extra Life played, at once. No event says it. */
-export const selfPlaySounds = (before: PublicView, view: PublicView): Cue[] =>
-  selfPlay(before, view) ? [cardPlay] : [];
+/**
+ * A Second Chance or an Extra Life played, at once, and its help as the card
+ * lands. No event says it. With reduced motion, both at once.
+ */
+export function selfPlaySounds(
+  before: PublicView,
+  view: PublicView,
+  reduced: boolean,
+): Cue[] {
+  const scene = selfPlay(before, view);
+  if (!scene) return [];
+  const at = reduced ? 0 : scene.card === "second-chance" ? SG.fly : VD.fly;
+  return [cardPlay, { name: "card-help", at, speed: 1 }];
+}
 
 /** How long an event's scene covers the round that its action started. */
 function secondsToRound(

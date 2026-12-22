@@ -11,13 +11,18 @@ import { discardSteps } from "../animations/anim-discard.timing";
 import { FLIP_AT, HELD_LENGTH } from "../animations/anim-earn-card.timing";
 import { CLOSE } from "../animations/anim-last-place.timing";
 import { letterSteps } from "../animations/anim-letter.timing";
-import { DROP, endedSeconds } from "../animations/anim-played-card.timing";
+import {
+  DROP,
+  endedSeconds,
+  LANDS_AT,
+} from "../animations/anim-played-card.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
 import {
   boughtSeconds,
   shopHold,
   shopSteps,
 } from "../animations/anim-shop.timing";
+import { LANDED_AT } from "../animations/card-details.timing";
 import { allCards } from "../engine/cards";
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
@@ -993,14 +998,31 @@ describe("a wrong word guess", () => {
 
 describe("a card played from a hand", () => {
   /** What the change plays, apart from the turn passing. */
-  const heard = (before: GameState, next: GameState, reduced = false) => [
-    ...allOf(hostView(next), reduced),
-    ...rounded(selfPlaySounds(hostView(before), hostView(next))),
-  ];
+  const heard = (
+    before: GameState,
+    next: GameState,
+    reduced = false,
+    fromDetails = false,
+  ) => {
+    const view = hostView(next);
+    return [
+      ...rounded(
+        view.events.flatMap((e) => soundsFor(e, view, reduced, fromDetails)),
+      ),
+      ...rounded(selfPlaySounds(hostView(before), view, reduced)),
+    ];
+  };
   const once = [["card-play", 0, 1]];
+  const boosted = [
+    ["card-play", 0, 1],
+    ["boost", LANDS_AT, 1],
+  ];
+  const boosts = ["double", "all-or-nothing"] as const;
+  const helpers: CardId[] = ["second-chance", "extra-life"];
   const ids = allCards()
     .filter((c) => c.timing !== "defense" && c.id !== "cut-in")
-    .map((c) => c.id);
+    .map((c) => c.id)
+    .filter((id) => !helpers.includes(id));
   /** The state before the card is played, and after. */
   const played = (card: CardId): [GameState, GameState] => {
     // All or Nothing needs a point of this round to bet.
@@ -1023,19 +1045,153 @@ describe("a card played from a hand", () => {
   };
   const names = (cues: ReturnType<typeof heard>) => cues.map(([name]) => name);
 
-  test.each(ids)("%s sounds once, at once, and its undo is silent", (card) => {
-    const [before, next] = played(card);
-    expect(next.players[0]!.hand).toEqual([]);
-    expect(heard(before, next)).toEqual(once);
-    expect(heard(before, next, true)).toEqual(once);
-    expect(heard(next, undone(before, next))).toEqual([]);
-    // The menu empties the events, and nothing sounds again.
-    const menu = after(next, {
-      type: "setPause",
-      reason: "menu",
-      paused: true,
+  test.each(ids.filter((id) => !(boosts as readonly CardId[]).includes(id)))(
+    "%s sounds once, at once, and its undo is silent",
+    (card) => {
+      const [before, next] = played(card);
+      expect(next.players[0]!.hand).toEqual([]);
+      expect(heard(before, next)).toEqual(once);
+      expect(heard(before, next, true)).toEqual(once);
+      expect(heard(next, undone(before, next))).toEqual([]);
+      // The menu empties the events, and nothing sounds again.
+      const menu = after(next, {
+        type: "setPause",
+        reason: "menu",
+        paused: true,
+      });
+      expect(heard(next, menu)).toEqual([]);
+    },
+  );
+
+  test.each(boosts)(
+    "%s boosts as its icon reaches the word's value, and its undo is silent",
+    (card) => {
+      const [before, next] = played(card);
+      expect(next.players[0]!.hand).toEqual([]);
+      expect(heard(before, next)).toEqual(boosted);
+      expect(heard(before, next, true)).toEqual([
+        ["card-play", 0, 1],
+        ["boost", 0, 1],
+      ]);
+      expect(heard(next, undone(before, next))).toEqual([]);
+      const menu = after(next, {
+        type: "setPause",
+        reason: "menu",
+        paused: true,
+      });
+      expect(heard(next, menu)).toEqual([]);
+    },
+  );
+
+  test.each(boosts)(
+    "%s from its details boosts once the big card lands",
+    (card) => {
+      const [before, next] = played(card);
+      expect(heard(before, next, false, true)).toEqual([
+        ["card-play", 0, 1],
+        ["boost", seconds(LANDED_AT + LANDS_AT), 1],
+      ]);
+      expect(heard(before, next, true, true)).toEqual([
+        ["card-play", 0, 1],
+        ["boost", 0, 1],
+      ]);
+    },
+  );
+
+  test("a boost that pays off or is lost makes no boost", () => {
+    const won = guess(
+      game({ streak: 2 }, { effects: [effect("double", "ana", 0)] }),
+    );
+    const lost = nobody([effect("all-or-nothing", "ana", 0)]);
+    expect(kinds(won)).toContain("doubleEnded");
+    expect(kinds(lost)).toContain("allOrNothingEnded");
+    for (const view of [won, lost])
+      expect(names(allOf(view))).not.toContain("boost");
+  });
+
+  const helped = [
+    ["card-play", 0, 1],
+    ["card-help", 0.5, 1],
+  ];
+  const atOnce = [
+    ["card-play", 0, 1],
+    ["card-help", 0, 1],
+  ];
+  const use = (state: GameState, card: CardId, now = 0) =>
+    reduce(state, { type: "playCard", player: "ana", card, now, seed: 1 });
+
+  test.each(helpers)(
+    "%s helps as it lands, at once with reduced motion, and its undo is silent",
+    (card) => {
+      const [before, next] = played(card);
+      expect(next.players[0]!.hand).toEqual([]);
+      expect(heard(before, next)).toEqual(helped);
+      expect(heard(before, next, true)).toEqual(atOnce);
+      expect(heard(next, undone(before, next))).toEqual([]);
+      const menu = after(next, {
+        type: "setPause",
+        reason: "menu",
+        paused: true,
+      });
+      expect(heard(next, menu)).toEqual([]);
+    },
+  );
+
+  test("Second Chance helps after a wrong word, with a Double, and when the host plays it at zero", () => {
+    const missedWord = after(
+      round3({ hand: held("second-chance") }),
+      guessWrong,
+    );
+    expect(missedWord.phase.kind).toBe("afterMiss");
+    expect(heard(missedWord, use(missedWord, "second-chance"))).toEqual(helped);
+
+    const doubled = after(round3({ hand: held("double", "second-chance") }), {
+      type: "playCard",
+      player: "ana",
+      card: "double",
     });
-    expect(heard(next, menu)).toEqual([]);
+    const missed = after(doubled, wrong);
+    expect(missed.phase.kind).toBe("afterMiss");
+    expect(heard(missed, use(missed, "second-chance"))).toEqual(helped);
+
+    const [missedLetter] = played("second-chance");
+    // Long after the pause reached zero, waiting for the host.
+    const late = use(missedLetter, "second-chance", 60_000);
+    expect(late.phase.kind).toBe("turn");
+    expect(heard(missedLetter, late)).toEqual(helped);
+  });
+
+  test("Not using Second Chance is silent", () => {
+    const [missed] = played("second-chance");
+    expect(heard(missed, after(missed, { type: "declineAfterMiss" }))).toEqual(
+      [],
+    );
+  });
+
+  test("a second Extra Life helps too, and one played from its details", () => {
+    const [, one] = played("extra-life");
+    const again: GameState = {
+      ...one,
+      players: one.players.map((p) =>
+        p.id === "ana" ? { ...p, hand: held("extra-life") } : p,
+      ),
+    };
+    const two = use(again, "extra-life");
+    const limit = (state: GameState) =>
+      hostView(state).players[0]!.maxWrongGuesses;
+    expect(limit(two)).toBe(limit(one) + 1);
+    expect(heard(again, two)).toEqual(helped);
+
+    const start = round3({ hand: held("block", "extra-life") });
+    const open = after(start, {
+      type: "openCardDetails",
+      details: { owner: "ana", index: 1 },
+    });
+    expect(open.cardDetails).not.toBeNull();
+    const closed = after(open, { type: "closeCardDetails" });
+    const fromDetails = use(closed, "extra-life");
+    expect(fromDetails.players[0]!.hand).toEqual(held("block"));
+    expect(heard(closed, fromDetails)).toEqual(helped);
   });
 
   test("doesn't sound again when its choice is made", () => {
@@ -1064,7 +1220,11 @@ describe("a card played from a hand", () => {
       player: "ana",
       card: "double",
     });
-    expect(heard(again, two)).toEqual(once);
+    expect(heard(again, two)).toEqual(boosted);
+    expect(heard(again, two, false, true)).toEqual([
+      ["card-play", 0, 1],
+      ["boost", seconds(LANDED_AT + LANDS_AT), 1],
+    ]);
 
     const turn = round3({}, {}, { hand: held("pressure") });
     const pressed = after(turn, {
