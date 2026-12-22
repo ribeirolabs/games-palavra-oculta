@@ -21,10 +21,18 @@ function broke(state: GameState, id: PlayerId): boolean {
   return player !== undefined && player.score < cheapest(state);
 }
 
-function startShopTimer(state: GameState, now: number): GameState {
+/**
+ * Owner decision 222: after a purchase or a skip, the 15 seconds start when
+ * the TV's scene ends, `waitMs` after `now`; `timeLeft` shows 15 until then.
+ */
+function startShopTimer(
+  state: GameState,
+  now: number,
+  waitMs: number,
+): GameState {
   if (state.phase.kind !== "shop") return state;
   const { order, index } = state.phase;
-  return startTimer(
+  const started = startTimer(
     state,
     "countdown",
     {
@@ -35,6 +43,16 @@ function startShopTimer(state: GameState, now: number): GameState {
     },
     now,
   );
+  const timer = started.countdown;
+  if (!timer || timer.endsAt === null || waitMs === 0) return started;
+  return {
+    ...started,
+    countdown: {
+      ...timer,
+      endsAt: timer.endsAt + waitMs,
+      heldUntil: now + waitMs,
+    },
+  };
 }
 
 /** The "nobody can buy" notice: nobody has a turn and no clock runs. */
@@ -82,11 +100,18 @@ export const openShop: GiveCards = (state, meta) => {
   );
 };
 
-/** After a skip or a purchase: the next player's turn, or the round starts. */
-export function nextShopper(state: GameState, meta: ActionMeta): GameState {
+/**
+ * After a skip or a purchase: the next player's turn, its clock waiting
+ * `waitMs` for the TV's scene, or the round starts.
+ */
+export function nextShopper(
+  state: GameState,
+  meta: ActionMeta,
+  waitMs = 0,
+): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
-  return seatFrom(state, phase.index + 1, meta);
+  return seatFrom(state, phase.index + 1, meta, waitMs);
 }
 
 /**
@@ -98,6 +123,7 @@ function seatFrom(
   state: GameState,
   index: number,
   meta: ActionMeta,
+  waitMs = 0,
 ): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
@@ -109,7 +135,7 @@ function seatFrom(
   };
   return broke(state, id)
     ? { ...seated, countdown: null }
-    : startShopTimer(seated, meta.now);
+    : startShopTimer(seated, meta.now, waitMs);
 }
 
 /** Clears the shop clock and starts the round at `meta.now`, keeping this action's events. */

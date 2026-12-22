@@ -166,7 +166,7 @@ describe("broke players in the shop, edge cases", () => {
     expect(next.countdown).toBeNull();
   });
 
-  it("a shop price of 0 lets a player with no points buy, and the next one gets the clock at once", () => {
+  it("a shop price of 0 lets a player with no points buy, and the next one gets the clock after the purchase scene", () => {
     const prices = { ...sampleSettings.shopPrices, defense: 0 };
     const opened = act(
       atRoundEnd(
@@ -188,7 +188,7 @@ describe("broke players in the shop, edge cases", () => {
     expect(next.players.find((p) => p.id === "ana")?.hand).toHaveLength(1);
     expect(next.countdown).toMatchObject({
       owner: "bruno",
-      endsAt: 4000 + shopMs,
+      endsAt: 4000 + 4400 + shopMs,
     });
   });
 
