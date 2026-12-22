@@ -12,6 +12,8 @@ import { activePlayer } from "../engine/view";
 import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
+import { ShopNoticeExit } from "./anim-shop-skip";
+import { viewBefore } from "./anim-shop-skip.timing";
 import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
 import { SelfPlay } from "./SelfPlay";
@@ -52,7 +54,7 @@ const fileFor: Record<GameEvent["kind"], string> = {
   allOrNothingPlayed: "anim-played-card",
   allOrNothingEnded: "anim-played-card",
   shopBought: "anim-shop",
-  shopSkipped: "anim-shop",
+  shopSkipped: "anim-shop-skip",
   lastPlaceShown: "anim-last-place",
   lastPlaceClosed: "anim-last-place",
   incomingCardResolved: "anim-discard",
@@ -166,7 +168,8 @@ export function AnimationQueue({
     view: PublicView;
     before: PublicView | null;
   }>({ view, before: null });
-  if (views.view !== view) setViews({ view, before: views.view });
+  if (views.view !== view)
+    setViews({ view, before: viewBefore(views.view, views.before, view) });
 
   const event = view.events.find(
     (event) => event.id > lastId && files[fileFor[event.kind]],
@@ -271,6 +274,7 @@ export function Animations({
       <CancelPlay view={view} />
       <UndoPlay view={view} />
       <SelfPlay view={view} />
+      <ShopNoticeExit view={view} />
     </AnimationLayer>
   );
 }

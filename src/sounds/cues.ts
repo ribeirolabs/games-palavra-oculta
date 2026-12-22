@@ -34,6 +34,12 @@ import {
   TURN_AT,
 } from "../animations/anim-round-end.timing";
 import {
+  closesShop,
+  NOTICE_OUT,
+  noticeCloses,
+  SHOP_CLOSE,
+} from "../animations/anim-shop-skip.timing";
+import {
   boughtSeconds,
   boughtSteps,
   shopHold,
@@ -419,7 +425,11 @@ function secondsToRound(
     case "incomingCardResolved":
       return reduced ? 0 : discardSteps(event.discard, true).length;
     case "shopBought": {
-      if (!reduced) return boughtSeconds(event, view);
+      if (!reduced)
+        return (
+          boughtSeconds(event, view) +
+          (closesShop(event, view) ? SHOP_CLOSE : 0)
+        );
       // Its result still shows, without moving.
       const earned = view.events.find(
         (e) => e.kind === "cardEarned" && e.source === "shop",
@@ -486,9 +496,11 @@ export function roundStartSounds(
   if (!state.turn || state.usedWords.length <= before.usedWords.length)
     return [];
   const view = publicView(state);
+  // The notice's Continuar sends no event: it leaves, and the veil lifts.
+  const notice = noticeCloses(before, view) && !reduced ? NOTICE_OUT : 0;
   const at = view.events.reduce(
     (sum, event) => sum + secondsToRound(event, view, reduced),
-    0,
+    notice,
   );
   return [{ name: "round-start", at, speed: 1 }];
 }
