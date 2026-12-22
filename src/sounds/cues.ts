@@ -457,6 +457,8 @@ export function buyerSounds(
 ): Cue[] {
   if (
     view.phase.kind !== "shop" ||
+    // The "nobody can buy" notice has no buyer.
+    view.phase.nobodyCanBuy ||
     (before.phase.kind !== "roundEnd" &&
       shoppersLeft(before) <= shoppersLeft(view))
   )

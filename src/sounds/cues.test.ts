@@ -1857,6 +1857,43 @@ describe("the shop's buyers", () => {
     expect(buying(shopping(0), left)).toEqual(popAt(0));
   });
 
+  test("a broke player's turn pops too, with no clock", () => {
+    const before = shopping(0);
+    const broke = {
+      ...before,
+      players: before.players.map((p) =>
+        p.id === "bruno" ? { ...p, score: 0 } : p,
+      ),
+    };
+    const next = after(broke, { type: "shopSkip" });
+    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
+    expect(next.countdown).toBeNull();
+    expect(buying(broke, next)).toEqual([["turn-change", 0, 1]]);
+  });
+
+  test("the nobody-can-buy notice has no pop", () => {
+    const results = ended();
+    const poor = {
+      ...results,
+      players: results.players.map((p) => ({ ...p, score: 0 })),
+    };
+    const notice = after(poor, { type: "nextRound" });
+    expect(notice.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    expect(buying(poor, notice)).toEqual([]);
+
+    // The last one who could pay leaves.
+    const last = shopping(0);
+    const alone = {
+      ...last,
+      players: last.players.map((p) =>
+        p.id === "ana" ? p : { ...p, score: 0 },
+      ),
+    };
+    const left = after(alone, { type: "playerLeaves", player: "ana" });
+    expect(left.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    expect(buying(alone, left)).toEqual([]);
+  });
+
   test("an undo in the shop is silent", () => {
     const first = shopping(0);
     const second = after(first, { type: "shopSkip" });
@@ -1892,6 +1929,15 @@ describe("the shop's buyers", () => {
       expect(buying(before, next)).toEqual([]);
       expect(starting(before, next)).toHaveLength(1);
     }
+    const poor = {
+      ...ended(),
+      players: ended().players.map((p) => ({ ...p, score: 0 })),
+    };
+    const notice = after(poor, { type: "nextRound" });
+    const round = after(notice, { type: "closeNobodyCanBuy" });
+    expect(round.turn).not.toBeNull();
+    expect(buying(notice, round)).toEqual([]);
+    expect(starting(notice, round)).toHaveLength(1);
   });
 });
 
