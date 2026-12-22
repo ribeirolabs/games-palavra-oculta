@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState, sampleSettings } from "../fixtures";
+import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { config } from "./config";
 import { isDefense } from "./deck";
 import { NOBODY_CAN_BUY_MS } from "./getting/shop";
@@ -286,12 +286,13 @@ describe("the shop after the hold", () => {
   });
 
   it("a tied full hand chooses between Continuar and the shop, which gets its whole clock", () => {
-    const choosing = goOn(next(tied(withShop)), 50_000);
+    // The shop starts with carla, the first who can pay.
+    const round = makeRound({ startingPlayer: "bruno" });
+    const choosing = goOn(next({ ...tied(withShop), round }), 50_000);
     expect(choosing.phase.kind).toBe("roundEnd");
     expect(choosing.countdown).toBeNull();
     const shop = giveUp(choosing, 90_000);
     expect(shop.phase.kind).toBe("shop");
-    // ana and bruno are broke; carla can pay.
     expect(shop.countdown).toMatchObject({
       owner: "carla",
       remainingMs: config.shopSeconds * 1000,

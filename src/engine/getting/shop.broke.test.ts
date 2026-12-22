@@ -8,7 +8,7 @@ import {
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import type { Action, GameState, PlayerId } from "../types";
-import { BROKE_SCENE_MS, NOBODY_CAN_BUY_MS } from "./shop";
+import { NOBODY_CAN_BUY_MS } from "./shop";
 
 // The real `reduce`, from the round's end through the shop: shop.test.ts
 // mocks it for the whole file.
@@ -39,13 +39,6 @@ const nextRound: Action = { type: "nextRound", ...meta };
 /** Continuar on the last-place cards. */
 const goOn: Action = { type: "closeLastPlaceCards", ...meta };
 const skip: Action = { type: "shopSkip", ...meta };
-
-const brokeSkip = (player: PlayerId) => ({
-  id: expect.any(Number),
-  kind: "shopSkipped",
-  player,
-  reason: "broke",
-});
 
 const turnMs = sampleSettings.turnSeconds * 1000;
 
@@ -143,7 +136,7 @@ describe("shop with broke players", () => {
     expect(event).not.toHaveProperty("reason");
   });
 
-  it("a buy followed by broke players starts the round", () => {
+  it("a buy followed by broke players hands the shop to a clockless turn", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
       nextRound,
@@ -155,17 +148,52 @@ describe("shop with broke players", () => {
       { type: "shopChoose", option: "defense", ...meta },
       { type: "shopBuy", ...meta },
     );
-    expect(next.events.slice(0, 4)).toEqual([
-      expect.objectContaining({ kind: "shopBought", player: "ana" }),
-      expect.objectContaining({ kind: "cardEarned", player: "ana" }),
-      brokeSkip("bruno"),
-      brokeSkip("carla"),
+    expect(next.events.map((e) => e.kind)).toEqual([
+      "shopBought",
+      "cardEarned",
     ]);
-    expect(next.phase.kind).toBe("turn");
-    expect(next.roundNumber).toBe(2);
+    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
+    expect(next.countdown).toBeNull();
   });
 
-  it("a shopper who leaves hands over past broke players", () => {
+  it("a broke player's shop turn refuses a purchase", () => {
+    const opened = act(
+      atRoundEnd({ ana: 0, bruno: 10, carla: 10 }),
+      nextRound,
+      goOn,
+    );
+    expect(opened.phase).toMatchObject({ kind: "shop", index: 0 });
+    for (const option of ["defense", "common", "uncommon", "rare"] as const) {
+      expect(act(opened, { type: "shopChoose", option, ...meta })).toBe(opened);
+    }
+    expect(act(opened, { type: "shopBuy", ...meta })).toBe(opened);
+  });
+
+  it("a broke player's turn moves on only on a skip", () => {
+    const opened = act(
+      atRoundEnd({ ana: 0, bruno: 10, carla: 10 }),
+      nextRound,
+      goOn,
+    );
+    expect(opened.countdown).toBeNull();
+    const late: Action = {
+      type: "timerExpired",
+      timerId: "none",
+      now: 999999,
+      seed: 3,
+    };
+    expect(act(opened, late)).toBe(opened);
+    const next = act(opened, { type: "shopSkip", now: 4000, seed: 3 });
+    expect(next.events).toStrictEqual([
+      { id: expect.any(Number), kind: "shopSkipped", player: "ana" },
+    ]);
+    expect(next.countdown).toMatchObject({
+      owner: "bruno",
+      endsAt: 4000 + 15000,
+    });
+  });
+
+  it("a shopper who leaves hands over to a broke player's clockless turn", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 10, carla: 0, dani: 10 }),
       nextRound,
@@ -179,13 +207,14 @@ describe("shop with broke players", () => {
       now: 5000,
       seed: 3,
     });
-    expect(next.events).toEqual([brokeSkip("carla")]);
-    expect(next.phase).toMatchObject({ kind: "shop", option: null });
-    expect(next.countdown).toMatchObject({
-      owner: "dani",
-      endsAt: 5000 + BROKE_SCENE_MS + 15000,
+    expect(next.events).toEqual([]);
+    expect(next.phase).toMatchObject({
+      kind: "shop",
+      order: ["ana", "carla", "dani"],
+      index: 1,
+      option: null,
     });
-    expect(next.countdown?.id).not.toBe(atBruno.countdown?.id);
+    expect(next.countdown).toBeNull();
   });
 
   it("the same values give the same shop", () => {

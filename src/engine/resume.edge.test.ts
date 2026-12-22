@@ -196,6 +196,8 @@ describe("the last-place card while the shop is held back", () => {
         makePlayer("bruno", { score: 0, hand: [toHeldCard("double")] }),
         makePlayer("carla", { score: 5 }),
       ],
+      // The shop starts with carla, the one who can pay.
+      round: makeRound({ startingPlayer: "bruno" }),
     });
     const shown = act(state, { type: "nextRound" }, 30000);
     const held = act(shown, { type: "closeLastPlaceCards" }, 30000);
