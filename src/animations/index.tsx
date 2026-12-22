@@ -13,6 +13,7 @@ import { useFit } from "../hooks/useFit";
 import { t } from "../i18n";
 import { CancelPlay } from "./anim-cancel-play";
 import { ShopNoticeExit } from "./anim-shop-skip";
+import { viewBefore } from "./anim-shop-skip.timing";
 import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
 import { SelfPlay } from "./SelfPlay";
@@ -142,8 +143,6 @@ function useHiddenResults(
   }, [marker, view, playing]);
 }
 
-const ids = (view: PublicView) => view.events.map((e) => e.id).join();
-
 /**
  * Plays the events of the last action, one at a time, in order. Events seen
  * on mount don't play, and an empty list (after an undo) resets the ids seen,
@@ -169,13 +168,8 @@ export function AnimationQueue({
     view: PublicView;
     before: PublicView | null;
   }>({ view, before: null });
-  // Pinned per action: a later view with the same events, as a clock tick
-  // gives, keeps the view from before the action.
   if (views.view !== view)
-    setViews({
-      view,
-      before: ids(view) === ids(views.view) ? views.before : views.view,
-    });
+    setViews({ view, before: viewBefore(views.view, views.before, view) });
 
   const event = view.events.find(
     (event) => event.id > lastId && files[fileFor[event.kind]],

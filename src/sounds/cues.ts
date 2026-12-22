@@ -458,7 +458,7 @@ export function roundStartSounds(
     return [];
   const view = publicView(state);
   // The notice's Continuar sends no event: it leaves, and the veil lifts.
-  const notice = noticeCloses(before, state) && !reduced ? NOTICE_OUT : 0;
+  const notice = noticeCloses(before, view) && !reduced ? NOTICE_OUT : 0;
   const at = view.events.reduce(
     (sum, event) => sum + secondsToRound(event, view, reduced),
     notice,

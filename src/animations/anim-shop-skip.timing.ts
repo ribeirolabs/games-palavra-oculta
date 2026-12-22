@@ -23,21 +23,32 @@ type Skipped = Extract<PublicGameEvent, { kind: "shopSkipped" }>;
 export const isNotice = (e: PublicGameEvent) =>
   e.kind === "shopSkipped" && e.player === null;
 
-// ponytail: shop-leave-rules adds `nobodyCanBuy` to the shop phase; until it
-// merges the engine's phase has no such field. Drop this type then.
-type NoticePhase = { kind: string; nobodyCanBuy?: true };
-
 /** The game waits on the notice's Continuar. */
-export function noticeShown(view: { phase: { kind: string } }): boolean {
-  const phase: NoticePhase = view.phase;
-  return phase.kind === "shop" && phase.nobodyCanBuy === true;
-}
+export const noticeShown = ({ phase }: Pick<PublicView, "phase">) =>
+  phase.kind === "shop" && phase.nobodyCanBuy === true;
 
-/** Continuar was pressed: the notice was up and the shop is over. Its action sends no event. */
+/**
+ * Continuar was pressed: the notice was up and its action gave `view`. It
+ * sends no event. An undo back past the notice isn't it.
+ */
 export const noticeCloses = (
-  before: { phase: { kind: string } },
-  view: { phase: { kind: string } },
-) => noticeShown(before) && view.phase.kind !== "shop";
+  before: Pick<PublicView, "phase">,
+  view: Pick<PublicView, "phase" | "lastActionType">,
+) => noticeShown(before) && view.lastActionType === "closeNobodyCanBuy";
+
+/**
+ * The view before the action, for `AnimationQueue`: a later view with the
+ * same events, as a clock tick gives, keeps it, so a scene that mounts late
+ * in the action (the notice after a tap) still sees it.
+ */
+export function viewBefore<V extends Pick<PublicView, "events">>(
+  last: V,
+  before: V | null,
+  view: V,
+): V | null {
+  const ids = (v: V) => v.events.map((e) => e.id).join();
+  return ids(view) === ids(last) ? before : last;
+}
 
 const later = (event: PublicGameEvent, view: PublicView) =>
   view.events.filter((e) => e.id > event.id);
