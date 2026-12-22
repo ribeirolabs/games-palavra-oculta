@@ -46,10 +46,43 @@ export function shopping(
   });
 }
 
-/** The state with the buyer's 15 s started at the story's first render, 12 left, so it never runs out while Storybook loads. */
+/** The "nobody can buy" notice, waiting for Continuar. */
+export const notice = (
+  state: Partial<GameState> = {},
+  screenMode: "split" | "single" = "split",
+): GameState =>
+  shopping(
+    { score: 1 },
+    {
+      phase: {
+        kind: "shop",
+        order: ["nina", "leo", "bia"],
+        index: 3,
+        option: null,
+        nobodyCanBuy: true,
+      },
+      players: ["Nina", "Leo", "Bia"].map((name) =>
+        makePlayer(name.toLowerCase(), { name, score: 1 }),
+      ),
+      ...state,
+    },
+    screenMode,
+  );
+
+/**
+ * The state with the buyer's 15 s started at the story's first render, 12
+ * left, so it never runs out while Storybook loads. As in the engine, a broke
+ * buyer and the notice get no clock.
+ */
 export function useShopClock(state: GameState): GameState {
   const [fresh] = useState(() => {
     const { phase } = state;
+    const buyer =
+      phase.kind === "shop"
+        ? state.players.find((p) => p.id === phase.order[phase.index])
+        : undefined;
+    const cheapest = Math.min(...Object.values(state.settings.shopPrices));
+    if (!buyer || buyer.score < cheapest) return state;
     return startTimer(
       state,
       "countdown",

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import type { GameState } from "../../../engine/types";
-import { shopping, useShopClock } from "../../../fixtures/wire-shop";
+import { notice, shopping, useShopClock } from "../../../fixtures/wire-shop";
 import { TvScreen } from "../TvScreen";
 
 function Show({ state }: { state: GameState }) {
@@ -26,5 +26,15 @@ export const Main: Story = {
     await expect(canvas.getByText(/quer comprar uma carta/)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(document.body.innerHTML).not.toMatch(/shield|escudo/i);
+  },
+};
+
+/** Nobody can pay: no buyer is drawn, and nothing can be clicked. */
+export const Notice: Story = {
+  args: { state: notice() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByText(/quer comprar uma carta/)).toBeNull();
+    await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

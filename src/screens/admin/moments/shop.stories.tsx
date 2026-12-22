@@ -4,7 +4,12 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 
-import { shopping, up, useShopClock } from "../../../fixtures/wire-shop";
+import {
+  notice,
+  shopping,
+  up,
+  useShopClock,
+} from "../../../fixtures/wire-shop";
 import { t } from "../../../i18n";
 import { AdminScreen, type AdminScreenProps } from "../AdminScreen";
 import { viewport } from "../pageCheck";
@@ -134,6 +139,36 @@ export const LastScene: Story = {
           shopIn(canvasElement).getByRole("button", { name: /^Comum/ }),
         ).toBeEnabled(),
       { timeout: 10_000 },
+    );
+  },
+};
+
+/** Nina has 1 point: no ring, every option disabled, only Pular. */
+export const BrokeTurn: Story = {
+  args: { state: shopping({ score: 1 }) },
+  play: async ({ args, canvasElement }) => {
+    const shop = shopIn(canvasElement);
+    await expect(shop.queryByRole("timer")).toBeNull();
+    for (const name of [/^Defesa/, /^Comum/, /^Incomum/, /^Rara/])
+      await expect(shop.getByRole("button", { name })).toBeDisabled();
+    await userEvent.click(shop.getByRole("button", { name: /^Pular/ }));
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      sent("shopSkip"),
+    );
+  },
+};
+
+/** Nobody can pay: only Continuar, which starts the round. */
+export const Notice: Story = {
+  args: { state: notice() },
+  play: async ({ args, canvasElement }) => {
+    const buttons = shopIn(canvasElement).getAllByRole("button");
+    await expect(buttons.map((b) => b.textContent)).toEqual([
+      t("ui-host-controls.resume"),
+    ]);
+    await userEvent.click(buttons[0]!);
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      sent("closeNobodyCanBuy"),
     );
   },
 };

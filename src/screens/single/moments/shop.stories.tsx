@@ -5,7 +5,12 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { reduce } from "../../../engine/reduce";
 
 import type { GameState, PauseReason } from "../../../engine/types";
-import { shopping, up, useShopClock } from "../../../fixtures/wire-shop";
+import {
+  notice,
+  shopping,
+  up,
+  useShopClock,
+} from "../../../fixtures/wire-shop";
 import { expectPausedLine } from "../../../fixtures/ui-single-paused";
 import { t } from "../../../i18n";
 import { SingleScreen, type SingleScreenProps } from "../SingleScreen";
@@ -183,6 +188,47 @@ export const LastScene: Story = {
     await waitFor(
       () => expect(canvas.getByRole("button", { name: "Comum" })).toBeEnabled(),
       { timeout: 10_000 },
+    );
+  },
+};
+
+/** Nina has 1 point: no ring, every option disabled, and Pular or Esc skips. */
+export const BrokeTurn: Story = {
+  args: { state: single({ score: 1 }) },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("timer")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /^Comprar/ })).toBeNull();
+    for (const name of ["Defesa", "Comum", "Incomum", "Rara"])
+      await expect(canvas.getByRole("button", { name })).toBeDisabled();
+    for (const button of canvas.getAllByRole("button", { name: /^Pular/ })) {
+      await userEvent.click(button);
+      await expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopSkip"));
+    }
+    args.dispatch.mockClear();
+    await waitFor(async () => {
+      await userEvent.keyboard("{Escape}");
+      await expect(args.dispatch).toHaveBeenCalledWith(sent("shopSkip"));
+    });
+  },
+};
+
+/** Nobody can pay: the line holds only Continuar, with no key, beside the menu. */
+export const Notice: Story = {
+  args: { state: notice({}, "single") },
+  play: async ({ args, canvasElement }) => {
+    const line = lineButtons(canvasElement);
+    await expect(line.map((b) => b.textContent)).toEqual([
+      t("shop-leave-rules.continue"),
+      "",
+    ]);
+    await expect(line[0]).not.toHaveAttribute("aria-keyshortcuts");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await userEvent.click(line[0]!);
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith(
+      sent("closeNobodyCanBuy"),
     );
   },
 };
