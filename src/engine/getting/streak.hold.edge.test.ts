@@ -290,3 +290,54 @@ describe("a Cut In that ends a streak", () => {
     expect(handOf(after, "bruno")).toHaveLength(1);
   });
 });
+
+describe("a held card only takes Continuar, whatever its source and room", () => {
+  const choose = (s: GameState, discard: number | "new") =>
+    act(
+      s,
+      {
+        type: "resolveIncomingCard",
+        pending: s.pendingCards[0]!.id,
+        discard,
+      },
+      T + 1000,
+    );
+
+  it("a prize card alone with one slot left refuses giving up and both swaps, then Continuar fills the hand", () => {
+    // O at 2 and 12 is on the star; ana has no streak running.
+    const s = act(
+      {
+        ...table(["pressure", "double"], { prizePosition: 2 }),
+        players: [
+          makePlayer("ana", { hand: [held("pressure"), held("double")] }),
+          makePlayer("bruno"),
+          makePlayer("carla"),
+        ],
+      },
+      { type: "callLetter", letter: "O" },
+    );
+    expect(s.pendingCards).toEqual([
+      expect.objectContaining({ source: "prize" }),
+    ]);
+    for (const discard of ["new", 0, 1] as const)
+      expect(choose(s, discard)).toBe(s);
+    const after = choose(s, 2);
+    expect(after.pendingCards).toEqual([]);
+    expect(handOf(after)).toEqual([
+      "pressure",
+      "double",
+      s.pendingCards[0]!.card,
+    ]);
+  });
+
+  it("the prize that turned into a full-hand choice after the streak's Continuar can swap out a card", () => {
+    const s = proceed(
+      callE(table(["pressure", "double"], { prizePosition: 5 })),
+      T + 1000,
+    );
+    const prize = s.pendingCards[0]!;
+    const swapped = choose(s, 0);
+    expect(swapped.pendingCards).toEqual([]);
+    expect(handOf(swapped)).toEqual([prize.card, "double", handOf(s)[2]]);
+  });
+});
