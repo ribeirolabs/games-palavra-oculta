@@ -409,6 +409,9 @@ export const act = async (root: HTMLElement) => {
   if (!root.querySelector(".idle-shown")) await finishAmounts();
   await userEvent.click(within(root).getByRole("button", { name: "Host" }));
 };
+/** The host's Continuar on the streak or prize card shown. */
+export const goOn = (root: HTMLElement) =>
+  userEvent.click(within(root).getByRole("button", { name: "Continue" }));
 export const undo = (root: HTMLElement) =>
   userEvent.click(within(root).getByRole("button", { name: "Back" }));
 

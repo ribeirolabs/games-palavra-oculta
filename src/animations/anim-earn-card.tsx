@@ -497,7 +497,7 @@ export default function EarnCardAnimation({
         waiting,
       } as const;
       sizeName(tl.play, flying, hand, 3.15, 0.55, io);
-      // A letter opened the new place already, in anim-letter.
+      // A letter opened the new place already, in anim-letter, or Continuar does, in anim-discard.
       if (placesChange(hand) && scene.source === "steal")
         moveHand(tl.play, parts, el, hand, 0, GLIDE);
     } else {
