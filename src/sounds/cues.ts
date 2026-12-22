@@ -6,6 +6,7 @@ import {
   TRAY_FLIP_AT,
 } from "../animations/anim-earn-card.timing";
 import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
+import { LANDS_AT } from "../animations/anim-played-card.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -30,6 +31,7 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
+import { LANDED_AT } from "../animations/card-details.timing";
 import { selfPlay } from "../animations/self-play";
 import {
   missedGuess,
@@ -57,6 +59,7 @@ const names = [
   "word-wrong",
   "card-turn",
   "card-play",
+  "boost",
   "card-arrive",
   "points-up",
   "streak-step",
@@ -129,6 +132,7 @@ function sceneSounds(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
+  fromDetails: boolean,
 ): Cue[] {
   switch (event.kind) {
     case "letterRevealed": {
@@ -270,9 +274,14 @@ function sceneSounds(
         ...(earned.card.faceDown || reduced ? [] : [cardTurn(flipAt)]),
       ];
     }
-    case "cardPlayed":
     case "doublePlayed":
-    case "allOrNothingPlayed":
+    case "allOrNothingPlayed": {
+      // The icon reaches the word's value, after the big card lands when it came from its details.
+      const lands =
+        secondsBefore(event, view) + LANDS_AT + (fromDetails ? LANDED_AT : 0);
+      return [cardPlay, { name: "boost", at: lands, speed: 1 }];
+    }
+    case "cardPlayed":
     case "lettersRemoved":
       return [cardPlay];
     case "attackRedirected":
@@ -289,8 +298,10 @@ export function soundsFor(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
+  /** The card was played from its open details, by `playedFromDetails`. */
+  fromDetails = false,
 ): Cue[] {
-  const cues = sceneSounds(event, view, reduced);
+  const cues = sceneSounds(event, view, reduced, fromDetails);
   return reduced
     ? cues
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)

@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 3     | 0    |
-| [Later](roadmap/later.md)   | 6     | 37   |
+| [Later](roadmap/later.md)   | 5     | 38   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
 - **When a task merges,** move its block from "To do" to "Done" in its wave file and update the counts above.
@@ -111,3 +111,4 @@ Found during wave 6. Not tasks yet.
 - **Playtest check: the Reverse scene** covers about 2 of the new target's 5 seconds on the TV.
 - **Card Steal's tilted card covers its caption.** In `C/AttackCountdown`, the card covers the top of the first line ("Pegue uma carta aberta de outro jogador."), at 1024x768 and 1440x900 on the single screen. Older than wire-reaction.
 - **After-miss keys work under the old controls.** On the single screen, 1 and Esc act while the previous controls still cover the new ones: 1.2 s after a letter, and 0.35 s more with a Double, a wrong word guess included. Judged harmless, since Desfazer undoes it. The fix: leave `shortcuts` empty in `afterMiss.tsx` during the hold.
+- **The all-or-nothing fuzz test times out under load.** In `src/engine/cards/all-or-nothing.view.edge.test.ts`, "any sequence of moves" passes alone in about 2 s but went over 5 s in the full `pnpm test:run`. Give it a longer timeout or fewer runs. (sound-boost, 2026-12-22)
