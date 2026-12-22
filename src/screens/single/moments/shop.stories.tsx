@@ -213,10 +213,13 @@ export const BrokeTurn: Story = {
   },
 };
 
-/** Nobody can pay: the line holds only Continuar, with no key, beside the menu. */
+/** Nobody can pay: the resting notice on the board, and the line holds only Continuar, with no key, beside the menu. */
 export const Notice: Story = {
   args: { state: notice({}, "single") },
   play: async ({ args, canvasElement }) => {
+    await expect(
+      within(canvasElement).getAllByText(t("shop-leave-rules.nobodyCanBuy")),
+    ).toHaveLength(1);
     const line = lineButtons(canvasElement);
     await expect(line.map((b) => b.textContent)).toEqual([
       t("shop-leave-rules.continue"),

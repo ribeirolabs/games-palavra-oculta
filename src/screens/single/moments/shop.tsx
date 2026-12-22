@@ -3,6 +3,7 @@ import {
   type HostAction,
 } from "../../../components/HostControls/HostControls";
 import { Shop } from "../../../components/Shop/Shop";
+import { RestingNotice } from "../../tv/moments/shop";
 import { config } from "../../../engine/config";
 import type { Phase, ShopOption } from "../../../engine/types";
 import { useRevealing } from "../../../hooks/useRevealing";
@@ -90,20 +91,22 @@ function Buyer({
         view={view}
         inert={covered}
         overlay={
-          player && (
-            <Shop
-              player={player}
-              prices={view.settings.shopPrices}
-              option={option}
-              timer={view.countdown}
-              now={now}
-              onChoose={locked ? undefined : choose}
-              onDiscard={locked ? undefined : discard}
-              onBack={locked ? undefined : back}
-              onSkip={locked ? undefined : skip}
-              onOpenCard={(i) => onCardClick?.(player.id, i)}
-            />
-          )
+          notice
+            ? !revealing && <RestingNotice />
+            : player && (
+                <Shop
+                  player={player}
+                  prices={view.settings.shopPrices}
+                  option={option}
+                  timer={view.countdown}
+                  now={now}
+                  onChoose={locked ? undefined : choose}
+                  onDiscard={locked ? undefined : discard}
+                  onBack={locked ? undefined : back}
+                  onSkip={locked ? undefined : skip}
+                  onOpenCard={(i) => onCardClick?.(player.id, i)}
+                />
+              )
         }
         controls={
           // The notice's Continuar has no key, and the host's pause doesn't stop it.

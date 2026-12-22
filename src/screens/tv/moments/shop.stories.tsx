@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 
 import type { GameState } from "../../../engine/types";
 import { notice, shopping, useShopClock } from "../../../fixtures/wire-shop";
+import { t } from "../../../i18n";
 import { TvScreen } from "../TvScreen";
 
 function Show({ state }: { state: GameState }) {
@@ -29,12 +30,18 @@ export const Main: Story = {
   },
 };
 
-/** Nobody can pay: no buyer is drawn, and nothing can be clicked. */
+/** Nobody can pay: the resting notice, drawn from the view alone, once, and nothing to click. */
 export const Notice: Story = {
   args: { state: notice() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByText(/quer comprar uma carta/)).toBeNull();
+    await expect(
+      canvas.getAllByText(t("shop-leave-rules.nobodyCanBuy")),
+    ).toHaveLength(1);
+    await expect(
+      canvas.getByText(t("shop-leave-rules.roundStarts")),
+    ).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
