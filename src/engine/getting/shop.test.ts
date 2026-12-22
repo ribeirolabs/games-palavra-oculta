@@ -371,9 +371,10 @@ describe("the shop clock waits for the scene", () => {
       endsAt: null,
       remainingMs: 15000,
     });
+    // The resume gives the full 15 from then, as decision 219's hold does.
     expect(
-      setPauseReason(paused, "manual", true, 9000).countdown?.endsAt,
-    ).toBeNull();
+      setPauseReason(paused, "manual", false, 9000).countdown?.endsAt,
+    ).toBe(9000 + 15000);
   });
 
   it("the same actions replay to the same game", () => {
