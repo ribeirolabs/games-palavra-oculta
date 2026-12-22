@@ -68,6 +68,8 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** nothing
 - **Done when:** The stories pass, also on the retry, and the cause is reported.
 
+## Done
+
 ### fix-flaky-stories
 
 - **Goal:** `components/XRayPick` "Stage Long Name" (measures the card while the idle turn moves it) and `Hooks/useSounds` "Rules" (the sound log has extra round-end sounds) pass every time.
@@ -75,8 +77,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** `src/components/XRayPick/XRayPick.stories.tsx`, `src/hooks/useSounds.stories.tsx`
 - **Depends on:** nothing
 - **Done when:** The stories pass, also on the retry, and the cause is reported.
-
-## Done
 
 ### anim-ban-letter
 
