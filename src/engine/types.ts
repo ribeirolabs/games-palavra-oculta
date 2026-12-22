@@ -367,6 +367,11 @@ export type Phase =
       order: PlayerId[];
       index: number;
       option: ShopOption | null;
+      /**
+       * Nobody can pay: the "nobody can buy" notice waits for Continuar
+       * (`closeNobodyCanBuy`). `index` is `order.length`, so nobody has a turn.
+       */
+      nobodyCanBuy?: true;
     }
   | { kind: "podium"; winners: PlayerId[] };
 
@@ -484,7 +489,7 @@ export type GameEvent = { id: number } & (
     }
   /** A shop turn that ended without a purchase: Pular, or the time ran out. */
   | { kind: "shopSkipped"; player: PlayerId }
-  /** Nobody could afford the cheapest option, so the shopping round never opened. */
+  /** Nobody can afford the cheapest option: the "nobody can buy" notice comes up. */
   | { kind: "shopSkipped"; player: null; reason: "nobodyCanBuy" }
   /** The last-place cards come up together and wait for the host. */
   | { kind: "lastPlaceShown" }
@@ -562,6 +567,8 @@ export type ActionInput =
   | { type: "nextRound" }
   /** Continuar on the last-place cards. */
   | { type: "closeLastPlaceCards" }
+  /** Continuar on the "nobody can buy" notice. */
+  | { type: "closeNobodyCanBuy" }
   | { type: "endGame" }
   | { type: "playAgain" }
   | { type: "backToLobby" }

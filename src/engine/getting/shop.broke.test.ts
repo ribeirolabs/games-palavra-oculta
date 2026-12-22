@@ -8,7 +8,6 @@ import {
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import type { Action, GameState, PlayerId } from "../types";
-import { NOBODY_CAN_BUY_MS } from "./shop";
 
 // The real `reduce`, from the round's end through the shop: shop.test.ts
 // mocks it for the whole file.
@@ -39,11 +38,16 @@ const nextRound: Action = { type: "nextRound", ...meta };
 /** Continuar on the last-place cards. */
 const goOn: Action = { type: "closeLastPlaceCards", ...meta };
 const skip: Action = { type: "shopSkip", ...meta };
+const closeNotice = (now: number): Action => ({
+  type: "closeNobodyCanBuy",
+  now,
+  seed: 3,
+});
 
 const turnMs = sampleSettings.turnSeconds * 1000;
 
 describe("shop with broke players", () => {
-  it("with nobody able to pay the last-place card is still given out first, then the round starts", () => {
+  it("with nobody able to pay the last-place card is still given out first, then the notice waits", () => {
     const shown = act(atRoundEnd({ ana: 0, bruno: 1, carla: 1 }), nextRound);
     const next = act(shown, goOn);
     const events = [...shown.events, ...next.events].filter(
@@ -62,18 +66,30 @@ describe("shop with broke players", () => {
         reason: "nobodyCanBuy",
       },
     ]);
-    expect(next.phase.kind).toBe("turn");
-    expect(next.roundNumber).toBe(2);
-    expect(next.countdown?.kind).not.toBe("shop");
+    expect(next.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    expect(next.roundNumber).toBe(1);
+    expect(next.countdown).toBeNull();
   });
 
-  it("when nobody can pay the first turn's clock waits for the notice", () => {
-    const next = act(
+  it("Continuar on the notice starts the round from its now", () => {
+    const notice = act(
       atRoundEnd({ ana: 0, bruno: 1, carla: 1 }),
       nextRound,
       goOn,
     );
-    expect(next.turnTimer?.endsAt).toBe(1000 + NOBODY_CAN_BUY_MS + turnMs);
+    const next = act(notice, closeNotice(7000));
+    expect(next.phase.kind).toBe("turn");
+    expect(next.roundNumber).toBe(2);
+    expect(next.turnTimer?.endsAt).toBe(7000 + turnMs);
+    expect(act(next, closeNotice(8000))).toBe(next);
+  });
+
+  it("Continuar is refused outside the notice", () => {
+    const end = atRoundEnd({ ana: 10, bruno: 10 });
+    expect(act(end, closeNotice(2000))).toBe(end);
+    const shop = act(end, nextRound);
+    expect(shop.countdown?.owner).toBe("ana");
+    expect(act(shop, closeNotice(2000))).toBe(shop);
   });
 
   it("a last-place card to a full hand holds the notice until the discard", () => {
@@ -102,9 +118,7 @@ describe("shop with broke players", () => {
       player: null,
       reason: "nobodyCanBuy",
     });
-    // No clock check: the round starts under the `incomingCard` pause, so its
-    // timer resumes in full at the discard and the notice's wait is dropped.
-    expect(next.phase.kind).toBe("turn");
+    expect(next.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
   });
 
   it("a chosen skip has no reason", () => {

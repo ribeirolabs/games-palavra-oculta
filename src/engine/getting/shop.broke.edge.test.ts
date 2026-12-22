@@ -9,7 +9,6 @@ import { config } from "../config";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import type { Action, GameState, PlayerId } from "../types";
-import { NOBODY_CAN_BUY_MS } from "./shop";
 
 // Edge cases for broke players in the shop, through the real `reduce`.
 
@@ -193,7 +192,7 @@ describe("broke players in the shop, edge cases", () => {
     });
   });
 
-  it("with everyone tied at zero nobody gets the last-place card and the only event is 'nobody can buy'", () => {
+  it("with everyone tied at zero nobody gets the last-place card and the notice waits", () => {
     const next = act(atRoundEnd({ ana: 0, bruno: 0, carla: 0 }), nextRound);
     expect(next.events).toEqual([
       {
@@ -203,8 +202,23 @@ describe("broke players in the shop, edge cases", () => {
         reason: "nobodyCanBuy",
       },
     ]);
+    expect(next.phase).toMatchObject({
+      kind: "shop",
+      order: ["ana", "bruno", "carla"],
+      index: 3,
+      option: null,
+      nobodyCanBuy: true,
+    });
+    expect(next.countdown).toBeNull();
+    expect(next.turnTimer).toBeNull();
+  });
+
+  it("Continuar under a host pause starts the turn clock stopped", () => {
+    const notice = act(atRoundEnd({ ana: 0, bruno: 0, carla: 0 }), nextRound);
+    const paused = act(notice, pause(true, 2000));
+    const next = act(paused, { type: "closeNobodyCanBuy", now: 3000, seed: 3 });
     expect(next.phase.kind).toBe("turn");
-    expect(next.turnTimer?.endsAt).toBe(now + NOBODY_CAN_BUY_MS + turnMs);
+    expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: turnMs });
   });
 
   it("a player who joins at the round's end with last place's low score gets a clockless turn at their place, last", () => {
@@ -242,7 +256,7 @@ describe("broke players in the shop, edge cases", () => {
         reason: "nobodyCanBuy",
       },
     ]);
-    expect(next.phase.kind).toBe("turn");
+    expect(next.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
   });
 
   it("the last-place card owner leaving during the full-hand choice still gives 'nobody can buy' once", () => {
@@ -269,7 +283,7 @@ describe("broke players in the shop, edge cases", () => {
         reason: "nobodyCanBuy",
       },
     ]);
-    expect(next.phase.kind).toBe("turn");
+    expect(next.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
     expect(next.pauseReasons).not.toContain("incomingCard");
   });
 

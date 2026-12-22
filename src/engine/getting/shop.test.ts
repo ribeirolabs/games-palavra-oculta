@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { reduce } from "../reduce";
 import type { GameEvent, GameState, ShopOption, Timer } from "../types";
+import shopSkip from "../actions/shopSkip";
 import { nextShopper, openShop } from "./shop";
 
 // The round start goes through `reduce`; a fake one checks the call without
@@ -163,12 +164,18 @@ describe("openShop", () => {
     expect(next.events).toEqual([]);
   });
 
-  it("with nobody able to pay the shopping round is skipped", () => {
+  it("with nobody able to pay the shop waits on the notice", () => {
     vi.mocked(reduce).mockClear();
     const phase = { kind: "roundEnd", end: { kind: "nobody" } } as const;
     const state = makeState({ roundNumber: 1, round: lastSeat, phase });
     const next = openShop(state, meta);
-    expect(next.phase).toBe(state.phase);
+    expect(next.phase).toEqual({
+      kind: "shop",
+      order: ["ana", "bruno", "carla"],
+      index: 3,
+      option: null,
+      nobodyCanBuy: true,
+    });
     expect(next.countdown).toBeNull();
     expect(next.events).toEqual([
       {
@@ -179,6 +186,8 @@ describe("openShop", () => {
       },
     ]);
     expect(reduce).not.toHaveBeenCalled();
+    const skip = { type: "shopSkip", ...meta } as const;
+    expect(shopSkip.shopSkip(next, skip)).toBe(next);
   });
 
   it("a shop opened during a host pause waits", () => {

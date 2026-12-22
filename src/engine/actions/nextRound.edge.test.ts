@@ -400,14 +400,16 @@ describe("last place with a full hand", () => {
 });
 
 describe("the shop between rounds", () => {
-  it("nobody able to afford anything: no shop, the next round starts", () => {
+  it("nobody able to afford anything: the notice waits, then Continuar starts the next round", () => {
     const state = atRoundEnd({
       settings: withShop,
       players: ["ana", "bruno", "carla"].map((id) =>
         makePlayer(id, { score: 0 }),
       ),
     });
-    const after = next(state);
+    const notice = next(state);
+    expect(notice.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    const after = reduce(notice, { type: "closeNobodyCanBuy", ...meta });
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(2);
     expect(after.players.map((p) => p.score)).toEqual([0, 0, 0]);

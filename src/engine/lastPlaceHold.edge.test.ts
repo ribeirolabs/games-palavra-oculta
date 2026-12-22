@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { config } from "./config";
 import { isDefense } from "./deck";
-import { NOBODY_CAN_BUY_MS } from "./getting/shop";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
 import { createRng } from "./rng";
@@ -131,6 +130,7 @@ describe("nothing but Continuar moves the game during the hold", () => {
     moreWords: { type: "moreWords" },
     startRound: { type: "startRound" },
     nextRound: { type: "nextRound" },
+    closeNobodyCanBuy: { type: "closeNobodyCanBuy" },
     playAgain: { type: "playAgain" },
     backToLobby: { type: "backToLobby" },
     callLetter: { type: "callLetter", letter: "A" },
@@ -274,15 +274,17 @@ describe("rare cards", () => {
 });
 
 describe("the shop after the hold", () => {
-  it("nobody able to pay: the notice comes with Continuar and the first clock waits for it", () => {
+  it("nobody able to pay: the notice comes with Continuar and waits for its own", () => {
     const held = next(
       roundEnd([seat("ana", 0), seat("bruno", 1), seat("carla", 1)], withShop),
     );
     expect(kinds(held)).toEqual(["cardEarned", "lastPlaceShown"]);
-    const started = goOn(held, 50_000);
-    expect(kinds(started)).toEqual(["lastPlaceClosed", "shopSkipped"]);
+    const notice = goOn(held, 50_000);
+    expect(kinds(notice)).toEqual(["lastPlaceClosed", "shopSkipped"]);
+    expect(notice.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    const started = act(notice, { type: "closeNobodyCanBuy" }, 60_000);
     expect(started.phase.kind).toBe("turn");
-    expect(started.turnTimer?.endsAt).toBe(50_000 + NOBODY_CAN_BUY_MS + turnMs);
+    expect(started.turnTimer?.endsAt).toBe(60_000 + turnMs);
   });
 
   it("a tied full hand chooses between Continuar and the shop, which gets its whole clock", () => {

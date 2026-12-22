@@ -285,16 +285,17 @@ describe("between rounds", () => {
     expect(next(state)).toBe(state);
   });
 
-  it("when nobody can buy and nobody can play, the next round is refused", () => {
-    nobodyCanPlay();
+  it("when nobody can buy and nobody can play, Continuar on the notice is refused", () => {
     // All tied, so no last-place card comes first.
     const state = atRoundEnd({
       settings: withShop,
       players: scored({ ana: 1, bruno: 1, carla: 1 }),
     });
-    const after = next(state);
-    expect(after).toBe(state);
-    expect(after.events.some((e) => e.kind === "shopSkipped")).toBe(false);
+    const notice = next(state);
+    expect(notice.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    nobodyCanPlay();
+    const after = reduce(notice, { type: "closeNobodyCanBuy", ...meta });
+    expect(after).toBe(notice);
   });
 
   it("a card already waiting holds the next round", () => {
