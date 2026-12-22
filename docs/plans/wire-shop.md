@@ -1,5 +1,7 @@
 # Plan: wire-shop
 
+**Status:** approved by the owner on 2026-12-22.
+
 ## Goal
 
 With the shop on, the shopping round before each round from round 2 on can be seen and played. The TV shows the buyer, the four options, the hand and the ring. The host buys, discards with a full hand, goes back or skips, in the admin panel or on the single screen, and each new buyer gets the turn's pop. A broke player's turn waits for Pular, and the "nobody can buy" notice waits for Continuar.
@@ -121,15 +123,13 @@ The shop countdown starts at first render, as in `Fresh` in `AdminScreen.stories
 - **`Notice` on the TV, the admin and the single screen:** the resting notice shows from the view alone, Continuar sends `<shop-leave-rules action>`, and nothing else is enabled.
 - **If Q1 is answered as recommended, `LastScene` on both:** every choice is disabled while the last purchase's scene plays.
 
-## Open questions for the owner
+## Owner answers (approved 2026-12-22)
 
-- **Q1. Lock the shop choices while the TV still plays the last buyer's scene?** Decision 215 removed the broke scenes' held clock, but the phase still points at the next buyer as soon as a purchase or skip ends, while the TV plays its `shopBought` or skip scene. The host could buy for a player the TV doesn't show yet.
-  - **Recommended:** lock on both host screens while `useRevealing(view)` is true, as `incomingCard.tsx` does.
-  - **Alternative:** no lock. The cost is a choice made before the TV shows the buyer.
-- **Q3. Does "Space doesn't work in the shop" (the row's Done when) mean the admin only?** The single screen's `PausedLine` resumes with Space, as `incomingCard.tsx` does.
-  - **Recommended:** yes. Space resumes on the single screen, and the admin uses its Continuar button.
-- **Q2. Digit keys on the single screen's shop?** The design draws 1 to 4. Decision 136 left open whether "no shortcuts" covers other tasks, and decisions 141 and 175 removed digit keys elsewhere.
-  - **Recommended:** only Esc, for Pular, with no digit keys or chips. The notice's Continuar gets no key either.
+The owner approved the plan with the recommended answers:
+
+- **Q1:** lock the shop choices on both host screens while `useRevealing(view)` is true, as `incomingCard.tsx` does.
+- **Q2:** only Esc, for Pular, on the single screen's shop. No digit keys or chips, and no key on the notice's Continuar.
+- **Q3:** "Space doesn't work in the shop" means the admin only. Space resumes on the single screen, and the admin uses its Continuar button.
 
 ## Risks
 
