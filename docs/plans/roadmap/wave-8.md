@@ -24,6 +24,14 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 
 ## Done
 
+### fix-anim-letter-stories
+
+- **Goal:** Fix the 7 anim-letter stories that still expected the hand to grow at the letter call, now that earned streak and prize cards wait for Continuar, and make the held cards slide, not snap, when Continuar opens a new place.
+- **Covers:** A small fix outside the wave's plan, found after the held-card rule changes
+- **Files owned:** `AN/anim-letter.tsx` and its stories, `AN/anim-discard.tsx`, `src/fixtures/DoubleGame.tsx`, `src/fixtures/anim-double.ts`
+- **Depends on:** nothing
+- **Done when:** The anim-letter, anim-discard, anim-earn-card and incomingCard stories pass; code-reviewer approves.
+
 ### anim-shop-skip
 
 - **Goal:** Animate the shop's skips and its end on the TV, as the design draws them (`docs/design/animations/index.html`, group Loja; inbox/dev/anim-shop-skip.md): "Pula e passa a vez" for a skip, also a broke player's; the broke turn (`lj_sempontos`: the header rolls to "{nome} não tem pontos suficientes", the cards dim with "Falta N", the clock leaves and pops back for the next payer); the "nobody can buy" notice with Continuar, at the shop's opening (`lj_ninguem`) and after the last payer leaves (`lj_ninguem_meio`, the close first); and "Fecha a loja" after the last shopper. Nothing is automatic (owner decision 215): no `BROKE_SCENE_MS`, `NOBODY_CAN_BUY_MS` or timer fix. `AN/index.tsx` sends `shopSkipped` and the notice to this file. After the last purchase `anim-shop` hands over to the close at the end of its scene.
