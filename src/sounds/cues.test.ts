@@ -1022,8 +1022,11 @@ describe("a card played from a hand", () => {
   test.each(ids)("%s sounds once, at once, and its undo is silent", (card) => {
     const [before, next] = played(card);
     expect(next.players[0]!.hand).toEqual([]);
-    expect(heard(before, next)).toEqual(once);
-    expect(heard(before, next, true)).toEqual(once);
+    // A Remove card's letters have their own sounds, tested below.
+    const plays = (reduced?: boolean) =>
+      heard(before, next, reduced).filter(([name]) => name === "card-play");
+    expect(plays()).toEqual(once);
+    expect(plays(true)).toEqual(once);
     expect(heard(next, undone(before, next))).toEqual([]);
     // The menu empties the events, and nothing sounds again.
     const menu = after(next, {
@@ -1101,6 +1104,72 @@ describe("a card played from a hand", () => {
       const defended = after(reaction, { type: "playDefense", card });
       expect(defended).not.toBe(reaction);
       expect(names(heard(reaction, defended))).not.toContain("card-play");
+    }
+  });
+});
+
+describe("letters removed by a card", () => {
+  const outside = "BCDFGHIJKLMNQSUVWXYZ";
+  /** Ana plays the card, with only `left` of the letters outside "aeroporto" still free. */
+  const removing = (card: CardId, left = outside) => {
+    const before = round3({ hand: held(card) });
+    const used = [...outside].filter((l) => !left.includes(l)) as Letter[];
+    const start: GameState = {
+      ...before,
+      round: { ...before.round!, called: [...before.round!.called, ...used] },
+    };
+    const next = after(start, { type: "playCard", player: "ana", card });
+    return [start, next] as const;
+  };
+  const heard = (next: GameState, reduced = false) =>
+    allOf(hostView(next), reduced);
+
+  test("one letter goes out as its card lands", () => {
+    const [, next] = removing("remove-1-letter");
+    expect(heard(next)).toEqual([
+      ["card-play", 0, 1],
+      ["letter-out", 1.25, 1],
+    ]);
+  });
+
+  test("three cards spread, then each letter goes out a step higher", () => {
+    const [, next] = removing("remove-3-letters");
+    expect(heard(next)).toEqual([
+      ["card-play", 0, 1],
+      ["card-spread", 0.55, 1],
+      ["letter-out", 1.4, 1],
+      ["letter-out", 1.55, 1.12],
+      ["letter-out", 1.7, 1.26],
+    ]);
+  });
+
+  test("with fewer letters left, only those go out, and one doesn't spread", () => {
+    const [, two] = removing("remove-3-letters", "CV");
+    expect(heard(two)).toEqual([
+      ["card-play", 0, 1],
+      ["card-spread", 0.55, 1],
+      ["letter-out", 1.4, 1],
+      ["letter-out", 1.55, 1.12],
+    ]);
+    const [, one] = removing("remove-3-letters", "V");
+    expect(heard(one)).toEqual([
+      ["card-play", 0, 1],
+      ["letter-out", 1.25, 1],
+    ]);
+  });
+
+  test("reduced motion: the letters go out once, at once, with no spread", () => {
+    const [, next] = removing("remove-3-letters");
+    expect(heard(next, true)).toEqual([
+      ["card-play", 0, 1],
+      ["letter-out", 0, 1],
+    ]);
+  });
+
+  test("undone is silent", () => {
+    for (const card of ["remove-1-letter", "remove-3-letters"] as const) {
+      const [start, next] = removing(card);
+      expect(heard(undone(start, next))).toEqual([]);
     }
   });
 });

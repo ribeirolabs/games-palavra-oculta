@@ -6,6 +6,8 @@ import {
   TRAY_FLIP_AT,
 } from "../animations/anim-earn-card.timing";
 import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
+import { landsAt } from "../animations/anim-remove-letters.timing";
+import { FLY_UP } from "../animations/anim-card-play.timing";
 import {
   FIRST_TILE_AT,
   POINTS_AFTER,
@@ -57,6 +59,8 @@ const names = [
   "word-wrong",
   "card-turn",
   "card-play",
+  "card-spread",
+  "letter-out",
   "card-arrive",
   "points-up",
   "streak-step",
@@ -273,8 +277,22 @@ function sceneSounds(
     case "cardPlayed":
     case "doublePlayed":
     case "allOrNothingPlayed":
-    case "lettersRemoved":
       return [cardPlay];
+    case "lettersRemoved": {
+      const count = event.letters.length;
+      return [
+        cardPlay,
+        // Several cards spread at the top first; reduced motion shows no card.
+        ...(count > 1 && !reduced
+          ? [{ name: "card-spread" as const, at: FLY_UP, speed: 1 }]
+          : []),
+        ...event.letters.map((_, i): Cue => ({
+          name: "letter-out",
+          at: landsAt(i, count),
+          speed: steps[i] ?? steps.at(-1)!,
+        })),
+      ];
+    }
     case "attackRedirected":
       return event.defense === "reverse" && !reduced
         ? [cardTurn(REVERSE_TURN_AT)]
