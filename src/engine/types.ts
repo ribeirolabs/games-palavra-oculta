@@ -367,6 +367,11 @@ export type Phase =
       order: PlayerId[];
       index: number;
       option: ShopOption | null;
+      /**
+       * Nobody can pay: the "nobody can buy" notice waits for Continuar
+       * (`closeNobodyCanBuy`). `index` is `order.length`, so nobody has a turn.
+       */
+      nobodyCanBuy?: true;
     }
   | { kind: "podium"; winners: PlayerId[] };
 
@@ -482,13 +487,9 @@ export type GameEvent = { id: number } & (
       /** The hand slot `discarded` came from, or `null`. */
       discardedIndex: number | null;
     }
-  /**
-   * A shop turn that ended without a purchase. `reason: "broke"`: the engine
-   * skipped the player because their score is below the cheapest price, and
-   * they got no timer. No reason: they chose Skip or their time ran out.
-   */
-  | { kind: "shopSkipped"; player: PlayerId; reason?: "broke" }
-  /** Nobody could afford the cheapest option, so the shopping round never opened. */
+  /** A shop turn that ended without a purchase: Pular, or the time ran out. */
+  | { kind: "shopSkipped"; player: PlayerId }
+  /** Nobody can afford the cheapest option: the "nobody can buy" notice comes up. */
   | { kind: "shopSkipped"; player: null; reason: "nobodyCanBuy" }
   /** The last-place cards come up together and wait for the host. */
   | { kind: "lastPlaceShown" }
@@ -566,6 +567,8 @@ export type ActionInput =
   | { type: "nextRound" }
   /** Continuar on the last-place cards. */
   | { type: "closeLastPlaceCards" }
+  /** Continuar on the "nobody can buy" notice. */
+  | { type: "closeNobodyCanBuy" }
   | { type: "endGame" }
   | { type: "playAgain" }
   | { type: "backToLobby" }

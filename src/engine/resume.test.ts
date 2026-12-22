@@ -193,7 +193,13 @@ describe("carrying on after the choice", () => {
     const held = act(state, { type: "nextRound" }, 30000);
     const after = choose(held, 0, 40000);
     expect(after.phase.kind).toBe("shop");
-    expect(after.countdown).toMatchObject({ kind: "shop", endsAt: 55000 });
+    // Owner decision 219: the shop clock waits for the choice's scene.
+    const keepMs = config.choiceWaitSeconds.keep * 1000;
+    expect(after.countdown).toMatchObject({
+      kind: "shop",
+      endsAt: 55000 + keepMs,
+      heldUntil: 40000 + keepMs,
+    });
   });
 
   it("two waiting cards resume only after both", () => {

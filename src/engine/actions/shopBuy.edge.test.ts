@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { makeRound, makePlayer, makeState } from "../../fixtures";
 import { config } from "../config";
 import { isDefense } from "../deck";
 import { countDownRareCards } from "../expiry";
@@ -42,6 +42,7 @@ function shop(players: Partial<Record<PlayerId, Partial<Player>>> = {}) {
   return openShop(
     makeState({
       roundNumber: 1,
+      round: makeRound({ startingPlayer: "carla" }),
       players: ["ana", "bruno", "carla"].map((id) =>
         makePlayer(id, { score: 10, ...players[id] }),
       ),

@@ -247,19 +247,19 @@ export const WrongWord: Story = {
 
 const boost = "card-play 0 x1, boost 0.52 x1";
 
-/** A played card sounds once, whether an event says it (Double) or not (Extra Life). The Double boosts too. */
+/** A played card sounds once, whether an event says it (Double) or not (Extra Life). The Double boosts, and Extra Life helps as it lands. */
 export const PlayedCard: Story = {
   play: async ({ canvasElement }) => {
     const click = steps(canvasElement);
-    for (const [card, asked, events, stopped] of [
-      ["double", boost, "doublePlayed", ["stop"]],
-      ["extra-life", "card-play 0 x1", "", []],
+    for (const [card, asked, events] of [
+      ["double", boost, "doublePlayed"],
+      ["extra-life", "card-play 0 x1, card-help 0.5 x1", ""],
     ] as const) {
       await click(card, [asked], events);
       await click("Again", []);
-      await click("Undo", [...stopped], "");
+      await click("Undo", ["stop"], "");
       await click(card, [asked], events);
-      await click("Undo", [...stopped]);
+      await click("Undo", ["stop"]);
     }
   },
 };

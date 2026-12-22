@@ -470,10 +470,18 @@ function shopAt(index: number): GameState {
   const players = ["ana", "bruno", "carla"].map((id) =>
     makePlayer(id, { score: 10 }),
   );
-  const opened = openShop(makeState({ roundNumber: 1, turn: null, players }), {
-    now: 0,
-    seed: 0,
-  });
+  const opened = openShop(
+    makeState({
+      roundNumber: 1,
+      round: makeRound({ startingPlayer: "carla" }),
+      turn: null,
+      players,
+    }),
+    {
+      now: 0,
+      seed: 0,
+    },
+  );
   return { ...opened, phase: { ...opened.phase, index } } as GameState;
 }
 
@@ -519,6 +527,7 @@ describe("playerLeaves during the shopping round", () => {
     const next = run(state, leave("carla"));
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.roundNumber).toBe(2);
+    expect(next.events.some((e) => e.kind === "shopSkipped")).toBe(false);
   });
 
   it("the shop never waits on a player who left", () => {

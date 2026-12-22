@@ -140,14 +140,15 @@ export const Rules: Story = {
   },
 };
 
+/** Only a turn ticks: the defense countdowns are silent (decision 220). */
 export const AttackSentBack: Story = {
   play: async ({ canvasElement }) => {
     const click = await steps(canvasElement);
     await click("Attack", []);
-    // The turn stops, and Davi's 5 seconds to answer start.
-    await click("Davi", ["stop", "5 ticks"]);
-    // Now Nina has 5 seconds.
-    await click("Reverse", ["stop", "5 ticks"]);
+    // The turn stops, and Davi's 5 seconds to answer start, silent.
+    await click("Davi", ["stop"]);
+    // Now Nina has 5 silent seconds.
+    await click("Reverse", []);
   },
 };
 

@@ -18,6 +18,7 @@ import {
   COUNTDOWN_LEFT_MS,
   COUNTDOWN_MS,
   DEFENDED_CLASH,
+  DIRECT_HIT,
   DIRECT_LENGTH,
   HIT_CLASH,
   HIT_EXIT,
@@ -266,9 +267,9 @@ export default function AttackDefendAnimation({
       const card = measure(lone.current);
       const box = card && homes.get(card);
       if (box) set(card, 0, place(box, ...scene.start));
-      move(card, 0, 0.6, onto(markBox, card, 0.24));
-      move(card, 0.6, 0.12, { opacity: 0 });
-      pop(mark, 0.6, 1.9, 0.28);
+      move(card, 0, DIRECT_HIT, onto(markBox, card, 0.24));
+      move(card, DIRECT_HIT, 0.12, { opacity: 0 });
+      pop(mark, DIRECT_HIT, 1.9, 0.28);
       after(DIRECT_LENGTH, onDone);
       return stop;
     }

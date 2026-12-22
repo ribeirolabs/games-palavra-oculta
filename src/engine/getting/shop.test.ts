@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { reduce } from "../reduce";
 import type { GameEvent, GameState, ShopOption, Timer } from "../types";
-import { BROKE_SCENE_MS, nextShopper, openShop } from "./shop";
+import shopSkip from "../actions/shopSkip";
+import { nextShopper, openShop } from "./shop";
 
 // The round start goes through `reduce`; a fake one checks the call without
 // the other handlers, as in timerExpired.test.ts.
@@ -18,6 +19,9 @@ function scored(scores: Record<string, number>) {
 }
 
 const rich = scored({ ana: 10, bruno: 10, carla: 10 });
+
+/** carla, the last seat, started round 1, so the shop starts with ana. */
+const lastSeat = makeRound({ startingPlayer: "carla" });
 
 function shopAt(
   index: number,
@@ -49,7 +53,10 @@ describe("openShop", () => {
   });
 
   it("the shop opens in turn order", () => {
-    const next = openShop(makeState({ roundNumber: 1, players: rich }), meta);
+    const next = openShop(
+      makeState({ roundNumber: 1, round: lastSeat, players: rich }),
+      meta,
+    );
     expect(next.phase).toEqual({
       kind: "shop",
       order: ["ana", "bruno", "carla"],
@@ -58,8 +65,20 @@ describe("openShop", () => {
     });
   });
 
+  it("the shop starts with the coming round's starting player and wraps round", () => {
+    const round = makeRound({ startingPlayer: "bruno" });
+    const next = openShop(
+      makeState({ roundNumber: 1, round, players: rich }),
+      meta,
+    );
+    expect(next.phase).toMatchObject({ order: ["carla", "ana", "bruno"] });
+  });
+
   it("each player has 15 seconds", () => {
-    const next = openShop(makeState({ roundNumber: 1, players: rich }), meta);
+    const next = openShop(
+      makeState({ roundNumber: 1, round: lastSeat, players: rich }),
+      meta,
+    );
     expect(next.countdown).toMatchObject({
       kind: "shop",
       owner: "ana",
@@ -79,40 +98,39 @@ describe("openShop", () => {
       remainingMs: 60000,
     };
     const next = openShop(
-      makeState({ roundNumber: 1, players: rich, turnTimer }),
+      makeState({ roundNumber: 1, round: lastSeat, players: rich, turnTimer }),
       meta,
     );
     expect(next.turnTimer).toBe(turnTimer);
   });
 
-  it("a player who can't afford the cheapest option is skipped at their place", () => {
+  it("a broke player's shop turn has no clock", () => {
     const players = scored({ ana: 0, bruno: 5, carla: 5 });
-    const next = openShop(makeState({ roundNumber: 1, players }), meta);
-    expect(next.events).toEqual([
-      {
-        id: expect.any(Number),
-        kind: "shopSkipped",
-        player: "ana",
-        reason: "broke",
-      },
-    ]);
-    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
-    expect(next.countdown?.owner).toBe("bruno");
+    const next = openShop(
+      makeState({ roundNumber: 1, round: lastSeat, players }),
+      meta,
+    );
+    expect(next.phase).toMatchObject({ kind: "shop", index: 0 });
+    expect(next.countdown).toBeNull();
   });
 
-  it("a broke player gets no timer", () => {
+  it("a broke player gets no timer and no skip at the opening", () => {
     const players = scored({ ana: 0, bruno: 5, carla: 5 });
-    const next = openShop(makeState({ roundNumber: 1, players }), meta);
-    expect(next.countdown).toMatchObject({
-      owner: "bruno",
-      durationMs: 15000,
-      endsAt: 1000 + BROKE_SCENE_MS + 15000,
-    });
+    const next = openShop(
+      makeState({ roundNumber: 1, round: lastSeat, players, nextId: 4 }),
+      meta,
+    );
+    expect(next.countdown).toBeNull();
+    expect(next.events).toEqual([]);
+    expect(next.nextId).toBe(4);
   });
 
   it("a player with exactly the cheapest price gets a turn", () => {
     const players = scored({ ana: 2, bruno: 0, carla: 0 });
-    const next = openShop(makeState({ roundNumber: 1, players }), meta);
+    const next = openShop(
+      makeState({ roundNumber: 1, round: lastSeat, players }),
+      meta,
+    );
     expect(next.phase).toMatchObject({ kind: "shop", index: 0 });
     expect(next.countdown?.owner).toBe("ana");
     expect(next.events).toEqual([]);
@@ -125,18 +143,12 @@ describe("openShop", () => {
     };
     const players = scored({ ana: 2, bruno: 3, carla: 0 });
     const next = openShop(
-      makeState({ roundNumber: 1, players, settings }),
+      makeState({ roundNumber: 1, round: lastSeat, players, settings }),
       meta,
     );
-    expect(next.events).toEqual([
-      {
-        id: expect.any(Number),
-        kind: "shopSkipped",
-        player: "ana",
-        reason: "broke",
-      },
-    ]);
-    expect(next.countdown?.owner).toBe("bruno");
+    expect(next.phase).toMatchObject({ index: 0 });
+    expect(next.countdown).toBeNull();
+    expect(nextShopper(next, meta).countdown?.owner).toBe("bruno");
   });
 
   it("a shop price of 0 lets a player with no points shop", () => {
@@ -144,17 +156,26 @@ describe("openShop", () => {
       ...makeState().settings,
       shopPrices: { defense: 0, common: 2, uncommon: 4, rare: 7 },
     };
-    const next = openShop(makeState({ roundNumber: 1, settings }), meta);
+    const next = openShop(
+      makeState({ roundNumber: 1, round: lastSeat, settings }),
+      meta,
+    );
     expect(next.countdown?.owner).toBe("ana");
     expect(next.events).toEqual([]);
   });
 
-  it("with nobody able to pay the shopping round is skipped", () => {
+  it("with nobody able to pay the shop waits on the notice", () => {
     vi.mocked(reduce).mockClear();
     const phase = { kind: "roundEnd", end: { kind: "nobody" } } as const;
-    const state = makeState({ roundNumber: 1, phase });
+    const state = makeState({ roundNumber: 1, round: lastSeat, phase });
     const next = openShop(state, meta);
-    expect(next.phase).toBe(state.phase);
+    expect(next.phase).toEqual({
+      kind: "shop",
+      order: ["ana", "bruno", "carla"],
+      index: 3,
+      option: null,
+      nobodyCanBuy: true,
+    });
     expect(next.countdown).toBeNull();
     expect(next.events).toEqual([
       {
@@ -165,6 +186,8 @@ describe("openShop", () => {
       },
     ]);
     expect(reduce).not.toHaveBeenCalled();
+    const skip = { type: "shopSkip", ...meta } as const;
+    expect(shopSkip.shopSkip(next, skip)).toBe(next);
   });
 
   it("a shop opened during a host pause waits", () => {
@@ -233,68 +256,26 @@ describe("nextShopper", () => {
     expect(next.events).toEqual([skipped]);
   });
 
-  it("a broke player in the middle of the order is skipped at their place", () => {
+  it("a broke player in the middle of the order gets a clockless turn at their place", () => {
     const players = scored({ ana: 10, bruno: 0, carla: 10 });
     const next = nextShopper(shopAt(0, { players }), meta);
-    expect(next.phase).toMatchObject({ kind: "shop", index: 2 });
-    expect(next.countdown?.owner).toBe("carla");
-    expect(next.events).toEqual([
-      {
-        id: expect.any(Number),
-        kind: "shopSkipped",
-        player: "bruno",
-        reason: "broke",
-      },
-    ]);
+    expect(next.phase).toMatchObject({ kind: "shop", index: 1, option: null });
+    expect(next.countdown).toBeNull();
+    expect(next.events).toEqual([]);
     expect(reduce).not.toHaveBeenCalled();
   });
 
-  it("broke players after the last payer go straight to the round start", () => {
-    const skipped: GameEvent = { id: 1, kind: "shopSkipped", player: "ana" };
-    const marker: GameEvent = { id: 9, kind: "shopSkipped", player: "ana" };
-    vi.mocked(reduce).mockImplementationOnce((s) => ({
-      ...s,
-      roundNumber: 2,
-      events: [marker],
-    }));
+  it("broke players after the last payer still get their turn", () => {
     const players = scored({ ana: 10, bruno: 0, carla: 0 });
-    const next = nextShopper(
-      shopAt(0, { players, events: [skipped], nextId: 2 }),
-      meta,
-    );
-    expect(reduce).toHaveBeenCalledOnce();
-    expect(next.countdown).toBeNull();
-    expect(next.events).toEqual([
-      skipped,
-      { id: 2, kind: "shopSkipped", player: "bruno", reason: "broke" },
-      { id: 3, kind: "shopSkipped", player: "carla", reason: "broke" },
-      marker,
-    ]);
-  });
-
-  it("the next payer's clock waits one broke scene per broke player before them", () => {
-    const players = scored({ ana: 10, bruno: 0, carla: 0, dani: 10 });
     const next = nextShopper(shopAt(0, { players }), meta);
-    expect(next.countdown).toMatchObject({
-      owner: "dani",
-      durationMs: 15000,
-      endsAt: 1000 + 2 * BROKE_SCENE_MS + 15000,
-    });
+    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
+    expect(next.countdown).toBeNull();
+    expect(reduce).not.toHaveBeenCalled();
   });
 
   it("a payer with no broke player before them gets the clock at now", () => {
     const next = nextShopper(shopAt(0), meta);
     expect(next.countdown).toMatchObject({ owner: "bruno", endsAt: 16000 });
-  });
-
-  it("the round start waits for the broke scenes before it", () => {
-    const players = scored({ ana: 10, bruno: 0, carla: 0 });
-    nextShopper(shopAt(0, { players }), meta);
-    expect(reduce).toHaveBeenCalledWith(expect.anything(), {
-      type: "startRound",
-      now: 1000 + 2 * BROKE_SCENE_MS,
-      seed: 3,
-    });
   });
 
   it("outside the shop nothing moves", () => {

@@ -20,7 +20,9 @@ function ShopFallback({
     view.pendingCards.length > 0 ||
     view.cardDetails !== null ||
     view.pauseReasons.includes("menu");
-  const skip = () => dispatch({ type: "shopSkip" });
+  // The "nobody can buy" notice has no shopper: Pular stands in for its Continuar.
+  const skip = () =>
+    dispatch({ type: phase.nobodyCanBuy ? "closeNobodyCanBuy" : "shopSkip" });
   useShortcuts(covered ? {} : { Escape: skip }, { capture: true });
   const player = view.players.find((p) => p.id === phase.order[phase.index]);
 

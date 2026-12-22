@@ -3,6 +3,7 @@ import { isDefense } from "../deck";
 import { lastPlaceHold } from "../getting/last-place";
 import { toHeldCard } from "../hand";
 import type { ActionHandlers } from "../types";
+import { isHeldCard } from "../view";
 
 /**
  * The full-hand choice: give up the waiting card (`'new'`), swap it for the
@@ -17,6 +18,12 @@ export default {
     if (lastPlaceHold(state)) return state;
     const card = state.pendingCards.find((p) => p.id === pending);
     if (!card) return state;
+    // getting-cards.md: a held card (room in the hand) is only kept, on Continuar.
+    if (
+      isHeldCard(card, state.players) &&
+      discard !== state.players.find((p) => p.id === card.player)?.hand.length
+    )
+      return state;
     const pendingCards = state.pendingCards.filter((p) => p !== card);
     const resolved = {
       ...state,

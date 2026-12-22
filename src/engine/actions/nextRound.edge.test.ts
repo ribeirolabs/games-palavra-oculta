@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState, sampleSettings } from "../../fixtures";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
 // Loaded before the mocked modules, as in nextRound.test.ts.
 import "../turn"; // first: a card imports it, and inside the cards mock it would get the real allCards
 import { reduce } from "../reduce";
@@ -395,20 +400,22 @@ describe("last place with a full hand", () => {
 });
 
 describe("the shop between rounds", () => {
-  it("nobody able to afford anything: no shop, the next round starts", () => {
+  it("nobody able to afford anything: the notice waits, then Continuar starts the next round", () => {
     const state = atRoundEnd({
       settings: withShop,
       players: ["ana", "bruno", "carla"].map((id) =>
         makePlayer(id, { score: 0 }),
       ),
     });
-    const after = next(state);
+    const notice = next(state);
+    expect(notice.phase).toMatchObject({ kind: "shop", nobodyCanBuy: true });
+    const after = reduce(notice, { type: "closeNobodyCanBuy", ...meta });
     expect(after.phase.kind).toBe("turn");
     expect(after.roundNumber).toBe(2);
     expect(after.players.map((p) => p.score)).toEqual([0, 0, 0]);
   });
 
-  it("shop order is the turn order, newcomer last", () => {
+  it("shop order is the next round's turn order, newcomer in their seat", () => {
     const players = ["ana", "bruno", "carla"].map((id) =>
       makePlayer(id, { score: 10 }),
     );
@@ -418,12 +425,38 @@ describe("the shop between rounds", () => {
       ...meta,
     });
     const shop = next(joined);
+    // ana started round 1, so round 2 and its shop start with bruno.
     expect(shop.phase.kind === "shop" && shop.phase.order).toEqual([
-      "ana",
       "bruno",
       "carla",
       joined.players[3]?.id,
+      "ana",
     ]);
+  });
+
+  it("the shop order is the next round's turn order", () => {
+    const players = ["ana", "bruno", "carla"].map((id) =>
+      makePlayer(id, { score: 10 }),
+    );
+    const round = makeRound({ startingPlayer: "bruno" });
+    const shop = next(atRoundEnd({ settings: withShop, players, round }));
+    expect(shop.phase).toMatchObject({ order: ["carla", "ana", "bruno"] });
+    expect(skipShop(shop).turn?.player).toBe("carla");
+  });
+
+  it("after the starter left mid-round the shop starts with the player after their seat", () => {
+    const players = ["ana", "bruno", "carla", "dani"].map((id) =>
+      makePlayer(id, { score: 10 }),
+    );
+    const round = makeRound({ startingPlayer: "bruno" });
+    const playing = makeState({ settings: withShop, players, round });
+    const left = reduce(playing, {
+      type: "playerLeaves",
+      player: "bruno",
+      ...meta,
+    });
+    const shop = next(atRoundEnd({ ...left, phase: atRoundEnd().phase }));
+    expect(shop.phase).toMatchObject({ order: ["carla", "dani", "ana"] });
   });
 
   it("no round-end info is shown during the shop", () => {

@@ -1,0 +1,24 @@
+{
+  "scene": "hit",
+  "sounds": [
+    {
+      "file": "attack-hit",
+      "label": "Attack hits",
+      "level": 0.7,
+      "at": [10.94]
+    },
+    {
+      "file": "timer-tick",
+      "label": "Countdown",
+      "level": 0.4,
+      "at": [4.9, 5.9, 6.9, 7.9, 8.9],
+      "last": [1, 5]
+    },
+    {
+      "file": "click",
+      "label": "Click",
+      "level": 0.24,
+      "at": [10.7]
+    }
+  ]
+}
