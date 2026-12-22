@@ -8,6 +8,8 @@ With the shop on, the shopping round before each round from round 2 on can be se
 
 ## Changes for owner decision 215
 
+**Merge order:** shop-leave-rules, then anim-shop-skip (for `ShopNotice`), then wire-shop (roadmap 4b594f2, b9890fa).
+
 **Names from shop-leave-rules (approved, 2026-12-22):** the notice is the `shop` phase with `nobodyCanBuy: true`, `index === order.length`, `option: null` and `countdown: null`. Continuar sends `{ type: "closeNobodyCanBuy" }`, which also works under the host's pause. A broke turn is an ordinary shop turn with `countdown: null`, where only `shopSkip` is accepted. `shopSkipped` loses `reason: "broke"`. The notice's text keys are `shop-leave-rules.nobodyCanBuy`, `.roundStarts` and `.continue`. shop-leave-rules' stopgap in `S/single/moments/shop.tsx` is replaced by this task's moment when it merges main in.
 
 Re-check only these:
@@ -64,7 +66,7 @@ Each moment uses the outer/inner split of `S/single/moments/turn.tsx`. Each show
 
 1. **TV:** `S/tv/moments/shop.tsx`.
    - When the phase is `shop` and the buyer is found, it renders `Shop` with no handlers in `Stage`'s overlay.
-   - On the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) it draws the notice at rest, the last frame of `lj_ninguem`, as `lastPlaceCards.tsx` draws its moment, so a reload shows it.
+   - On the notice (`phase.kind === "shop" && phase.nobodyCanBuy`) it draws the notice at rest with `ShopNotice`, exported from `AN/anim-shop-skip.tsx` (from anim-shop-skip), so its arrival and rest match and a reload shows it.
    - Check it against `tv-shop.html`.
 2. **Admin:** `S/admin/moments/shop.tsx`.
    - In the `shop` phase it shows while `cardDetails` is `null` and no card waits. It renders `AdminShop`, which already uses `C/AdminMoment/`, with `nextRound={view.roundNumber + 1}`.
@@ -77,7 +79,7 @@ Each moment uses the outer/inner split of `S/single/moments/turn.tsx`. Each show
    - **The board:** `Shop` with the handlers, and `onOpenCard` going to `onCardClick`.
    - **The line:** the four options, disabled when they cost too much, then Pular (Esc). At the discard step the line shows `ui-shop.whichLeaves`, Voltar and Pular. `undoAction` comes last, before the menu.
    - **A broke turn (`order[index]` set, `countdown: null`):** the same line, with the options disabled and Pular (Esc) enabled.
-   - **The the notice (`phase.kind === "shop" && phase.nobodyCanBuy`):** the board draws the notice at rest, as on the TV. The line holds only a Continuar button that sends `{ type: "closeNobodyCanBuy" }`, with no key (Q2). It sits above the animation layer, so anim-shop-skip's held veil never covers it.
+   - **The notice (`phase.kind === "shop" && phase.nobodyCanBuy`):** the board draws the notice at rest, as on the TV. The line holds only a Continuar button that sends `{ type: "closeNobodyCanBuy" }`, with no key (Q2). It sits above the animation layer, so anim-shop-skip's held veil never covers it.
    - **Under `manual`:** `PausedLine` replaces the line, Space resumes, and the board gets no handlers, as in `incomingCard.tsx`.
    - Add `shopBuy` to `followUp`, and make its comment name the shop's purchase next to the card play. Clean up `fallbacks.stories.tsx`.
 4. **Sound:**
