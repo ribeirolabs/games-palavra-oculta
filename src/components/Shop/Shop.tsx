@@ -11,6 +11,7 @@ import { t } from "../../i18n";
 import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
 import { HAND_APART, inStep } from "../idle";
+import { isBroke } from "./broke";
 import { bought, shop } from "./variants";
 
 export interface ShopProps {
@@ -68,7 +69,9 @@ export function Shop({
   const full = player.hand.length >= config.handSize;
   const discarding = full && option !== null;
   // Only the name is cut when it's long, so the question stays readable.
-  const [before, after] = t("ui-shop.ask").split("{name}");
+  const [before, after] = t(
+    isBroke(player, prices) ? "anim-shop-skip.broke" : "ui-shop.ask",
+  ).split("{name}");
 
   return (
     <div data-discarding={discarding || undefined} className={s.root()}>

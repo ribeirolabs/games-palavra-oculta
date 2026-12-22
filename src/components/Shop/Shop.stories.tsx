@@ -97,6 +97,18 @@ export const NothingAffordable: Story = {
 
 const defenseIds = ["shield", "reverse", "deflect", "capture"];
 
+/** Below every price: the header says so, every card reads "Falta N", and there is no clock. */
+export const BrokeTurn: Story = {
+  args: {
+    player: buyer({ name: "Davi", score: 1, hand: [up("pressure")] }),
+    timer: null,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("timer")).toBeNull();
+    await expect(canvas.getAllByText(/^Falta /)).toHaveLength(4);
+  },
+};
+
 export const FullHandStep1: Story = {
   args: { player: ninaFull },
   play: async ({ canvasElement }) => {
