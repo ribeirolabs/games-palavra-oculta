@@ -51,8 +51,11 @@ import { reacting } from "../fixtures/wire-reaction";
 import { sceneSeconds } from "../hooks/useRevealing";
 import { restore } from "../storage/history";
 import {
+  attackOpenSounds,
+  attackWarningSounds,
   buyerSounds,
   files,
+  PICK_AFTER,
   roundStartSounds,
   selfPlaySounds,
   soundsFor,
@@ -2084,5 +2087,168 @@ describe("an attack that lands", () => {
       card: "reverse",
     });
     expect(hits(back, true)).toEqual([["attack-hit", 0, 1]]);
+  });
+});
+
+describe("an attack opens and waits for a defense", () => {
+  /** Ana, holding `ana` too, attacks with `card`; Bruno holds `bruno`, Carla `carla`. */
+  const start = (
+    bruno: CardId[],
+    {
+      card = "block" as CardId,
+      ana = [] as CardId[],
+      carla = [] as CardId[],
+      two = false,
+    } = {},
+  ) => {
+    const begin = round3({ hand: held(card, ...ana) });
+    const hands: Record<string, CardId[]> = { bruno, carla };
+    return {
+      ...begin,
+      players: begin.players
+        .filter((p) => !two || p.id !== "carla")
+        .map((p) =>
+          p.id === "ana" ? p : { ...p, hand: held(...hands[p.id]!) },
+        ),
+    };
+  };
+  const play = (state: GameState, card: CardId = "block") =>
+    after(state, { type: "playCard", player: "ana", card });
+  const pick = (state: GameState, target = "bruno") =>
+    after(state, { type: "chooseTarget", target });
+  const opening = (state: GameState, reduced = false) => {
+    const view = hostView(state);
+    return rounded(
+      view.events.flatMap((e) => attackOpenSounds(e, view, reduced)),
+    );
+  };
+  const warning = (before: GameState, next: GameState, reduced = false) =>
+    rounded(attackWarningSounds(hostView(before), hostView(next), reduced));
+  const sword = [["attack-open", 0.79, 1]];
+  const warnAt = (at: number) => [["attack-warning", seconds(at), 1]];
+
+  test.each(["block", "curse", "toll", "card-steal", "pressure"] as const)(
+    "%s opens its board with the sword",
+    (card) => {
+      const begin = start([], { card });
+      // Card Steal needs a face-up card to take.
+      const bruno = { ...toHeldCard("x-ray"), faceUp: true };
+      const ready =
+        card === "card-steal"
+          ? {
+              ...begin,
+              players: begin.players.map((p) =>
+                p.id === "bruno" ? { ...p, hand: [bruno] } : p,
+              ),
+            }
+          : begin;
+      const played = play(ready, card);
+      expect(played.phase.kind).toBe("choosingTarget");
+      expect(opening(played)).toEqual(sword);
+      // No board with reduced motion.
+      expect(opening(played, true)).toEqual([]);
+    },
+  );
+
+  test.each(["banned-letter", "x-ray", "double"] as const)(
+    "%s has no board and no sword",
+    (card) => {
+      expect(opening(play(start([], { card }), card))).toEqual([]);
+    },
+  );
+
+  test("another player's Pressure has no board and no sword", () => {
+    const begin = start(["pressure"]);
+    const played = after(begin, {
+      type: "playCard",
+      player: "bruno",
+      card: "pressure",
+    });
+    expect(played.phase.kind).toBe("choosingTarget");
+    expect(opening(played)).toEqual([]);
+  });
+
+  test("a pick on a player with a defense opens the countdown with the low hit", () => {
+    const aiming = play(start(["shield"]));
+    const reaction = pick(aiming);
+    expect(reaction.phase.kind).toBe("reaction");
+    expect(warning(aiming, reaction)).toEqual(warnAt(PICK_AFTER));
+    expect(warning(aiming, reaction, true)).toEqual(warnAt(0));
+  });
+
+  test("a pick on a player with no defense has no countdown and no low hit", () => {
+    const aiming = play(start([]));
+    expect(warning(aiming, pick(aiming))).toEqual([]);
+  });
+
+  test("the same low hit whatever the defense", () => {
+    for (const card of ["shield", "capture", "reverse", "deflect"] as const) {
+      const aiming = play(start([card]));
+      expect(warning(aiming, pick(aiming))).toEqual(warnAt(PICK_AFTER));
+    }
+  });
+
+  test("a Reverse onto a defended attacker plays it as its scene ends", () => {
+    const reaction = pick(play(start(["reverse"], { ana: ["shield"] })));
+    const back = after(reaction, { type: "playDefense", card: "reverse" });
+    expect(back.phase.kind).toBe("reaction");
+    expect(warning(reaction, back)).toEqual(warnAt(REVERSE_LENGTH));
+    expect(warning(reaction, back, true)).toEqual(warnAt(0));
+  });
+
+  test("a Deflect with nobody to pick plays it after the fall", () => {
+    const reaction = pick(
+      play(start(["deflect"], { ana: ["shield"], two: true })),
+    );
+    const back = after(reaction, { type: "playDefense", card: "deflect" });
+    expect(back.phase.kind).toBe("reaction");
+    expect(warning(reaction, back)).toEqual(warnAt(FALLBACK_LENGTH));
+  });
+
+  test("a Deflect's pick plays it once the new target is picked", () => {
+    const reaction = pick(play(start(["deflect"], { carla: ["shield"] })));
+    const picking = after(reaction, { type: "playDefense", card: "deflect" });
+    expect(picking.phase.kind).toBe("choosingRedirectTarget");
+    expect(warning(reaction, picking)).toEqual([]);
+    const next = after(picking, {
+      type: "chooseRedirectTarget",
+      target: "carla",
+    });
+    expect(next.phase.kind).toBe("reaction");
+    expect(warning(picking, next)).toEqual(warnAt(PICK_AFTER));
+  });
+
+  test("a pause and its resume, a defense, letting it through: no low hit", () => {
+    const reaction = pick(play(start(["shield"])));
+    const paused = after(reaction, {
+      type: "setPause",
+      reason: "manual",
+      paused: true,
+    });
+    expect(warning(reaction, paused)).toEqual([]);
+    const resumed = after(paused, {
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+    expect(warning(paused, resumed)).toEqual([]);
+    const defended = after(reaction, { type: "playDefense", card: "shield" });
+    expect(warning(reaction, defended)).toEqual([]);
+    const through = after(reaction, { type: "letAttackThrough" });
+    expect(warning(reaction, through)).toEqual([]);
+  });
+
+  test("an undo back into a countdown is silent", () => {
+    const reaction = pick(play(start(["shield"])));
+    // A second later, Bruno defends; the undo brings back 4 s.
+    const defended = reduce(reaction, {
+      type: "playDefense",
+      card: "shield",
+      now: 1000,
+      seed: 1,
+    });
+    const back = restore({ state: reaction, at: 1000 }, defended, 1000);
+    expect(back.phase.kind).toBe("reaction");
+    expect(warning(defended, back)).toEqual([]);
   });
 });
