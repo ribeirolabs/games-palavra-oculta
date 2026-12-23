@@ -38,6 +38,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `host-panel-responsive-full`           | The same with 8 players, a long name, the longest phrase and rare cards                      |
 | `host-panel-responsive-target`         | Choosing a target in the smaller panel                                                       |
 | `host-panel-responsive-menu`           | The Partida menu, with 8 players, the game paused and the length of the timer's sound        |
+| `menu-skip-word`                       | "Pular palavra" in the Partida menu: both screens, asking, greyed                            |
 | `host-panel-after-miss-locked`         | The pause after a miss while the game is paused, the menu is open or the word is peeked      |
 | `host-panel-round-end`                 | The end of a round, with the button to the next one                                          |
 | `next-word-ideas`                      | Two ways to check the words before they are played: the owner picked 1                       |
