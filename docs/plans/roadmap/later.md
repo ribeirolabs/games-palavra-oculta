@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-defenses
-
-- **Goal:** Make the three defense sounds with the owner and play each as Shield, Capture, Reverse or Deflect is used.
-- **Covers:** `docs/design/sounds.md` (the `defense-block`, `defense-capture` and `defense-return` rows), owner request of 2026-12-23
-- **Files owned:** As in its plan, `docs/plans/sound-defenses.md`
-- **Depends on:** sound-attack-hit, anim-attack-defend, anim-attack-redirect (merged)
-- **Done when:** As its plan says.
-
 ## Done
 
 ### fix-held-card-rules
@@ -397,4 +389,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (a new `letter-ban` row), owner request of 2026-12-23
 - **Files owned:** As in its plan, `docs/plans/sound-letter-ban.md`
 - **Depends on:** sound-card-play, anim-ban-letter (merged)
+- **Done when:** As its plan says.
+
+### sound-defenses
+
+- **Goal:** Make the three defense sounds with the owner and play each as Shield, Capture, Reverse or Deflect is used.
+- **Covers:** `docs/design/sounds.md` (the `defense-block`, `defense-capture` and `defense-return` rows), owner request of 2026-12-23
+- **Files owned:** As in its plan, `docs/plans/sound-defenses.md`
+- **Depends on:** sound-attack-hit, anim-attack-defend, anim-attack-redirect (merged)
 - **Done when:** As its plan says.
