@@ -1,4 +1,4 @@
-import { config, tickSeconds } from "../../engine/config";
+import { config, startingCards, tickSeconds } from "../../engine/config";
 import type { Settings, ShopOption } from "../../engine/types";
 import { t } from "../../i18n";
 import { TickSeconds } from "../Segmented/TickSeconds";
@@ -29,13 +29,13 @@ export interface LobbyMoreOptionsProps {
   defaultOpen?: boolean;
 }
 
-/** The lobby's closed "Mais opções" section: how long the clock ticks, then shop prices, or the streak length without the shop. */
+/** The lobby's closed "Mais opções" section: how long the clock ticks, the starting cards, then shop prices, or the streak length without the shop. */
 export function LobbyMoreOptions({
   settings,
   onChange,
   defaultOpen = false,
 }: LobbyMoreOptionsProps) {
-  const tick = row({ kind: "plain" });
+  const plain = row({ kind: "plain" });
   const r = row({ kind: settings.shop ? "prices" : "plain" });
   return (
     <details
@@ -67,13 +67,28 @@ export function LobbyMoreOptions({
       </summary>
       {/* --pad is the page's padding, set by the lobby: opening scrolls to it. */}
       <div className="scroll-mb-(--pad)">
-        <div className={tick.base()}>
-          <div className={tick.label()}>{t("sound-timer.label")}</div>
-          <div className={tick.controls()}>
+        <div className={plain.base()}>
+          <div className={plain.label()}>{t("sound-timer.label")}</div>
+          <div className={plain.controls()}>
             <TickSeconds
               value={tickSeconds(settings)}
               size="md"
               onChange={(seconds) => onChange({ tickSeconds: seconds })}
+            />
+          </div>
+        </div>
+        <div className={plain.base()}>
+          <div className={plain.label()}>
+            {t("ui-lobby-more-options.startingCards")}
+          </div>
+          <div className={plain.controls()}>
+            <Stepper
+              label={t("ui-lobby-more-options.startingCards")}
+              value={startingCards(settings)}
+              min={0}
+              max={config.handSize}
+              size="count"
+              onChange={(cards) => onChange({ startingCards: cards })}
             />
           </div>
         </div>
@@ -119,7 +134,7 @@ export function LobbyMoreOptions({
                 value={settings.streakLength}
                 min={minStreakLength}
                 max={config.streakLength.max}
-                size="streak"
+                size="count"
                 onChange={(streakLength) => onChange({ streakLength })}
               />
             </div>
@@ -143,7 +158,7 @@ function Stepper({
   value: number;
   min: number;
   max: number;
-  size: "price" | "streak";
+  size: "price" | "count";
   onChange: (value: number) => void;
 }) {
   const s = stepper({ size });

@@ -48,16 +48,31 @@ export const TicksOff: Story = ticking(0);
 export const Ticks5: Story = ticking(5);
 export const Ticks15: Story = ticking(15);
 
-/** A lobby saved before the setting. */
+const starting = (startingCards: number): Story => ({
+  args: { defaultOpen: true, settings: { ...shopOn, startingCards } },
+});
+export const NoStartingCards: Story = starting(0);
+export const FullStartingHand: Story = starting(3);
+
+/** A lobby saved before the ticks and starting cards settings. */
 export const OlderSave: Story = {
   args: {
     defaultOpen: true,
-    settings: { ...shopOn, tickSeconds: undefined },
+    settings: {
+      ...shopOn,
+      tickSeconds: undefined,
+      startingCards: undefined,
+    },
   },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("button", { name: "10 s" }),
     ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      within(canvasElement).getByRole("group", {
+        name: "Cartas no início do jogo",
+      }),
+    ).toHaveTextContent("1");
   },
 };
 
@@ -126,6 +141,13 @@ export const Playground: Story = {
     await userEvent.click(plus);
     await expect(streak).toHaveTextContent("5");
     await expect(plus).toBeDisabled();
+    const cards = canvas.getByRole("group", {
+      name: "Cartas no início do jogo",
+    });
+    const fewer = within(cards).getByRole("button", { name: "Diminuir" });
+    await userEvent.click(fewer);
+    await expect(args.onChange).toHaveBeenLastCalledWith({ startingCards: 0 });
+    await expect(fewer).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: "Desligado" }));
     await expect(args.onChange).toHaveBeenLastCalledWith({ tickSeconds: 0 });
     await expect(

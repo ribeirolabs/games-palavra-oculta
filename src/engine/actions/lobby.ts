@@ -1,4 +1,4 @@
-import { config } from "../config";
+import { config, startingCards } from "../config";
 import { cleanName, nameIsFree, typedName } from "../names";
 import type {
   ActionHandlers,
@@ -20,6 +20,7 @@ export const defaultSettings: Settings = {
   streakLength: config.streakLength.default,
   shopPrices: config.shopPrices,
   tickSeconds: config.tickSeconds.default,
+  startingCards: config.startingCards,
 };
 
 /**
@@ -136,10 +137,14 @@ const handlers: ActionHandlers = {
   updateSettings(state, { settings }) {
     if (!inLobby(state)) return state;
     const next = { ...state.settings, ...settings };
+    const cards = startingCards(next);
     if (
       !Number.isInteger(next.streakLength) ||
       next.streakLength < minStreakLength ||
       next.streakLength > config.streakLength.max ||
+      !Number.isInteger(cards) ||
+      cards < 0 ||
+      cards > config.handSize ||
       // Only a value it was given: older saves have none.
       (settings.tickSeconds !== undefined &&
         !config.tickSeconds.choices.includes(settings.tickSeconds))

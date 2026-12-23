@@ -62,6 +62,7 @@ describe("lobby", () => {
       streakLength: 3,
       shopPrices: config.shopPrices,
       tickSeconds: 10,
+      startingCards: 1,
     });
     expect(newLobby().settings).toEqual(defaultSettings);
   });
@@ -271,6 +272,21 @@ describe("lobby", () => {
     expect(
       act(state, { type: "updateSettings", settings: { tickSeconds: 7 } }),
     ).toBe(state);
+  });
+
+  it("players start with 0 to 3 cards", () => {
+    const state = newLobby();
+    for (const startingCards of [0, 1, 2, 3]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { startingCards } })
+          .settings.startingCards,
+      ).toBe(startingCards);
+    }
+    for (const startingCards of [-1, 4, 1.5, NaN, Infinity]) {
+      expect(
+        act(state, { type: "updateSettings", settings: { startingCards } }),
+      ).toBe(state);
+    }
   });
 
   it("settings change only in the lobby", () => {

@@ -1,5 +1,6 @@
 const messages = {
   title: "Mais opções",
+  startingCards: "Cartas no início do jogo",
   prices: "Preços da loja",
   defense: "Defesa",
   common: "Comum",

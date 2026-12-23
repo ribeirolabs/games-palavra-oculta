@@ -22,6 +22,7 @@ export const sampleSettings: Settings = {
   streakLength: config.streakLength.default,
   shopPrices: { ...config.shopPrices },
   tickSeconds: config.tickSeconds.default,
+  startingCards: config.startingCards,
 };
 
 /** A player added in the lobby. */

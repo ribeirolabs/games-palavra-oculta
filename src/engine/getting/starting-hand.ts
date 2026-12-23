@@ -1,17 +1,16 @@
-import { config } from "../config";
+import { config, startingCards } from "../config";
 import { drawCard } from "../deck";
 import { cardsOf, giveCard } from "../hand";
 import { createRng } from "../rng";
 import type { GiveCards } from "./index";
 
 /**
- * Deals each player two cards, or one with the shop on, common 2 times in 3
- * and uncommon 1 in 3 (getting-cards.md). `cardsOf` sees the card just dealt,
+ * Deals each player the lobby's number of cards, common 2 times in 3 and
+ * uncommon 1 in 3, never rare (getting-cards.md). `cardsOf` sees the card just dealt,
  * so a hand never holds two of one card, unless it is a defense.
  */
 export const startingHand: GiveCards = (state, meta) => {
-  const count =
-    config.startingHand[state.settings.shop ? "withShop" : "default"];
+  const count = startingCards(state.settings);
   const rng = createRng(meta.seed, "starting-hand");
   let next = state;
   for (const player of state.players) {

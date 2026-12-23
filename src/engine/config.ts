@@ -30,8 +30,8 @@ export const config = {
   } satisfies Record<Rarity, readonly CardId[]>,
   // Scope (cards.md): rounds a rare card stays in hand
   rareExpiryRounds: 3,
-  // Scope (getting-cards.md): cards at the start, fewer with the shop on
-  startingHand: { default: 2, withShop: 1 },
+  // Scope (getting-cards.md): cards each player starts with, up to `handSize`
+  startingCards: 1,
   // Scope (getting-cards.md): correct letters in a row that earn a card
   streakLength: { default: 3, max: 5 },
   // Proposed: chance a streak card is rare
@@ -110,3 +110,7 @@ export const config = {
 /** How many last seconds tick. The one place that reads the setting: older saves have none. */
 export const tickSeconds = (settings: Settings): number =>
   settings.tickSeconds ?? config.tickSeconds.default;
+
+/** How many cards each player starts with. The one place that reads the setting: older saves have none. */
+export const startingCards = (settings: Settings): number =>
+  settings.startingCards ?? config.startingCards;

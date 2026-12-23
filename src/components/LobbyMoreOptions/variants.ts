@@ -43,7 +43,7 @@ export const stepper = tv({
   variants: {
     size: {
       price: { base: "gap-1", value: "min-w-9" },
-      streak: { base: "gap-2", value: "min-w-20" },
+      count: { base: "gap-2", value: "min-w-20" },
     },
   },
 });

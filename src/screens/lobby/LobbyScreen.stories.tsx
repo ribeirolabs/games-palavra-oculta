@@ -313,7 +313,7 @@ export const Live: Story = {
     ) as { phase: string; hands: Record<string, number> };
     await expect(started).toEqual({
       phase: "turn",
-      hands: { Bia: 2, "Jogador 2": 2, "Jogador 3": 2 },
+      hands: { Bia: 1, "Jogador 2": 1, "Jogador 3": 1 },
     });
   },
 };

@@ -220,6 +220,8 @@ export interface Settings {
   shopPrices: Record<ShopOption, number>;
   /** Missing in older saves: read it with `tickSeconds` from config. */
   tickSeconds?: number;
+  /** Missing in older saves: read it with `startingCards` from config. */
+  startingCards?: number;
 }
 
 export type RoundEnd =

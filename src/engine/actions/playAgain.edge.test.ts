@@ -183,10 +183,12 @@ describe("playAgain and backToLobby, edge cases", () => {
     expect(next.events.some((e) => e.kind === "cardEarned")).toBe(false);
   });
 
-  it("starting hands after play again are two cards with the shop off", () => {
-    const next = playAgain(podium({ settings: { ...settings, shop: false } }));
+  it("play again deals the lobby's number of starting cards again", () => {
+    const next = playAgain(
+      podium({ settings: { ...settings, startingCards: 3 } }),
+    );
     for (const p of next.players) {
-      expect(p.hand).toHaveLength(2);
+      expect(p.hand).toHaveLength(3);
       const others = p.hand.map((h) => h.card).filter((c) => !isDefense(c));
       expect(new Set(others).size).toBe(others.length);
     }
