@@ -53,6 +53,12 @@ const refusedWhileHeld: Record<Action["type"], boolean> = {
   undo: false,
 };
 
+/** Host settings that cut no TV scene, so a held turn clock keeps waiting. */
+const keepsHold: readonly Action["type"][] = [
+  "setScreenMode",
+  "setTickSeconds",
+];
+
 /** Exported so screens lock player controls under the same reasons (ui-admin-turn-controls). */
 export const heldByHost: readonly PauseReason[] = ["manual", "menu", "peek"];
 
@@ -99,7 +105,10 @@ export function reduceWith(
   const handler = handlers[action.type] as
     ((state: GameState, action: Action) => GameState) | undefined;
   if (!handler) return state;
-  const given = { ...releaseTurnTimer(state, action.now), events: [] };
+  const released = keepsHold.includes(action.type)
+    ? state
+    : releaseTurnTimer(state, action.now);
+  const given = { ...released, events: [] };
   const next = handler(given, action);
   if (next === given) return state;
   return { ...settleIncoming(state, next, action), lastAction: action };

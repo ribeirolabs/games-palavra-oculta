@@ -78,7 +78,7 @@ describe("broke players in the shop, edge cases", () => {
     expect(Math.max(...ids)).toBeLessThan(next.nextId);
   });
 
-  it("after a last purchase two broke players' Pular start the round with no wait", () => {
+  it("after a last purchase two broke players' Pular start the round, its clock waiting for the skip's close", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
       nextRound,
@@ -93,10 +93,10 @@ describe("broke players in the shop, edge cases", () => {
     );
     expect(next.phase.kind).toBe("turn");
     expect(next.countdown).toBeNull();
-    expect(next.turnTimer?.endsAt).toBe(3000 + turnMs);
+    expect(next.turnTimer?.endsAt).toBe(3000 + 1540 + turnMs);
   });
 
-  it("with two players and the first broke, the second's purchase starts the round with no wait", () => {
+  it("with two players and the first broke, the second's purchase starts the round, its clock waiting for the purchase's close", () => {
     const opened = act(atRoundEnd({ ana: 0, bruno: 10 }), nextRound, goOn);
     expect(opened.countdown).toBeNull();
     const next = act(
@@ -106,7 +106,7 @@ describe("broke players in the shop, edge cases", () => {
       { type: "shopBuy", now: 5000, seed: 3 },
     );
     expect(next.phase.kind).toBe("turn");
-    expect(next.turnTimer?.endsAt).toBe(5000 + turnMs);
+    expect(next.turnTimer?.endsAt).toBe(5000 + 7560 + turnMs);
     expect(shopEvents(next)).toEqual([]);
   });
 

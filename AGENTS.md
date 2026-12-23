@@ -31,6 +31,8 @@ The owner runs many sessions at once, and a tab or sound that appears on its own
 
 When there is something to test, ask with a button (the wrap-up's question, or `AskUserQuestion`), and say in the question which task it is and what they will test, for example "Test fix-x: the +1 after a letter?". Open it only when they confirm.
 
+When they confirm a test in the game itself, open it already in the state the test needs, never at the start: for example the shop with a buyer on turn, or a turn one letter from a streak card. Build the state from `src/fixtures/`, save it as the game in progress in the game's storage (Dexie, `src/storage/db.ts`), then open the game, or play there yourself first. Tell them in one line what to press. This is not for prototype pages, such as the sound test pages or Storybook, which open on what they test.
+
 Your own checks must not show or play anything either: run stories headless with `pnpm test:stories`.
 
 ## Rules
