@@ -198,6 +198,8 @@ export interface Player {
   wrongGuesses: number;
   wrongLetters: number;
   out: boolean;
+  /** Marked away by the host (screens.md, Player away), apart from `out`. Missing when present and in older saves. */
+  away?: boolean;
 }
 
 export type GameEndMode =
@@ -603,6 +605,8 @@ export type ActionInput =
   | { type: "shopSkip" }
   // Corrections
   | { type: "playerLeaves"; player: PlayerId }
+  | { type: "playerAway"; player: PlayerId }
+  | { type: "playerBack"; player: PlayerId }
   | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
   | { type: "setTickSeconds"; seconds: number }

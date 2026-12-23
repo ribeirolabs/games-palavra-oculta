@@ -41,6 +41,7 @@ In a 10-letter word with 4 letters revealed, a correct guess earns 12 points. Wi
 - **Correct guess:** the player earns the word points and the round ends.
 - **Word completed by letters:** players keep their letter points and nobody earns a bonus.
 - **Every player out:** the word is revealed, the round has no winner and the game moves to the next word. Letter points already earned are kept.
+- **Word skipped:** the host can skip the word from the game menu, for example when it leaked or is too hard. The round ends as if every player were out: the word is revealed, nobody wins it and letter points already earned are kept (owner decision 230).
 
 ## Game end
 
@@ -73,4 +74,4 @@ Players who tie for first share the win.
 
 - Each correct letter adds 1 to the player's streak. Passing the turn resets it to 0.
 - A correct word guess also adds 1 and carries the streak into the next round. One letter, a correct guess and one letter in the next word make a streak of 3.
-- The starting player rotates: each round starts with the player after the one who started the previous round, whoever won it. A carried streak stays frozen until its owner's first turn.
+- The starting player rotates: each round starts with the player after the one who started the previous round, whoever won it. If that player is away, the next present player starts, and the following round starts with the player after that one (owner decision 233). A carried streak stays frozen until its owner's first turn.
