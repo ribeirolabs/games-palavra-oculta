@@ -44,7 +44,7 @@ Build once skip-word-engine is in `main`, after merging `main` in.
 
 2. **Texts.** The translation file has the keys `block`, `toll`, `pressure`, `card-steal` and `onlyAway`.
 3. **`ClosedReason`.** Takes an optional `card`, one of the four. With it, the stacked texts are that card's own and `onlyAway`; without it, All or Nothing's three, as today, so its other callers don't change.
-4. **Card details.** For the four cards, `useCardPlay` returns `view.openCardRefusal` as `closedReason`, and the card. Both screens pass the card on to `ClosedReason`. As with All or Nothing, the place is kept while the card can be played, so nothing moves if a player is marked away with the details open.
+4. **Card details.** For the four cards, `useCardPlay` returns `view.openCardRefusal` as `closedReason`, and the card. Both screens pass the card on to `ClosedReason`. As with All or Nothing, the place is kept while the card can be played.
 
 ## Tests
 

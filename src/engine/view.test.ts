@@ -1258,16 +1258,27 @@ describe("why the open card can't be played", () => {
   });
 
   it("none for another player's card, another card, nothing open or outside the turn", () => {
-    const out = { out: true, hand: [up("toll")] };
+    const out = { out: true };
     const state = open("toll", out, out);
     refused(state, "noTarget");
     for (const other of [
-      { ...state, cardDetails: { owner: "bruno", index: 0 } },
       { ...state, cardDetails: { owner: "ana", index: 1 } },
       { ...state, cardDetails: null },
       { ...state, phase: roundEnd },
     ])
       expect(why(other)).toBeNull();
+    // Bruno's own rule refuses this Block too.
+    const theirs = open(
+      "block",
+      { hand: [up("block")] },
+      {},
+      {
+        ...on("block", ["ana", "carla"]),
+        cardDetails: { owner: "bruno", index: 0 },
+      },
+    );
+    expect(block.canPlay(theirs, "bruno")).toBe(false);
+    expect(why(theirs)).toBeNull();
     fake("x-ray", { canPlay: () => false });
     expect(
       why({ ...state, cardDetails: { owner: "ana", index: 1 } }),
