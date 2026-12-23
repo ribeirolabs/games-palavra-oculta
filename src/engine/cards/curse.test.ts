@@ -218,4 +218,20 @@ describe("curse", () => {
     expect(player(next, "ana").score).toBe(2);
     expect(curses(next)).toHaveLength(1);
   });
+
+  it("can only be aimed at who is present", () => {
+    const players = [
+      makePlayer("ana", { hand: [toHeldCard("curse")] }),
+      makePlayer("bruno", { away: true }),
+      makePlayer("carla"),
+    ];
+    const aiming = act(makeState({ players }), {
+      type: "playCard",
+      player: "ana",
+      card: "curse",
+    });
+    expect(act(aiming, { type: "chooseTarget", target: "bruno" })).toBe(aiming);
+    const next = act(aiming, { type: "chooseTarget", target: "carla" });
+    expect(curses(next)).toMatchObject([{ on: "carla" }]);
+  });
 });

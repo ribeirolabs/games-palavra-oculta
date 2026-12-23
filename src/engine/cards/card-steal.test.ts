@@ -65,6 +65,14 @@ const attack: Attack = {
   chain: [],
 };
 
+/** The same game with these players away. */
+const away = (state: GameState, ...ids: string[]): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    ids.includes(p.id) ? { ...p, away: true } : p,
+  ),
+});
+
 describe("card-steal", () => {
   it("Card Steal is registered", () => {
     expect(getCard("card-steal")).toMatchObject({
@@ -271,5 +279,23 @@ describe("card-steal", () => {
   it("Card Steal can't be played with nothing to take", () => {
     const state = setup({ bruno: [] });
     expect(getCard("card-steal")!.canPlay(state, "ana")).toBe(false);
+  });
+
+  it("An away player can't be the victim", () => {
+    const choosing = act(away(setup({ carla: [up("double")] }), "bruno"), {
+      type: "playCard",
+      player: "ana",
+      card: "card-steal",
+    } as Action);
+    expect(choosing.phase.kind).toBe("choosingTarget");
+    expect(
+      act(choosing, { type: "chooseTarget", target: "bruno" } as Action),
+    ).toBe(choosing);
+  });
+
+  it("Card Steal can't be played when only an away player has cards to take", () => {
+    const state = setup();
+    expect(canPlayCard(state, "ana", "card-steal")).toBe(true);
+    expect(canPlayCard(away(state, "bruno"), "ana", "card-steal")).toBe(false);
   });
 });

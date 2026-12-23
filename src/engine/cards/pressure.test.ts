@@ -255,4 +255,18 @@ describe("pressure", () => {
       { from: "bruno", on: "carla", spent: false },
     ]);
   });
+
+  it("Pressure can't be played when the only player to pick is away", () => {
+    const state = (away: boolean) =>
+      makeState({
+        players: [
+          makePlayer("ana"),
+          makePlayer("bruno"),
+          makePlayer("carla", { away }),
+        ],
+        effects: [waiting("pressure", "bruno")],
+      });
+    expect(getCard("pressure")?.canPlay(state(true), "ana")).toBe(false);
+    expect(getCard("pressure")?.canPlay(state(false), "ana")).toBe(true);
+  });
 });

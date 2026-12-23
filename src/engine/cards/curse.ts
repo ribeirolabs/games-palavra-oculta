@@ -15,7 +15,8 @@ const curse: CardDefinition = {
   timing: "turn",
   needs: "target",
 
-  // Anyone else can be cursed, out players included.
+  // Anyone else present can be cursed, out players included, and at least two
+  // players are always present.
   canPlay: () => true,
 
   play(state, play, _meta, choice) {
