@@ -64,11 +64,9 @@ const blockedNote = {
   podium: () => t("wire-game-menu.gameOver"),
 };
 
-/** The note under the list: one reason, the whole list's before one player's. */
+/** The note under the list: one reason at a time. */
 function awayNote(players: MenuPlayer[]): ReactNode {
-  const player =
-    players.find((p) => p.awayBlocked && p.awayBlocked !== "card") ??
-    players.find((p) => p.awayBlocked);
+  const player = players.find((p) => p.awayBlocked);
   switch (player?.awayBlocked) {
     case undefined:
       return null;
