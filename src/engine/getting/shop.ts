@@ -13,7 +13,7 @@ import type { GiveCards } from "./index";
 //
 // screens.md, Player away: an away player gets no turn. They stay in the
 // shop's `order` only while their seat hasn't passed, so they can still shop
-// if they come back in time.
+// if they come back in time. During the notice, a broke one always stays.
 
 /** The lowest shop price, as the host set it in the lobby. */
 function cheapest(state: GameState): number {
@@ -252,6 +252,9 @@ export function awayInShop(
     meta.now,
   );
   if (away) {
+    // The notice hides whose seat has passed, but not from a payer: they would
+    // still be shopping. A broke player keeps the seat for a reopened shop.
+    if (phase.nobodyCanBuy && broke(state, player)) return marked;
     // On their turn or after it, the seat has passed: as when they leave.
     if (at <= index) return leaveShop(state, marked, player, meta);
     return onlyBrokeLeft(state, marked, player, order.slice(index))
