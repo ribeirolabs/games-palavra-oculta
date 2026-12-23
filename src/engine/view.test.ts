@@ -998,3 +998,118 @@ describe("after the round", () => {
     expect(publicView(makeState()).afterRound).toBeNull();
   });
 });
+
+describe("the open card can be played", () => {
+  const up = (card: CardId): HeldCard => ({
+    card,
+    faceUp: true,
+    roundsLeft: null,
+  });
+
+  /** Ana's turn, with real rules for All or Nothing and Double. */
+  function open(
+    cardDetails: GameState["cardDetails"],
+    overrides: Partial<GameState> = {},
+  ) {
+    cards["all-or-nothing"] = allOrNothing;
+    cards.double = double;
+    fake("cut-in", { timing: "outOfTurn" });
+    fake("pressure", { timing: "anyTurn" });
+    fake("second-chance", { timing: "afterMiss" });
+    fake("shield", { type: "reaction" });
+    return makeState({
+      players: [
+        makePlayer("ana", {
+          roundPoints: 2,
+          hand: [up("all-or-nothing"), up("double"), toHeldCard("shield")],
+        }),
+        makePlayer("bruno", {
+          hand: [up("cut-in"), up("pressure"), up("double")],
+        }),
+      ],
+      round: makeRound({ revealed: [] }),
+      turn: { player: "ana" },
+      cardDetails,
+      ...overrides,
+    });
+  }
+  const can = (state: GameState) => hostView(state).openCardPlayable;
+  const mine = (index: number) => ({ owner: "ana", index });
+
+  it("when it could be with its details closed", () => {
+    for (const index of [0, 1]) {
+      const state = open(mine(index));
+      expect(hostView(state).playable).toEqual([]);
+      expect(can(state)).toBe(true);
+      expect(can(open({ kind: "hand", ...mine(index) }))).toBe(true);
+    }
+  });
+
+  it("the same after a reload", () => {
+    const state = open(mine(0));
+    expect(can(JSON.parse(serialized(state)) as GameState)).toBe(true);
+  });
+
+  it("not with nothing open", () => {
+    expect(can(open(null))).toBe(false);
+  });
+
+  it("not a played Double, even with another in the hand", () => {
+    const played = reduce(open(null), {
+      type: "playCard",
+      player: "ana",
+      card: "double",
+      now: 0,
+      seed: 0,
+    });
+    const state: GameState = {
+      ...played,
+      players: played.players.map((p) =>
+        p.id === "ana" ? { ...p, hand: [up("double")] } : p,
+      ),
+      cardDetails: { kind: "waiting", owner: "ana" },
+    };
+    expect(hostView(state).cardDetails).not.toBeNull();
+    expect(can(state)).toBe(false);
+    expect(can({ ...state, cardDetails: mine(0) })).toBe(true);
+  });
+
+  it("not a closed All or Nothing", () => {
+    const { round } = open(null);
+    const revealed = Array.from(round!.word, (_, i) => i).slice(1);
+    const state = open(mine(0), { round: makeRound({ revealed }) });
+    expect(hostView(state).allOrNothingClosed).toBe("half");
+    expect(can(state)).toBe(false);
+  });
+
+  it("not another player's card, even one they could play now", () => {
+    const state = open(null);
+    for (const card of ["cut-in", "pressure"] as const)
+      expect(canPlayCard(state, "bruno", card)).toBe(true);
+    for (const index of [0, 1, 2])
+      expect(can(open({ owner: "bruno", index }))).toBe(false);
+  });
+
+  it("not a face-down card", () => {
+    expect(canPlayCard(open(null), "ana", "shield")).toBe(true);
+    expect(can(open(mine(2)))).toBe(false);
+  });
+
+  it("not while another card waits for a full-hand choice", () => {
+    const state = open(mine(1), {
+      pendingCards: [{ id: 1, player: "ana", card: "toll", source: "streak" }],
+    });
+    expect(can(state)).toBe(false);
+  });
+
+  it("not outside the turn", () => {
+    const state = open(mine(0), {
+      phase: { kind: "afterMiss", player: "ana", cards: ["second-chance"] },
+      players: [makePlayer("ana", { hand: [up("second-chance")] })],
+    });
+    expect(
+      canPlayCard({ ...state, cardDetails: null }, "ana", "second-chance"),
+    ).toBe(true);
+    expect(can(state)).toBe(false);
+  });
+});

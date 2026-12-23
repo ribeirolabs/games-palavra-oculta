@@ -732,6 +732,11 @@ export type HostView = PublicView & {
   word: string;
   /** Computed by engine-public-view: cards the acting player can play now. */
   playable: CardId[];
+  /**
+   * The open card is a face-up one in the turn player's hand that they could
+   * play now with its details closed: `playable` is empty while they are open.
+   */
+  openCardPlayable: boolean;
   /** Computed by engine-public-view: valid targets for the current choosing step. */
   targets: PlayerId[];
   /** Computed by engine-public-view: players who can play Cut In now. */
