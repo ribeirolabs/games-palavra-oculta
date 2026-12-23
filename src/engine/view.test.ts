@@ -1113,3 +1113,11 @@ describe("the open card can be played", () => {
     expect(can(state)).toBe(false);
   });
 });
+
+it("every view carries who is away", () => {
+  const state = makeState({
+    players: [makePlayer("ana", { away: true }), makePlayer("bruno")],
+  });
+  for (const view of [publicView(state), hostView(state), singleView(state)])
+    expect(view.players.map((p) => p.away ?? false)).toEqual([true, false]);
+});
