@@ -275,6 +275,52 @@ export const TollOutPlayer: Story = {
   },
 };
 
+/** Davi away and blocked, and Rui away and out. */
+const awayTable = setup({
+  players: table.map((p) =>
+    p.id === "davi" || p.id === "rui" ? { ...p, away: true } : p,
+  ),
+  blocked: ["davi"],
+});
+
+/** Both away players are listed, neither can be clicked even if pickable, and "Ausente" is in sight. */
+async function awayListed(canvasElement: HTMLElement, stage = true) {
+  await document.fonts.ready;
+  const canvas = within(canvasElement);
+  const words = canvas.getAllByText("Ausente");
+  await expect(words).toHaveLength(2);
+  for (const word of words) {
+    await expect(word.closest("button")).toBeNull();
+    const box = word.parentElement!.getBoundingClientRect();
+    const own = word.getBoundingClientRect();
+    await expect(own.top).toBeLessThan(box.bottom);
+    await expect(own.right).toBeLessThanOrEqual(box.right + 1);
+    // On the stage, only the score at the row's end: no hand.
+    if (stage) {
+      const row = word.parentElement!.parentElement!.parentElement!;
+      await expect(row.lastElementChild!.children).toHaveLength(1);
+    }
+  }
+  await expect(canvas.queryByText("Fora da rodada")).toBeNull();
+  await expect(canvas.queryByText("Não pode ser alvo")).toBeNull();
+}
+
+/** The TV: a long name is cut, not "Ausente". */
+export const Away: Story = {
+  args: {
+    ...awayTable,
+    players: awayTable.players.map((p) =>
+      p.id === "davi" ? { ...p, name: longName } : p,
+    ),
+  },
+  play: ({ canvasElement }) => awayListed(canvasElement),
+};
+
+export const SingleAway: Story = {
+  args: { ...awayTable, ...host, pickable: everyone },
+  play: ({ canvasElement }) => awayListed(canvasElement),
+};
+
 /** Nina, who attacked, is an ordinary pick; Rui can't take the attack. */
 async function reasons(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -398,6 +444,17 @@ export const Admin: Story = {
     // The admin binds none of these keys, so no chip and no shortcut.
     await expect(canvasElement.querySelector("[aria-keyshortcuts]")).toBeNull();
   },
+};
+
+export const AdminAway: Story = {
+  ...adminMeta,
+  args: {
+    ...awayTable,
+    ...host,
+    layout: "admin",
+    pickable: everyone,
+  },
+  play: ({ canvasElement }) => awayListed(canvasElement, false),
 };
 
 /** `host-panel`, "Desvio: para quem vai o ataque". */
