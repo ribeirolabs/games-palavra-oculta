@@ -159,6 +159,30 @@ const onlyFree: Story["play"] = async ({ canvasElement }) => {
   ).toEqual([..."BCDEFGHIJLPQRVWXYZ"].map((l) => `Proibir a letra ${l}`));
 };
 
+/** Only the uncalled letters are grey, and none is a button. */
+const uncalledGrey: Story["play"] = async ({ canvasElement }) => {
+  const group = within(canvasElement).getByRole("group");
+  await expect(group).toHaveAttribute("aria-disabled", "true");
+  await expect(within(group).queryAllByRole("button")).toHaveLength(0);
+  await expect(
+    within(group)
+      .getAllByRole("img")
+      .filter((key) => getComputedStyle(key).opacity === "0.6")
+      .map((key) => key.textContent),
+  ).toEqual([..."BCDEFGHIJLPQRVWXYZ"]);
+};
+
+/** The wrong-letter limit or a pause, on the single screen: no wells, unlike the TV. */
+export const OffStage: Story = {
+  args: { letters: pickArgs.letters, off: true, onLetter: fn() },
+  play: uncalledGrey,
+};
+
+export const OffAdmin: Story = {
+  args: { ...OffStage.args!, letters: pickArgs.letters, size: "admin" },
+  play: uncalledGrey,
+};
+
 /** `single-screen-banned-letter`: used letters dark, every key in its well. */
 export const PickStage: Story = {
   args: { ...pickArgs, onLetter: fn() },

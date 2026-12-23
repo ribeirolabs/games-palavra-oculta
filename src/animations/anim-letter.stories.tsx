@@ -29,6 +29,7 @@ import {
   act,
   atStart,
   badgePops,
+  doubleGame,
   doubleLeaves,
   eventually,
   handCards,
@@ -57,7 +58,7 @@ import { still } from "../fixtures/idle";
 import { t } from "../i18n";
 import { AnimationLayer } from ".";
 import LetterAnimation from "./anim-letter";
-import { panelScore } from "./motion";
+import { panelScore, tileOf } from "./motion";
 
 // Developer text, not game text.
 
@@ -816,6 +817,38 @@ export const DoubleXRayScores: DoubleStory = {
   ...DoubleHit,
   args: { setup: { picking: true }, actions: [at(2)] },
   play: showsPoints(["", "+2"], keeps(21)),
+};
+
+/** X-Ray at the wrong-letter limit: until the letter lands, its key is grey like the others. */
+export const XRayAtLimitSingle: DoubleStory = {
+  render: (args) => <DoubleGame {...args} />,
+  args: {
+    single: true,
+    start: (mode, now) => {
+      const game = doubleGame({ doubles: 0, picking: true }, mode, now);
+      return {
+        ...game,
+        settings: { ...game.settings, maxWrongLetters: 2 },
+        players: game.players.map((p) =>
+          p.id === "nina" ? { ...p, wrongLetters: 2 } : p,
+        ),
+      };
+    },
+    actions: [at(2)],
+  },
+  play: async ({ canvasElement }) => {
+    await act(canvasElement);
+    await eventually(() => expect(part(canvasElement, "cover")).not.toBeNull());
+    const cover = part(canvasElement, "cover")!.firstElementChild!;
+    // B isn't in the word, and nobody called it.
+    const free = tileOf(canvasElement, "B")!;
+    for (const look of ["color", "backgroundColor", "opacity"] as const)
+      await expect(getComputedStyle(cover)[look]).toBe(
+        getComputedStyle(free)[look],
+      );
+    await expect(getComputedStyle(free).opacity).toBe("0.6");
+    await eventually(() => expect(part(canvasElement, "cover")).toBeNull());
+  },
 };
 
 export const DoubleXRayScoresCursed: DoubleStory = {

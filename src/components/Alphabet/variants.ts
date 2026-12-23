@@ -27,6 +27,8 @@ export const key = tv({
     state: {
       unused:
         "border-brass-420 bg-linear-to-b/srgb from-iron-685 to-iron-820 text-white",
+      // Can't be called now, from the design's "Disabled" look.
+      off: "cursor-default border-iron-780 bg-iron-910 text-iron-440 opacity-60",
       correct: "border-correct-510 bg-correct-720 text-correct-125",
       wrong: "border-wrong-630 bg-wrong-790 text-wrong-290",
       banned: "",
@@ -47,7 +49,7 @@ export const key = tv({
     highlighted: { true: "animate-removed-key", false: "" },
   },
   compoundVariants: [
-    { size: "stage", state: "unused", class: "border-3" },
+    { size: "stage", state: ["unused", "off"], class: "border-3" },
     {
       size: "stage",
       state: ["correct", "wrong", "removing"],

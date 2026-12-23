@@ -126,6 +126,8 @@ export interface SingleStageProps {
   word?: ReactNode;
   /** Unused letters become buttons. */
   onLetter?: (letter: Letter) => void;
+  /** The player on turn can't call letters now: the uncalled ones are grey. */
+  lettersOff?: boolean;
   dimFooter?: boolean;
   /** Over the stage and, once the round has ended, over its results. */
   overlay?: ReactNode;
@@ -144,6 +146,7 @@ export function SingleStage({
   onCardClick,
   word,
   onLetter,
+  lettersOff,
   dimFooter,
   overlay,
   controls,
@@ -189,6 +192,7 @@ export function SingleStage({
             hand={player?.hand ?? []}
             waiting={waitingOf(player)}
             onLetter={onLetter}
+            lettersOff={lettersOff}
             onCardClick={onPlaceClick}
             dimmed={dimFooter}
             slide={slide}

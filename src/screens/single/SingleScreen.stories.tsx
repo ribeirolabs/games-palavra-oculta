@@ -193,7 +193,16 @@ export const NoCards: Story = {
   },
 };
 
-/** The host's pause: grey bar, letters read-only. Continuar and Space resume, and the click leaves Space to the game. */
+/** No letter can be called: they are grey, and none is a button. */
+async function expectLettersOff(canvasElement: HTMLElement) {
+  const letters = within(canvasElement).getByRole("group", {
+    name: t("ui-alphabet.group"),
+  });
+  await expect(letters).toHaveAttribute("aria-disabled", "true");
+  await expect(within(letters).queryAllByRole("button")).toHaveLength(0);
+}
+
+/** The host's pause: grey bar, letters grey. Continuar and Space resume, and the click leaves Space to the game. */
 export const TurnPaused: Story = {
   args: {
     state: setPauseReason(game(), "manual", true, Date.now()),
@@ -203,6 +212,7 @@ export const TurnPaused: Story = {
     await expect(
       within(canvasElement).queryByRole("button", { name: /fura.*fila/i }),
     ).toBeNull();
+    await expectLettersOff(canvasElement);
     const resume = await expectPausedLine(canvasElement);
     await userEvent.click(resume);
     await expect(document.body).toHaveFocus();
@@ -224,6 +234,7 @@ export const LetterLimited: Story = {
       playerOverrides: { nina: { wrongLetters: 1, hand: [block] } },
     }),
   },
+  play: ({ canvasElement }) => expectLettersOff(canvasElement),
 };
 
 /** Enter opens the guess, then the letters go into its input. */
