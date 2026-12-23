@@ -87,6 +87,7 @@ interface CountdownSetup {
   playable?: CardId[];
   left?: number;
   locked?: boolean;
+  onResume?: () => void;
   names?: Partial<Record<string, string>>;
 }
 
@@ -97,6 +98,7 @@ function countdown({
   playable,
   left = 4,
   locked,
+  onResume,
   names = {},
 }: CountdownSetup = {}): AdminCountdownProps {
   const all = players({
@@ -121,6 +123,7 @@ function countdown({
     onDefend: spies.onDefend,
     onLetThrough: spies.onLetThrough,
     onOpenAttack: spies.onOpenAttack,
+    onResume,
   };
 }
 
@@ -193,11 +196,15 @@ export const CountdownOneDefense: Story = {
   render: () => <AdminCountdown {...countdown()} />,
 };
 
-/** The host paused the game: every option is off. */
+/** The host paused the game: every option is off, and Continuar resumes. */
 export const CountdownTwoDefenses: Story = {
   render: () => (
     <AdminCountdown
-      {...countdown({ hand: [up("shield"), up("capture")], locked: true })}
+      {...countdown({
+        hand: [up("shield"), up("capture")],
+        locked: true,
+        onResume: fn(),
+      })}
     />
   ),
 };
@@ -396,6 +403,8 @@ const longCountdown = () => (
     {...countdown({
       hand: [up("shield"), up("deflect"), up("capture")],
       names: { nina: name, davi: name },
+      locked: true,
+      onResume: fn(),
     })}
   />
 );
