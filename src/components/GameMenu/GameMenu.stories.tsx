@@ -3,7 +3,8 @@ import { useState } from "react";
 import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { nameIsFree } from "../../engine/actions/lobby";
-import type { GameState, Player } from "../../engine/types";
+import { reduce } from "../../engine/reduce";
+import type { ActionInput, GameState, Player } from "../../engine/types";
 import { hostView } from "../../engine/view";
 import {
   makePlayer,
@@ -61,6 +62,7 @@ const meta = {
     paused: false,
     onTogglePause: fn(),
     onPeek: fn(),
+    onSkipWord: fn(),
     tickSeconds: 10,
     onTickSeconds: fn(),
     onRemove: fn(),
@@ -194,6 +196,7 @@ export const AtPodium: Story = {
     currentPlayer: null,
     onTogglePause: undefined,
     canPeek: false,
+    onSkipWord: undefined,
     players: five.map((p) => ({
       ...p,
       canRemove: false,
@@ -207,6 +210,7 @@ export const AtPodium: Story = {
     for (const button of [
       ...canvas.getAllByRole("button", { name: /^Tirar / }),
       canvas.getByRole("button", { name: "Pausar" }),
+      canvas.getByRole("button", { name: "Pular palavra" }),
       canvas.getByRole("button", { name: "Adicionar jogador" }),
       canvas.getByRole("button", { name: "Encerrar jogo e ver o pódio" }),
     ])
@@ -232,6 +236,7 @@ export const OpensOnDialog: Story = {
       args.onClose,
       args.onTogglePause,
       args.onPeek,
+      args.onSkipWord,
       args.onRemove,
       args.onAddPlayer,
       args.onSwitchMode,
@@ -345,7 +350,22 @@ export const LongNamesOneAway: Story = {
   args: { ...LongNames.args, players: away(long, "p2") },
 };
 
-/** A real game with Davi away, through the props both screens use. */
+/** A real game with Davi away. */
+const realGame = (
+  overrides: Partial<GameState>,
+  names = ["Bia", "Leo", "Rui", "Davi"],
+) =>
+  makeState({
+    settings: { ...sampleSettings, shop: true },
+    players: names.map((name, i) =>
+      makePlayer(`p${i + 1}`, { name, away: name === "Davi" }),
+    ),
+    round: makeRound(),
+    turn: { player: "p1" },
+    ...overrides,
+  });
+
+/** Its menu, through the props both screens use. */
 const inGame = (
   overrides: Partial<GameState>,
   expected: {
@@ -359,20 +379,7 @@ const inGame = (
   render: (args) => (
     <GameMenu
       {...args}
-      {...gameMenuProps(
-        hostView(
-          makeState({
-            settings: { ...sampleSettings, shop: true },
-            players: names.map((name, i) =>
-              makePlayer(`p${i + 1}`, { name, away: name === "Davi" }),
-            ),
-            round: makeRound(),
-            turn: { player: "p1" },
-            ...overrides,
-          }),
-        ),
-        fn(),
-      )}
+      {...gameMenuProps(hostView(realGame(overrides, names)), fn())}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -552,5 +559,130 @@ export const EndingTheGame: Story = {
     await expect(canvas.getByText("Encerrar o jogo agora?")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Encerrar" }));
     await expect(args.onEndGame).toHaveBeenCalledOnce();
+  },
+};
+
+/** Asks first: undo can't hide a word everyone has seen. */
+export const SkippingTheWord: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const skip = () => canvas.getByRole("button", { name: "Pular palavra" });
+    await userEvent.click(skip());
+    await expect(canvas.getByText("Pular esta palavra?")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Pular" })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: "Voltar" }));
+    await expect(skip()).toHaveFocus();
+    await expect(args.onSkipWord).not.toHaveBeenCalled();
+
+    await userEvent.click(skip());
+    await userEvent.click(canvas.getByRole("button", { name: "Pular" }));
+    await expect(args.onSkipWord).toHaveBeenCalledOnce();
+  },
+};
+
+export const AskingToSkip: Story = {
+  args: AdminNoPeek.args,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Pular palavra" }),
+    );
+  },
+};
+
+/** "Ver a palavra" stays live, and a long name is cut, never the reason. */
+export const SkipOffWhileCardWaits: Story = {
+  args: {
+    onSkipWord: undefined,
+    skipWaitsFor: "Maria Eduarda Albuquerque de Vasconcelos Figueiredo",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const skip = canvas.getByRole("button", { name: "Pular palavra" });
+    await expect(skip).toBeDisabled();
+    await expect(
+      canvas.getByRole("button", { name: "Ver a palavra" }),
+    ).toBeEnabled();
+    await expect(
+      canvas.getByText("tem carta esperando").getBoundingClientRect().right,
+    ).toBeLessThanOrEqual(skip.getBoundingClientRect().right);
+  },
+};
+
+/** Whether each real game state lets the word be skipped, and the note under the button. */
+const skipIn = (
+  overrides: Partial<GameState>,
+  enabled: boolean,
+  note: string | null = null,
+): Story => ({
+  ...inGame(overrides, { boxes: [], remove: [], note: null }),
+  play: async ({ canvasElement }) => {
+    const skip = within(canvasElement).getByRole("button", {
+      name: "Pular palavra",
+    });
+    await expect(skip.matches(":enabled")).toBe(enabled);
+    const next = skip.nextElementSibling?.textContent;
+    await expect(next).toBe(note ?? "Som nos últimos segundos");
+  },
+});
+
+export const SkipWorksInTurn: Story = skipIn({}, true);
+export const SkipWorksPaused: Story = skipIn(
+  { pauseReasons: ["manual", "menu"] },
+  true,
+);
+export const SkipWorksInCutIn: Story = skipIn(
+  { phase: { kind: "cutInGuess", player: "p2" } },
+  true,
+);
+export const SkipOffInGameWhileCardWaits: Story = skipIn(
+  { pendingCards: biaWaits },
+  false,
+  "Biatem carta esperando",
+);
+/** No word in play, so no note even with a card waiting. */
+export const SkipOffAtRoundEnd: Story = skipIn(
+  {
+    turn: null,
+    phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    pendingCards: biaWaits,
+  },
+  false,
+);
+export const SkipOffInShop: Story = skipIn(
+  {
+    turn: null,
+    phase: { kind: "shop", order: ["p1"], index: 0, option: null },
+  },
+  false,
+);
+export const SkipOffAtPodium: Story = skipIn(
+  { turn: null, phase: { kind: "podium", winners: ["p1"] } },
+  false,
+);
+
+/** The menu closes, and the round end still has the event its reveal plays from. */
+export const SkipClosesTheMenu: Story = {
+  render: function Render(args) {
+    const [state, setState] = useState(() =>
+      realGame({ pauseReasons: ["menu"] }),
+    );
+    const dispatch = (action: ActionInput) =>
+      setState((now) => reduce(now, { ...action, now: 0, seed: 0 }));
+    return state.pauseReasons.includes("menu") ? (
+      <GameMenu {...args} {...gameMenuProps(hostView(state), dispatch)} />
+    ) : (
+      <p className="text-cream-100">
+        {[state.phase.kind, ...state.events.map((e) => e.kind)].join(" ")}
+      </p>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Pular palavra" }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Pular" }));
+    await expect(canvas.getByText(/^roundEnd .*roundEnded/)).toBeVisible();
+    await expect(canvas.queryByRole("dialog")).toBeNull();
   },
 };
