@@ -9,6 +9,7 @@ import type {
   Letter,
   PublicTimer,
 } from "../../engine/types";
+import { letterWorth } from "../../engine/letterWorth";
 import { publicView } from "../../engine/view";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { expectReason } from "../../fixtures/all-or-nothing-closed";
@@ -51,6 +52,7 @@ function view(
     slot = 0,
     bet,
     open = false,
+    cursed = false,
   }: {
     doubles?: number;
     slot?: number;
@@ -58,6 +60,7 @@ function view(
     bet?: number;
     /** More than half of the word is hidden: 4 of 6 letters, not 4 of 9. */
     open?: boolean;
+    cursed?: boolean;
   } = {},
 ) {
   const v = publicView(
@@ -79,10 +82,11 @@ function view(
       effects: [
         ...Array.from({ length: doubles }, () => ["double", slot] as const),
         ...(bet === undefined ? [] : [["all-or-nothing", bet] as const]),
+        ...(cursed ? [["curse", undefined] as const] : []),
       ].map(([card, slot], i) => ({
         id: i + 1,
         card,
-        from: "nina",
+        from: card === "curse" ? "bruno" : "nina",
         on: "nina",
         sinceRound: 1,
         spent: false,
@@ -92,6 +96,7 @@ function view(
   );
   return {
     letters: v.letters,
+    letterWorth: letterWorth(v),
     wordValue: v.wordValue,
     icons: valueIconsOf(v),
     hand: v.players[0]!.hand,
@@ -324,6 +329,9 @@ export const DoubleWaiting: Story = {
     await expect(
       canvas.getByRole("button", { name: t("ui-double-waiting.waiting") }),
     ).toBeDisabled();
+    await expect(
+      canvas.getByText(t("ui-double-waiting.letterWorth")),
+    ).toBeVisible();
     await expect(canvas.getByText("Vale 16")).toBeVisible();
     await expect(canvas.getByText(t("ui-double-waiting.hint"))).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Dobro" }));
@@ -339,6 +347,24 @@ export const DoubleWaiting: Story = {
     ).toBeCloseTo(8, 0);
     await userEvent.click(icon);
     await expect(args.onOpenCard).toHaveBeenLastCalledWith("waiting");
+  },
+};
+
+/** Cursed: the next correct letter earns nothing, so no "Letra vale". The Double keeps its own marks. */
+export const DoubleWaitingCursed: Story = {
+  args: {
+    ...view([up("x-ray"), down("shield")], ["G"], { doubles: 1, cursed: true }),
+    playable: ["x-ray"],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByText(t("ui-double-waiting.letterWorth")),
+    ).toBeNull();
+    await expect(canvas.getAllByText("×2")).toHaveLength(1);
+    await expect(
+      canvas.getByRole("button", { name: "Dobro valendo: ×2" }),
+    ).toBeVisible();
+    await expect(canvas.getByText("Vale 16")).toBeVisible();
   },
 };
 
