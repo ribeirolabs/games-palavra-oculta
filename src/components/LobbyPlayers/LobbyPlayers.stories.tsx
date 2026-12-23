@@ -147,3 +147,43 @@ export const Playground: Story = {
     ).toHaveFocus();
   },
 };
+
+/** Tab goes from name to name, and Enter in the last one adds a player. */
+export const NameKeys: Story = {
+  args: { players: named("Bia", "Leo", "Nina", "Davi", "Rui", "Ana") },
+  render: Playground.render,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const field = (n: number) =>
+      canvas.getByRole<HTMLInputElement>("textbox", {
+        name: `Nome do jogador ${n}`,
+      });
+
+    field(1).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onAdd).not.toHaveBeenCalled();
+    await userEvent.tab();
+    await expect(field(2)).toHaveFocus();
+    await expect(field(2).selectionEnd).toBe("Leo".length);
+    await userEvent.tab({ shift: true });
+    await expect(
+      canvas.getByRole("button", { name: "Arrastar Leo" }),
+    ).toHaveFocus();
+
+    field(6).focus();
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole("button", { name: "Adicionar jogador" }),
+    ).toHaveFocus();
+
+    field(6).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(field(7)).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(field(8)).toHaveFocus();
+    // Full: Enter adds no ninth player.
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onAdd).toHaveBeenCalledTimes(2);
+    await expect(field(8)).toHaveFocus();
+  },
+};
