@@ -236,6 +236,23 @@ function playable(state: GameState): CardId[] {
   return [];
 }
 
+/** The turn player could play the open card if its details were closed. */
+function openCardPlayable(state: GameState): boolean {
+  const at = state.cardDetails;
+  if (!at || (at.kind ?? "hand") !== "hand") return false;
+  const open = detailsCard(state, at);
+  return (
+    open !== null &&
+    // A face-down card always says no, so it hints at nothing.
+    open.card.faceUp &&
+    // Not a Cut In or a Pressure someone else could play now.
+    open.owner === state.turn?.player &&
+    // Not a Second Chance after a miss: the button is for the turn only.
+    state.phase.kind === "turn" &&
+    canPlayCard({ ...state, cardDetails: null }, open.owner, open.card.card)
+  );
+}
+
 function targets(state: GameState): PlayerId[] {
   const { phase } = state;
   const ids = state.players.map((p) => p.id);
@@ -261,6 +278,7 @@ export function hostView(state: GameState): HostView {
     ...publicView(state),
     word: state.round?.word ?? "",
     playable: playable(state),
+    openCardPlayable: openCardPlayable(state),
     targets: targets(state),
     cutIn: state.players
       .filter((p) => canPlayCard(state, p.id, "cut-in"))

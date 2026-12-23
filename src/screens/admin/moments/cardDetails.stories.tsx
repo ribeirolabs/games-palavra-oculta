@@ -345,3 +345,16 @@ export const BetClosed960x600: Story = {
   ...BetClosedHalf,
   globals: at("960x600"),
 };
+
+/** As after a reload: Tudo ou nada's details are open from the first render, and Jogar is enabled. */
+export const OpenFromReload: Story = {
+  args: {
+    state: open(betGame("split"), { kind: "hand", owner: "nina", index: 0 }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
+    ).toBeEnabled();
+    await expectReason(canvasElement, null);
+  },
+};

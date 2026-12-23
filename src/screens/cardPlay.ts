@@ -1,21 +1,13 @@
-import { useState } from "react";
-
 import { heldByHost } from "../engine/reduce";
-import type { CardId, HostView } from "../engine/types";
+import type { HostView } from "../engine/types";
 import type { Dispatch } from "../storage/useGame";
 
 /**
  * "Jogar" on the open card: shown for a face-up card of the turn's player,
  * greyed while it can't be played. Null when there is no button to show.
- * Call it from a moment that stays mounted, so it sees `playable` before a card opens.
  */
 export function useCardPlay(view: HostView, dispatch: Dispatch) {
-  const { cardDetails: details, playable } = view;
-  // `playable` is empty while a card is open: keep the list from just before.
-  // ponytail: empty after a reload with a card open, so Jogar stays grey until
-  // the card is reopened. A `HostView` field would fix it.
-  const [before, setBefore] = useState<CardId[]>([]);
-  if (!details && before !== playable) setBefore(playable);
+  const details = view.cardDetails;
   if (!details) return null;
 
   const { at, card, owner } = details;
@@ -36,9 +28,7 @@ export function useCardPlay(view: HostView, dispatch: Dispatch) {
   return {
     closedReason,
     disabled:
-      waiting ||
-      !!closedReason ||
-      !before.includes(card.card) ||
+      !view.openCardPlayable ||
       view.pauseReasons.some((r) => heldByHost.includes(r)),
     play: () => {
       // The engine refuses a card while its details are open.
