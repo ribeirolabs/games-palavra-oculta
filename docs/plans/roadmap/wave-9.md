@@ -24,14 +24,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Depends on:** sit-out-types. Runs in parallel with sit-out-targets
 - **Done when:** Tests, each named after its rule, cover every bullet above, also: away on the turn passes it with the streak reset; away during their attack's countdown, their Deflect pick and a pick aimed at them gives the card back and closes the cancel window; a Block on an away player is still there when they come back; away is refused while their full-hand choice waits; two present players refuse a third away and refuse a removal; the podium and a Cut In guess refuse both actions; the same actions replay to the same game. Whichever of sit-out-engine and sit-out-targets merges second merges main in first and adds the dead-end tests to `A/playerAway.test.ts`: a Block pick and a Deflect pick whose only valid target goes away. rules-tester joins.
 
-### sit-out-targets
-
-- **Goal:** While away, a player can't be targeted, stolen from or deflected to, and no card that needs a target can be played when only away players would be left to pick. They show in pickers as not pickable (greyed, never hidden, through `HostView.targets`).
-- **Covers:** cards.md (the cards that pick a player), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
-- **Files owned:** `A/chooseTarget.ts`, `E/redirect.ts` (`canRedirectTo`), `E/view.ts` (`targets` only), `K/deflect.ts` (`deflectFallback`), `K/card-steal.ts` and the other card files whose `canPlay` or `canTarget` counts who can be picked (Toll's `inRound`, for one), and their tests
-- **Depends on:** sit-out-types, fix-jogar-after-reload (same file: `E/view.ts`). Runs in parallel with sit-out-engine
-- **Done when:** Tests, each named after its rule, show: an away player is never in `targets`, is refused by `chooseTarget` and `chooseRedirectTarget`, and is never a Card Steal victim; a Deflect with only the attacker and away players left falls back as decision 99 says; Toll can't be played when every other present player is out; a player back again can be picked at once. If this merges second, it adds the dead-end tests named in sit-out-engine. rules-tester joins.
-
 ### sit-out-getting
 
 - **Goal:** Away players and getting cards. The rules ([screens.md, Player away](../../scope/screens.md#corrections-during-a-game)): no last-place card and no shop turn while away, and they are left out of the "who is last" comparison, the joiner's starting score included; a player back again can get the last-place card at once; no new starting hand on return. It fills in `awayInShop`: going away on your own shop turn skips it and pays nothing, with the "nobody can buy" check as `leaveShop` does; coming back mid-shop gives a shop turn if their seat hasn't passed. It also lifts the menu's shop grey from sit-out-menu.
@@ -81,6 +73,14 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### sit-out-targets
+
+- **Goal:** While away, a player can't be targeted, stolen from or deflected to, and no card that needs a target can be played when only away players would be left to pick. They show in pickers as not pickable (greyed, never hidden, through `HostView.targets`).
+- **Covers:** cards.md (the cards that pick a player), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
+- **Files owned:** `A/chooseTarget.ts`, `E/redirect.ts` (`canRedirectTo`), `E/view.ts` (`targets` only), `K/deflect.ts` (`deflectFallback`), `K/card-steal.ts` and the other card files whose `canPlay` or `canTarget` counts who can be picked (Toll's `inRound`, for one), and their tests
+- **Depends on:** sit-out-types, fix-jogar-after-reload (same file: `E/view.ts`). Runs in parallel with sit-out-engine
+- **Done when:** Tests, each named after its rule, show: an away player is never in `targets`, is refused by `chooseTarget` and `chooseRedirectTarget`, and is never a Card Steal victim; a Deflect with only the attacker and away players left falls back as decision 99 says; Toll can't be played when every other present player is out; a player back again can be picked at once. If this merges second, it adds the dead-end tests named in sit-out-engine. rules-tester joins.
 
 ### hide-cursed-worth
 
