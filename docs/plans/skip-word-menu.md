@@ -19,11 +19,10 @@ The Partida menu, on the admin and the single screen, has "Pular palavra", which
 
 ## Steps
 
-1. **`src/screens/gameMenu.ts`**: one `wordInPlay` check on `view.phase.kind`. `gameMenuProps` returns `canPeek: wordInPlay`, and `onSkipWord`, which is undefined when `view.turn` is null or `view.pendingCards` isn't empty, the engine's own guard, like `onEndGame`. `onSkipWord` dispatches `setPause` with `reason: "menu", paused: false`, then `skipWord`. The order matters: every action empties `events`, so closing the menu last would drop `roundEnded` and the reveal would never play. The clock resumes only for the instant between the two.
+1. **`src/screens/gameMenu.ts`**: `gameMenuProps` returns `onSkipWord`, which is undefined when `view.turn` is null or `view.pendingCards` isn't empty, the engine's own guard, like `onEndGame`. `onSkipWord` dispatches `setPause` with `reason: "menu", paused: false`, then `skipWord`. The order matters: every action empties `events`, so closing the menu last would drop `roundEnded` and the reveal would never play. The clock resumes only for the instant between the two.
 2. **`src/components/GameMenu/GameMenu.tsx`** (and `variants.ts` only if the design needs it): the optional prop `onSkipWord`; without it the button is drawn disabled. The question is one more `kind` of the existing `Open` state, so only one is open at a time, and Voltar returns the focus as it does today.
-3. **`src/screens/single/moments/menu.tsx`**: delete its own `canPeek` line, now in the shared props. This file isn't on the roadmap's list; it is one deleted line.
-4. **`src/i18n/pt-BR/skip-word-menu.ts`**: the new words. "Voltar" reuses its key.
-5. **`GameMenu.stories.tsx`**:
+3. **`src/i18n/pt-BR/skip-word-menu.ts`**: the new words. "Voltar" reuses its key.
+4. **`GameMenu.stories.tsx`**:
    - enabled, on the admin (no "Ver a palavra") and on the single screen;
    - greyed;
    - skipping: the first click sends nothing, Voltar closes the question with the focus back on the button, and confirming calls `onSkipWord` once;
@@ -37,5 +36,5 @@ The Partida menu, on the admin and the single screen, has "Pular palavra", which
 ## Checks
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test:run`, side by side.
-- `pnpm test:stories src/components/GameMenu src/screens/single/moments/menu.stories.tsx`: the second one covers "Ver a palavra" greyed, which step 3 touches.
+- `pnpm test:stories src/components/GameMenu`.
 - `code-reviewer`, `product-manager` and `design-reviewer`, in parallel.
