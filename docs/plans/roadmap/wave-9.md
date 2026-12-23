@@ -40,14 +40,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Depends on:** sit-out-types; merges after sit-out-engine. The plan writes to the design inbox (`inbox/design/sit-out-menu.md`); building waits for the answer
 - **Done when:** Stories show a present and an away player, the control greyed with each reason, Remove greyed with two present players among more, eight players with some away, and a long name; clicking sends the right action. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
 
-### skip-word-engine
-
-- **Goal:** A `skipWord` host action that ends the round as if every player were out: the word is revealed, nobody wins, letter points stay, and streaks, the next starter, the last-place card, the shop and the game's end follow as they do after such a round. It works with the menu open and has its undo label. The plan says what happens to a pick, a countdown, a word guess or a card choice open at that moment, and asks the owner where the scope has no answer.
-- **Covers:** rules.md (Round end: word skipped), owner decisions 230 and 235 to 237
-- **Files owned:** a new `A/skipWord.ts` and its tests, `E/types.ts` (the action only), `E/reduce.ts` (its `refusedWhileHeld` entry only), `src/screens/undo.ts` (its entry), `src/i18n/pt-BR/skip-word-engine.ts` (the undo label and the round end's text), `K/cut-in.ts`, `C/RoundEnd/lines.ts` and its stories, `src/storage/history.test.ts` (one test), `E/lastPlaceHold.edge.test.ts` (its action list)
-- **Depends on:** sit-out-types (same files: `E/types.ts`, `E/reduce.ts`, `src/screens/undo.ts`). It reuses `closeRound` without editing `E/round.ts`, which sit-out-engine owns
-- **Done when:** Tests, each named after its rule, show: a skip gives the same round end as every player being out, with letter points kept; it counts toward a Rounds game; it is refused with no word in play; each step the plan names ends as planned; undo brings the turn back; the same actions replay to the same game. rules-tester joins.
-
 ### skip-word-menu
 
 - **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play, and while a full-hand choice or a card shown until Continuar waits.
@@ -65,6 +57,14 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### skip-word-engine
+
+- **Goal:** A `skipWord` host action that ends the round as if every player were out: the word is revealed, nobody wins, letter points stay, and streaks, the next starter, the last-place card, the shop and the game's end follow as they do after such a round. It works with the menu open and has its undo label. The plan says what happens to a pick, a countdown, a word guess or a card choice open at that moment, and asks the owner where the scope has no answer.
+- **Covers:** rules.md (Round end: word skipped), owner decisions 230 and 235 to 237
+- **Files owned:** a new `A/skipWord.ts` and its tests, `E/types.ts` (the action only), `E/reduce.ts` (its `refusedWhileHeld` entry only), `src/screens/undo.ts` (its entry), `src/i18n/pt-BR/skip-word-engine.ts` (the undo label and the round end's text), `K/cut-in.ts`, `C/RoundEnd/lines.ts` and its stories, `src/storage/history.test.ts` (one test), `E/lastPlaceHold.edge.test.ts` (its action list)
+- **Depends on:** sit-out-types (same files: `E/types.ts`, `E/reduce.ts`, `src/screens/undo.ts`). It reuses `closeRound` without editing `E/round.ts`, which sit-out-engine owns
+- **Done when:** Tests, each named after its rule, show: a skip gives the same round end as every player being out, with letter points kept; it counts toward a Rounds game; it is refused with no word in play; each step the plan names ends as planned; undo brings the turn back; the same actions replay to the same game. rules-tester joins.
 
 ### sit-out-look
 

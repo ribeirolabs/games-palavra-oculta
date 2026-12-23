@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 0     | 6    |
-| [Wave 9](roadmap/wave-9.md) | 6     | 7    |
+| [Wave 9](roadmap/wave-9.md) | 5     | 8    |
 | [Later](roadmap/later.md)   | 1     | 48   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
