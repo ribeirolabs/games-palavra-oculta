@@ -15,7 +15,7 @@ A task that needs a design writes to the design inbox while planning; building w
   - Away is refused while their own full-hand choice, a shown card or their last-place card choice waits, until they choose.
   - Their score, hand and hidden defenses stay; while away they play nothing (Cut In and Pressure included). A Block, Pressure or Curse on them waits; a Pressure on a turn already running is spent, as today. Their banned letter lifts when their seat comes round (owner decision 46). A Toll they cast still pays out. Rare cards keep counting down.
   - Turns skip them; the round ends with no winner when every present player is out. They stay on the scoreboard and podium and can still win.
-  - Open picks and countdowns where they are the caster, the target or the redirector end, and the card goes back to whoever played it. The cancel window closes, as for leaving (owner decision 205). A player who is only one of the choices just drops off the list, unless nobody is left.
+  - Open picks and countdowns where they are the caster, the target or the redirector end, and the card goes back to whoever played it. The cancel window closes, as for leaving (owner decision 205). A player who is only one of the choices can no longer be picked but stays listed, greyed, and the pick goes on unless nobody is left.
   - Coming back is immediate: they play when the turn reaches their seat; out already this round stays out.
   - At least 2 players stay present: away is refused when it would leave fewer, and so is removing a player (`A/playerLeaves.ts` counts present players, not all of them). Away players count toward the 8.
   - "Jogar de novo" starts everyone present.
@@ -39,14 +39,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Files owned:** `C/GameMenu/GameMenu.tsx`, its `variants.ts` and stories, `S/gameMenu.ts` (the away and back props and `canRemove`), `src/i18n/pt-BR/sit-out-menu.ts`
 - **Depends on:** sit-out-types; merges after sit-out-engine. The plan writes to the design inbox (`inbox/design/sit-out-menu.md`); building waits for the answer
 - **Done when:** Stories show a present and an away player, the control greyed with each reason, Remove greyed with two present players among more, eight players with some away, and a long name; clicking sends the right action. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
-
-### sit-out-look
-
-- **Goal:** An away player looks away wherever their seat is drawn: the TV and single-screen stage panels, the admin's player panel, and the target and steal pickers' rows. The TV still never shows which defense a face-down card is.
-- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), design README (seats)
-- **Files owned:** `C/PlayerPanel/` (component, `variants.ts`, `icons.tsx`, stories), `C/TargetPicker/` and `C/StealPicker/` (the away row only, if the design gives them one), `src/i18n/pt-BR/sit-out-look.ts`
-- **Depends on:** sit-out-types. The plan writes to the design inbox (`inbox/design/sit-out-look.md`); building waits for the answer. Runs in parallel with sit-out-engine and sit-out-menu
-- **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
 
 ### skip-word-engine
 
@@ -73,6 +65,14 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### sit-out-look
+
+- **Goal:** An away player looks away wherever their seat is drawn: the TV and single-screen stage panels, the admin's player panel, and the target and steal pickers' rows. The TV still never shows which defense a face-down card is.
+- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), design README (seats)
+- **Files owned:** `C/PlayerPanel/` (component, `variants.ts`, `icons.tsx`, stories), `C/TargetPicker/` and `C/StealPicker/` (the away row only, if the design gives them one), `src/i18n/pt-BR/sit-out-look.ts`
+- **Depends on:** sit-out-types. The plan writes to the design inbox (`inbox/design/sit-out-look.md`); building waits for the answer. Runs in parallel with sit-out-engine and sit-out-menu
+- **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
 
 ### sit-out-targets
 
