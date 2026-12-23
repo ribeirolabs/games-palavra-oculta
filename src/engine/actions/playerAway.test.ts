@@ -534,6 +534,71 @@ describe("open picks and countdowns end, with the card back to who played it", (
   });
 });
 
+describe("a pick whose only valid target goes away", () => {
+  it("a Block goes back to its player, whose turn goes on (owner decision 234)", () => {
+    const state = run(
+      game(
+        { ana: { hand: [up("block")] } },
+        {
+          effects: [
+            effect("block", "ana", "carla"),
+            effect("block", "ana", "davi"),
+          ],
+        },
+      ),
+      [1000, play("block")],
+    );
+    expect(hostView(state).targets).toEqual(["bruno"]);
+    const next = run(state, [2000, away("bruno")]);
+    expect(hand(next, "ana")).toEqual(["block"]);
+    expectTurnOf(next, "ana");
+  });
+
+  it("a Deflect falls back on the attacker (owner decision 99)", () => {
+    const state = run(
+      game({
+        ana: { hand: [up("toll")] },
+        bruno: { hand: [up("deflect")] },
+        davi: { out: true },
+      }),
+      [1000, play("toll")],
+      [2000, target("bruno")],
+      [3000, defend("deflect")],
+    );
+    expect(hostView(state).targets).toEqual(["ana", "carla"]);
+    const next = run(state, [4000, away("carla")]);
+    expect(next.effects).toMatchObject([
+      { card: "toll", from: "bruno", on: "ana" },
+    ]);
+    expect(hand(next, "ana")).toEqual([]);
+    expectTurnOf(next, "ana");
+  });
+
+  it("a Deflect that can't fall back gives the card back to its player", () => {
+    const blocked = [
+      effect("block", "carla", "ana"),
+      effect("block", "carla", "davi"),
+    ];
+    const state = run(
+      game(
+        {
+          ana: { hand: [up("block")] },
+          bruno: { hand: [up("deflect")] },
+        },
+        { effects: blocked },
+      ),
+      [1000, play("block")],
+      [2000, target("bruno")],
+      [3000, defend("deflect")],
+    );
+    expect(hostView(state).targets).toEqual(["carla"]);
+    const next = run(state, [4000, away("carla")]);
+    expect(hand(next, "ana")).toEqual(["block"]);
+    expect(next.effects).toEqual(blocked);
+    expectTurnOf(next, "ana");
+  });
+});
+
 describe("when away and back are refused", () => {
   const gone = { carla: { away: true } };
 
