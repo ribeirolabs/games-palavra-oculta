@@ -8,14 +8,6 @@ A task that needs a design writes to the design inbox while planning; building w
 
 ## To do
 
-### sit-out-types
-
-- **Goal:** The type change for sit-out, with no behavior yet: an `away` flag on `Player`, kept apart from `out` (a save without it reads as present), and the two host actions to mark a player away and back (the plan names them). `PublicPlayer` carries the flag to every view. Both actions work with the menu open, so they are not refused while held. Each gets its undo label. `G/shop.ts` gets a stub `awayInShop` that refuses both actions during the shop, for sit-out-engine to call and sit-out-getting to fill in.
-- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), owner decision 229
-- **Files owned:** `E/types.ts` (the flag and the two actions only), `E/reduce.ts` (the two `refusedWhileHeld` entries only), `src/screens/undo.ts` (the two entries), `src/i18n/pt-BR/sit-out-types.ts` (the undo labels), `G/shop.ts` (the `awayInShop` stub only), `src/fixtures/index.ts` only if a sample player needs the flag to compile
-- **Depends on:** fix-jogar-after-reload (same file)
-- **Done when:** `pnpm typecheck` passes, the full engine run is unchanged, and a test shows both actions return the state unchanged for now.
-
 ### sit-out-engine
 
 - **Goal:** The host marks a player away and back. The rules ([screens.md, Player away](../../scope/screens.md#corrections-during-a-game)):
@@ -28,24 +20,16 @@ A task that needs a design writes to the design inbox while planning; building w
   - At least 2 players stay present: away is refused when it would leave fewer, and so is removing a player (`A/playerLeaves.ts` counts present players, not all of them). Away players count toward the 8.
   - "Jogar de novo" starts everyone present.
 - **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), owner decision 229
-- **Files owned:** a new `A/playerAway.ts` and its tests, `E/turn.ts` (`findTurn` only), `E/round.ts` (`roundOver` only), `A/playCard.ts` (the owner check only), `A/playerLeaves.ts` (exporting its step-ending helpers, and the present-players guard) and its guard test, `A/playAgain.ts` (clearing the flag)
-- **Depends on:** sit-out-types. Runs in parallel with sit-out-targets and sit-out-getting
+- **Files owned:** a new `A/playerAway.ts` and its tests, `E/turn.ts` (`findTurn` only), `E/round.ts` (`roundOver` only), `A/playCard.ts` (the owner check only), `A/playerLeaves.ts` (exporting its step-ending helpers, and the present-players guard) and its guard test, `A/startRound.ts` (`nextStarter` only) and its test, `A/playAgain.test.ts` (one test), `E/reduce.test.ts` (deleting sit-out-types' "for now" test only)
+- **Depends on:** sit-out-types. Runs in parallel with sit-out-targets
 - **Done when:** Tests, each named after its rule, cover every bullet above, also: away on the turn passes it with the streak reset; away during their attack's countdown, their Deflect pick and a pick aimed at them gives the card back and closes the cancel window; a Block on an away player is still there when they come back; away is refused while their full-hand choice waits; two present players refuse a third away and refuse a removal; the podium and a Cut In guess refuse both actions; the same actions replay to the same game. Whichever of sit-out-engine and sit-out-targets merges second merges main in first and adds the dead-end tests to `A/playerAway.test.ts`: a Block pick and a Deflect pick whose only valid target goes away. rules-tester joins.
-
-### sit-out-targets
-
-- **Goal:** While away, a player can't be targeted, stolen from or deflected to, and no card that needs a target can be played when only away players would be left to pick. They show in pickers as not pickable (greyed, never hidden, through `HostView.targets`).
-- **Covers:** cards.md (the cards that pick a player), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
-- **Files owned:** `A/chooseTarget.ts`, `E/redirect.ts` (`canRedirectTo`), `E/view.ts` (`targets` only), `K/deflect.ts` (`deflectFallback`), `K/card-steal.ts` and the other card files whose `canPlay` or `canTarget` counts who can be picked (Toll's `inRound`, for one), and their tests
-- **Depends on:** sit-out-types, fix-jogar-after-reload (same file: `E/view.ts`). Runs in parallel with sit-out-engine
-- **Done when:** Tests, each named after its rule, show: an away player is never in `targets`, is refused by `chooseTarget` and `chooseRedirectTarget`, and is never a Card Steal victim; a Deflect with only the attacker and away players left falls back as decision 99 says; Toll can't be played when every other present player is out; a player back again can be picked at once. If this merges second, it adds the dead-end tests named in sit-out-engine. rules-tester joins.
 
 ### sit-out-getting
 
 - **Goal:** Away players and getting cards. The rules ([screens.md, Player away](../../scope/screens.md#corrections-during-a-game)): no last-place card and no shop turn while away, and they are left out of the "who is last" comparison, the joiner's starting score included; a player back again can get the last-place card at once; no new starting hand on return. It fills in `awayInShop`: going away on your own shop turn skips it and pays nothing, with the "nobody can buy" check as `leaveShop` does; coming back mid-shop gives a shop turn if their seat hasn't passed. It also lifts the menu's shop grey from sit-out-menu.
 - **Covers:** getting-cards.md (last place, card shop), screens.md (Player joins), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
 - **Files owned:** `G/last-place.ts`, `G/shop.ts` (`awayInShop` and the shop order) and their tests, `A/playerJoins.ts` (the last-place score) and its test, `S/gameMenu.ts` (lifting the shop grey only)
-- **Depends on:** sit-out-types, sit-out-menu (same file: `S/gameMenu.ts`)
+- **Depends on:** sit-out-types, sit-out-engine (the shop order uses its `nextStarter`), sit-out-menu (same file: `S/gameMenu.ts`)
 - **Done when:** Tests, each named after its rule, show: an away player in last place gets no card and the next present one does; a player back again in last place gets it; a joiner's score ignores away players; the shop order skips away players; a player back before their seat gets a shop turn and one back after it doesn't; away on the current shop turn moves on, or shows the notice when only broke players are left; the last shopper going away starts the round, which never refuses with two present players; the same actions replay to the same game. The menu's away and back work in the shop. rules-tester joins.
 
 ### sit-out-menu
@@ -63,14 +47,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Files owned:** `C/PlayerPanel/` (component, `variants.ts`, `icons.tsx`, stories), `C/TargetPicker/` and `C/StealPicker/` (the away row only, if the design gives them one), `src/i18n/pt-BR/sit-out-look.ts`
 - **Depends on:** sit-out-types. The plan writes to the design inbox (`inbox/design/sit-out-look.md`); building waits for the answer. Runs in parallel with sit-out-engine and sit-out-menu
 - **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
-
-### hide-cursed-worth
-
-- **Goal:** The admin's "Letra vale" badge is hidden while the turn player is cursed, because the next correct letter earns nothing. The points on closed tiles already do this through `letterWorth`.
-- **Covers:** screens.md (Points on closed tiles), owner decision 231
-- **Files owned:** `C/AdminTurn/AdminTurn.tsx` and its stories
-- **Depends on:** nothing
-- **Done when:** A story with a cursed player and an active Double shows no "Letra vale" badge; the played Double's own marks stay. `pnpm test:stories` on `C/AdminTurn`.
 
 ### skip-word-engine
 
@@ -97,6 +73,30 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### sit-out-targets
+
+- **Goal:** While away, a player can't be targeted, stolen from or deflected to, and no card that needs a target can be played when only away players would be left to pick. They show in pickers as not pickable (greyed, never hidden, through `HostView.targets`).
+- **Covers:** cards.md (the cards that pick a player), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
+- **Files owned:** `A/chooseTarget.ts`, `E/redirect.ts` (`canRedirectTo`), `E/view.ts` (`targets` only), `K/deflect.ts` (`deflectFallback`), `K/card-steal.ts` and the other card files whose `canPlay` or `canTarget` counts who can be picked (Toll's `inRound`, for one), and their tests
+- **Depends on:** sit-out-types, fix-jogar-after-reload (same file: `E/view.ts`). Runs in parallel with sit-out-engine
+- **Done when:** Tests, each named after its rule, show: an away player is never in `targets`, is refused by `chooseTarget` and `chooseRedirectTarget`, and is never a Card Steal victim; a Deflect with only the attacker and away players left falls back as decision 99 says; Toll can't be played when every other present player is out; a player back again can be picked at once. If this merges second, it adds the dead-end tests named in sit-out-engine. rules-tester joins.
+
+### hide-cursed-worth
+
+- **Goal:** The admin's "Letra vale" badge is hidden while the turn player is cursed, because the next correct letter earns nothing. The points on closed tiles already do this through `letterWorth`.
+- **Covers:** screens.md (Points on closed tiles), owner decision 231
+- **Files owned:** `C/AdminTurn/AdminTurn.tsx` and its stories
+- **Depends on:** nothing
+- **Done when:** A story with a cursed player and an active Double shows no "Letra vale" badge; the played Double's own marks stay. `pnpm test:stories` on `C/AdminTurn`.
+
+### sit-out-types
+
+- **Goal:** The type change for sit-out, with no behavior yet: an `away` flag on `Player`, kept apart from `out` (a save without it reads as present), and the two host actions to mark a player away and back (the plan names them). `PublicPlayer` carries the flag to every view. Both actions work with the menu open, so they are not refused while held. Each gets its undo label. `G/shop.ts` gets a stub `awayInShop` that refuses both actions during the shop, for sit-out-engine to call and sit-out-getting to fill in.
+- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), owner decision 229
+- **Files owned:** `E/types.ts` (the flag and the two actions only), `E/reduce.ts` (the two `refusedWhileHeld` entries only), `src/screens/undo.ts` (the two entries), `src/i18n/pt-BR/sit-out-types.ts` (the undo labels), `G/shop.ts` (the `awayInShop` stub only), `src/fixtures/index.ts` only if a sample player needs the flag to compile
+- **Depends on:** fix-jogar-after-reload (same file)
+- **Done when:** `pnpm typecheck` passes, the full engine run is unchanged, and a test shows both actions return the state unchanged for now.
 
 ### fix-letter-limit-look
 

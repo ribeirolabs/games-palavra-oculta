@@ -74,4 +74,4 @@ Players who tie for first share the win.
 
 - Each correct letter adds 1 to the player's streak. Passing the turn resets it to 0.
 - A correct word guess also adds 1 and carries the streak into the next round. One letter, a correct guess and one letter in the next word make a streak of 3.
-- The starting player rotates: each round starts with the player after the one who started the previous round, whoever won it. A carried streak stays frozen until its owner's first turn.
+- The starting player rotates: each round starts with the player after the one who started the previous round, whoever won it. If that player is away, the next present player starts, and the following round starts with the player after that one (owner decision 233). A carried streak stays frozen until its owner's first turn.
