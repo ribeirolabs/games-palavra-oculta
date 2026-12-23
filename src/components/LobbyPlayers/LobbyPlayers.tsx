@@ -27,6 +27,7 @@ export function LobbyPlayers({
 }: LobbyPlayersProps) {
   const titleId = useId();
   const list = useRef<HTMLOListElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
   const shownCount = useRef(players.length);
   const movedByKey = useRef<PlayerId | null>(null);
   // The row is draggable only while the pointer is down on its handle.
@@ -155,6 +156,25 @@ export function LobbyPlayers({
                     invalid: reason !== undefined,
                   })}
                   onChange={(e) => onRename(id, e.target.value)}
+                  onKeyDown={(e) => {
+                    // Shift+Tab keeps the browser's order, so the keyboard
+                    // still reaches every handle and remove button.
+                    if (e.key === "Tab" && !e.shiftKey) {
+                      const next = list.current?.querySelectorAll("input")[n];
+                      if (!next && !add.current) return;
+                      e.preventDefault();
+                      if (next) next.select();
+                      else add.current?.focus();
+                    }
+                    // Not a held key, nor the Enter that ends an accent.
+                    if (
+                      e.key === "Enter" &&
+                      n === players.length &&
+                      !e.repeat &&
+                      !e.nativeEvent.isComposing
+                    )
+                      add.current?.click();
+                  }}
                 />
                 <button
                   type="button"
@@ -182,7 +202,12 @@ export function LobbyPlayers({
         </ol>
 
         {players.length < config.maxPlayers && (
-          <button type="button" className={addButton()} onClick={onAdd}>
+          <button
+            ref={add}
+            type="button"
+            className={addButton()}
+            onClick={onAdd}
+          >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
