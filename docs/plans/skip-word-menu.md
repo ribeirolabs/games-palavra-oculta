@@ -12,7 +12,7 @@ The Partida menu, on the admin and the single screen, has "Pular palavra", which
 
 ## Behavior
 
-- **When it works:** while a word is in play and no card waits. It is greyed at the round end, in the shop and at the podium, like "Ver a palavra", and also while any player's full-hand choice or shown card waits (`view.pendingCards`), when "Ver a palavra" still works (owner's answer to skip-word-engine, 2026-12-23). A Cut In guess, a card pick, a countdown and a manual pause don't grey it. Whether the waiting card shows a reason is asked in the design message.
+- **When it works:** while a word is in play and no card waits. It is greyed at the round end, in the shop and at the podium, like "Ver a palavra", and also while any player's full-hand choice or shown card waits (`view.pendingCards`), when "Ver a palavra" still works (owner decision 236). A Cut In guess, a card pick, a countdown and a manual pause don't grey it. Whether the waiting card shows a reason is asked in the design message.
 - **Asking first:** the request to design suggests an in-place question like the one for "Encerrar" ("Pular esta palavra?", "Pular", "Voltar"), because undo can't hide a word the players have seen. If design answers that one click is enough, step 2 drops the question.
 - **After the skip the menu closes,** as it does after "Encerrar", so the host and the single screen's players see the word being revealed. Neither the scope nor design says this; it follows the existing item that also ends something for everyone.
 - **Undo** brings the word back with the menu closed. This needs no work here: undo keeps the menu as it is now, not as it was.
