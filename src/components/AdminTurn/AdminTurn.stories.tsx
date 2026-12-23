@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import type {
   CardId,
@@ -177,8 +177,16 @@ export const TimerAtZero: Story = {
 
 export const LastFifteenSeconds: Story = { args: { turnTimer: timer(12) } };
 
+/** No letter can be called: they are grey, and none is a button. */
+const lettersOff: Story["play"] = async ({ canvas }) => {
+  const letters = canvas.getByRole("group", { name: t("ui-alphabet.group") });
+  await expect(letters).toHaveAttribute("aria-disabled", "true");
+  await expect(within(letters).queryAllByRole("button")).toHaveLength(0);
+};
+
 export const Paused: Story = {
   args: { turnTimer: timer(45, true), paused: true, locked: true },
+  play: lettersOff,
 };
 
 export const BannedLetter: Story = {
@@ -221,6 +229,7 @@ export const NothingPlayable: Story = {
 
 export const LetterLimited: Story = {
   args: { canCallLetters: false, canPass: true },
+  play: lettersOff,
 };
 
 export const RareCardExpiring: Story = {

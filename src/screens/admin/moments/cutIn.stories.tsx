@@ -326,6 +326,7 @@ export const AtLetterLimit: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const letters = canvas.getByRole("group", { name: "Letras" });
+    await expect(letters).toHaveAttribute("aria-disabled", "true");
     await expect(within(letters).queryAllByRole("button")).toHaveLength(0);
     await expect(
       canvas.getByRole("button", { name: "Davi fura a fila" }),

@@ -109,6 +109,7 @@ function TurnMoment({ view, dispatch, setPanel, onCardClick }: MomentProps) {
             ? callLetter
             : undefined
       }
+      lettersOff={guess === null && !canCall}
       controls={
         held?.controls ??
         line.controls ?? (

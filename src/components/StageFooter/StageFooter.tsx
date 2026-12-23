@@ -33,6 +33,8 @@ export interface StageFooterProps {
   waiting?: Waiting;
   /** Single screen: unused letters become buttons, and banned ones while `dimmed`. */
   onLetter?: (letter: Letter) => void;
+  /** Single screen: no letter can be called now, so the uncalled ones are grey. */
+  lettersOff?: boolean;
   /** Opens a card's details. */
   onCardClick?: (place: HandPlace) => void;
   /** Faded around the letters that can still go into a word guess. */
@@ -49,6 +51,7 @@ export function StageFooter({
   hand,
   waiting,
   onLetter,
+  lettersOff,
   onCardClick,
   dimmed,
   slide,
@@ -79,6 +82,7 @@ export function StageFooter({
           size="stage"
           onLetter={onLetter}
           guess={dimmed}
+          off={lettersOff}
         />
       </div>
       {old && (

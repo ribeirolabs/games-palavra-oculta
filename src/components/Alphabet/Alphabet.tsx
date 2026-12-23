@@ -23,6 +23,8 @@ interface AlphabetProps {
    * "paused": every key is grey; pass no `onLetter`.
    */
   pick?: "open" | "paused";
+  /** No letter can be called now: the uncalled ones are grey, and none is a button. */
+  off?: boolean;
   /** Letters a card has just removed: bright red for a moment, then their own look. */
   highlight?: readonly Letter[];
   /** A button's accessible name. Default: calling the letter. */
@@ -35,6 +37,7 @@ export function Alphabet({
   onLetter,
   guess = false,
   pick,
+  off = false,
   highlight = [],
   buttonLabel = (letter) =>
     t(
@@ -52,12 +55,18 @@ export function Alphabet({
     <div
       role="group"
       aria-label={t("ui-alphabet.group")}
+      aria-disabled={off || undefined}
       className={grid({ size })}
     >
       {alphabet.map((letter) => {
         const state = letters[letter];
         // A letter removed by a card looks like a wrong one (technical.md).
-        const look = state === "removed" ? "wrong" : state;
+        const look =
+          state === "removed"
+            ? "wrong"
+            : off && state === "unused"
+              ? "off"
+              : state;
         const banned = state === "banned" && (
           <div className={sign({ size })}>
             <svg
@@ -71,7 +80,11 @@ export function Alphabet({
           </div>
         );
 
-        if (onLetter && (state === "unused" || (guess && state === "banned"))) {
+        if (
+          !off &&
+          onLetter &&
+          (state === "unused" || (guess && state === "banned"))
+        ) {
           return pick ? (
             <button
               key={letter}
@@ -100,8 +113,8 @@ export function Alphabet({
           );
         }
 
-        // Read-only and pick stage keys sit in a well (tv-round); clickable screens have none (single-screen).
-        const inWell = size === "stage" && (pick || !onLetter);
+        // Read-only and pick stage keys sit in a well (tv-round); clickable screens have none (single-screen), even while off.
+        const inWell = size === "stage" && !off && (pick || !onLetter);
         const highlighted = highlight.includes(letter);
         const tile = (
           <div

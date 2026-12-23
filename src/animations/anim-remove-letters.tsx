@@ -43,6 +43,8 @@ interface Parts {
   keys: Box[];
   /** The alphabet's free keys are buttons. */
   clickable: boolean;
+  /** Its free keys are grey: the player is at the wrong-letter limit. */
+  off: boolean;
   hand: Box;
   footerTop: number;
   /** Reduced motion: only the bright letters show. */
@@ -98,6 +100,7 @@ export default function RemoveLettersAnimation({
     setParts({
       keys: tiles.map((tile) => toLayer(tile, layer)),
       clickable: !!tiles[0].parentElement?.querySelector("button"),
+      off: tiles[0].parentElement?.ariaDisabled === "true",
       hand: toLayer(hand, layer),
       footerTop: toLayer(hand.parentElement!, layer).y,
       still: reducedMotion(),
@@ -231,11 +234,16 @@ export default function RemoveLettersAnimation({
               )}
               {parts.keys.map((box, i) => (
                 <Over key={i} box={box} w={66}>
-                  <div
-                    data-part="cover"
-                    className={key({ clickable: parts.clickable })}
-                  >
-                    {scene.letters[i]}
+                  {/* The footer's color behind it: a grey key is see-through, and the real one is red. */}
+                  <div data-part="cover" className="rounded-[13px] bg-iron-855">
+                    <div
+                      className={key({
+                        state: parts.off ? "off" : "unused",
+                        clickable: parts.clickable,
+                      })}
+                    >
+                      {scene.letters[i]}
+                    </div>
                   </div>
                 </Over>
               ))}

@@ -209,7 +209,8 @@ export function AdminTurn({
             letters={letters}
             size="admin"
             highlight={highlight}
-            onLetter={canCallLetters && !locked ? onLetter : undefined}
+            onLetter={onLetter}
+            off={!canCallLetters || locked}
           />
         </div>
 

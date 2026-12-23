@@ -5,6 +5,7 @@ import type { ActionInput, CardId, Letter } from "../engine/types";
 import {
   act,
   atStart,
+  doubleGame,
   type DoubleSetup,
   eventually,
   handCards,
@@ -194,6 +195,41 @@ const oneFrom = (hand: CardId[], setup?: DoubleSetup) =>
 /** Both cards to its right slide one well. */
 export const One = oneFrom(["remove-1-letter", "x-ray", "block"]);
 export const OneSingle = single(One);
+/** Nina is at the wrong-letter limit: until the card lands, its letter is grey like the others. */
+export const OneAtLimitSingle: Story = {
+  args: {
+    single: true,
+    start: (mode, now) => {
+      const game = doubleGame(
+        { doubles: 0, hand: ["remove-1-letter", "x-ray"] },
+        mode,
+        now,
+      );
+      return {
+        ...game,
+        settings: { ...game.settings, maxWrongLetters: 2 },
+        players: game.players.map((p) =>
+          p.id === "nina" ? { ...p, wrongLetters: 2 } : p,
+        ),
+      };
+    },
+    actions: [one],
+  },
+  play: async ({ canvasElement }) => {
+    await act(canvasElement);
+    const [letter] = await starts(canvasElement);
+    // A free key that stays free, whichever letter went.
+    const free = tileOf(canvasElement, letter === "B" ? "C" : "B")!;
+    const cover = part(canvasElement, "cover")!.firstElementChild!;
+    for (const look of ["color", "backgroundColor", "opacity"] as const)
+      await expect(getComputedStyle(cover)[look]).toBe(
+        getComputedStyle(free)[look],
+      );
+    await expect(getComputedStyle(free).opacity).toBe("0.6");
+    await eventually(() => expect(part(canvasElement, "bright")).toBeNull());
+    await gone(canvasElement);
+  },
+};
 export const OneMiddleWell = oneFrom(["x-ray", "remove-1-letter", "block"]);
 export const OneMiddleWellSingle = single(OneMiddleWell);
 /** Nothing slides. */
