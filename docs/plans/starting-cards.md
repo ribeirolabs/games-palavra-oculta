@@ -24,7 +24,7 @@ Every player starts with one card. The host can change it from 0 to 3 under Mais
 2. `src/engine/config.ts`: `startingCards: 1` replaces `startingHand`, and a `startingCards(settings)` reader gives older saves the default.
 3. `src/engine/getting/starting-hand.ts`: deal that many. Odds don't change.
 4. `src/engine/actions/lobby.ts`: add the default; `updateSettings` refuses anything but a whole number from 0 to `config.handSize`.
-5. `src/components/LobbyMoreOptions/`: one more row with the streak row's stepper, right after the clock's row, labeled "Cartas no início do jogo". Stories at 0 and at 3, and an older save.
+5. `src/components/LobbyMoreOptions/`: one more row with the lobby's plain stepper (the streak row takes the same size, so they line up), right after the clock's row, labeled "Cartas no início do jogo". Stories at 0 and at 3, and an older save.
 6. Scope: `getting-cards.md` (Starting hand) and `screens.md` (lobby, layout, More options).
 
 ## Tests
