@@ -16,7 +16,7 @@ Take the look from the HTML (colors, type, proportions, spacing), not its struct
 | `startup`                              | Title screen, on the TV and on the notebook                                                  |
 | `lobby`                                | Players and game settings                                                                    |
 | `lobby-responsive`                     | The lobby as a page that fills the window; wins over `lobby` for layout                      |
-| `lobby-responsive-full`                | The same with 8 players and Mais opções open, with the length of the timer's sound           |
+| `lobby-responsive-full`                | The same with 8 players and Mais opções open: timer sound, starting cards and prices         |
 | `lobby-split-warning`                  | The warning before starting with no TV open                                                  |
 | `menu-split-warning`                   | The same warning when switching to the TV during a game                                      |
 | `menu-split-warning-tv-open`           | That warning when the TV is already open                                                     |
