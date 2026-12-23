@@ -384,6 +384,8 @@ async function looksAway(root: HTMLElement, count: number) {
   for (const word of words) {
     const panel = word.closest<HTMLElement>(":has([data-hand])")!;
     await expect(within(panel).queryByLabelText(/restantes/)).toBeNull();
+    for (const card of within(panel).queryAllByLabelText(/^Verso/))
+      await expect(getComputedStyle(card).opacity).toBe("0.32");
   }
   await expect(root.innerHTML).not.toMatch(/shield|deflect|reverse/i);
   await expect(root.textContent).not.toMatch(/Escudo|Desvio|Reverso/);
