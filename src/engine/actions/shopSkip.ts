@@ -18,9 +18,15 @@ const handlers = {
       ],
       nextId: state.nextId + 1,
     };
-    // Owner decision 227: the next buyer's clock waits for the skip's scene.
-    const waitMs = Math.round(config.shopWaitSeconds.skipped * 1000);
-    return nextShopper(skipped, action, waitMs);
+    // Owner decisions 227 and 228: the next buyer's clock, or the round's
+    // first turn clock, waits for the skip's scene (and the shop's close).
+    const wait = config.shopWaitSeconds;
+    return nextShopper(
+      skipped,
+      action,
+      Math.round(wait.skipped * 1000),
+      Math.round((wait.lastSkipped + wait.close) * 1000),
+    );
   },
 } satisfies ActionHandlers;
 

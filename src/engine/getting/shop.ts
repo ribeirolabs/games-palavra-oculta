@@ -1,7 +1,7 @@
 import { config } from "../config";
 import { nextStarter } from "../actions/startRound";
 import { reduce } from "../reduce";
-import { startTimer } from "../timer";
+import { holdTurnTimer, startTimer } from "../timer";
 import type { ActionMeta, GameState, PlayerId } from "../types";
 import type { GiveCards } from "./index";
 
@@ -102,16 +102,18 @@ export const openShop: GiveCards = (state, meta) => {
 
 /**
  * After a skip or a purchase: the next player's turn, its clock waiting
- * `waitMs` for the TV's scene, or the round starts.
+ * `waitMs` for the TV's scene, or the round starts, its first turn clock
+ * waiting `closeMs` for the scene and the shop's close (owner decision 228).
  */
 export function nextShopper(
   state: GameState,
   meta: ActionMeta,
   waitMs = 0,
+  closeMs = 0,
 ): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
-  return seatFrom(state, phase.index + 1, meta, waitMs);
+  return seatFrom(state, phase.index + 1, meta, waitMs, closeMs);
 }
 
 /**
@@ -124,11 +126,12 @@ function seatFrom(
   index: number,
   meta: ActionMeta,
   waitMs = 0,
+  closeMs = 0,
 ): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
   const id = phase.order[index];
-  if (id === undefined) return endShop(state, meta);
+  if (id === undefined) return endShop(state, meta, closeMs);
   const seated: GameState = {
     ...state,
     phase: { ...phase, index, option: null },
@@ -138,8 +141,15 @@ function seatFrom(
     : startShopTimer(seated, meta.now, waitMs);
 }
 
-/** Clears the shop clock and starts the round at `meta.now`, keeping this action's events. */
-export function endShop(state: GameState, meta: ActionMeta): GameState {
+/**
+ * Clears the shop clock and starts the round at `meta.now`, keeping this
+ * action's events. The first turn clock waits `closeMs` for the TV's scene.
+ */
+export function endShop(
+  state: GameState,
+  meta: ActionMeta,
+  closeMs = 0,
+): GameState {
   const cleared: GameState = { ...state, countdown: null };
   // Called here, never at load time: reduce → actions → getting → reduce.
   const next = reduce(cleared, {
@@ -149,7 +159,10 @@ export function endShop(state: GameState, meta: ActionMeta): GameState {
   });
   // `reduce` starts from empty events; keep this action's skip or purchase.
   if (next === cleared) return cleared;
-  return { ...next, events: [...cleared.events, ...next.events] };
+  return {
+    ...holdTurnTimer(next, closeMs, meta.now),
+    events: [...cleared.events, ...next.events],
+  };
 }
 
 /**

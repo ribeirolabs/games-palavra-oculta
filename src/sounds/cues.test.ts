@@ -31,6 +31,7 @@ import {
   SHOP_CLOSE,
   TAP,
 } from "../animations/anim-shop-skip.timing";
+import { FLY_DOWN } from "../animations/anim-ban-letter.timing";
 import { LANDED_AT } from "../animations/card-details.timing";
 import { allCards } from "../engine/cards";
 import { toHeldCard } from "../engine/hand";
@@ -855,7 +856,7 @@ test("reduced motion plays a full streak at once, at its diamond's speed", () =>
 
 test("other events are silent", () => {
   expect(
-    hear({ id: 1, kind: "letterBanned", player: "ana", letter: "Z" }),
+    hear({ id: 1, kind: "doubleEnded", player: "ana", scored: false }),
   ).toEqual([]);
 });
 
@@ -1354,6 +1355,38 @@ describe("letters removed by a card", () => {
       const [start, next] = removing(card);
       expect(heard(undone(start, next))).toEqual([]);
     }
+  });
+});
+
+describe("a letter banned by a card", () => {
+  /** Ana plays the Ban card, then picks Z. */
+  const banning = () => {
+    const played = after(round3({ hand: held("banned-letter") }), {
+      type: "playCard",
+      player: "ana",
+      card: "banned-letter",
+    });
+    return [
+      played,
+      after(played, { type: "chooseLetter", letter: "Z" }),
+    ] as const;
+  };
+
+  test("the letter is banned as the card lands on it", () => {
+    const [played, next] = banning();
+    expect(allOf(hostView(played))).toEqual([["card-play", 0, 1]]);
+    expect(kinds(hostView(next))).toEqual(["letterBanned"]);
+    expect(allOf(hostView(next))).toEqual([["letter-ban", FLY_DOWN, 1]]);
+  });
+
+  test("reduced motion: at once", () => {
+    const [, next] = banning();
+    expect(allOf(hostView(next), true)).toEqual([["letter-ban", 0, 1]]);
+  });
+
+  test("undone is silent", () => {
+    const [played, next] = banning();
+    expect(allOf(hostView(undone(played, next)))).toEqual([]);
   });
 });
 

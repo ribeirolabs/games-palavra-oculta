@@ -49,6 +49,7 @@ import {
   boughtSteps,
   shopHold,
 } from "../animations/anim-shop.timing";
+import { FLY_DOWN } from "../animations/anim-ban-letter.timing";
 import { LANDED_AT } from "../animations/card-details.timing";
 import { selfPlay, SG, VD } from "../animations/self-play";
 import {
@@ -101,6 +102,7 @@ const names = [
   "defense-block",
   "defense-capture",
   "defense-return",
+  "letter-ban",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -333,6 +335,15 @@ function sceneSounds(
         })),
       ];
     }
+    case "letterBanned":
+      // The card lands on the letter; `card-play` sounded when it was played.
+      return [
+        {
+          name: "letter-ban",
+          at: secondsBefore(event, view) + FLY_DOWN,
+          speed: 1,
+        },
+      ];
     case "attackHit": {
       // A Reverse, or a Deflect with nobody to pick, sent it back in this same
       // action: the hit's scene waits for theirs. A picked target's comes later.
