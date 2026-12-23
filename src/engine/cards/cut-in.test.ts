@@ -63,7 +63,7 @@ describe("cut-in", () => {
   it("opens the guess for its player", () => {
     const state = setup();
     const next = cutIn(state);
-    expect(next.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(next.phase).toMatchObject({ kind: "cutInGuess", player: "bruno" });
     expect(player(next, "bruno").hand).toEqual([]);
     expect(next.turn).toEqual(state.turn);
   });
@@ -139,7 +139,7 @@ describe("cut-in", () => {
 
   it("is accepted after a letter", () => {
     const called = act(setup(), { type: "callLetter", letter: "E" }, 5000);
-    expect(cutIn(called).phase).toEqual({
+    expect(cutIn(called).phase).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });
@@ -148,7 +148,7 @@ describe("cut-in", () => {
   it("is accepted after a wrong letter kept by Second Chance", () => {
     expect(
       cutIn(setup({ players: { ana: { wrongLetters: 1 } } })).phase,
-    ).toEqual({
+    ).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });
@@ -180,7 +180,7 @@ describe("cut-in", () => {
     );
     expect(cutIn(opened, "carla")).toBe(opened);
     const missed = judge(opened, false);
-    expect(cutIn(missed, "carla").phase).toEqual({
+    expect(cutIn(missed, "carla").phase).toMatchObject({
       kind: "cutInGuess",
       player: "carla",
     });

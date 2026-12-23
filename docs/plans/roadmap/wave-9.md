@@ -15,7 +15,7 @@ A task that needs a design writes to the design inbox while planning; building w
   - Away is refused while their own full-hand choice, a shown card or their last-place card choice waits, until they choose.
   - Their score, hand and hidden defenses stay; while away they play nothing (Cut In and Pressure included). A Block, Pressure or Curse on them waits; a Pressure on a turn already running is spent, as today. Their banned letter lifts when their seat comes round (owner decision 46). A Toll they cast still pays out. Rare cards keep counting down.
   - Turns skip them; the round ends with no winner when every present player is out. They stay on the scoreboard and podium and can still win.
-  - Open picks and countdowns where they are the caster, the target or the redirector end, and the card goes back to whoever played it. The cancel window closes, as for leaving (owner decision 205). A player who is only one of the choices just drops off the list, unless nobody is left.
+  - Open picks and countdowns where they are the caster, the target or the redirector end, and the card goes back to whoever played it. The cancel window closes, as for leaving (owner decision 205). A player who is only one of the choices can no longer be picked but stays listed, greyed, and the pick goes on unless nobody is left.
   - Coming back is immediate: they play when the turn reaches their seat; out already this round stays out.
   - At least 2 players stay present: away is refused when it would leave fewer, and so is removing a player (`A/playerLeaves.ts` counts present players, not all of them). Away players count toward the 8.
   - "Jogar de novo" starts everyone present.
@@ -40,26 +40,10 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Depends on:** sit-out-types; merges after sit-out-engine. The plan writes to the design inbox (`inbox/design/sit-out-menu.md`); building waits for the answer
 - **Done when:** Stories show a present and an away player, the control greyed with each reason, Remove greyed with two present players among more, eight players with some away, and a long name; clicking sends the right action. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
 
-### sit-out-look
-
-- **Goal:** An away player looks away wherever their seat is drawn: the TV and single-screen stage panels, the admin's player panel, and the target and steal pickers' rows. The TV still never shows which defense a face-down card is.
-- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), design README (seats)
-- **Files owned:** `C/PlayerPanel/` (component, `variants.ts`, `icons.tsx`, stories), `C/TargetPicker/` and `C/StealPicker/` (the away row only, if the design gives them one), `src/i18n/pt-BR/sit-out-look.ts`
-- **Depends on:** sit-out-types. The plan writes to the design inbox (`inbox/design/sit-out-look.md`); building waits for the answer. Runs in parallel with sit-out-engine and sit-out-menu
-- **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
-
-### skip-word-engine
-
-- **Goal:** A `skipWord` host action that ends the round as if every player were out: the word is revealed, nobody wins, letter points stay, and streaks, the next starter, the last-place card, the shop and the game's end follow as they do after such a round. It works with the menu open and has its undo label. The plan says what happens to a pick, a countdown, a word guess or a card choice open at that moment, and asks the owner where the scope has no answer.
-- **Covers:** rules.md (Round end: word skipped), owner decision 230
-- **Files owned:** a new `A/skipWord.ts` and its tests, `E/types.ts` (the action only), `E/reduce.ts` (its `refusedWhileHeld` entry only), `src/screens/undo.ts` (its entry), `src/i18n/pt-BR/skip-word-engine.ts` (the undo label)
-- **Depends on:** sit-out-types (same files: `E/types.ts`, `E/reduce.ts`, `src/screens/undo.ts`). It reuses `closeRound` without editing `E/round.ts`, which sit-out-engine owns
-- **Done when:** Tests, each named after its rule, show: a skip gives the same round end as every player being out, with letter points kept; it counts toward a Rounds game; it is refused with no word in play; each step the plan names ends as planned; undo brings the turn back; the same actions replay to the same game. rules-tester joins.
-
 ### skip-word-menu
 
-- **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play.
-- **Covers:** screens.md (Skipping the word), owner decision 230
+- **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play, and while a full-hand choice or a card shown until Continuar waits.
+- **Covers:** screens.md (Skipping the word), owner decisions 230 and 236
 - **Files owned:** `C/GameMenu/GameMenu.tsx`, its `variants.ts` and stories, `S/gameMenu.ts` (its props), `src/i18n/pt-BR/skip-word-menu.ts`
 - **Depends on:** skip-word-engine, sit-out-menu and sit-out-getting (same files). The plan writes to the design inbox (`inbox/design/skip-word-menu.md`); building waits for the answer
 - **Done when:** Stories show it enabled and greyed, and clicking it as designed sends `skipWord`. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
@@ -73,6 +57,22 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### skip-word-engine
+
+- **Goal:** A `skipWord` host action that ends the round as if every player were out: the word is revealed, nobody wins, letter points stay, and streaks, the next starter, the last-place card, the shop and the game's end follow as they do after such a round. It works with the menu open and has its undo label. The plan says what happens to a pick, a countdown, a word guess or a card choice open at that moment, and asks the owner where the scope has no answer.
+- **Covers:** rules.md (Round end: word skipped), owner decisions 230 and 235 to 237
+- **Files owned:** a new `A/skipWord.ts` and its tests, `E/types.ts` (the action only), `E/reduce.ts` (its `refusedWhileHeld` entry only), `src/screens/undo.ts` (its entry), `src/i18n/pt-BR/skip-word-engine.ts` (the undo label and the round end's text), `K/cut-in.ts`, `C/RoundEnd/lines.ts` and its stories, `src/storage/history.test.ts` (one test), `E/lastPlaceHold.edge.test.ts` (its action list)
+- **Depends on:** sit-out-types (same files: `E/types.ts`, `E/reduce.ts`, `src/screens/undo.ts`). It reuses `closeRound` without editing `E/round.ts`, which sit-out-engine owns
+- **Done when:** Tests, each named after its rule, show: a skip gives the same round end as every player being out, with letter points kept; it counts toward a Rounds game; it is refused with no word in play; each step the plan names ends as planned; undo brings the turn back; the same actions replay to the same game. rules-tester joins.
+
+### sit-out-look
+
+- **Goal:** An away player looks away wherever their seat is drawn: the TV and single-screen stage panels, the admin's player panel, and the target and steal pickers' rows. The TV still never shows which defense a face-down card is.
+- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), design README (seats)
+- **Files owned:** `C/PlayerPanel/` (component, `variants.ts`, `icons.tsx`, stories), `C/TargetPicker/` and `C/StealPicker/` (the away row only, if the design gives them one), `src/i18n/pt-BR/sit-out-look.ts`
+- **Depends on:** sit-out-types. The plan writes to the design inbox (`inbox/design/sit-out-look.md`); building waits for the answer. Runs in parallel with sit-out-engine and sit-out-menu
+- **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
 
 ### sit-out-targets
 

@@ -181,9 +181,9 @@ const allOrNothing: CardDefinition = {
   // Only the turn player holds one, and any turn starting means theirs ended.
   turnStart: (state) => ({ state: lose(state), skip: false }),
 
-  // Silent: a guess has already ended the bet, so only a letter, an X-Ray or a
-  // Cut In leaves one here.
-  roundEnd: dropAll,
+  // A guess has already ended the bet, so a letter, an X-Ray or a Cut In leaves
+  // one here, silently, or a skipped word, which loses it.
+  roundEnd: lose,
 };
 
 export default allOrNothing;

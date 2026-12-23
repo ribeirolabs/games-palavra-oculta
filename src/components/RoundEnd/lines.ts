@@ -21,7 +21,11 @@ export function roundEndLines(
       : t(`ui-round-end.${end.kind}`);
   const detail =
     end.kind === "nobody"
-      ? t("ui-round-end.nobodyDetail")
+      ? t(
+          end.skipped
+            ? "skip-word-engine.skippedDetail"
+            : "ui-round-end.nobodyDetail",
+        )
       : end.kind === "completed"
         ? byName === undefined
           ? t("ui-round-end.completedDetailNoName")

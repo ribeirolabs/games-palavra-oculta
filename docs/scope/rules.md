@@ -41,7 +41,7 @@ In a 10-letter word with 4 letters revealed, a correct guess earns 12 points. Wi
 - **Correct guess:** the player earns the word points and the round ends.
 - **Word completed by letters:** players keep their letter points and nobody earns a bonus.
 - **Every player out:** the word is revealed, the round has no winner and the game moves to the next word. Letter points already earned are kept.
-- **Word skipped:** the host can skip the word from the game menu, for example when it leaked or is too hard. The round ends as if every player were out: the word is revealed, nobody wins it and letter points already earned are kept (owner decision 230).
+- **Word skipped:** the host can skip the word from the game menu, for example when it leaked or is too hard. The round ends as if every player were out: the word is revealed, nobody wins it and letter points already earned are kept (owner decision 230). An open pick or attack ends, and its card goes back to the player who played it. An open Cut In guess is dropped with no miss, and Cut In goes back to the hand with the rounds it had left (owner decision 235).
 
 ## Game end
 
