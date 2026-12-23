@@ -185,7 +185,12 @@ export function publicView(state: GameState): PublicView {
     cardDetails: cardDetails(state),
     events: state.events.map((event): PublicGameEvent => {
       if (event.kind === "cardEarned") {
-        return { ...event, card: publicCard(toHeldCard(event.card)) };
+        // A stolen card is the thief's last: revealed, with the rounds it had left
+        const stolen =
+          event.source === "steal"
+            ? state.players.find((p) => p.id === event.player)?.hand.at(-1)
+            : undefined;
+        return { ...event, card: publicCard(stolen ?? toHeldCard(event.card)) };
       }
       if (event.kind === "shopBought") {
         const { discarded } = event;

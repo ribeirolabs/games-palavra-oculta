@@ -4,6 +4,8 @@
 /** The card lifts out of the victim's hand, and their panel dips and comes back. */
 export const LIFT = 0.12;
 export const LIFT_BY = 18;
+/** From the pick's board it also grows by this much of its width. */
+export const LIFT_GROWS = 0.04;
 export const DIP_DOWN = 0.1;
 export const DIP_BACK = 0.2;
 export const DIP_BY = 6;
@@ -18,6 +20,8 @@ export const FACE = 0.12;
 export const VEIL_IN = 0.35;
 /** After a pick, the Card Steal on the board fades with its texts. */
 export const BOARD_OUT = 0.25;
+/** Its two headlines leave to the sides. */
+export const TEXTS_OUT = 0.22;
 
 /** It lands with a pop, and the caption comes in. */
 export const LANDS_AT = FLY_AT + FLY;

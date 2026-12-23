@@ -24,6 +24,7 @@ import {
   LENGTH,
   LIFT,
   LIFT_BY,
+  LIFT_GROWS,
   POP_BACK,
   POP_BY,
   POP_UP,
@@ -31,6 +32,7 @@ import {
   SETTLE_BACK,
   SETTLE_BY,
   SETTLE_UP,
+  TEXTS_OUT,
   VEIL_IN,
   VEIL_OUT,
 } from "./anim-steal.timing";
@@ -188,13 +190,32 @@ export default function StealAnimation({
       const hide = (el: Element | null) =>
         play(el, [{ opacity: 0 }, { opacity: 0 }], 0, LENGTH);
       openBoard(play, hide, stageWord, layer, board, values!);
+      for (const [text, x] of [
+        [board.headline, "-90px"],
+        [board.who, "90px"],
+      ] as const)
+        play(
+          text,
+          [{ translate: "0px 0px" }, { translate: `${x} 0px` }],
+          0,
+          TEXTS_OUT,
+          ease.inn,
+        );
       play(board.card, [{ opacity: 1 }, { opacity: 0 }], 0, BOARD_OUT);
       if (chosen) hide(chosen);
     }
 
     // The card
     track(play, card, over(big, from), [
-      [0, LIFT, over(big, moved(from, -LIFT_BY)), out],
+      [
+        0,
+        LIFT,
+        over(
+          big,
+          moved(chosen ? grown(from, from.w * LIFT_GROWS) : from, -LIFT_BY),
+        ),
+        out,
+      ],
       [FLY_AT, FLY, over(big, big), io],
       [LANDS_AT, POP_UP, over(big, grown(big, POP_BY)), out],
       [LANDS_AT + POP_UP, POP_BACK, over(big, big), io],

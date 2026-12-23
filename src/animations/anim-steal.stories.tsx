@@ -50,6 +50,9 @@ const scene = (root: HTMLElement) =>
   root.querySelector<HTMLElement>('[data-part="steal"]');
 const flying = (root: HTMLElement) =>
   root.querySelector('[data-part="stolen-card"]')!;
+/** The card's own element: `el` or the one in it. */
+const cardIn = (el: Element) =>
+  el.matches("[aria-label]") ? el : el.querySelector("[aria-label]")!;
 const kept = (root: HTMLElement) =>
   root.querySelector('[data-part="stolen-kept"] > *');
 const named = (root: ParentNode | null, card: CardId) =>
@@ -78,6 +81,12 @@ const steals =
     await eventually(() => expect(scene(root)).not.toBeNull(), 6000);
     seek(root, 0);
     const first = centre(flying(root));
+    // The card itself, face up, with the rounds it has left
+    const face = (el: Element) => [
+      el.getAttribute("aria-label"),
+      el.querySelector("[aria-label]")?.getAttribute("aria-label"),
+    ];
+    const look = face(cardIn(flying(root)));
     seek(root, LANDS_AT);
     const middle = centre(flying(root));
     seek(root, HOME_LANDS_AT);
@@ -89,6 +98,7 @@ const steals =
     await expect(near(last, end)).toBe(true);
     await eventually(() => expect(scene(root)).toBeNull());
     await expect(shown(to(root))).toBe(true);
+    await expect(face(cardIn(to(root)!))).toEqual(look);
   };
 
 const inFooter = (card: CardId) => (root: HTMLElement) => heldCard(root, card);
@@ -119,12 +129,8 @@ export const OneOfThree: Story = {
   play: OneCard.play,
 };
 
-const onBoard = (root: HTMLElement) =>
-  root
-    .querySelector('[data-part="picker-card"]')!
-    .parentElement!.querySelector(
-      `[aria-label="${t("i18n-cards.toll.name")}"]`,
-    );
+const onBoard = (card: CardId) => (root: HTMLElement) =>
+  named(root.querySelector('[data-part="picker-card"]')!.parentElement, card);
 /** The second card of the board: it leaves from there. */
 export const AfterPick: Story = {
   args: {
@@ -133,9 +139,20 @@ export const AfterPick: Story = {
     opened: [playCard("card-steal"), aim("davi")],
     then: [{ type: "chooseSteal", from: "davi", card: "toll" }],
   },
-  play: steals(onBoard, inFooter("toll"), false),
+  play: steals(onBoard("toll"), inFooter("toll"), false),
 };
 export const AfterPickSingle: Story = single(AfterPick);
+
+/** A defense the countdown revealed: face up all the way. */
+export const AfterPickDefense: Story = {
+  args: {
+    setup: { hand: ["card-steal", "x-ray"] },
+    hands: { davi: [up("block"), down("shield")] },
+    opened: [playCard("card-steal"), aim("davi"), through],
+    then: [{ type: "chooseSteal", from: "davi", card: "shield" }],
+  },
+  play: steals(onBoard("shield"), inFooter("shield"), false),
+};
 
 /** The countdown showed the Shield, and it is all there is to take. */
 export const RevealedDefense: Story = {
@@ -154,7 +171,9 @@ export const RevealedDefense: Story = {
         named(root.querySelector('[role="region"]'), "shield"),
       ).toBeTruthy(),
     );
+    await expect(named(kept(root)!.parentElement, "shield")).toBeTruthy();
     await eventually(() => expect(scene(root)).not.toBeNull(), 6000);
+    await expect(named(flying(root), "shield")).toBeTruthy();
     await eventually(() => expect(scene(root)).toBeNull(), 6000);
     await expect(shown(heldCard(root, "shield"))).toBe(true);
   },

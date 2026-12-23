@@ -605,7 +605,9 @@ export default function AttackDefendAnimation({
               }`}
             >
               {outcome === "hit"
-                ? t(`i18n-cards.${attack.card}.short`)
+                ? // Card Steal's text would run over the diagonal
+                  attack.card !== "card-steal" &&
+                  t(`i18n-cards.${attack.card}.short`)
                 : t(
                     outcome === "capture"
                       ? "anim-attack-defend.keeps"
