@@ -8,14 +8,6 @@ A task that needs a design writes to the design inbox while planning; building w
 
 ## To do
 
-### sit-out-types
-
-- **Goal:** The type change for sit-out, with no behavior yet: an `away` flag on `Player`, kept apart from `out` (a save without it reads as present), and the two host actions to mark a player away and back (the plan names them). `PublicPlayer` carries the flag to every view. Both actions work with the menu open, so they are not refused while held. Each gets its undo label. `G/shop.ts` gets a stub `awayInShop` that refuses both actions during the shop, for sit-out-engine to call and sit-out-getting to fill in.
-- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), owner decision 229
-- **Files owned:** `E/types.ts` (the flag and the two actions only), `E/reduce.ts` (the two `refusedWhileHeld` entries only), `src/screens/undo.ts` (the two entries), `src/i18n/pt-BR/sit-out-types.ts` (the undo labels), `G/shop.ts` (the `awayInShop` stub only), `src/fixtures/index.ts` only if a sample player needs the flag to compile
-- **Depends on:** fix-jogar-after-reload (same file)
-- **Done when:** `pnpm typecheck` passes, the full engine run is unchanged, and a test shows both actions return the state unchanged for now.
-
 ### sit-out-engine
 
 - **Goal:** The host marks a player away and back. The rules ([screens.md, Player away](../../scope/screens.md#corrections-during-a-game)):
@@ -97,6 +89,14 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### sit-out-types
+
+- **Goal:** The type change for sit-out, with no behavior yet: an `away` flag on `Player`, kept apart from `out` (a save without it reads as present), and the two host actions to mark a player away and back (the plan names them). `PublicPlayer` carries the flag to every view. Both actions work with the menu open, so they are not refused while held. Each gets its undo label. `G/shop.ts` gets a stub `awayInShop` that refuses both actions during the shop, for sit-out-engine to call and sit-out-getting to fill in.
+- **Covers:** [screens.md, Player away](../../scope/screens.md#corrections-during-a-game), owner decision 229
+- **Files owned:** `E/types.ts` (the flag and the two actions only), `E/reduce.ts` (the two `refusedWhileHeld` entries only), `src/screens/undo.ts` (the two entries), `src/i18n/pt-BR/sit-out-types.ts` (the undo labels), `G/shop.ts` (the `awayInShop` stub only), `src/fixtures/index.ts` only if a sample player needs the flag to compile
+- **Depends on:** fix-jogar-after-reload (same file)
+- **Done when:** `pnpm typecheck` passes, the full engine run is unchanged, and a test shows both actions return the state unchanged for now.
 
 ### fix-letter-limit-look
 
