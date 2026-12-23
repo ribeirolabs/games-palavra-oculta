@@ -18,7 +18,7 @@ const button = tv({
 });
 
 /** Desfazer under the players column, in every phase; `Ctrl Z` and `Cmd Z` press it. */
-const Undo: Moment = ({ view, dispatch }) => {
+const Undo: Moment = ({ view, dispatch, typing }) => {
   const enabled = canUndo(view);
   const undo = () => dispatch({ type: "undo" });
   const click = () => {
@@ -27,8 +27,12 @@ const Undo: Moment = ({ view, dispatch }) => {
     if (document.activeElement instanceof HTMLButtonElement)
       document.activeElement.blur();
   };
+  // As on the single screen, Ctrl Z is never the game's while the turn's guess is typed.
+  const typingTurn = typing?.open && view.phase.kind === "turn";
   useShortcuts(
-    enabled ? Object.fromEntries(undoKeys.map((k) => [k, undo])) : {},
+    enabled && !typingTurn
+      ? Object.fromEntries(undoKeys.map((k) => [k, undo]))
+      : {},
     { capture: true },
   );
   const detail = undoDetail(view);

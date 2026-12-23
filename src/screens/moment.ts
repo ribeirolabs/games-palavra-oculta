@@ -7,9 +7,19 @@ import type {
   PublicView,
 } from "../engine/types";
 import type { Dispatch } from "../storage/useGame";
+import type { GuessTyping } from "./guessTyping";
 
 /** Local overlay a moment opens. Everything else is driven by the state. */
 export type Panel = "guess" | null;
+
+/** The admin panel's typed word guess, beside Acertou and Errou. */
+export interface HostTyping {
+  start: () => void;
+  /** Back to Acertou and Errou. */
+  cancel: () => void;
+  /** Undefined while no guess is typed. */
+  open?: GuessTyping;
+}
 
 export interface MomentProps<V extends PublicView = HostView> {
   view: V;
@@ -17,6 +27,8 @@ export interface MomentProps<V extends PublicView = HostView> {
   dispatch: Dispatch;
   panel: Panel;
   setPanel: (panel: Panel) => void;
+  /** Only the admin panel passes it: the word sits outside its moments. */
+  typing?: HostTyping;
   /** Single and admin dispatch `openCardDetails`. The TV passes none. */
   onCardClick?: (owner: PlayerId, place: HandPlace) => void;
 }
