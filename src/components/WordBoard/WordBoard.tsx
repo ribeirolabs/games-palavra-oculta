@@ -43,6 +43,8 @@ type WordBoardProps = {
       look: "host";
       /** HostView.word, to show hidden letters dashed; "" leaves them blank. The tiles are `--t` wide, 75 px when it isn't set. */
       word: string;
+      /** As the stage look's. A typed letter wins over the word's. */
+      guess?: string;
     }
 );
 

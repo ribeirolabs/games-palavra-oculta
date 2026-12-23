@@ -4,29 +4,32 @@ import { fold } from "../../engine/word";
 import { t } from "../../i18n";
 import { WordBoard } from "../WordBoard/WordBoard";
 
+/** The word it types on: the stage's fan or the host panel's flat tiles. */
+export type GuessBoard = { look: "stage" } | { look: "host"; word: string };
+
 export interface WordGuessInputProps {
+  /** Default: the stage's. */
+  board?: GuessBoard;
   /** PublicView.tiles: a hidden letter is null. */
   tiles: (string | null)[];
   prizePosition: number | null;
   /** Letters typed so far, A to Z, one per hidden tile, in order. */
   value: string;
   onChange: (value: string) => void;
-  /** Enter, once every hidden tile has a letter. */
+  /** Enter, once every hidden tile has a letter. Not Shift + Enter, which judges a Cut In on the host panel. */
   onSubmit: () => void;
   /** Esc. */
   onCancel: () => void;
-  /** As WordBoard: width the fan may take, default 1720. */
-  maxWidth?: number;
 }
 
 export function WordGuessInput({
+  board = { look: "stage" },
   tiles,
   prizePosition,
   value,
   onChange,
   onSubmit,
   onCancel,
-  maxWidth,
 }: WordGuessInputProps) {
   const input = useRef<HTMLInputElement>(null);
   const hidden = tiles.filter((letter) => letter === null).length;
@@ -44,10 +47,9 @@ export function WordGuessInput({
     // The input inside takes the keys; a click on the word only refocuses it.
     <div onClick={() => input.current?.focus()}>
       <WordBoard
-        look="stage"
+        {...board}
         tiles={tiles}
         prizePosition={prizePosition}
-        maxWidth={maxWidth}
         guess={value}
       />
       <input
@@ -69,7 +71,8 @@ export function WordGuessInput({
         }
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
-          if (e.key === "Enter" && value.length === hidden) onSubmit();
+          if (e.key === "Enter" && !e.shiftKey && value.length === hidden)
+            onSubmit();
           else if (e.key === "Escape") onCancel();
         }}
       />
