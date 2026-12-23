@@ -43,14 +43,17 @@ export function pickPrizePosition(word: string, rng: Rng): number | null {
   return consonants.length > 0 ? pick(rng, consonants) : null;
 }
 
-/** The player after the last round's starter, or the first player. */
+/**
+ * The first present player after the last round's starter, or from the first
+ * seat. They become the round's starter, so the rotation goes on from them
+ * and nobody starts twice in a row (owner decision 233).
+ */
 export function nextStarter(state: GameState): PlayerId {
   const { players, round } = state;
-  const first = players[0]?.id ?? "";
-  if (!round) return first;
-  const index = players.findIndex((p) => p.id === round.startingPlayer);
-  if (index === -1) return first;
-  return players[(index + 1) % players.length]?.id ?? first;
+  // -1 with no round yet or an unknown starter: the walk begins at seat 0.
+  const last = players.findIndex((p) => p.id === round?.startingPlayer);
+  const seats = [...players.slice(last + 1), ...players.slice(0, last + 1)];
+  return (seats.find((p) => !p.away) ?? seats[0])?.id ?? "";
 }
 
 /**

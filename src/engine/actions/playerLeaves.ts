@@ -18,7 +18,7 @@ import type {
 } from "../types";
 
 /** Phases a player can leave from; the rest are opened by later steps. */
-const leavable: readonly GameState["phase"]["kind"][] = [
+export const leavable: readonly GameState["phase"]["kind"][] = [
   "turn",
   "choosingTarget",
   "choosingPosition",
@@ -33,10 +33,19 @@ const leavable: readonly GameState["phase"]["kind"][] = [
 ];
 
 /**
+ * screens.md, Player away: at least two players stay present. Taking an away
+ * player out never leaves fewer.
+ */
+export function tooFewWithout(state: GameState, player: PlayerId): boolean {
+  const present = state.players.filter((p) => !p.away && p.id !== player);
+  return present.length < config.minPlayers;
+}
+
+/**
  * Back to the turn: no hit and no card hook; revealed defenses stay up. A
  * Card Steal marker only lives while its choice is open, so it goes too.
  */
-function endStep(state: GameState, now: number): GameState {
+export function endStep(state: GameState, now: number): GameState {
   const closed: GameState = {
     ...state,
     phase: { kind: "turn" },
@@ -52,7 +61,7 @@ function endStep(state: GameState, now: number): GameState {
 }
 
 /** Ends an attack or its pick with the card back in its player's hand. */
-function giveBack(
+export function giveBack(
   state: GameState,
   { player, card, roundsLeft }: CardPlay,
   now: number,
@@ -134,10 +143,14 @@ function endWaiting(
 /**
  * A choice the leave left with nothing to pick: no target or no redirect
  * target. A Deflect with nobody else left falls back on the attacker when it
- * can (owner decision 99). Otherwise the play is cancelled and its card
- * discarded, as for a leaving deflector (owner decisions 31 and 37).
+ * can (owner decision 99). Otherwise `end` cancels the play: a leave discards
+ * its card, as for a leaving deflector (owner decisions 31 and 37).
  */
-function endDeadEnd(state: GameState, meta: ActionMeta): GameState {
+export function endDeadEnd(
+  state: GameState,
+  meta: ActionMeta,
+  end: (state: GameState) => GameState = (s) => endStep(s, meta.now),
+): GameState {
   const { phase } = state;
   if (phase.kind === "choosingRedirectTarget") {
     const back = deflectFallback(state, phase.attack);
@@ -147,7 +160,17 @@ function endDeadEnd(state: GameState, meta: ActionMeta): GameState {
     (phase.kind === "choosingTarget" ||
       phase.kind === "choosingRedirectTarget") &&
     hostView(state).targets.length === 0;
-  return stuck ? endStep(state, meta.now) : state;
+  return stuck ? end(state) : state;
+}
+
+/** Details may point at a card or an attack that is gone; the host is in the menu anyway. */
+export function closeDetails(state: GameState, now: number): GameState {
+  return setPauseReason(
+    { ...state, cardDetails: null },
+    "cardDetails",
+    false,
+    now,
+  );
 }
 
 /**
@@ -172,21 +195,20 @@ function remove(state: GameState, player: PlayerId, now: number): GameState {
           ? before
           : round.startingPlayer,
     },
-    // Details may point at the leaver's cards; the host is in the menu anyway.
-    cardDetails: null,
   };
-  return setPauseReason(next, "cardDetails", false, now);
+  return closeDetails(next, now);
 }
 
 /**
  * screens.md, Corrections during a game, Player leaves: removed from the
- * turn order, the scoreboard and the podium. Not with only two players left.
+ * turn order, the scoreboard and the podium. Not when it would leave fewer
+ * than two present players.
  */
 export default {
   playerLeaves(state, { player, now, seed }) {
     const { players, phase } = state;
     const i = players.findIndex((p) => p.id === player);
-    if (i === -1 || players.length <= config.minPlayers) return state;
+    if (i === -1 || tooFewWithout(state, player)) return state;
     if (!leavable.includes(phase.kind)) return state;
     const after = players[(i + 1) % players.length]?.id ?? player;
 
