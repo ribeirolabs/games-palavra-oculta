@@ -121,6 +121,9 @@ describe("Word skipped: the round ends as if every player were out", () => {
     });
     const next = skip(bet);
     expect(next.players[0]).toMatchObject({ score: 5, roundPoints: 2 });
+    expect(next.events).toContainEqual(
+      expect.objectContaining({ kind: "allOrNothingEnded", outcome: "lost" }),
+    );
     expect(next.effects).toEqual([]);
   });
 
