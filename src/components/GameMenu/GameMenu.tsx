@@ -39,6 +39,10 @@ export interface GameMenuProps {
   onPeek?: () => void;
   /** False while no word is in play: "Ver a palavra" stays, greyed out. */
   canPeek?: boolean;
+  /** Without it "Pular palavra" is drawn disabled: the engine refuses it. */
+  onSkipWord?: () => void;
+  /** Whose waiting card holds the skip, for the note under it. */
+  skipWaitsFor?: string;
   /** For how many last seconds the clock ticks; 0 is off. */
   tickSeconds: number;
   onTickSeconds: (seconds: number) => void;
@@ -55,7 +59,8 @@ export interface GameMenuProps {
 }
 
 /** Which confirm or field is open; one at a time. */
-type Open = { kind: "remove"; player: PlayerId } | { kind: "add" | "end" };
+type Open =
+  { kind: "remove"; player: PlayerId } | { kind: "add" | "end" | "skip" };
 
 const blockedNote = {
   midRound: () => t("ui-game-menu.addMidRound"),
@@ -64,6 +69,16 @@ const blockedNote = {
   full: () => t("ui-game-menu.addFull", { max: config.maxPlayers }),
   podium: () => t("wire-game-menu.gameOver"),
 };
+
+/** "{nome} tem carta esperando", with a long name cut. */
+function CardWaits({ name }: { name: string }) {
+  return (
+    <span className="flex gap-1 whitespace-nowrap">
+      <span className="min-w-0 truncate">{name}</span>
+      <span className="flex-none">{t("sit-out-menu.card")}</span>
+    </span>
+  );
+}
 
 /** The note under the list: one reason at a time. */
 function awayNote(players: MenuPlayer[]): ReactNode {
@@ -74,12 +89,7 @@ function awayNote(players: MenuPlayer[]): ReactNode {
     case "podium":
       return t("wire-game-menu.gameOver");
     case "card":
-      return (
-        <span className="flex gap-1 whitespace-nowrap">
-          <span className="min-w-0 truncate">{player?.name}</span>
-          <span className="flex-none">{t("sit-out-menu.card")}</span>
-        </span>
-      );
+      return <CardWaits name={player.name} />;
     case "cutIn":
     case "twoLeft":
       return t(`sit-out-menu.${player.awayBlocked}`);
@@ -110,6 +120,8 @@ export function GameMenu({
   onTogglePause,
   onPeek,
   canPeek = true,
+  onSkipWord,
+  skipWaitsFor,
   tickSeconds,
   onTickSeconds,
   onRemove,
@@ -238,6 +250,43 @@ export function GameMenu({
               </Icon>
               <span>{t("ui-game-menu.peek")}</span>
             </button>
+          )}
+          {open?.kind === "skip" && onSkipWord ? (
+            <div className={r.base({ className: "h-12.5" })}>
+              <span className={r.ask()}>{t("skip-word-menu.ask")}</span>
+              <span className={r.actions()}>
+                <button
+                  type="button"
+                  autoFocus
+                  className={menuButton({ size: "sm", tone: "danger" })}
+                  onClick={() => {
+                    setOpen(null);
+                    onSkipWord();
+                  }}
+                >
+                  {t("skip-word-menu.confirm")}
+                </button>
+                {backButton}
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!onSkipWord}
+              data-opener="skip"
+              className={menuButton()}
+              onClick={() => setOpen({ kind: "skip" })}
+            >
+              <Icon>
+                <path d="M4 5l11 7-11 7zM16 5h4v14h-4z" fill="currentColor" />
+              </Icon>
+              <span>{t("skip-word-menu.skip")}</span>
+            </button>
+          )}
+          {skipWaitsFor !== undefined && (
+            <div className={s.note()}>
+              <CardWaits name={skipWaitsFor} />
+            </div>
           )}
           <div className={s.label()}>{t("sound-timer.label")}</div>
           <TickSeconds

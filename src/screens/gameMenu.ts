@@ -43,6 +43,23 @@ function menuPlayers(view: HostView): MenuPlayer[] {
   });
 }
 
+/** Decisions 230 and 236: a skip needs a word in play and no card waiting, as in the engine. */
+function skipProps(view: HostView, dispatch: Dispatch) {
+  if (view.turn === null) return { onSkipWord: undefined };
+  // In list order, so it names the same player as the note under the list.
+  const waiting = view.players.find((player) =>
+    view.pendingCards.some((card) => card.player === player.id),
+  );
+  if (waiting) return { onSkipWord: undefined, skipWaitsFor: waiting.name };
+  return {
+    onSkipWord: () => {
+      // The menu closes first: every action empties `events`, and the reveal needs the skip's.
+      dispatch({ type: "setPause", reason: "menu", paused: false });
+      dispatch({ type: "skipWord" });
+    },
+  };
+}
+
 /** The `GameMenu` props that both screens share. */
 export function gameMenuProps(view: HostView, dispatch: Dispatch) {
   // The engine refuses to remove a player or end the game here.
@@ -61,6 +78,7 @@ export function gameMenuProps(view: HostView, dispatch: Dispatch) {
         ? undefined
         : () =>
             dispatch({ type: "setPause", reason: "manual", paused: !paused }),
+    ...skipProps(view, dispatch),
     tickSeconds: tickSeconds(view.settings),
     onTickSeconds: (seconds: number) =>
       dispatch({ type: "setTickSeconds", seconds }),
