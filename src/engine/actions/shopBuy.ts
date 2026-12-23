@@ -99,16 +99,20 @@ const handlers = {
       ],
       nextId: state.nextId + 1,
     };
-    // Owner decision 227: the next buyer's clock waits for the purchase's scene.
+    // Owner decisions 227 and 228: the next buyer's clock, or the round's
+    // first turn clock, waits for the purchase's scene (and the shop's close).
     const wait = config.shopWaitSeconds;
-    const waitMs = Math.round(
-      1000 *
-        (wait.bought +
-          (discard === undefined ? 0 : wait.discard) +
-          wait.perPrice * price +
-          (isDefense(card) ? wait.faceDown : 0)),
+    const scene =
+      wait.bought +
+      (discard === undefined ? 0 : wait.discard) +
+      wait.perPrice * price +
+      (isDefense(card) ? wait.faceDown : 0);
+    return nextShopper(
+      giveCard(paid, player.id, card, "shop"),
+      action,
+      Math.round(1000 * scene),
+      Math.round(1000 * (scene + wait.lastHold + wait.close)),
     );
-    return nextShopper(giveCard(paid, player.id, card, "shop"), action, waitMs);
   },
 } satisfies ActionHandlers;
 

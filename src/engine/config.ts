@@ -81,6 +81,13 @@ export const config = {
     perPrice: 0.13,
     faceDown: 0.3,
     skipped: 1.59,
+    // Owner decision 228: the last purchase or skip, then "Fecha a loja".
+    // The result's longer hold with no next buyer (`shopHold`).
+    lastHold: 1.9,
+    // Pular's tap alone (`TAP`), with no next row rolling in.
+    lastSkipped: 0.54,
+    // `SHOP_CLOSE`, after either.
+    close: 1,
   },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
