@@ -48,9 +48,12 @@ export const row = tv({
       },
       false: {},
     },
+    /** The chair goes before the label. */
+    away: { true: { label: "flex items-center gap-2.5" }, false: {} },
     /**
      * When the name and the label don't fit on one line, the label gives way: it
-     * wraps onto a hidden second line. Then the name is cut. "Não pode ser alvo" stays.
+     * wraps onto a hidden second line. Then the name is cut. "Não pode ser alvo" and
+     * "Ausente" stay.
      */
     givesWay: {
       true: { text: "h-15 flex-wrap overflow-hidden" },
@@ -77,6 +80,7 @@ export const row = tv({
   defaultVariants: {
     dim: false,
     pickable: false,
+    away: false,
     givesWay: false,
     many: false,
   },
@@ -139,6 +143,8 @@ export const tile = tv({
     label: "min-h-4.5 text-center text-sm/[18px]",
   },
   variants: {
+    /** The chair goes before the label. */
+    away: { true: { label: "flex items-center gap-[5px]" }, false: {} },
     off: {
       no: {
         root: "cursor-pointer border-iron-570 bg-linear-to-b from-iron-780 to-iron-855 shadow-drop-4 focus-visible:ring-4 focus-visible:ring-gold-260 focus-visible:outline-none",
