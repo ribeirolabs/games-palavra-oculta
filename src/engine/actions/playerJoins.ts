@@ -12,7 +12,8 @@ export default {
     if (state.players.length >= config.maxPlayers) return state;
     if (!nameIsFree(state.players, name)) return state;
 
-    const scores = state.players.map((p) => p.score);
+    // screens.md, Player away: they don't count for who is last.
+    const scores = state.players.filter((p) => !p.away).map((p) => p.score);
     const lastPlace = scores.length ? Math.min(...scores) : 0;
 
     return {

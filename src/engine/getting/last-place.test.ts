@@ -240,6 +240,36 @@ describe("lastPlaceCard", () => {
   });
 });
 
+describe("lastPlaceCard with players away", () => {
+  const away = { ana: { away: true } };
+
+  it("an away player in last place gets no card and the next present one does", () => {
+    const next = lastPlaceCard(
+      scores({ ana: 1, bruno: 5, carla: 9 }, {}, away),
+      meta,
+    );
+    expect(earned(next).map((e) => e.player)).toEqual(["bruno"]);
+  });
+
+  it("a player back again in last place gets the card at once", () => {
+    expect(lastPlaceRecipients(scores({ ana: 1, bruno: 5, carla: 9 }))).toEqual(
+      ["ana"],
+    );
+  });
+
+  it("an away player tied for last doesn't make it a tie", () => {
+    expect(
+      lastPlaceRecipients(scores({ ana: 1, bruno: 1, carla: 9 }, {}, away)),
+    ).toEqual(["bruno"]);
+  });
+
+  it("nobody gets a card when all present scores are equal", () => {
+    expect(
+      lastPlaceRecipients(scores({ ana: 1, bruno: 5, carla: 5 }, {}, away)),
+    ).toEqual([]);
+  });
+});
+
 describe("lastPlaceCard edge cases", () => {
   it("gives nobody a card when the only two players are tied", () => {
     const state = scores({ ana: 0, bruno: 0 });

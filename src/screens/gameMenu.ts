@@ -28,7 +28,6 @@ function menuPlayers(view: HostView): MenuPlayer[] {
     const awayBlocked = (): MenuPlayer["awayBlocked"] => {
       if (kind === "podium") return "podium";
       if (kind === "cutInGuess") return "cutIn";
-      if (kind === "shop") return "shop"; // sit-out-getting lifts it
       if (away) return undefined;
       if (twoLeft) return "twoLeft";
       return waiting.includes(id) ? "card" : undefined;

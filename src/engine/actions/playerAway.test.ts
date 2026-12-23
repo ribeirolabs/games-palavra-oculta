@@ -655,15 +655,6 @@ describe("when away and back are refused", () => {
     expect(player(run(state, [1000, away("ana")]), "ana").away).toBe(true);
   });
 
-  it("both in the shop, until awayInShop answers", () => {
-    const state = game(gone, {
-      phase: { kind: "shop", order: ids, index: 0, option: null },
-      turn: null,
-    });
-    refused(state, away("bruno"));
-    refused(state, back("carla"));
-  });
-
   it("two present players refuse a third away and a removal, but not of an away player", () => {
     const state = game({ carla: { away: true }, davi: { away: true } });
     for (const id of ["ana", "bruno"]) {
