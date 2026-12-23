@@ -12,14 +12,6 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Depends on:** screen-admin, app-shortcuts, admin-space-pause (same file)
 - **Done when:** Each turn shortcut shown in `host-panel` works, and Shift → (pass) does nothing unless `canPass`. Other moments add their own keys. Delayed by the owner (2026-12-19): stays todo, its plan parked on branch `wire-admin-shortcuts` (3e38e5a); admin-space-pause ships Space first.
 
-### sound-attack-warning
-
-- **Goal:** Make the attack warning sound, `attack-warning`, with the owner and play it each time a defense countdown opens.
-- **Covers:** `docs/design/sounds.md` (the `attack-warning` row), owner request of 2026-12-21
-- **Files owned:** As in its plan, `docs/plans/sound-attack-warning.md`
-- **Depends on:** sound-card-play, anim-attack-open (merged)
-- **Done when:** As its plan says.
-
 ## Done
 
 ### fix-held-card-rules
@@ -381,4 +373,12 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Covers:** `docs/design/sounds.md` (the `letter-out` row), owner request of 2026-12-21
 - **Files owned:** As in its plan, `docs/plans/sound-letter-out.md`
 - **Depends on:** sound-card-play, anim-remove-letters (merged)
+- **Done when:** As its plan says.
+
+### sound-attack-warning
+
+- **Goal:** Make the attack warning sound, `attack-warning`, with the owner and play it each time a defense countdown opens.
+- **Covers:** `docs/design/sounds.md` (the `attack-warning` row), owner request of 2026-12-21
+- **Files owned:** As in its plan, `docs/plans/sound-attack-warning.md`
+- **Depends on:** sound-card-play, anim-attack-open (merged)
 - **Done when:** As its plan says.
