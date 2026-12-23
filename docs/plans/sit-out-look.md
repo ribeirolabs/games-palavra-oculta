@@ -27,12 +27,12 @@ A player marked away ("Ausente") looks away wherever their seat is drawn: their 
    - Admin, normal and dense: "Ausente" in the label slot, ahead of "Próximo" and "Fora da rodada", and the chair (22 px, `iron-320`) at the right in the counters' place. `note` still wins over the label. Hand and streak stay.
    - `current` ignores `away`. A player who goes away on their own turn keeps the wood until the plate slides off, and the fading copy of the old panel (`useSwap`) keeps it too, over a panel that is already away.
 3. **`src/components/TargetPicker`**
-   - Stage row: the dim look, no hand, and the chair (36 px) before "Ausente" as the label. It comes ahead of "Não pode ser alvo" and "Fora da rodada". On the TV, which gets no `pickable`, the flag alone does it. On the single screen the chip shows "–".
+   - Stage row: the dim look, no hand, and the chair (36 px) before "Ausente" as the label. It comes ahead of "Não pode ser alvo" and "Fora da rodada". On the TV, which gets no `pickable`, the flag alone does it. On the single screen the chip shows "–". With a long name, the name is cut and "Ausente" stays (`givesWay` is off), as "Não pode ser alvo" does today.
    - Admin tile: the dim look, with the chair (16 px) before "Ausente".
    - An away player never draws a button, even if listed in `pickable`, so this doesn't wait for sit-out-targets.
 4. **Stories**
    - `PlayerPanel`: `Away` (stage: present, out, blocked, away, away with Block waiting, away and out, away with three face-down cards), `EightPlayersAway` (two away), `AwayLongNameMarks`, `AdminAway` (normal and dense, beside out, blocked and current) and `AwayMidSlide`. Checks: "Ausente" shows, the counters are gone, and no face-down card is named.
-   - `TargetPicker`: `Away` on the TV, `SingleAway` and `AdminAway`: listed, "Ausente", no button. One has a long name.
+   - `TargetPicker`: `Away` on the TV, `SingleAway` and `AdminAway`: listed, "Ausente", no button. The TV one has a long name and checks that "Ausente" can be seen, not only that it is in the page.
 
 ## Files
 
