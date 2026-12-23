@@ -78,6 +78,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
   - See `single-screen-control-line`. It wins over the keycaps drawn inside the `single-screen` frames.
 - **The Partida menu starts with Pausar, or a gold Continuar when the host has paused the game.** The clock is always stopped while the menu is open, so a note under the button says what happens next: "Ao fechar, o jogo continua" or "Ao fechar, o jogo fica pausado". The menu's head stays and the rest scrolls. In the host panel it opens at the panel's right edge, not the window's.
 - **"Som nos últimos segundos" sets how long the turn countdown ticks** (design session, 2026-12-21): Desligado, 5 s, 10 s or 15 s, with the lobby's option buttons. In the lobby it is the first row of Mais opções, with the shop on or off. In the Partida menu it sits right under Pausar and its note, with the other clock control. Rejected: beside the screen mode button, because with 8 players it falls below the names and needs scrolling on a small notebook, in the middle of a turn.
+- **"Cartas no início do jogo" sets the starting hand** (design session, 2026-12-23): 0 to 3, 1 by default, with the same − / + stepper as "Fim do jogo". It is the second row of Mais opções, right after "Som nos últimos segundos", with the shop on or off; at 0 the − greys out, at 3 the +. See `lobby-responsive-full`. The canvas board (section 10) was not redrawn.
 - **Undo names what it undoes.**
   - Host panel: "Desfazer · letra O", with a dot.
   - Single screen: "Desfazer letra O", without one.
