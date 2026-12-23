@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import { DIRECT_HIT, HIT_CLASH } from "../animations/anim-attack-defend.timing";
+import {
+  DEFENDED_CLASH,
+  DIRECT_HIT,
+  HIT_CLASH,
+} from "../animations/anim-attack-defend.timing";
 import {
   CLASH,
   FALLBACK_LENGTH,
@@ -36,6 +40,7 @@ import type {
   ActionInput,
   ActiveEffect,
   CardId,
+  DefenseCardId,
   GameState,
   HeldCard,
   Letter,
@@ -822,9 +827,13 @@ test("a Reverse turns just after the clash, and a Deflect doesn't", () => {
     defense,
   });
   expect(REVERSE_TURN_AT).toBeGreaterThan(CLASH);
-  expect(hear(redirected("reverse"))).toEqual([turn(REVERSE_TURN_AT)]);
-  expect(hear(redirected("reverse"), null, true)).toEqual([]);
-  expect(hear(redirected("deflect"))).toEqual([]);
+  const back = (at: number): Cue => ({ name: "defense-return", at, speed: 1 });
+  expect(hear(redirected("reverse"))).toEqual([
+    back(CLASH),
+    turn(REVERSE_TURN_AT),
+  ]);
+  expect(hear(redirected("reverse"), null, true)).toEqual([back(0)]);
+  expect(hear(redirected("deflect"))).toEqual([back(CLASH)]);
 });
 
 test("reduced motion plays a full streak at once, at its diamond's speed", () => {
@@ -1976,23 +1985,24 @@ describe("the shop's buyers", () => {
   });
 });
 
+/** Ana attacks Bruno, who holds `bruno`; Carla, unless `two`, holds nothing. */
+const aimed = (
+  bruno: (CardId | HeldCard)[],
+  { card = "block" as CardId, two = false } = {},
+) => {
+  const hand = bruno.map((c) => (typeof c === "string" ? toHeldCard(c) : c));
+  const start = round3({ hand: held(card) });
+  const players = start.players
+    .filter((p) => !two || p.id !== "carla")
+    .map((p) => (p.id === "bruno" ? { ...p, hand } : p));
+  const attack: ActionInput[] = [
+    { type: "playCard", player: "ana", card },
+    { type: "chooseTarget", target: "bruno" },
+  ];
+  return attack.reduce(after, { ...start, players });
+};
+
 describe("an attack that lands", () => {
-  /** Ana attacks Bruno, who holds `bruno`; Carla, unless `two`, holds nothing. */
-  const aimed = (
-    bruno: (CardId | HeldCard)[],
-    { card = "block" as CardId, two = false } = {},
-  ) => {
-    const hand = bruno.map((c) => (typeof c === "string" ? toHeldCard(c) : c));
-    const start = round3({ hand: held(card) });
-    const players = start.players
-      .filter((p) => !two || p.id !== "carla")
-      .map((p) => (p.id === "bruno" ? { ...p, hand } : p));
-    const attack: ActionInput[] = [
-      { type: "playCard", player: "ana", card },
-      { type: "chooseTarget", target: "bruno" },
-    ];
-    return attack.reduce(after, { ...start, players });
-  };
   const hits = (state: GameState, reduced = false) =>
     allOf(hostView(state), reduced).filter(([name]) => name === "attack-hit");
   /** The sound starts this long before the impact. */
@@ -2185,6 +2195,9 @@ describe("an attack opens and waits for a defense", () => {
     for (const card of ["shield", "capture", "reverse", "deflect"] as const) {
       const aiming = play(start([card]));
       expect(warning(aiming, pick(aiming))).toEqual(warnAt(PICK_AFTER));
+      // Nothing tells the defense before it is played.
+      const names = allOf(hostView(pick(aiming))).map(([name]) => name);
+      expect(names.filter((n) => String(n).startsWith("defense"))).toEqual([]);
     }
   });
 
@@ -2250,5 +2263,102 @@ describe("an attack opens and waits for a defense", () => {
     const back = restore({ state: reaction, at: 1000 }, defended, 1000);
     expect(back.phase.kind).toBe("reaction");
     expect(warning(defended, back)).toEqual([]);
+  });
+});
+
+describe("a defense is used", () => {
+  const defend = (state: GameState, card: DefenseCardId) =>
+    after(state, { type: "playDefense", card });
+  const heard = (state: GameState, reduced = false) =>
+    allOf(hostView(state), reduced);
+  const at = (name: string, when: number) => [name, seconds(when), 1];
+  const returned = at("defense-return", CLASH);
+  const turned = at("card-turn", REVERSE_TURN_AT);
+  const silentUndo = (before: GameState, next: GameState) =>
+    expect(allOf(hostView(undone(before, next)))).toEqual([]);
+  /** Ana also holds a Shield when the attack comes back. */
+  const shielded = (state: GameState) => ({
+    ...state,
+    players: state.players.map((p) =>
+      p.id === "ana" ? { ...p, hand: held("shield") } : p,
+    ),
+  });
+
+  test("a Shield clangs at the clash, and there is no hit", () => {
+    const before = aimed(["shield"]);
+    const next = defend(before, "shield");
+    expect(heard(next)).toEqual([at("defense-block", DEFENDED_CLASH)]);
+    silentUndo(before, next);
+  });
+
+  test("a Capture swallows it at the clash, and there is no hit", () => {
+    const before = aimed(["capture"]);
+    const next = defend(before, "capture");
+    expect(heard(next)).toEqual([at("defense-capture", DEFENDED_CLASH)]);
+    silentUndo(before, next);
+  });
+
+  test("a Reverse onto a defended attacker sends it back and turns, nothing else", () => {
+    const before = shielded(aimed(["reverse"]));
+    const next = defend(before, "reverse");
+    expect(next.phase.kind).toBe("reaction");
+    expect(heard(next)).toEqual([returned, turned]);
+    silentUndo(before, next);
+  });
+
+  test("a Deflect sends it off without a turn, and the pick only hits", () => {
+    const before = aimed(["deflect"]);
+    const picking = defend(before, "deflect");
+    expect(picking.phase.kind).toBe("choosingRedirectTarget");
+    expect(heard(picking)).toEqual([returned]);
+    silentUndo(before, picking);
+    const hit = after(picking, {
+      type: "chooseRedirectTarget",
+      target: "carla",
+    });
+    expect(heard(hit)).toEqual([at("attack-hit", DIRECT_HIT - 0.3)]);
+  });
+
+  test("a Deflect with nobody to pick sends it back, then it hits after the fall", () => {
+    const next = defend(aimed(["deflect"], { two: true }), "deflect");
+    expect(heard(next)).toEqual([
+      returned,
+      at("attack-hit", FALLBACK_LENGTH + DIRECT_HIT - 0.3),
+    ]);
+  });
+
+  test("a Reverse onto an undefended attacker sends it back, turns, then hits", () => {
+    const next = defend(aimed(["reverse"]), "reverse");
+    expect(heard(next)).toEqual([
+      returned,
+      turned,
+      at("attack-hit", REVERSE_LENGTH + DIRECT_HIT - 0.3),
+    ]);
+  });
+
+  test("in a chain, each defense sounds only in its own action", () => {
+    const reversed = defend(shielded(aimed(["reverse"])), "reverse");
+    expect(heard(reversed)).toEqual([returned, turned]);
+    const blocked = defend(reversed, "shield");
+    expect(heard(blocked)).toEqual([at("defense-block", DEFENDED_CLASH)]);
+  });
+
+  test("with reduced motion, each sounds at once and a Reverse doesn't turn", () => {
+    const now = (name: string) => [name, 0, 1];
+    expect(heard(defend(aimed(["shield"]), "shield"), true)).toEqual([
+      now("defense-block"),
+    ]);
+    expect(heard(defend(aimed(["capture"]), "capture"), true)).toEqual([
+      now("defense-capture"),
+    ]);
+    const reversed = defend(shielded(aimed(["reverse"])), "reverse");
+    expect(heard(reversed, true)).toEqual([now("defense-return")]);
+    const deflected = defend(aimed(["deflect"]), "deflect");
+    expect(heard(deflected, true)).toEqual([now("defense-return")]);
+    const back = defend(aimed(["reverse"]), "reverse");
+    expect(heard(back, true)).toEqual([
+      now("defense-return"),
+      now("attack-hit"),
+    ]);
   });
 });

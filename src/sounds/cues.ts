@@ -1,5 +1,10 @@
-import { DIRECT_HIT, HIT_CLASH } from "../animations/anim-attack-defend.timing";
 import {
+  DEFENDED_CLASH,
+  DIRECT_HIT,
+  HIT_CLASH,
+} from "../animations/anim-attack-defend.timing";
+import {
+  CLASH,
   FALLBACK_LENGTH,
   REVERSE_LENGTH,
   REVERSE_TURN_AT,
@@ -93,6 +98,9 @@ const names = [
   "attack-hit",
   "attack-open",
   "attack-warning",
+  "defense-block",
+  "defense-capture",
+  "defense-return",
 ] as const;
 export type SoundName = (typeof names)[number];
 
@@ -342,10 +350,22 @@ function sceneSounds(
         view.lastActionType === "letAttackThrough" ? HIT_CLASH : DIRECT_HIT;
       return [{ name: "attack-hit", at: wait + impact - SWING, speed: 1 }];
     }
+    case "attackDefended":
+      return [
+        {
+          name:
+            event.defense === "capture" ? "defense-capture" : "defense-block",
+          at: DEFENDED_CLASH,
+          speed: 1,
+        },
+      ];
     case "attackRedirected":
-      return event.defense === "reverse" && !reduced
-        ? [cardTurn(REVERSE_TURN_AT)]
-        : [];
+      return [
+        { name: "defense-return", at: CLASH, speed: 1 },
+        ...(event.defense === "reverse" && !reduced
+          ? [cardTurn(REVERSE_TURN_AT)]
+          : []),
+      ];
     default:
       return [];
   }
