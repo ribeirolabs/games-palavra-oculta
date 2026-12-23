@@ -10,7 +10,7 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 
 - **Goal:** Apply owner decision 228. After the last purchase or skip in the shop, the round's first turn clock starts when the TV's scene ends: the purchase or skip, then the shop's close. Until then it shows the full turn time, as decision 227's `heldUntil` does for the next buyer.
 - **Covers:** getting-cards.md (card shop: timer), owner decisions 227 and 228
-- **Files owned:** `G/shop.ts` and its tests, `src/engine/config.ts` (the scene lengths, next to `shopWaitSeconds`), `A/shopBuy.ts`, `A/shopSkip.ts`, and the round start's turn clock if it lives elsewhere, `docs/scope/getting-cards.md` is the coordinator's
+- **Files owned:** `G/shop.ts` and its tests, `src/engine/config.ts` (the scene lengths, next to `shopWaitSeconds`), `A/shopBuy.ts`, `A/shopSkip.ts`, and the round start's turn clock if it lives elsewhere
 - **Depends on:** shop-clock-wait, wire-shop, anim-shop-skip (merged)
 - **Done when:** Tests, each named after its rule, show: after the last purchase the first turn's `endsAt` is `now` + the purchase scene + the close + the turn time, and after the last skip `now` + the skip scene + the close + the turn time; the shop's opening notice and its Continuar start the round as today, with no wait; a host pause during the wait keeps the clock stopped; the same actions replay to the same game. rules-tester joins.
 
