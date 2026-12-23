@@ -80,6 +80,12 @@ describe("playAgain", () => {
     ]);
   });
 
+  it("starts everyone present", () => {
+    const players = podium().players.map((p) => ({ ...p, away: true }));
+    const next = playAgain(podium({ players }));
+    expect(next.players.some((p) => p.away)).toBe(false);
+  });
+
   it("keeps the settings", () => {
     expect(playAgain(podium()).settings).toBe(settings);
   });
