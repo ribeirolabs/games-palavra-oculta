@@ -8,22 +8,6 @@ A task that needs a design writes to the design inbox while planning; building w
 
 ## To do
 
-### fix-jogar-after-reload
-
-- **Goal:** After a reload with a card's details open, Jogar is enabled when the card can be played, instead of staying grey until the card is reopened. Today `useCardPlay` (`S/cardPlay.ts`) remembers `view.playable` from before the details opened, and a reload loses that memory. A `HostView` field gives the screens whether the open card could be played with its details closed; the plan names it. The host's pause stays checked in `useCardPlay`, as today, not in the field.
-- **Covers:** screens.md (Card details), owner decision 133 (Jogar greyed only while the card can't be played)
-- **Files owned:** `E/types.ts` (the one `HostView` field), `E/view.ts` (filling it) and its test, `S/cardPlay.ts`, `S/single/moments/cardDetails.stories.tsx` and `S/admin/moments/cardDetails.stories.tsx` (one story each)
-- **Depends on:** nothing
-- **Done when:** A test, named after its rule, shows the field says the open card can be played when it could be with its details closed, and can't when the card is refused (a played Double, a closed All or Nothing, another player's card); `useCardPlay` keeps no state of its own; one story on each screen mounts with a playable card already open and finds Jogar enabled. `pnpm test:stories` on the two card details story files. rules-tester joins.
-
-### fix-letter-limit-look
-
-- **Goal:** Uncalled letters stop looking clickable when the turn player can't call letters: at the wrong-letter limit, and under the host's pause, which also blocks calls. Today the admin's `AdminTurn` passes no `onLetter` and `Alphabet` keeps the normal `unused` look (admin `CutIn` story `AtLetterLimit`); the single screen draws read-only wells. The owner's rule is to grey out what can't be used, never hide it. No design frame draws it, so the plan's design request covers both screens and both states.
-- **Covers:** rules.md (Turns: the wrong-letter limit, pauses), owner decision 133
-- **Files owned:** `C/Alphabet/Alphabet.tsx`, its `variants.ts` and stories, `C/AdminTurn/AdminTurn.tsx` (the `Alphabet` call only) and its stories, `S/admin/moments/cutIn.stories.tsx` (the `AtLetterLimit` story only), and, only if the design answer changes the single screen, `S/single/moments/turn.tsx`, `C/StageFooter/StageFooter.tsx` (passing the look through) and their stories
-- **Depends on:** nothing. The plan writes to the design inbox (`inbox/design/fix-letter-limit-look.md`); building waits for the answer
-- **Done when:** At the limit and under the pause, on each screen the design answer covers, the uncalled letters have the disabled look, aren't buttons and keep their called, wrong and banned looks; letters that can be called look as today; the Alphabet stories show each state. `pnpm test:stories` on `C/Alphabet`, `C/AdminTurn`, the admin cut-in stories and any single stories touched. design-reviewer joins.
-
 ### sit-out-types
 
 - **Goal:** The type change for sit-out, with no behavior yet: an `away` flag on `Player`, kept apart from `out` (a save without it reads as present), and the two host actions to mark a player away and back (the plan names them). `PublicPlayer` carries the flag to every view. Both actions work with the menu open, so they are not refused while held. Each gets its undo label. `G/shop.ts` gets a stub `awayInShop` that refuses both actions during the shop, for sit-out-engine to call and sit-out-getting to fill in.
@@ -81,6 +65,22 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
 
 ## Done
+
+### fix-letter-limit-look
+
+- **Goal:** Uncalled letters stop looking clickable when the turn player can't call letters: at the wrong-letter limit, and under the host's pause, which also blocks calls. Today the admin's `AdminTurn` passes no `onLetter` and `Alphabet` keeps the normal `unused` look (admin `CutIn` story `AtLetterLimit`); the single screen draws read-only wells. The owner's rule is to grey out what can't be used, never hide it. No design frame draws it, so the plan's design request covers both screens and both states.
+- **Covers:** rules.md (Turns: the wrong-letter limit, pauses), owner decision 133
+- **Files owned:** `C/Alphabet/Alphabet.tsx`, its `variants.ts` and stories, `C/AdminTurn/AdminTurn.tsx` (the `Alphabet` call only) and its stories, `S/admin/moments/cutIn.stories.tsx` (the `AtLetterLimit` story only), and, only if the design answer changes the single screen, `S/single/moments/turn.tsx`, `C/StageFooter/StageFooter.tsx` (passing the look through) and their stories
+- **Depends on:** nothing. The plan writes to the design inbox (`inbox/design/fix-letter-limit-look.md`); building waits for the answer
+- **Done when:** At the limit and under the pause, on each screen the design answer covers, the uncalled letters have the disabled look, aren't buttons and keep their called, wrong and banned looks; letters that can be called look as today; the Alphabet stories show each state. `pnpm test:stories` on `C/Alphabet`, `C/AdminTurn`, the admin cut-in stories and any single stories touched. design-reviewer joins.
+
+### fix-jogar-after-reload
+
+- **Goal:** After a reload with a card's details open, Jogar is enabled when the card can be played, instead of staying grey until the card is reopened. Today `useCardPlay` (`S/cardPlay.ts`) remembers `view.playable` from before the details opened, and a reload loses that memory. A `HostView` field gives the screens whether the open card could be played with its details closed; the plan names it. The host's pause stays checked in `useCardPlay`, as today, not in the field.
+- **Covers:** screens.md (Card details), owner decision 133 (Jogar greyed only while the card can't be played)
+- **Files owned:** `E/types.ts` (the one `HostView` field), `E/view.ts` (filling it) and its test, `S/cardPlay.ts`, `S/single/moments/cardDetails.stories.tsx` and `S/admin/moments/cardDetails.stories.tsx` (one story each)
+- **Depends on:** nothing
+- **Done when:** A test, named after its rule, shows the field says the open card can be played when it could be with its details closed, and can't when the card is refused (a played Double, a closed All or Nothing, another player's card); `useCardPlay` keeps no state of its own; one story on each screen mounts with a playable card already open and finds Jogar enabled. `pnpm test:stories` on the two card details story files. rules-tester joins.
 
 ### fix-admin-countdown-resume
 
