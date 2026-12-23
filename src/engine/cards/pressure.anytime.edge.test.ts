@@ -235,7 +235,7 @@ describe("Pressure changing hands", () => {
   it("ana steals bruno's Pressure and plays it on him in the same turn", () => {
     const robbing = choose(
       play(
-        table({ ana: ["card-steal"], bruno: ["pressure"] }),
+        table({ ana: ["card-steal"], bruno: ["pressure", "curse"] }),
         "ana",
         "card-steal",
       ),

@@ -23,7 +23,7 @@ function setup(
   const all: Record<string, HeldCard[]> = {
     ana: [up("card-steal")],
     bruno: [up("double"), up("x-ray")],
-    carla: [up("curse")],
+    carla: [up("curse"), up("block")],
     ...hands,
   };
   return startTimer(
@@ -71,7 +71,7 @@ describe("card-steal edge cases", () => {
     // The played Card Steal leaves the hand, so the thief no longer has it.
     const state = setup({ bruno: [up("card-steal")], carla: [] });
     expect(canPlayCard(state, "ana", "card-steal")).toBe(true);
-    const next = act(state, ...aim("bruno"), steal("bruno", "card-steal"));
+    const next = act(state, ...aim("bruno"));
     expect(hand(next, "ana")).toEqual(["card-steal"]);
     expect(hand(next, "bruno")).toEqual([]);
   });
@@ -100,7 +100,7 @@ describe("card-steal edge cases", () => {
 
   it("a hidden defense the thief doesn't hold is taken face up once let through", () => {
     const state = setup({ bruno: [toHeldCard("shield")] });
-    const next = act(state, ...aim("bruno"), through, steal("bruno", "shield"));
+    const next = act(state, ...aim("bruno"), through);
     expect(next.players[0]!.hand).toEqual([up("shield")]);
     expect(hand(next, "bruno")).toEqual([]);
   });
@@ -108,7 +108,7 @@ describe("card-steal edge cases", () => {
   it("a stolen rare card keeps its rounds and arrives face up in a full hand", () => {
     const state = setup({
       ana: [up("card-steal"), up("double"), toHeldCard("shield")],
-      bruno: [up("toll", 2)],
+      bruno: [up("toll", 2), up("curse")],
     });
     const next = act(state, ...aim("bruno"), steal("bruno", "toll"));
     expect(next.players[0]!.hand).toEqual([
@@ -156,7 +156,7 @@ describe("card-steal edge cases", () => {
     });
     expect(markers(open)).toMatchObject([{ from: "carla", on: "bruno" }]);
     const next = act(open, steal("bruno", "double"));
-    expect(hand(next, "carla")).toEqual(["curse", "double"]);
+    expect(hand(next, "carla")).toEqual(["curse", "block", "double"]);
     expect(next.turn?.player).toBe("ana");
   });
 
@@ -199,7 +199,7 @@ describe("card-steal edge cases", () => {
   it("the robbed turn player leaving after a reverse gives the Card Steal to the reverser", () => {
     // Owner decision 45: the steal ends and Card Steal goes back to the thief.
     const open = landAttack(
-      setup({ ana: [up("extra-life")] }),
+      setup({ ana: [up("extra-life"), up("curse")] }),
       reversedToAna,
       meta,
     );
@@ -215,7 +215,7 @@ describe("card-steal edge cases", () => {
     const next = act(open, leaves("bruno"));
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.turn?.player).toBe("ana");
-    expect(hand(next, "carla")).toEqual(["curse"]);
+    expect(hand(next, "carla")).toEqual(["curse", "block"]);
     expect(holdsSteal(next)).toEqual([]);
     expect(markers(next)).toEqual([]);
   });

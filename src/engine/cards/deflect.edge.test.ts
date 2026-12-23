@@ -784,7 +784,7 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
       attack(
         withDeflect(
           "card-steal",
-          { ana: [up("card-steal"), up("x-ray")] },
+          { ana: [up("card-steal"), up("x-ray"), up("curse")] },
           two,
         ),
         "card-steal",
@@ -800,12 +800,19 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
       3000,
     );
     expect(cardsOf(taken, "bruno")).toEqual(["x-ray"]);
-    expect(cardsOf(taken, "ana")).toEqual([]);
+    expect(cardsOf(taken, "ana")).toEqual(["curse"]);
     expect(taken.phase).toEqual({ kind: "turn" });
   });
 
   it("in a two-player game a Card Steal can't be deflected back at an attacker with nothing to take, and the host lets it through", () => {
-    const s = attack(withDeflect("card-steal", {}, two), "card-steal");
+    const s = attack(
+      withDeflect(
+        "card-steal",
+        { bruno: [toHeldCard("deflect"), up("x-ray")] },
+        two,
+      ),
+      "card-steal",
+    );
     expect(hostView(s).playable).toEqual([]);
     expect(deflect(s)).toBe(s);
     const through = act(s, { type: "letAttackThrough" });
@@ -899,16 +906,9 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     // Ana's revealed Deflect is a defense she holds, so she gets a countdown.
     const countdown = deflect(s);
     expect(countdown.countdown?.owner).toBe("ana");
-    const back = act(countdown, { type: "letAttackThrough" }, 2500);
-    expect(back.phase).toEqual({
-      kind: "choosingSteal",
-      play: { player: "bruno", card: "card-steal" },
-    });
-    const taken = act(
-      back,
-      { type: "chooseSteal", from: "ana", card: "deflect" },
-      3000,
-    );
+    const taken = act(countdown, { type: "letAttackThrough" }, 2500);
+    expect(taken.phase).toEqual({ kind: "turn" });
+    expect(cardsOf(taken, "ana")).toEqual([]);
     expect(cardsOf(taken, "bruno")).toEqual(["deflect"]);
   });
 
@@ -985,7 +985,7 @@ describe("deflect picked back at the attacker, with other players to choose from
     expect(hostView(empty).targets).toEqual(["carla"]);
     expect(redirect(empty, "ana")).toBe(empty);
 
-    const s = redirect(
+    const taken = redirect(
       deflect(
         attack(
           withDeflect("card-steal", {
@@ -996,11 +996,6 @@ describe("deflect picked back at the attacker, with other players to choose from
         ),
       ),
       "ana",
-    );
-    const taken = act(
-      s,
-      { type: "chooseSteal", from: "ana", card: "x-ray" },
-      4000,
     );
     expect(cardsOf(taken, "bruno")).toEqual(["x-ray"]);
     expect(cardsOf(taken, "ana")).toEqual([]);

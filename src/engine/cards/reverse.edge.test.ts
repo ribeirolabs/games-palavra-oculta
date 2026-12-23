@@ -158,10 +158,7 @@ describe("reverse edge cases", () => {
       kind: "reaction",
       attack: { from: "bruno", target: "ana" },
     });
-    const taken = run(back, [
-      { type: "letAttackThrough", now: 3000, seed: 7 },
-      { type: "chooseSteal", from: "ana", card: "reverse", now: 3000, seed: 7 },
-    ]);
+    const taken = run(back, [{ type: "letAttackThrough", now: 3000, seed: 7 }]);
     expect(hand(taken, "bruno").map((h) => h.card)).toEqual(["reverse"]);
     expect(hand(taken, "ana")).toEqual([]);
   });
