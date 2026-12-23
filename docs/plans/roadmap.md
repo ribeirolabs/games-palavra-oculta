@@ -55,13 +55,12 @@ Abbreviations: `E/` = `src/engine/`, `A/` = `src/engine/actions/`, `K/` = `src/e
 
 ## Open questions
 
-Only the sitting-out questions block tasks.
+Neither blocks a task.
 
-| #   | Question                                                         | Source                         | Blocks                                                    |
-| --- | ---------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------- |
-| Q4  | Are defenses interesting? For playtesting.                       | open-questions.md              | Nothing. Check after wire-reaction.                       |
-| Q6  | Is the shop more fun, and are its prices right? For playtesting. | open-questions.md              | Nothing. Check after wire-shop, with `balance-simulator`. |
-| Q7  | Sitting out: the rules for an away player.                       | open-questions.md, Sitting out | Every `sit-out-*` task in wave 9 until the owner answers. |
+| #   | Question                                                         | Source            | Blocks                                                    |
+| --- | ---------------------------------------------------------------- | ----------------- | --------------------------------------------------------- |
+| Q4  | Are defenses interesting? For playtesting.                       | open-questions.md | Nothing. Check after wire-reaction.                       |
+| Q6  | Is the shop more fun, and are its prices right? For playtesting. | open-questions.md | Nothing. Check after wire-shop, with `balance-simulator`. |
 
 ## Risks
 
