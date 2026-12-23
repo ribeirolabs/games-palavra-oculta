@@ -392,6 +392,11 @@ export const RefusedOnlyAway: Story = {
   play: async ({ canvasElement }) => {
     await expectRefusal(canvasElement, "onlyAway");
     await expectPage(canvasElement);
+    // The longest title keeps one line beside it, and the card fits.
+    const title = within(canvasElement).getByText("Roubo de carta na TV");
+    await expect(title.clientHeight).toBeLessThan(40);
+    const body = title.closest('[class*="@container"]')!.lastElementChild!;
+    await expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight);
   },
 };
 

@@ -78,11 +78,15 @@ function Details({
                 {t("ui-admin-turn-controls.play")}
               </button>
               {cardPlay.closedReason !== undefined && (
-                <ClosedReason
-                  id={reasonId}
-                  card={cardPlay.reasonCard}
-                  reason={cardPlay.closedReason}
-                />
+                // Where a long title wouldn't fit beside it, it takes two lines,
+                // the last one in the space under the head.
+                <div className="@max-[755px]:-mb-3 @max-[755px]:max-w-24">
+                  <ClosedReason
+                    id={reasonId}
+                    card={cardPlay.reasonCard}
+                    reason={cardPlay.closedReason}
+                  />
+                </div>
               )}
             </div>
           )}
