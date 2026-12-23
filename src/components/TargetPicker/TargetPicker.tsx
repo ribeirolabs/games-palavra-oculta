@@ -231,7 +231,7 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
       </span>
       <span className={s.score()}>{player.score}</span>
       <span className={s.label()}>
-        {away && <AwayIcon className="size-4" />}
+        {away && <AwayIcon className="size-4 text-iron-480" />}
         {label}
       </span>
     </>
