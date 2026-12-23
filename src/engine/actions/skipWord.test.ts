@@ -123,6 +123,27 @@ describe("Word skipped: the round ends as if every player were out", () => {
     expect(next.players[0]).toMatchObject({ score: 5, roundPoints: 2 });
     expect(next.effects).toEqual([]);
   });
+
+  it("a Double ends unscored, during a Cut In guess too", () => {
+    const doubled = run(game({ ana: hand("double"), bruno: hand("cut-in") }), {
+      type: "playCard",
+      player: "ana",
+      card: "double",
+    });
+    const cutIn = run(doubled, {
+      type: "playCard",
+      player: "bruno",
+      card: "cut-in",
+    });
+    for (const state of [doubled, cutIn])
+      expect(skip(state).events).toContainEqual(
+        expect.objectContaining({
+          kind: "doubleEnded",
+          player: "ana",
+          scored: false,
+        }),
+      );
+  });
 });
 
 describe("Word skipped: only while a word is in play", () => {

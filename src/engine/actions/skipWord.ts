@@ -34,6 +34,9 @@ export default {
     const open = openCard(state);
     const next: GameState = {
       ...state,
+      // The skip ends the round, not the open step: Double ends in silence only
+      // on a Cut In guess.
+      phase: { kind: "turn" },
       players: state.players.map((p) => {
         if (p.id !== open?.player) return p;
         const back = toHeldCard(open.card);
