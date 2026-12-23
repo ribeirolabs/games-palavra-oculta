@@ -36,6 +36,7 @@ Each sets `away: true` on fixture players directly, so none needs sit-out-engine
 - `chooseRedirectTarget.test.ts`: an away player is refused and the pick stays open.
 - `view.test.ts`: an away player is never in `targets`, in the target pick and in the redirect pick; back again, they are listed.
 - `deflect.test.ts`: with only the attacker and away players left, the attack goes back to the attacker without a pick; with only away players and an attacker the card refuses (a Toll from an attacker who is out), Deflect can't be played; with one other player present, the pick still opens.
+- `reverse.test.ts`: can't be played when the player who sent the attack is away.
 - `toll.test.ts`: can't be played when every other present player is out, though an away player is still in the round; can be played again once that player is back.
 - `block.test.ts`: can't be played when the only player not blocked is away.
 - `pressure.test.ts`: can't be played when the only player not under pressure is away.
