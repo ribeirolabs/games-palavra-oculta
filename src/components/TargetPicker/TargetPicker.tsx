@@ -14,6 +14,7 @@ import { CancelPill } from "../CancelWindow/CancelPill";
 import { Card } from "../Card/Card";
 import { CardArt } from "../CardArt/CardArt";
 import { marksOf } from "../marks";
+import { AwayIcon } from "../PlayerPanel/icons";
 import { row, stage, tile, tiles as adminTiles } from "./variants";
 
 export interface TargetPickerProps {
@@ -53,14 +54,14 @@ type Choice =
   | { kind: "unavailable" }
   | { kind: "pickable"; key: number };
 
-/** Pickable rows are numbered in turn order, so key `n` picks `pickable[n − 1]`. */
+/** Pickable rows are numbered in turn order, so key `n` picks `pickable[n − 1]`. An away player never is. */
 function choiceOf(
-  id: PlayerId,
+  { id, away }: PublicPlayer,
   pickable: PlayerId[] | undefined,
   clickable: boolean,
 ): Choice {
   if (!clickable) return { kind: "view" };
-  const index = pickable?.indexOf(id) ?? -1;
+  const index = away ? -1 : (pickable?.indexOf(id) ?? -1);
   return index < 0
     ? { kind: "unavailable" }
     : { kind: "pickable", key: index + 1 };
@@ -100,19 +101,23 @@ function Marks({
 
 function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
-  const dim = player.out || unavailable;
-  const label = unavailable
-    ? t("ui-target-picker.unavailable")
-    : player.out
-      ? t("ui-target-picker.out")
-      : next
-        ? t("ui-target-picker.next")
-        : null;
+  const away = !!player.away;
+  const dim = player.out || away || unavailable;
+  const label = away
+    ? t("sit-out-look.away")
+    : unavailable
+      ? t("ui-target-picker.unavailable")
+      : player.out
+        ? t("ui-target-picker.out")
+        : next
+          ? t("ui-target-picker.next")
+          : null;
   const marks = marksOf(player);
   const s = row({
     dim,
     pickable: choice.kind === "pickable",
-    givesWay: !unavailable,
+    away,
+    givesWay: !unavailable && !away,
     many: marks.length > 2,
   });
 
@@ -128,12 +133,17 @@ function PlayerRow({ player, choice, next, redirect, onPick }: RowProps) {
         <Marks cards={marks} s={s} />
         <span className={s.text()}>
           <span className={s.name()}>{player.name}</span>
-          {label && <span className={s.label()}>{label}</span>}
+          {label && (
+            <span className={s.label()}>
+              {away && <AwayIcon className="size-9" />}
+              {label}
+            </span>
+          )}
         </span>
       </span>
       <span className={s.end()}>
         {/* The reason fills the room; their cards don't matter to this choice. */}
-        {!unavailable && (
+        {!unavailable && !away && (
           <span className={s.well()}>
             {player.hand.map((card, i) => (
               <Card key={i} card={card} size="mini" disabled={dim} />
@@ -192,24 +202,27 @@ function CancelIcon({ size }: { size: number }) {
 
 function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
   const unavailable = choice.kind === "unavailable";
-  const dim = player.out || unavailable;
+  const away = !!player.away;
+  const dim = player.out || away || unavailable;
   const held = choice.kind === "pickable" && !onPick;
-  const s = tile({ off: held ? "held" : dim ? "dim" : "no" });
-  const label = unavailable
-    ? t("ui-target-picker.unavailable")
-    : player.out
-      ? t("ui-target-picker.isOut")
-      : player.blocked
-        ? t("i18n-cards.block.name")
-        : player.cursed
-          ? t("i18n-cards.curse.name")
-          : player.tolled
-            ? t("i18n-cards.toll.name")
-            : player.pressured
-              ? t("i18n-cards.pressure.name")
-              : next
-                ? t("ui-target-picker.nextToPlay")
-                : null;
+  const s = tile({ away, off: held ? "held" : dim ? "dim" : "no" });
+  const label = away
+    ? t("sit-out-look.away")
+    : unavailable
+      ? t("ui-target-picker.unavailable")
+      : player.out
+        ? t("ui-target-picker.isOut")
+        : player.blocked
+          ? t("i18n-cards.block.name")
+          : player.cursed
+            ? t("i18n-cards.curse.name")
+            : player.tolled
+              ? t("i18n-cards.toll.name")
+              : player.pressured
+                ? t("i18n-cards.pressure.name")
+                : next
+                  ? t("ui-target-picker.nextToPlay")
+                  : null;
 
   const content = (
     <>
@@ -217,7 +230,10 @@ function AdminTile({ player, choice, next, redirect, onPick }: RowProps) {
         {player.name}
       </span>
       <span className={s.score()}>{player.score}</span>
-      <span className={s.label()}>{label}</span>
+      <span className={s.label()}>
+        {away && <AwayIcon className="size-4 text-iron-480" />}
+        {label}
+      </span>
     </>
   );
 
@@ -271,7 +287,7 @@ export function TargetPicker({
       <Item
         key={player.id}
         player={player}
-        choice={choiceOf(player.id, pickable, clickable)}
+        choice={choiceOf(player, pickable, clickable)}
         next={player.id === nextPlayer}
         redirect={redirect}
         onPick={onPick}

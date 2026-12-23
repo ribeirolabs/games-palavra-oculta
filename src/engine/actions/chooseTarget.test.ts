@@ -66,6 +66,14 @@ function game(
 const choose = (state: GameState, target: string) =>
   reduce(state, { type: "chooseTarget", target, ...meta });
 
+/** The same game with these players away. */
+const away = (state: GameState, ...ids: string[]): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    ids.includes(p.id) ? { ...p, away: true } : p,
+  ),
+});
+
 describe("chooseTarget", () => {
   it("hits a target with no defense at once", () => {
     const next = choose(game({ bruno: [toHeldCard("double")] }), "bruno");
@@ -146,6 +154,14 @@ describe("chooseTarget", () => {
     const state = game({}, [], { player: "ana", card: "toll" });
     choose(state, "carla");
     expect(fakes.toll!.canTarget).toHaveBeenCalledWith(state, "ana", "carla");
+  });
+
+  it("doesn't let an away player be targeted until they are back", () => {
+    const state = game();
+    const gone = away(state, "bruno");
+    expect(choose(gone, "bruno")).toBe(gone);
+    expect(choose(gone, "carla").phase).toEqual({ kind: "turn" });
+    expect(choose(state, "bruno").phase).toEqual({ kind: "turn" });
   });
 
   it("doesn't let the attacker target themselves", () => {

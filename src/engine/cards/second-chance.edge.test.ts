@@ -176,7 +176,10 @@ describe("Second Chance edge cases", () => {
       },
     });
     const guessing = play(state, 5000, "bruno", "cut-in");
-    expect(guessing.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(guessing.phase).toMatchObject({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
     const missed = wrongGuess(guessing, 6000, "bruno");
     expect(missed.phase).toEqual({ kind: "turn" });
     expect(missed.turn?.player).toBe("ana");
@@ -201,7 +204,7 @@ describe("Second Chance edge cases", () => {
 
   it("after a saved wrong letter Cut In is open", () => {
     const saved = play(miss(game({ bruno: { hand: [toHeldCard("cut-in")] } })));
-    expect(play(saved, 13000, "bruno", "cut-in").phase).toEqual({
+    expect(play(saved, 13000, "bruno", "cut-in").phase).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });

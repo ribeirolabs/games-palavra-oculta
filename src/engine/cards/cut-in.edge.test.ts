@@ -84,7 +84,7 @@ describe("cut-in edge cases", () => {
     // 55 s left at the miss, resumed at 8000.
     expect(kept.turnTimer).toMatchObject({ endsAt: 63000 });
     const opened = cutIn(kept, 10000);
-    expect(opened.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(opened.phase).toMatchObject({ kind: "cutInGuess", player: "bruno" });
     expect(opened.turnTimer).toMatchObject({
       endsAt: null,
       remainingMs: 53000,
@@ -349,7 +349,7 @@ describe("cut-in edge cases", () => {
   it("when a third player leaves during the guess, the guess still waits with the timer stopped", () => {
     const opened = cutIn(setup(), 10000);
     const next = act(opened, { type: "playerLeaves", player: "carla" }, 20000);
-    expect(next.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(next.phase).toMatchObject({ kind: "cutInGuess", player: "bruno" });
     expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 50000 });
     expect(player(judge(next, false), "bruno").wrongGuesses).toBe(1);
   });
@@ -390,7 +390,7 @@ describe("cut-in edge cases", () => {
       1000,
     );
     expect(hostView(doubled).cutIn).toEqual(["bruno", "carla"]);
-    expect(cutIn(doubled).phase).toEqual({
+    expect(cutIn(doubled).phase).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });
@@ -398,7 +398,7 @@ describe("cut-in edge cases", () => {
     const brunoTurn = pass(doubled);
     expect(brunoTurn.turn?.player).toBe("bruno");
     expect(hostView(brunoTurn).cutIn).toEqual(["carla"]);
-    expect(cutIn(brunoTurn, 61000, "carla").phase).toEqual({
+    expect(cutIn(brunoTurn, 61000, "carla").phase).toMatchObject({
       kind: "cutInGuess",
       player: "carla",
     });
@@ -421,7 +421,7 @@ describe("cut-in edge cases", () => {
     expect(landed.phase).toEqual({ kind: "turn" });
     expect(landed.effects.some((e) => e.card === "block")).toBe(true);
     expect(hostView(landed).cutIn).toEqual(["bruno"]);
-    expect(cutIn(landed).phase).toEqual({
+    expect(cutIn(landed).phase).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });
@@ -448,7 +448,10 @@ describe("cut-in edge cases", () => {
     expect(back.phase).toEqual({ kind: "turn" });
     expect(player(back, "ana").hand.map((h) => h.card)).toEqual(["curse"]);
     expect(hostView(back).cutIn).toEqual(["bruno"]);
-    expect(cutIn(back).phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(cutIn(back).phase).toMatchObject({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
   it("the offer is open after a Double, a miss and Second Chance", () => {
@@ -469,7 +472,10 @@ describe("cut-in edge cases", () => {
     expect(kept.phase).toEqual({ kind: "turn" });
     expect(kept.turn).toMatchObject({ player: "ana" });
     expect(hostView(kept).cutIn).toEqual(["bruno"]);
-    expect(cutIn(kept).phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(cutIn(kept).phase).toMatchObject({
+      kind: "cutInGuess",
+      player: "bruno",
+    });
   });
 
   it("after a missed Cut In, a second holder can cut in after the turn player's card", () => {
@@ -485,7 +491,7 @@ describe("cut-in edge cases", () => {
     );
     expect(doubled.turn).toMatchObject({ player: "ana" });
     expect(hostView(doubled).cutIn).toEqual(["carla"]);
-    expect(cutIn(doubled, 32000, "carla").phase).toEqual({
+    expect(cutIn(doubled, 32000, "carla").phase).toMatchObject({
       kind: "cutInGuess",
       player: "carla",
     });
@@ -609,7 +615,7 @@ describe("cut-in edge cases", () => {
       expect(cutIn(open, 7000)).toBe(open);
       const closed = act(open, closes(open), 8000);
       expect(hostView(closed).cutIn).toEqual(["bruno"]);
-      expect(cutIn(closed).phase).toEqual({
+      expect(cutIn(closed).phase).toMatchObject({
         kind: "cutInGuess",
         player: "bruno",
       });

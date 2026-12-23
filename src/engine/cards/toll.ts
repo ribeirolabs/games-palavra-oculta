@@ -18,7 +18,7 @@ const toll: CardDefinition = {
 
   canPlay: (state, player) =>
     state.round !== null &&
-    state.players.some((p) => p.id !== player && !p.out),
+    state.players.some((p) => p.id !== player && !p.out && !p.away),
 
   canTarget: (state, _from, target) => inRound(state, target),
 

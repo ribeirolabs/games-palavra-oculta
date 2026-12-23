@@ -109,7 +109,10 @@ const cardSteal: CardDefinition = {
       ),
     };
     return state.players.some(
-      (p) => p.id !== player && cardSteal.canTarget!(played, player, p.id),
+      (p) =>
+        p.id !== player &&
+        !p.away &&
+        cardSteal.canTarget!(played, player, p.id),
     );
   },
 

@@ -4,8 +4,8 @@ import type { GameState, PlayerId } from "./types";
 
 /**
  * Walks the players from `first` (inclusive) and gives the turn to the first
- * one whose turn starts: out players are passed over without hooks, and a
- * card's `turnStart` can skip a player (Block). Two laps, because a skip
+ * one whose turn starts: out and away players are passed over without hooks,
+ * so what is on them waits (screens.md, Player away), and a card's `turnStart` can skip a player (Block). Two laps, because a skip
  * changes the state and the second lap can let a skipped player in.
  */
 function findTurn(
@@ -21,7 +21,7 @@ function findTurn(
     // A hook may change who is out, so read it from the latest state.
     const id = players[(start + i) % players.length]?.id;
     const player = next.players.find((p) => p.id === id);
-    if (!player || player.out) continue;
+    if (!player || player.out || player.away) continue;
     let skip = false;
     for (const card of allCards()) {
       if (!card.turnStart) continue;

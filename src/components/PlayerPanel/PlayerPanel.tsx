@@ -33,7 +33,7 @@ import { CardArt } from "../CardArt/CardArt";
 import { inStep, MINI_APART, PLAYERS_APART } from "../idle";
 import { marksOf, timelineNow } from "../marks";
 import { TurnTimer } from "../TurnTimer/TurnTimer";
-import { GuessIcon, LetterIcon } from "./icons";
+import { AwayIcon, GuessIcon, LetterIcon } from "./icons";
 import { panel } from "./variants";
 
 export interface PlayerPanelProps {
@@ -111,11 +111,15 @@ export function PlayerPanel(props: PlayerPanelProps) {
   } = props;
   const admin = layout === "admin";
   const current = role === "current";
+  // Going away passes the turn: the wood stays until the plate leaves.
+  const away = !!player.away && !current;
+  const out = player.out || away;
   const marks = useDrawnMarks(player);
   const s = panel({
     layout,
     current,
-    out: player.out,
+    out,
+    away,
     answering: admin && answering,
     guessing: admin && guessing,
     dense,
@@ -124,6 +128,18 @@ export function PlayerPanel(props: PlayerPanelProps) {
   });
   const own = !admin && current && !plated;
   const { letters, guesses } = counters(player, maxWrongLetters, s);
+  const left = away ? (
+    <div className={s.away()}>
+      <AwayIcon className={s.awayIcon()} />
+      {/* The admin's row says it by the name. */}
+      {!admin && t("sit-out-look.away")}
+    </div>
+  ) : (
+    <div className={s.counters()}>
+      {letters}
+      {guesses}
+    </div>
+  );
   const gain = current && player.roundPoints > 0 && (
     <div
       role="img"
@@ -167,7 +183,7 @@ export function PlayerPanel(props: PlayerPanelProps) {
                 {player.name}
               </div>
               <div className={s.label()}>
-                {note ?? label(role, player, answering)}
+                {note ?? label(role, player, away, answering)}
               </div>
             </div>
           ) : (
@@ -184,12 +200,15 @@ export function PlayerPanel(props: PlayerPanelProps) {
       {admin ? (
         // The admin row always shows the hand, the current player's too.
         <div className={s.body()}>
-          <Hand player={player} s={s} size="row" onCardClick={onCardClick} />
+          <Hand
+            player={player}
+            out={out}
+            s={s}
+            size="row"
+            onCardClick={onCardClick}
+          />
           {streak}
-          <div className={s.counters()}>
-            {letters}
-            {guesses}
-          </div>
+          {left}
         </div>
       ) : current ? (
         // The current player's hand is in the stage footer (tv-round).
@@ -202,17 +221,13 @@ export function PlayerPanel(props: PlayerPanelProps) {
         <div className={s.body()}>
           <Hand
             player={player}
+            out={out}
             s={s}
             size="mini"
             place={place}
             onCardClick={onCardClick}
           />
-          <div className="flex min-w-0 flex-1">
-            <div className={s.counters()}>
-              {letters}
-              {guesses}
-            </div>
-          </div>
+          <div className="flex min-w-0 flex-1">{left}</div>
         </div>
       )}
       {own && turnTimer && now !== undefined && (
@@ -458,10 +473,12 @@ function hurryOf(seconds: number) {
 function label(
   role: PlayerPanelProps["role"],
   player: PublicPlayer,
+  away: boolean,
   answering: boolean,
 ) {
   if (answering) return t("ui-player-panel.answering");
   if (role === "current") return t("ui-player-panel.current");
+  if (away) return t("sit-out-look.away");
   if (role === "next") return t("ui-player-panel.next");
   return player.out ? t("ui-player-panel.out") : null;
 }
@@ -623,12 +640,15 @@ function MarkSlot({
 
 function Hand({
   player,
+  out,
   s,
   size,
   place = 0,
   onCardClick,
 }: {
   player: PublicPlayer;
+  /** Out of the round, or away. */
+  out: boolean;
   s: Slots;
   size: "mini" | "row";
   place?: number;
@@ -644,8 +664,8 @@ function Hand({
             key={i}
             card={card}
             size={size}
-            disabled={player.out}
-            idle={size === "mini" && !player.out ? "mini" : undefined}
+            disabled={out}
+            idle={size === "mini" && !out ? "mini" : undefined}
             idleAt={i * MINI_APART + place * PLAYERS_APART}
             onClick={onCardClick && (() => onCardClick(i))}
           />

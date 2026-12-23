@@ -107,6 +107,8 @@ describe("nothing but Continuar moves the game during the hold", () => {
     | "openCardDetails"
     | "closeCardDetails"
     | "playerLeaves"
+    | "playerAway"
+    | "playerBack"
     | "playerJoins"
     | "setScreenMode"
     | "setTickSeconds";
@@ -131,6 +133,7 @@ describe("nothing but Continuar moves the game during the hold", () => {
     startRound: { type: "startRound" },
     nextRound: { type: "nextRound" },
     closeNobodyCanBuy: { type: "closeNobodyCanBuy" },
+    skipWord: { type: "skipWord" },
     playAgain: { type: "playAgain" },
     backToLobby: { type: "backToLobby" },
     callLetter: { type: "callLetter", letter: "A" },

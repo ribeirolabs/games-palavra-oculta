@@ -198,6 +198,8 @@ export interface Player {
   wrongGuesses: number;
   wrongLetters: number;
   out: boolean;
+  /** Marked away by the host (screens.md, Player away), apart from `out`. Missing when present and in older saves. */
+  away?: boolean;
 }
 
 export type GameEndMode =
@@ -245,7 +247,8 @@ export type RoundEnd =
     }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }
-  | { kind: "nobody" };
+  /** `skipped`: the host skipped the word, so not everyone was out. */
+  | { kind: "nobody"; skipped?: true };
 
 export type RevealSource = "letter" | "x-ray" | "guess";
 
@@ -350,7 +353,12 @@ export type Phase =
       /** The wrong letter that opened the pause; missing after a wrong guess. */
       missed?: Letter;
     }
-  | { kind: "cutInGuess"; player: PlayerId }
+  | {
+      kind: "cutInGuess";
+      player: PlayerId;
+      /** The played Cut In's count, for a skip that gives it back. Missing in older saves. */
+      roundsLeft?: number | null;
+    }
   | {
       kind: "roundEnd";
       end: RoundEnd;
@@ -571,6 +579,8 @@ export type ActionInput =
   | { type: "closeLastPlaceCards" }
   /** Continuar on the "nobody can buy" notice. */
   | { type: "closeNobodyCanBuy" }
+  /** Ends the round with no winner (rules.md, Round end). */
+  | { type: "skipWord" }
   | { type: "endGame" }
   | { type: "playAgain" }
   | { type: "backToLobby" }
@@ -603,6 +613,8 @@ export type ActionInput =
   | { type: "shopSkip" }
   // Corrections
   | { type: "playerLeaves"; player: PlayerId }
+  | { type: "playerAway"; player: PlayerId }
+  | { type: "playerBack"; player: PlayerId }
   | { type: "playerJoins"; name: string }
   | { type: "setScreenMode"; mode: ScreenMode }
   | { type: "setTickSeconds"; seconds: number }

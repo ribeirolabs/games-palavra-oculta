@@ -3,11 +3,28 @@ import { useState } from "react";
 import { expect, fireEvent, fn, userEvent, within } from "storybook/test";
 
 import { nameIsFree } from "../../engine/actions/lobby";
-import type { Player } from "../../engine/types";
-import { GameMenu } from "./GameMenu";
+import type { GameState, Player } from "../../engine/types";
+import { hostView } from "../../engine/view";
+import {
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../../fixtures";
+import { gameMenuProps } from "../../screens/gameMenu";
+import { GameMenu, type MenuPlayer } from "./GameMenu";
 
 const names = (...list: string[]) =>
-  list.map((name, i) => ({ id: `p${i + 1}`, name }));
+  list.map((name, i): MenuPlayer => ({
+    id: `p${i + 1}`,
+    name,
+    away: false,
+    canRemove: true,
+  }));
+
+/** The same list with these players away. */
+const away = (players: MenuPlayer[], ...ids: string[]) =>
+  players.map((p) => ({ ...p, away: ids.includes(p.id) }));
 
 // nameIsFree only reads id and name.
 const freeIn = (players: Pick<Player, "id" | "name">[]) => (name: string) =>
@@ -39,7 +56,6 @@ const meta = {
   args: {
     players: five,
     currentPlayer: "p3",
-    canRemove: true,
     isNameFree: freeIn(five),
     screenMode: "single",
     paused: false,
@@ -48,6 +64,8 @@ const meta = {
     tickSeconds: 10,
     onTickSeconds: fn(),
     onRemove: fn(),
+    onAway: fn(),
+    onBack: fn(),
     onAddPlayer: fn(),
     onSwitchMode: fn(),
     onEndGame: fn(),
@@ -176,7 +194,11 @@ export const AtPodium: Story = {
     currentPlayer: null,
     onTogglePause: undefined,
     canPeek: false,
-    canRemove: false,
+    players: five.map((p) => ({
+      ...p,
+      canRemove: false,
+      awayBlocked: "podium",
+    })),
     addBlocked: "podium",
     onEndGame: undefined,
   },
@@ -195,7 +217,8 @@ export const AtPodium: Story = {
     ).getAllByRole("button"))
       await expect(button).toBeEnabled();
     await expect(canvas.queryByText(/^Ao fechar/)).toBeNull();
-    await expect(canvas.getByText("O jogo acabou")).toBeVisible();
+    // Under the players, and under "Adicionar jogador".
+    await expect(canvas.getAllByText("O jogo acabou")).toHaveLength(2);
   },
 };
 
@@ -280,15 +303,202 @@ export const ShortBox: Story = {
 
 export const TwoPlayers: Story = {
   args: {
-    players: two,
+    players: two.map((p) => ({
+      ...p,
+      canRemove: false,
+      awayBlocked: "twoLeft",
+    })),
     currentPlayer: "p1",
     isNameFree: freeIn(two),
-    canRemove: false,
   },
 };
 
 export const LongNames: Story = {
   args: { players: long, currentPlayer: "p1", isNameFree: freeIn(long) },
+};
+
+/** One click each way, with no question. A mouse click gives the focus back to the panel, as Pausar does. */
+export const MarksAwayAndBack: Story = {
+  args: { players: away(five, "p4") },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (name: string) =>
+      canvas.getByRole("checkbox", { name: `Presente: ${name}` });
+    await expect(box("Leo")).toBeChecked();
+    await expect(box("Davi")).not.toBeChecked();
+    await expect(canvas.getAllByText("Ausente")).toHaveLength(1);
+
+    await userEvent.click(box("Leo"));
+    await expect(args.onAway).toHaveBeenCalledExactlyOnceWith("p2");
+    await expect(canvas.getByRole("dialog")).toHaveFocus();
+    await userEvent.click(box("Davi"));
+    await expect(args.onBack).toHaveBeenCalledExactlyOnceWith("p4");
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
+export const EightPlayersTwoAway: Story = {
+  args: { ...EightPlayers.args, players: away(eight, "p4", "p7") },
+};
+
+export const LongNamesOneAway: Story = {
+  args: { ...LongNames.args, players: away(long, "p2") },
+};
+
+/** A real game with Davi away, through the props both screens use. */
+const inGame = (
+  overrides: Partial<GameState>,
+  expected: {
+    /** The names whose box, and whose Tirar, can be clicked. */
+    boxes: string[];
+    remove: string[];
+    note: string | null;
+  },
+  names = ["Bia", "Leo", "Rui", "Davi"],
+): Story => ({
+  render: (args) => (
+    <GameMenu
+      {...args}
+      {...gameMenuProps(
+        hostView(
+          makeState({
+            settings: { ...sampleSettings, shop: true },
+            players: names.map((name, i) =>
+              makePlayer(`p${i + 1}`, { name, away: name === "Davi" }),
+            ),
+            round: makeRound(),
+            turn: { player: "p1" },
+            ...overrides,
+          }),
+        ),
+        fn(),
+      )}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const name of names) {
+      const box = canvas.getByRole("checkbox", { name: `Presente: ${name}` });
+      const remove = canvas.getByRole("button", { name: `Tirar ${name}` });
+      await expect([name, box.matches(":enabled")]).toEqual([
+        name,
+        expected.boxes.includes(name),
+      ]);
+      await expect([name, remove.matches(":enabled")]).toEqual([
+        name,
+        expected.remove.includes(name),
+      ]);
+    }
+    const next = canvas.getByRole("list").nextElementSibling;
+    await expect(next?.tagName === "DIV" ? next.textContent : null).toBe(
+      expected.note,
+    );
+  },
+});
+
+const all = ["Bia", "Leo", "Rui", "Davi"];
+const biaWaits = [
+  { id: 1, player: "p1", card: "shield", source: "streak" },
+] satisfies GameState["pendingCards"];
+const trio = ["Bia", "Leo", "Davi"];
+
+export const AllCanGoAway: Story = inGame(
+  {},
+  { boxes: all, remove: all, note: null },
+);
+
+/** Davi is away, so he can come back or be removed. */
+export const TwoPresentAmongMore: Story = inGame(
+  {},
+  {
+    boxes: ["Davi"],
+    remove: ["Davi"],
+    note: "Pelo menos 2 jogadores presentes",
+  },
+  trio,
+);
+
+export const AwayOffInCutIn: Story = inGame(
+  { phase: { kind: "cutInGuess", player: "p2" } },
+  { boxes: [], remove: all, note: "Não durante o Fura-fila" },
+);
+
+export const AwayWorksInShop: Story = inGame(
+  {
+    turn: null,
+    phase: { kind: "shop", order: ["p1"], index: 0, option: null },
+  },
+  { boxes: all, remove: all, note: null },
+);
+
+export const AwayOffAtPodium: Story = inGame(
+  { turn: null, phase: { kind: "podium", winners: ["p1"] } },
+  { boxes: [], remove: [], note: "O jogo acabou" },
+);
+
+/** Only the player whose card waits. */
+export const AwayOffWhileCardWaits: Story = inGame(
+  { pendingCards: biaWaits },
+  {
+    boxes: ["Leo", "Rui", "Davi"],
+    remove: all,
+    note: "Biatem carta esperando",
+  },
+);
+
+/** It is in the hand already, and on screen until Continuar. */
+export const AwayOffWhileLastPlaceCardShows: Story = inGame(
+  {
+    turn: null,
+    phase: { kind: "roundEnd", end: { kind: "nobody" } },
+    players: all.map((name, i) =>
+      makePlayer(`p${i + 1}`, {
+        name,
+        away: name === "Davi",
+        hand: [{ card: "x-ray", faceUp: true, roundsLeft: null }],
+      }),
+    ),
+    heldBack: [{ kind: "lastPlaceCards", players: ["p1"] }],
+  },
+  {
+    boxes: ["Leo", "Rui", "Davi"],
+    remove: all,
+    note: "Biatem carta esperando",
+  },
+);
+
+/** The whole list's reason comes before one player's. */
+export const OneReasonAtATime: Story = inGame(
+  { pendingCards: biaWaits },
+  {
+    boxes: ["Davi"],
+    remove: ["Davi"],
+    note: "Pelo menos 2 jogadores presentes",
+  },
+  trio,
+);
+
+/** The name is cut, never the reason. */
+export const LongNameCardWaits: Story = {
+  args: {
+    ...LongNames.args,
+    players: long.map((p, i) =>
+      i === 0
+        ? {
+            ...p,
+            name: "Maria Eduarda Albuquerque de Vasconcelos Figueiredo",
+            awayBlocked: "card",
+          }
+        : p,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const reason = canvas.getByText("tem carta esperando");
+    await expect(reason.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvas.getByRole("list").getBoundingClientRect().right,
+    );
+  },
 };
 
 export const RemovingAPlayer: Story = {

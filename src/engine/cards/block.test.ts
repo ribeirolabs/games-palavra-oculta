@@ -259,4 +259,18 @@ describe("block", () => {
     });
     expect(getCard("block")?.canPlay(state, "ana")).toBe(false);
   });
+
+  it("Block can't be played when the only player to pick is away", () => {
+    const state = (away: boolean) =>
+      makeState({
+        players: [
+          makePlayer("ana"),
+          makePlayer("bruno"),
+          makePlayer("carla", { away }),
+        ],
+        effects: [waiting("bruno")],
+      });
+    expect(getCard("block")?.canPlay(state(true), "ana")).toBe(false);
+    expect(getCard("block")?.canPlay(state(false), "ana")).toBe(true);
+  });
 });

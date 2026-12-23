@@ -111,6 +111,8 @@ const hostActions: ActionInput[] = [
   { type: "endGame" },
   { type: "nextRound" },
   { type: "playerLeaves", player: "bruno" },
+  { type: "playerAway", player: "bruno" },
+  { type: "playerBack", player: "bruno" },
   { type: "playerJoins", name: "dani" },
   { type: "setScreenMode", mode: "split" },
   { type: "setTickSeconds", seconds: 5 },

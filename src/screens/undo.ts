@@ -19,6 +19,7 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   // The round starts with it.
   closeLastPlaceCards: "wire-undo.nextRound",
   closeNobodyCanBuy: "wire-undo.nextRound",
+  skipWord: "skip-word-engine.skipWord",
   endGame: "wire-undo.endGame",
   playAgain: null,
   backToLobby: null,
@@ -45,6 +46,8 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   shopBuy: "wire-undo.shopBuy",
   shopSkip: "wire-undo.shopSkip",
   playerLeaves: "wire-undo.playerLeaves",
+  playerAway: "sit-out-types.playerAway",
+  playerBack: "sit-out-types.playerBack",
   playerJoins: "wire-undo.playerJoins",
   setScreenMode: null,
   setTickSeconds: null,

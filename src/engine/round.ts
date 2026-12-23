@@ -12,9 +12,9 @@ export function roundOver(state: GameState): RoundEnd | null {
   if (hiddenCount(round.word, round.revealed) === 0) {
     return { kind: "completed" };
   }
-  // screens.md: a player who leaves is removed from the game, so `players`
-  // holds only players still playing.
-  if (state.players.every((p) => p.out)) return { kind: "nobody" };
+  // screens.md: a player who leaves is removed from the game, but one who is
+  // away stays in `players`, and only present players can go on.
+  if (state.players.every((p) => p.out || p.away)) return { kind: "nobody" };
   return null;
 }
 

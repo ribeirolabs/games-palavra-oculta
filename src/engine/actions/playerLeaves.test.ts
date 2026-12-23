@@ -268,6 +268,18 @@ describe("playerLeaves during a turn or at round end", () => {
     expect(run(state, leave("bruno"))).toBe(state);
   });
 
+  it("the host can't remove one of two present players, but can remove an away one", () => {
+    const state = makeState({
+      players: [
+        makePlayer("ana"),
+        makePlayer("bruno"),
+        makePlayer("carla", { away: true }),
+      ],
+    });
+    expect(run(state, leave("bruno"))).toBe(state);
+    expect(ids(run(state, leave("carla")))).toEqual(["ana", "bruno"]);
+  });
+
   it("an unknown player can't leave", () => {
     const state = makeState();
     expect(run(state, leave("zé"))).toBe(state);
