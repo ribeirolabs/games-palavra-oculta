@@ -377,6 +377,96 @@ export const Out: Story = {
   ),
 };
 
+/** `count` panels say "Ausente", without counters, and nothing names a face-down card. */
+async function looksAway(root: HTMLElement, count: number) {
+  const words = within(root).getAllByText("Ausente");
+  await expect(words).toHaveLength(count);
+  for (const word of words) {
+    const panel = word.closest<HTMLElement>(":has([data-hand])")!;
+    await expect(within(panel).queryByLabelText(/restantes/)).toBeNull();
+    for (const card of within(panel).queryAllByLabelText(/^Verso/))
+      await expect(getComputedStyle(card).opacity).toBe("0.32");
+  }
+  await expect(root.innerHTML).not.toMatch(/shield|deflect|reverse/i);
+  await expect(root.textContent).not.toMatch(/Escudo|Desvio|Reverso/);
+}
+
+const awayDavi = one({
+  name: "Davi",
+  score: 6,
+  away: true,
+  hand: [down(), down("deflect"), down("reverse")],
+});
+const awayPlayers = [
+  { ...awayDavi, blocked: true },
+  { ...awayDavi, out: true, hand: [] },
+  { ...awayDavi, ...allMarks, name: "Maria Eduarda Albuquerque" },
+];
+
+/** player-away: beside out and blocked, with Block waiting, out too, and all marks by a long name. */
+export const Away: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-5">
+      <PlayerRow>
+        {[bia!, rui!, davi!, awayDavi].map((player, i) => (
+          <PlayerPanel key={i} {...args} player={player} />
+        ))}
+      </PlayerRow>
+      <PlayerRow>
+        {awayPlayers.map((player, i) => (
+          <PlayerPanel key={i} {...args} player={player} />
+        ))}
+      </PlayerRow>
+    </div>
+  ),
+  play: ({ canvasElement }) => looksAway(canvasElement, 4),
+};
+
+/** Across the room: two away beside the current player, a blocked one and one out. */
+export const EightPlayersAway: Story = {
+  render: (args) => (
+    <PlayerRow>
+      {eight.map((p, i) => (
+        <PlayerPanel
+          key={i}
+          {...args}
+          player={{ ...p, away: i === 1 || i === 4, out: i === 6 }}
+          role={i === 2 ? "current" : undefined}
+          turnTimer={timer(30_000)}
+          now={0}
+          streak={<StreakTray streak={2} length={3} />}
+        />
+      ))}
+    </PlayerRow>
+  ),
+  play: ({ canvasElement }) => looksAway(canvasElement, 2),
+};
+
+/** The host's list, dense in a short window: the word by the name, the chair in the counters' place. */
+export const AdminAway: Story = {
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  render: (args) => (
+    <div className="flex items-start gap-10">
+      {[false, true].map((dense) => (
+        <AdminColumn key={String(dense)}>
+          {[nina!, rui!, davi!, awayDavi, ...awayPlayers].map((player, i) => (
+            <PlayerPanel
+              key={i}
+              {...args}
+              layout="admin"
+              dense={dense}
+              player={player}
+              role={i === 0 ? "current" : undefined}
+              streak={<StreakTray streak={0} length={3} size="compact" />}
+            />
+          ))}
+        </AdminColumn>
+      ))}
+    </div>
+  ),
+  play: ({ canvasElement }) => looksAway(canvasElement, 8),
+};
+
 type MarkCard = LeavingMark["card"];
 
 /**
@@ -798,11 +888,14 @@ function SlidingRow({
   from,
   to,
   held = false,
+  away,
 }: {
   args: Story["args"];
   from: string | null;
   to: string;
   held?: boolean;
+  /** Who just went away. */
+  away?: string;
 }) {
   const [start] = useState(() => (held ? null : timelineNow()));
   const slide: TurnSlide = {
@@ -814,7 +907,10 @@ function SlidingRow({
     chained: false,
   };
   const current = drawnCurrent(to, slide);
-  const players = [bia!, leo!, nina!, davi!, rui!];
+  const players = [bia!, leo!, nina!, davi!, rui!].map((p) => ({
+    ...p,
+    away: p.id === away,
+  }));
   return (
     <PlayerRow
       ids={players.map((p) => p.id)}
@@ -896,6 +992,20 @@ export const PlateMidSlide: Story = {
     await expect(root.querySelectorAll(".idle-light")).toHaveLength(1);
     await expect(plateOf(root).querySelector(".idle-light")).not.toBeNull();
     await expect(within(plateOf(root)).getByRole("progressbar")).toBeVisible();
+  },
+};
+
+/** Nina went away on her turn: her old look, with its counters, fades out over the away one. */
+export const AwayMidSlide: Story = {
+  render: (args) => (
+    <SlidingRow args={args} from="nina" to="davi" away="nina" />
+  ),
+  play: async ({ canvasElement: root }) => {
+    stopAt(root, 40);
+    const ninaPanel = panels(root)[2]!;
+    const copy = ninaPanel.querySelector<HTMLElement>(":scope > [data-copy]")!;
+    await expect(within(copy).queryByText("Ausente")).toBeNull();
+    await expect(within(ninaPanel).getAllByText("Ausente")).toHaveLength(1);
   },
 };
 
