@@ -16,14 +16,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Depends on:** nothing
 - **Done when:** A test, named after its rule, shows the field says the open card can be played when it could be with its details closed, and can't when the card is refused (a played Double, a closed All or Nothing, another player's card); `useCardPlay` keeps no state of its own; one story on each screen mounts with a playable card already open and finds Jogar enabled. `pnpm test:stories` on the two card details story files. rules-tester joins.
 
-### fix-admin-countdown-resume
-
-- **Goal:** On the admin, the defense countdown under the host's own pause shows Continuar, as the Deflect pick, the shop and the discard already do. Today `AdminCountdown` has no `onResume`, so after closing the menu paused the host has to reopen it to resume. Only the defense countdown: the after-miss pause and Cut In keep resuming from the menu (screens.md).
-- **Covers:** screens.md (Views and host: pausing), the pattern of `AdminShop` and `AdminDiscard` in `C/AdminChoice/AdminChoice.tsx`
-- **Files owned:** `C/AdminChoice/AdminChoice.tsx` (`AdminCountdown` only) and its stories (the countdown's), `S/admin/moments/reaction.tsx` (the `Countdown` function only) and `S/admin/moments/reaction.stories.tsx`
-- **Depends on:** nothing
-- **Done when:** A story with the countdown under the manual pause shows Continuar, which sends `setPause` with `manual` and `paused: false`; under the menu or card details alone there is no Continuar; the answers stay disabled while paused. `pnpm test:stories` on `C/AdminChoice` and the admin reaction stories. design-reviewer checks it against the existing `ResumeButton` look.
-
 ### fix-letter-limit-look
 
 - **Goal:** Uncalled letters stop looking clickable when the turn player can't call letters: at the wrong-letter limit, and under the host's pause, which also blocks calls. Today the admin's `AdminTurn` passes no `onLetter` and `Alphabet` keeps the normal `unused` look (admin `CutIn` story `AtLetterLimit`); the single screen draws read-only wells. The owner's rule is to grey out what can't be used, never hide it. No design frame draws it, so the plan's design request covers both screens and both states.
@@ -89,3 +81,11 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
 
 ## Done
+
+### fix-admin-countdown-resume
+
+- **Goal:** On the admin, the defense countdown under the host's own pause shows Continuar, as the Deflect pick, the shop and the discard already do. Today `AdminCountdown` has no `onResume`, so after closing the menu paused the host has to reopen it to resume. Only the defense countdown: the after-miss pause and Cut In keep resuming from the menu (screens.md).
+- **Covers:** screens.md (Views and host: pausing), the pattern of `AdminShop` and `AdminDiscard` in `C/AdminChoice/AdminChoice.tsx`
+- **Files owned:** `C/AdminChoice/AdminChoice.tsx` (`AdminCountdown` only) and its stories (the countdown's), `S/admin/moments/reaction.tsx` (the `Countdown` function only) and `S/admin/moments/reaction.stories.tsx`
+- **Depends on:** nothing
+- **Done when:** A story with the countdown under the manual pause shows Continuar, which sends `setPause` with `manual` and `paused: false`; under the menu or card details alone there is no Continuar; the answers stay disabled while paused. `pnpm test:stories` on `C/AdminChoice` and the admin reaction stories. design-reviewer checks it against the existing `ResumeButton` look.
