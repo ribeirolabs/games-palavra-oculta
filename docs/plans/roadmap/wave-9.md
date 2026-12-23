@@ -56,14 +56,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Depends on:** sit-out-types. The plan writes to the design inbox (`inbox/design/sit-out-look.md`); building waits for the answer. Runs in parallel with sit-out-engine and sit-out-menu
 - **Done when:** Stories show an away player beside out, blocked and current players, eight players with two away, and an away player with a full hand of face-down cards; `pnpm test:stories` on the touched component folders. design-reviewer joins.
 
-### hide-cursed-worth
-
-- **Goal:** The admin's "Letra vale" badge is hidden while the turn player is cursed, because the next correct letter earns nothing. The points on closed tiles already do this through `letterWorth`.
-- **Covers:** screens.md (Points on closed tiles), owner decision 231
-- **Files owned:** `C/AdminTurn/AdminTurn.tsx` and its stories
-- **Depends on:** nothing
-- **Done when:** A story with a cursed player and an active Double shows no "Letra vale" badge; the played Double's own marks stay. `pnpm test:stories` on `C/AdminTurn`.
-
 ### skip-word-engine
 
 - **Goal:** A `skipWord` host action that ends the round as if every player were out: the word is revealed, nobody wins, letter points stay, and streaks, the next starter, the last-place card, the shop and the game's end follow as they do after such a round. It works with the menu open and has its undo label. The plan says what happens to a pick, a countdown, a word guess or a card choice open at that moment, and asks the owner where the scope has no answer.
@@ -89,6 +81,14 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### hide-cursed-worth
+
+- **Goal:** The admin's "Letra vale" badge is hidden while the turn player is cursed, because the next correct letter earns nothing. The points on closed tiles already do this through `letterWorth`.
+- **Covers:** screens.md (Points on closed tiles), owner decision 231
+- **Files owned:** `C/AdminTurn/AdminTurn.tsx` and its stories
+- **Depends on:** nothing
+- **Done when:** A story with a cursed player and an active Double shows no "Letra vale" badge; the played Double's own marks stay. `pnpm test:stories` on `C/AdminTurn`.
 
 ### sit-out-types
 
