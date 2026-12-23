@@ -231,7 +231,7 @@ describe("pause gate edge cases", () => {
       expect(skipped.phase).toMatchObject({ kind: "shop", index: 1 });
       expect(skipped.countdown).toMatchObject({
         owner: "bruno",
-        endsAt: 125000,
+        endsAt: 110000 + 1590 + 15000,
       });
     });
 

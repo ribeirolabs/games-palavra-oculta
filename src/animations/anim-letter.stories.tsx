@@ -49,6 +49,7 @@ import {
   stageScore,
   stageWorth,
   staysPut,
+  goOn,
   undo,
 } from "../fixtures/anim-double";
 import { DoubleGame } from "../fixtures/DoubleGame";
@@ -645,6 +646,7 @@ export const DoubleHitStar: DoubleStory = {
     const early = record(() => !!oldPile(canvasElement) && !!caption());
     await showsPoints(["+2"], risesFrom(2, keeps(19)))(context);
     await eventually(() => expect(caption()).toBeTruthy());
+    await goOn(canvasElement);
     await eventually(() => expect(caption()).toBeNull());
     await expect(early.stop()).toEqual([false]);
     await expect(
@@ -655,7 +657,7 @@ export const DoubleHitStar: DoubleStory = {
   },
 };
 
-/** The streak's card is the third held one: its place opens with the letter. */
+/** The streak's card is the third held one: its place opens with Continuar. */
 export const DoubleFourthPlace: DoubleStory = {
   ...DoubleHit,
   args: {
@@ -667,6 +669,10 @@ export const DoubleFourthPlace: DoubleStory = {
     const old = card().getBoundingClientRect();
     await act(canvasElement);
     await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
+    await goOn(canvasElement);
+    await eventually(() =>
+      expect(realHand(canvasElement)!.children).toHaveLength(4),
+    );
     await expect(near(atStart(card()), old)).toBe(true);
     await eventually(() =>
       expect(
@@ -682,7 +688,7 @@ export const DoubleFourthPlace: DoubleStory = {
 };
 export const DoubleFourthPlaceSingle = onSingle(DoubleFourthPlace);
 
-/** The letter completes the streak and turns the star: two cards, from one held card to three. */
+/** The letter completes the streak and turns the star: two cards, each with its Continuar, from one held card to three. */
 export const DoubleEarnsTwo: DoubleStory = {
   ...DoubleHit,
   args: {
@@ -691,34 +697,38 @@ export const DoubleEarnsTwo: DoubleStory = {
   },
   play: async ({ canvasElement }) => {
     const card = () => handCards(canvasElement).get("Segunda chance")!;
-    const old = card().getBoundingClientRect();
     const wells = () => [...realHand(canvasElement)!.children];
     await act(canvasElement);
     await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
-    await expect(near(atStart(card()), old)).toBe(true);
-    await expect(wells()).toHaveLength(4);
     // One card at a time fills its place, each when it lands.
     const filled = record(() =>
       wells()
         .map((well) => (shown(well.firstElementChild) ? "x" : "-"))
         .join(""),
     );
-    const lands = async (place: number) => {
-      const target = wells()[place]!.firstElementChild!;
-      await eventually(() => {
+    const lands = async (place: number) =>
+      eventually(() => {
+        // Continuar's scene flies it, in anim-discard.
         const a = canvasElement
-          .querySelector(".transform-3d")!
+          .querySelector('[data-part="new-card"]')!
           .getBoundingClientRect();
-        const b = target.getBoundingClientRect();
+        const b = wells()[place]!.firstElementChild!.getBoundingClientRect();
         for (const side of ["left", "top", "width"] as const)
           expect(Math.abs(a[side] - b[side])).toBeLessThan(2);
       });
-    };
+    // The streak card takes the empty place.
+    await goOn(canvasElement);
     await lands(2);
+    await eventually(() => expect(filled.seen.at(-1)).toBe("xxx"));
+    // The prize card opens a fourth one.
+    const old = card().getBoundingClientRect();
+    await goOn(canvasElement);
+    await eventually(() => expect(wells()).toHaveLength(4));
+    await expect(near(atStart(card()), old)).toBe(true);
     await lands(3);
     await eventually(() => expect(filled.seen.at(-1)).toBe("xxxx"));
     await settled(canvasElement);
-    await expect(filled.stop()).toEqual(["xx--", "xxx-", "xxxx"]);
+    await expect(filled.stop()).toEqual(["xx-", "xxx", "xxx-", "xxxx"]);
   },
 };
 export const DoubleEarnsTwoSingle = onSingle(DoubleEarnsTwo);
@@ -1098,7 +1108,7 @@ export const BetDropsBesideDouble: DoubleStory = {
   },
 };
 
-/** The letter also earns the third held card: the fifth place opens as the bet drops. */
+/** The letter also earns the third held card: the fifth place opens with Continuar. */
 export const BetDropsAsFifthPlaceOpens: DoubleStory = {
   ...BetDrops,
   args: {
@@ -1115,15 +1125,18 @@ export const BetDropsAsFifthPlaceOpens: DoubleStory = {
     const old = realBet(canvasElement)!.getBoundingClientRect();
     await act(canvasElement);
     await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
-    await expect(realHand(canvasElement)!.children).toHaveLength(5);
     await expect(near(atStart(realBet(canvasElement)!), old)).toBe(true);
+    await goOn(canvasElement);
+    await eventually(() =>
+      expect(realHand(canvasElement)!.children).toHaveLength(5),
+    );
     await eventually(() =>
       expect(betNow(canvasElement)).toEqual({ lift: 8, grey: settledGrey }),
     );
   },
 };
 
-/** The letter earns two cards beside both waiting ones: from three places to five. */
+/** The letter earns two cards beside both waiting ones, each with its Continuar: from three places to five. */
 export const BetEarnsTwo: DoubleStory = {
   ...BetDrops,
   args: {
@@ -1144,12 +1157,19 @@ export const BetEarnsTwo: DoubleStory = {
       realBet(canvasElement)!,
       handCards(canvasElement).get("Segunda chance")!,
     ];
-    const old = cards().map((card) => card.getBoundingClientRect());
     await act(canvasElement);
     await eventually(() => expect(shown(realHand(canvasElement))).toBe(true));
-    await expect(realHand(canvasElement)!.children).toHaveLength(5);
-    for (const [i, card] of cards().entries())
-      await expect(near(atStart(card), old[i]!)).toBe(true);
+    // Each Continuar opens a place, the cards moving over from where they were.
+    for (const places of [4, 5]) {
+      await settled(canvasElement);
+      const old = cards().map((card) => card.getBoundingClientRect());
+      await goOn(canvasElement);
+      await eventually(() =>
+        expect(realHand(canvasElement)!.children).toHaveLength(places),
+      );
+      for (const [i, card] of cards().entries())
+        await expect(near(atStart(card), old[i]!)).toBe(true);
+    }
   },
 };
 

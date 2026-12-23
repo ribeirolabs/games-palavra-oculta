@@ -40,12 +40,12 @@ const handlers = {
     if (state.phase.kind !== "roundEnd" || state.cardDetails !== null) {
       return state;
     }
-    // Drops a card still waiting, as an early end does.
-    if (gameIsOver(state)) return toPodium(state);
     // getting-cards.md, Last place: only Continuar, `closeLastPlaceCards`, goes on.
     if (lastPlaceHold(state)) return state;
-    // cards.md, Hand rules: a card that came during the round is chosen first.
+    // cards.md, Hand rules: a card that came during the round is chosen first,
+    // on the last round too (getting-cards.md: the podium waits for it).
     if (state.pendingCards.length > 0) return state;
+    if (gameIsOver(state)) return toPodium(state);
     const meta = { now, seed };
     // After the choice: only the remaining steps, so nothing runs twice.
     if (isHeldRound(state)) {
@@ -57,7 +57,7 @@ const handlers = {
       e.kind === "cardEarned" ? [e] : [],
     );
     // A lone full hand goes straight to its choice, which waits by itself.
-    if (earned.length > 1 || earned.some((e) => !e.fullHand)) {
+    if (earned.length > 1 || earned.some((e) => !e.waits)) {
       const players = earned.map((e) => e.player);
       return {
         ...given,

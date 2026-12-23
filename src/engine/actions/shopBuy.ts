@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { drawCard, type Pool } from "../deck";
+import { drawCard, isDefense, type Pool } from "../deck";
 import { nextShopper } from "../getting/shop";
 import { cardsOf, giveCard } from "../hand";
 import { createRng } from "../rng";
@@ -99,7 +99,16 @@ const handlers = {
       ],
       nextId: state.nextId + 1,
     };
-    return nextShopper(giveCard(paid, player.id, card, "shop"), action);
+    // Owner decision 227: the next buyer's clock waits for the purchase's scene.
+    const wait = config.shopWaitSeconds;
+    const waitMs = Math.round(
+      1000 *
+        (wait.bought +
+          (discard === undefined ? 0 : wait.discard) +
+          wait.perPrice * price +
+          (isDefense(card) ? wait.faceDown : 0)),
+    );
+    return nextShopper(giveCard(paid, player.id, card, "shop"), action, waitMs);
   },
 } satisfies ActionHandlers;
 

@@ -190,7 +190,7 @@ function earned(
   card: CardId,
   source: CardSource,
   options: {
-    fullHand?: boolean;
+    waits?: boolean;
     people?: Player[];
     prize?: boolean;
     /** The slot of Nina's waiting Double. */ double?: number;
@@ -198,7 +198,7 @@ function earned(
   } = {},
 ): PublicView {
   const {
-    fullHand = false,
+    waits = false,
     people = players,
     prize = false,
     double,
@@ -208,7 +208,7 @@ function earned(
     players: people.map((p) =>
       p.id !== player
         ? p
-        : fullHand
+        : waits
           ? { ...p, hand: [up("block"), up("x-ray"), up("shield")] }
           : { ...p, hand: [...p.hand, up(card)] },
     ),
@@ -216,8 +216,8 @@ function earned(
     round: round("aeroporto", prize ? "aotp" : "aot", prize ? 4 : 6),
     roundNumber: 3,
     turn: { player: "nina" },
-    pendingCards: fullHand ? [{ id: 1, player, card, source }] : [],
-    events: [{ id: 2, kind: "cardEarned", player, card, source, fullHand }],
+    pendingCards: waits ? [{ id: 1, player, card, source }] : [],
+    events: [{ id: 2, kind: "cardEarned", player, card, source, waits }],
     effects: (
       [
         ["double", double],
@@ -288,19 +288,19 @@ export const Steal: Story = {
 
 export const FullHandStreak: Story = {
   args: {
-    view: earned("nina", "extra-life", "streak", { fullHand: true }),
+    view: earned("nina", "extra-life", "streak", { waits: true }),
   },
 };
 
 export const FullHandPrize: Story = {
   args: {
-    view: earned("nina", "double", "prize", { fullHand: true, prize: true }),
+    view: earned("nina", "double", "prize", { waits: true, prize: true }),
   },
 };
 
 export const FullHandDefense: Story = {
   args: {
-    view: earned("nina", "deflect", "prize", { fullHand: true, prize: true }),
+    view: earned("nina", "deflect", "prize", { waits: true, prize: true }),
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.innerHTML).not.toContain(

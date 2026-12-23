@@ -50,7 +50,7 @@ function actionEvents(nextId: number): PublicGameEvent[] {
       player: "ana",
       card: { faceDown: false, card: "shield", roundsLeft: null },
       source: "streak",
-      fullHand: false,
+      waits: false,
     },
   ];
 }
@@ -288,7 +288,7 @@ const streakView = (events: "before" | "after") =>
                 player: "ana",
                 card: "shield",
                 source: "streak",
-                fullHand: false,
+                waits: false,
               },
             ],
       nextId: 3,

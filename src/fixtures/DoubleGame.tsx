@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { reduce } from "../engine/reduce";
 import type { ActionInput, GameState, ScreenMode } from "../engine/types";
+import { isHeldCard } from "../engine/view";
 import { SingleScreen } from "../screens/single/SingleScreen";
 import { TvScreen } from "../screens/tv/TvScreen";
 import { doubleGame, type DoubleSetup } from "./anim-double";
@@ -66,6 +67,22 @@ export function DoubleGame({
           }}
         >
           Back
+        </button>
+        <button
+          type="button"
+          // The host's Continuar on the first streak or prize card shown
+          onClick={() => {
+            const card = state.pendingCards[0];
+            if (!card || !isHeldCard(card, state.players)) return;
+            const hand = state.players.find((p) => p.id === card.player)!.hand;
+            dispatch({
+              type: "resolveIncomingCard",
+              pending: card.id,
+              discard: hand.length,
+            });
+          }}
+        >
+          Continue
         </button>
       </div>
     </>

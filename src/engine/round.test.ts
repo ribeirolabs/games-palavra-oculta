@@ -441,7 +441,7 @@ describe("round end edge cases", () => {
           player: "ana",
           card: "double",
           source: "streak",
-          fullHand: false,
+          waits: false,
         },
       ],
       nextId: s.nextId + 1,

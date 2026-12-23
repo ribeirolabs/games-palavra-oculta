@@ -8,6 +8,9 @@ function addBlocked(view: HostView) {
   if (view.phase.kind === "podium") return "podium";
   if (view.phase.kind === "shop") return "shop";
   if (view.phase.kind !== "roundEnd") return "midRound";
+  // getting-cards.md: a shown or waiting card holds the join too.
+  if (view.pendingCards.length > 0 || view.lastPlaceCards !== null)
+    return "card";
   return view.players.length >= config.maxPlayers ? "full" : undefined;
 }
 

@@ -155,7 +155,7 @@ describe("prizeCard", () => {
       expect.objectContaining({
         kind: "cardEarned",
         source: "prize",
-        fullHand: true,
+        waits: true,
       }),
     );
   });

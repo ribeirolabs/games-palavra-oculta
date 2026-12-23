@@ -125,7 +125,7 @@ Hands are written as in the existing tests. `down(x)` is `toHeldCard(x)` for a d
 
 `hand.test.ts`:
 
-- **"gives a second copy of a held defense"**. Hand `[down(shield)]`, then `giveCard` Shield. The hand is `[down(shield), down(shield)]`, with one `cardEarned` event where `fullHand` is false.
+- **"gives a second copy of a held defense"**. Hand `[down(shield)]`, then `giveCard` Shield. The hand is `[down(shield), down(shield)]`, with one `cardEarned` event where `waits` is false.
 - **"a defense copy waits behind a full hand"**. A full hand that includes `down(reverse)` gets Reverse: one pending Reverse, hand unchanged.
 - **"a second copy of a waiting defense also waits"**. With Capture already pending, `giveCard` Capture leaves two pending Captures with different ids.
 - Kept and still passing: "never gives two copies of a held card" (Double) and "never gives a copy of a waiting card" (Curse).

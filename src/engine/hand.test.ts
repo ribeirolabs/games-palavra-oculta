@@ -89,7 +89,7 @@ describe("giveCard", () => {
         player: "p1",
         card: "block",
         source: "lastPlace",
-        fullHand: false,
+        waits: false,
       },
     ]);
     expect(next.nextId).toBe(11);
@@ -103,7 +103,7 @@ describe("giveCard", () => {
       { id: 10, player: "p1", card: "block", source: "streak" },
     ]);
     expect(next.events).toEqual([
-      expect.objectContaining({ kind: "cardEarned", fullHand: true }),
+      expect.objectContaining({ kind: "cardEarned", waits: true }),
     ]);
   });
 
@@ -121,7 +121,7 @@ describe("giveCard", () => {
         player: "p1",
         card: "curse",
         source: "streak",
-        fullHand: true,
+        waits: true,
       },
     ]);
     expect(next.nextId).toBe(12);
@@ -176,7 +176,7 @@ describe("giveCard", () => {
       toHeldCard("shield"),
     ]);
     expect(next.events).toEqual([
-      expect.objectContaining({ kind: "cardEarned", fullHand: false }),
+      expect.objectContaining({ kind: "cardEarned", waits: false }),
     ]);
   });
 
@@ -248,9 +248,10 @@ describe("giveCard with two cards at once", () => {
     expect(next.pendingCards).toEqual([
       { id: 11, player: "p1", card: "curse", source: "streak" },
     ]);
-    expect(
-      next.events.map((e) => e.kind === "cardEarned" && e.fullHand),
-    ).toEqual([false, true]);
+    expect(next.events.map((e) => e.kind === "cardEarned" && e.waits)).toEqual([
+      false,
+      true,
+    ]);
   });
 });
 

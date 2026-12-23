@@ -242,13 +242,9 @@ describe("players who leave or join during the hold", () => {
     expect(publicView(choosing).pendingCards).toHaveLength(1);
   });
 
-  it("a player who joins during the hold plays the next round", () => {
+  it("a player can't join during the hold", () => {
     const held = next(roundEnd({ ana: [] }));
-    const joined = act(held, { type: "playerJoins", name: "Eva" });
-    expect(shown(joined)).toEqual(["ana"]);
-    const started = goOn(joined);
-    expect(started.phase.kind).toBe("turn");
-    expect(started.players.at(-1)).toMatchObject({ name: "Eva", hand: [] });
+    expect(act(held, { type: "playerJoins", name: "Eva" })).toBe(held);
   });
 });
 

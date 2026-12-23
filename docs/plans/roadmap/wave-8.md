@@ -6,6 +6,8 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 
 ## To do
 
+## Done
+
 ### wire-shop
 
 - **Goal:** Wire the shopping round in all views. On the single screen an open word peek covers it (`isCovered(view)`), so one Esc doesn't close both. The plan decides with the owner whether the host's shop choices lock while the TV still plays the last purchase or skip scene.
@@ -14,6 +16,22 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 - **Depends on:** shop-leave-rules, anim-shop-skip (its `ShopNotice`), screens, ui-shop, shop-round, shop-buy, ui-admin-choice, ui-admin-moments-smaller
 - **Done when:** A game with the shop on gives the last-place card, then runs a shopping round before round 2. Its admin moment uses `C/AdminMoment/`. Its keys and `inert` use `isCovered(view)` (`S/single/covered.ts`), so a menu or word peek on top stops them (from wire-peek-word). Under admin-space-pause's rule, its admin moment binds no new keys and draws a chip only for a key it binds. Space doesn't work in the shop, so a pause carried in from the round end needs a visible Continuar, as wire-incoming-card has. It also gives the single screen's shop the Desfazer action and Ctrl/Cmd Z, using `src/screens/undo.ts` (owner decision 116, moved from single-undo-everywhere). Each new buyer plays `turn-change`, only the pop, without `turn-slide` (from sound-turn-change). A purchase plays `card-arrive` and then `card-turn` 0.1 s later: listen to the first one with the owner (from sound-card-arrive). Under owner decision 215, the admin moment and the single screen give a broke player's shop turn the normal controls with only Pular enabled and no clock, and the "nobody can buy" notice a Continuar that sends shop-leave-rules' new action (depends on shop-leave-rules for it). The TV and single screen draw a resting "nobody can buy" notice from the view while it waits, so a reload still shows it, as the last-place moment does; anim-shop-skip only animates its arrival. Its text comes from shop-leave-rules' `src/i18n/pt-BR/shop-leave-rules.ts`, which anim-shop-skip uses too. The resting notice reuses anim-shop-skip's exported `ShopNotice`, so its arrival and rest match. On the single screen, Continuar sits above the animation layer so the held veil never covers it.
 
+### shop-clock-wait
+
+- **Goal:** Apply owner decision 227. After a purchase or a skip in the shop, the next buyer's 15 seconds start when the TV's purchase or skip scene ends, not at the action's `now`, so the lock from decision 216 never eats into them. The scene lengths reach the engine the way decision 219's `config.choiceWaitSeconds` does (config values or exported constants; the plan picks one, and the engine stays pure). The TV and host screens show the full 15 at the scene's end.
+- **Covers:** getting-cards.md (card shop: timer), owner decisions 216 and 227
+- **Files owned:** `G/shop.ts` and its tests, `src/engine/config.ts` if the lengths go there, and the shop cases in `E/resume.ts` and `E/timer.ts` only if the plan needs them
+- **Depends on:** shop-leave-rules, anim-shop-skip (the skip scene lengths). Runs in parallel with wire-shop (owner, 2026-12-22): it stays in the engine, and whichever merges second merges main in first
+- **Done when:** Tests, each named after its rule, show: after a purchase the next buyer's `endsAt` is the action's `now` + the purchase scene + 15 s; after a skip, `now` + the skip scene + 15 s; a broke player's turn still has no clock; the last purchase or skip starts the round as today; under a host pause the clock stays stopped; the same actions replay to the same game. rules-tester joins.
+
+### fix-anim-letter-stories
+
+- **Goal:** Fix the 7 anim-letter stories that still expected the hand to grow at the letter call, now that earned streak and prize cards wait for Continuar, and make the held cards slide, not snap, when Continuar opens a new place.
+- **Covers:** A small fix outside the wave's plan, found after the held-card rule changes
+- **Files owned:** `AN/anim-letter.tsx` and its stories, `AN/anim-discard.tsx`, `src/fixtures/DoubleGame.tsx`, `src/fixtures/anim-double.ts`
+- **Depends on:** nothing
+- **Done when:** The anim-letter, anim-discard, anim-earn-card and incomingCard stories pass; code-reviewer approves.
+
 ### anim-shop-skip
 
 - **Goal:** Animate the shop's skips and its end on the TV, as the design draws them (`docs/design/animations/index.html`, group Loja; inbox/dev/anim-shop-skip.md): "Pula e passa a vez" for a skip, also a broke player's; the broke turn (`lj_sempontos`: the header rolls to "{nome} não tem pontos suficientes", the cards dim with "Falta N", the clock leaves and pops back for the next payer); the "nobody can buy" notice with Continuar, at the shop's opening (`lj_ninguem`) and after the last payer leaves (`lj_ninguem_meio`, the close first); and "Fecha a loja" after the last shopper. Nothing is automatic (owner decision 215): no `BROKE_SCENE_MS`, `NOBODY_CAN_BUY_MS` or timer fix. `AN/index.tsx` sends `shopSkipped` and the notice to this file. After the last purchase `anim-shop` hands over to the close at the end of its scene.
@@ -21,8 +39,6 @@ The card shop, low priority (owner decision 134). Keep the shop off until `wire-
 - **Files owned:** `AN/anim-shop-skip.tsx`, its stories and `AN/anim-shop-skip.timing.ts`, `AN/index.tsx` (the shop skip and notice entries only), `AN/anim-shop.tsx` (the hand-over to the close after the last purchase only), `src/hooks/useRevealing.ts` (the `shopSkipped` case in `sceneSeconds` only, so owner decision 216's lock holds during the skip scenes; shared with wire-shop), the TV shop component's broke turn (ui-shop's files, the broke row only), `src/i18n/pt-BR/anim-shop-skip.ts`, `src/sounds/cues.ts` (the shop scenes in `secondsToRound` only; shared with wire-shop, which owns the buyer's pop) and its case in `cues.test.ts`
 - **Depends on:** shop-leave-rules (the broke turn and the notice's state and action), anim-shop, anim-kit, anim-cleanup (same file)
 - **Done when:** Stories play a skip, a broke turn (and a second broke player after it, and a payer after it with the clock back at 15), the notice at the shop's opening with no "Fecha a loja", the notice after the last payer leaves with the close first, and the close after a last skip and after a last purchase; nothing plays the close when the round starts with no shop phase; every scene respects reduced motion. Scene lengths come from exported constants (owner decision 101). `round-start` plays when the word shows, after Continuar or the close (from sound-round-start).
-
-## Done
 
 ### shop-leave-rules
 

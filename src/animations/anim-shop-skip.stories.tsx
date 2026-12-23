@@ -172,7 +172,7 @@ const purchase = (id: number): GameEvent[] => [
     player: "bia",
     card: "x-ray",
     source: "shop",
-    fullHand: false,
+    waits: false,
   },
 ];
 const bought = () =>

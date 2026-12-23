@@ -16,6 +16,7 @@ const messages = {
   addNote: "Entra na próxima rodada",
   addMidRound: "Só no fim da rodada",
   addShop: "Não durante as compras",
+  addCard: "Só depois de Continuar",
   addFull: "Já são {max} jogadores",
   toSplit: "Jogar com notebook e TV",
   toSingle: "Jogar em uma tela só",

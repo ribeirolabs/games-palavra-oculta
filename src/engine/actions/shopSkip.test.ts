@@ -192,7 +192,10 @@ describe("shopSkip edge cases", () => {
   it("the last shopper running out of time ends the shop", () => {
     let state = reduce(reduce(shop(), skip), skip);
     expect(state.countdown?.owner).toBe("carla");
-    state = reduce(state, expire(state.countdown!.id, 16000));
+    state = reduce(
+      state,
+      expire(state.countdown!.id, state.countdown!.endsAt!),
+    );
     expect(state.countdown).toBeNull();
     expect(skips(state)).toEqual([
       { id: expect.any(Number), kind: "shopSkipped", player: "carla" },

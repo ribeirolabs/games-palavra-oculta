@@ -202,6 +202,8 @@ export interface AdminShopProps {
   /** Voltar: the caller sends `shopChoose(null)`. */
   onBack: () => void;
   onSkip: () => void;
+  /** Continuar, under the host's own pause. */
+  onResume?: () => void;
 }
 
 const shopOptions = ["defense", "common", "uncommon", "rare"] as const;
@@ -219,6 +221,7 @@ export function AdminShop({
   onDiscard,
   onBack,
   onSkip,
+  onResume,
 }: AdminShopProps) {
   const s = choice({ disabled: locked, four: "alone" });
   const title = t("ui-admin-choice.shopTitle", { n: nextRound });
@@ -260,6 +263,7 @@ export function AdminShop({
       }
       actions={
         <>
+          {onResume && <ResumeButton onClick={onResume} />}
           {discarding && (
             <button
               type="button"

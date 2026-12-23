@@ -245,7 +245,7 @@ describe("streakCard edge cases", () => {
       expect.objectContaining({ card: "remove-3-letters", source: "streak" }),
     ]);
     expect(next.events).toContainEqual(
-      expect.objectContaining({ kind: "cardEarned", fullHand: true }),
+      expect.objectContaining({ kind: "cardEarned", waits: true }),
     );
   });
 

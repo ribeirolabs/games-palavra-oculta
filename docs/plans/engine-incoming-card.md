@@ -35,7 +35,7 @@ Three exported functions, all pure:
   - Unknown player, or a card already in `cardsOf(state, player)`: return the state unchanged. Draws never reach this, because the deck redraws duplicates. The guard keeps the "no two copies" rule true for every caller.
   - The player has fewer than `config.handSize` cards and nothing waiting: append `toHeldCard(card)` to their hand.
   - Otherwise (full hand, or a card already waiting, so order is kept): append `{ id: state.nextId, player, card, source }` to `pendingCards`.
-  - In both cases, append a `cardEarned` event `{ id, kind: 'cardEarned', player, card, source, fullHand }` to `state.events`, where `fullHand` is true when the card waits. Ids come from `state.nextId`, which goes up by one for each id used (the pending card and the event get separate ids).
+  - In both cases, append a `cardEarned` event `{ id, kind: 'cardEarned', player, card, source, waits }` to `state.events`, where `waits` is true when the card waits. Ids come from `state.nextId`, which goes up by one for each id used (the pending card and the event get separate ids).
 
 The defense list is a local `const defenses: readonly DefenseCardId[]`. `engine-deck` exports the same list in this wave; importing it is a later cleanup.
 
@@ -63,7 +63,7 @@ No type changes. Used as they are in `src/engine/types.ts`:
 - `GameState.pendingCards: PendingCard[]`, `PendingCard { id, player, card, source }`
 - `HeldCard { card, faceUp, roundsLeft }`
 - `ActionInput` member `{ type: 'resolveIncomingCard'; pending: number; discard: number | 'new' }`
-- `GameEvent` kind `cardEarned` with `fullHand`
+- `GameEvent` kind `cardEarned` with `waits`
 - `config.handSize`, `config.rareExpiryRounds`, `config.rarity.rare`
 
 New exports from `src/engine/hand.ts`: `toHeldCard`, `cardsOf`, `giveCard`.
@@ -77,8 +77,8 @@ Each test builds a small `GameState` in the test file (the fixtures entry is bei
 - A common card is face up with no rounds left: `toHeldCard('block')` → `{ card: 'block', faceUp: true, roundsLeft: null }`.
 - A defense comes in face down: `toHeldCard('capture')` → `faceUp: false`.
 - A rare card starts with 3 rounds left: `toHeldCard('toll')` → `roundsLeft: 3`.
-- A card goes into a hand with room: hand `[shield(face down), double]`, `giveCard(…, 'block', 'streak')` → hand has 3 cards, `block` last and face up, `pendingCards` empty, one `cardEarned` event with `fullHand: false`.
-- A card waits when the hand is full: hand `[block, double, x-ray]`, give `curse` → hand unchanged, `pendingCards` = `[{ id: n, player, card: 'curse', source: 'streak' }]`, event `fullHand: true`, `nextId` = n + 2.
+- A card goes into a hand with room: hand `[shield(face down), double]`, `giveCard(…, 'block', 'streak')` → hand has 3 cards, `block` last and face up, `pendingCards` empty, one `cardEarned` event with `waits: false`.
+- A card waits when the hand is full: hand `[block, double, x-ray]`, give `curse` → hand unchanged, `pendingCards` = `[{ id: n, player, card: 'curse', source: 'streak' }]`, event `waits: true`, `nextId` = n + 2.
 - A defense that waits keeps its id in the engine: full hand, give `reverse` from `lastPlace` → pending card is `reverse` (masking it is `engine-public-view`'s job).
 - Several cards wait in order: full hand, give `curse` then `toll` → two pending cards, `curse` first, with different ids.
 - A card waits behind another even if the hand has room: hand of 2 with one pending card (built by hand) → the new card is pending, not in the hand.

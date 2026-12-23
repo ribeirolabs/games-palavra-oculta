@@ -71,6 +71,17 @@ export const config = {
   // Continuar on a streak or prize card, or of a full-hand choice. They cover
   // the animations' timing files.
   choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
+  // Scope (getting-cards.md, Card shop; owner decision 227): seconds the next
+  // buyer's clock waits for the TV's purchase or skip scene. They cover
+  // anim-shop.timing.ts (`shopSteps` with a next buyer: `bought` with no
+  // discard, price 0 and face up) and anim-shop-skip.timing.ts (`TAP + ROLL`).
+  shopWaitSeconds: {
+    bought: 4.1,
+    discard: 0.8,
+    perPrice: 0.13,
+    faceDown: 0.3,
+    skipped: 1.59,
+  },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
   // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled

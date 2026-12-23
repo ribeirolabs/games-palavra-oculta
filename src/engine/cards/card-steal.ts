@@ -71,7 +71,7 @@ function take(
         player: thief,
         card: stolen.card,
         source: "steal",
-        fullHand: false,
+        waits: false,
       },
     ],
     nextId: state.nextId + 1,

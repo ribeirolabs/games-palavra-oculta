@@ -1,3 +1,4 @@
+import { config } from "../config";
 import { nextShopper } from "../getting/shop";
 import type { ActionHandlers } from "../types";
 
@@ -17,7 +18,9 @@ const handlers = {
       ],
       nextId: state.nextId + 1,
     };
-    return nextShopper(skipped, action);
+    // Owner decision 227: the next buyer's clock waits for the skip's scene.
+    const waitMs = Math.round(config.shopWaitSeconds.skipped * 1000);
+    return nextShopper(skipped, action, waitMs);
   },
 } satisfies ActionHandlers;
 
