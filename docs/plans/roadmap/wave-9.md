@@ -8,6 +8,8 @@ A task that needs a design writes to the design inbox while planning; building w
 
 ## To do
 
+## Done
+
 ### skip-word-menu
 
 - **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play, and while a full-hand choice or a card shown until Continuar waits.
@@ -15,8 +17,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Files owned:** `C/GameMenu/GameMenu.tsx`, its `variants.ts` and stories, `S/gameMenu.ts` (its props), `src/i18n/pt-BR/skip-word-menu.ts`
 - **Depends on:** skip-word-engine, sit-out-menu and sit-out-getting (same files). The plan writes to the design inbox (`inbox/design/skip-word-menu.md`); building waits for the answer
 - **Done when:** Stories show it enabled and greyed, and clicking it as designed sends `skipWord`. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
-
-## Done
 
 ### card-refusal-reason
 
