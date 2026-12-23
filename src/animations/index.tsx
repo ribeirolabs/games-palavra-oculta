@@ -16,6 +16,7 @@ import { ShopNoticeExit } from "./anim-shop-skip";
 import { viewBefore } from "./anim-shop-skip.timing";
 import { CardDetailsMotion } from "./CardDetailsMotion";
 import { partsRoot } from "./motion";
+import { StolenCardKept } from "./StolenCardKept";
 import { SelfPlay } from "./SelfPlay";
 import { UndoPlay } from "./UndoPlay";
 import { WordValue } from "./WordValue";
@@ -37,10 +38,12 @@ export interface AnimationProps {
 type AnimationFiles = Partial<Record<string, ComponentType<AnimationProps>>>;
 
 /** The file that plays each event kind. */
-const fileFor: Record<GameEvent["kind"], string> = {
+const fileFor: Record<GameEvent["kind"] | "cardStolen", string> = {
   letterRevealed: "anim-letter",
   letterMissed: "anim-letter",
   cardEarned: "anim-earn-card",
+  /** `cardEarned` from a Card Steal. */
+  cardStolen: "anim-steal",
   attackHit: "anim-attack-defend",
   attackDefended: "anim-attack-defend",
   attackRedirected: "anim-attack-redirect",
@@ -172,7 +175,15 @@ export function AnimationQueue({
     setViews({ view, before: viewBefore(views.view, views.before, view) });
 
   const event = view.events.find(
-    (event) => event.id > lastId && files[fileFor[event.kind]],
+    (event) =>
+      event.id > lastId &&
+      files[
+        fileFor[
+          event.kind === "cardEarned" && event.source === "steal"
+            ? "cardStolen"
+            : event.kind
+        ]
+      ],
   );
   const id = event?.id;
   // Stable per event, so an animation's effects don't restart on re-render
@@ -187,10 +198,18 @@ export function AnimationQueue({
     if (idle) onIdle?.(view.events);
   }, [idle, view.events, onIdle]);
   if (!event) return null;
-  const Animation = files[fileFor[event.kind]]!;
+  const Animation =
+    files[
+      fileFor[
+        event.kind === "cardEarned" && event.source === "steal"
+          ? "cardStolen"
+          : event.kind
+      ]
+    ]!;
   return (
     <>
       <span ref={marker} data-playing hidden />
+      <StolenCardKept playing={event.id} view={view} before={views.before} />
       <Animation
         key={event.id}
         event={event}

@@ -34,7 +34,7 @@ What follows without more code:
 - **Files.** New `src/animations/anim-steal.tsx`, `anim-steal.timing.ts` and stories. `index.tsx` sends a `cardEarned` with the source `steal` there. `anim-earn-card.tsx` loses its `steal` branch, and its two stories with that source move. `src/components/idle.stories.tsx` uses that source only to time a landing: it changes to `prize`.
 - **Before the scene.** The state has already moved the card. In an automatic steal the hit plays first, so during it:
   - the thief's new card is hidden, as `useHiddenCards` does today;
-  - the victim's place may already be empty under the hit. The new scene draws the card there from `before`, the view before the action, when it starts;
+  - the victim's card stays drawn in its hand under the hit (`StolenCardKept`), although the state already moved it. The new scene takes it from there;
   - `anim-attack-defend` takes the defenses in its duel copy from `before`, or a stolen defense would be missing from the duel that revealed it.
 - **Time.** `sceneSeconds` returns 0 for `attackHit`, which was right while a hit never came before a `cardEarned`. An automatic steal does, so the steal's sound would play during the hit. It counts the hit, and the redirect before it, when a steal follows in the same action. `sceneSeconds` also gets the new scene's length for the source `steal`.
 - **Sound.** `cues.ts` keeps `card-arrive`, at the moment the design gives. `card-turn` goes only if the card no longer turns. Anything else is asked to the owner.
@@ -47,7 +47,7 @@ What follows without more code:
 - `src/animations/`: `anim-steal*` (new), `anim-earn-card*`, `anim-attack-defend.tsx`, `index.tsx`
 - `src/fixtures/wire-card-steal.ts`, `src/animations/anim-cancel-play.stories.tsx`, `src/components/idle.stories.tsx`, and the stories of `src/screens/{single,admin,tv}/moments/steal` and `src/screens/cancelWindow` where the new cards change what they check
 - `src/hooks/useRevealing.ts`, `src/sounds/cues.ts` and `cues.test.ts`
-- `src/fixtures/steal-scene.ts` (new), `src/i18n/pt-BR/steal-scene.ts` (only if the design has texts)
+- `src/animations/StolenCardKept.tsx`, `src/animations/stolen-card.ts`, `src/i18n/pt-BR/anim-steal.ts` (new)
 
 ## Tests
 

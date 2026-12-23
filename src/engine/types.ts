@@ -421,6 +421,8 @@ export type GameEvent = { id: number } & (
       card: CardId;
       source: CardSource;
       waits: boolean;
+      /** Who lost it, when `source` is `steal`. */
+      from?: PlayerId;
     }
   | { kind: "attackHit"; attack: Attack }
   /** Shield or Capture. */

@@ -17,6 +17,7 @@ import {
 } from "../animations/anim-earn-card.timing";
 import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
 import { LANDS_AT } from "../animations/anim-played-card.timing";
+import { HOME_LANDS_AT } from "../animations/anim-steal.timing";
 import { landsAt } from "../animations/anim-remove-letters.timing";
 import { FLY_UP } from "../animations/anim-card-play.timing";
 import {
@@ -275,6 +276,8 @@ function sceneSounds(
       if (source === "shop" || source === "start") return [];
       if (source === "lastPlace" && view.lastPlaceCards) return [];
       const before = secondsBefore(event, view);
+      // It never turns over, and arrives in the thief's hand.
+      if (source === "steal") return [cardArrive(before + HOME_LANDS_AT)];
       const streak = isStreakCard(event);
       // Once the round is over, a streak's card has no tray to leave.
       const flipAt = streak && view.turn ? TRAY_FLIP_AT : FLIP_AT;
@@ -289,7 +292,7 @@ function sceneSounds(
             ]
           : []),
         // A captured card's own scene already sounds.
-        ...(source === "prize" || source === "steal" || source === "lastPlace"
+        ...(source === "prize" || source === "lastPlace"
           ? [cardArrive(before + ARRIVES_AT)]
           : []),
         // A face-down defense never turns, and reduced motion shows any card as it ends.
