@@ -18,6 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 0     | 6    |
+| [Wave 9](roadmap/wave-9.md) | 9     | 0    |
 | [Later](roadmap/later.md)   | 1     | 48   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
@@ -54,12 +55,13 @@ Abbreviations: `E/` = `src/engine/`, `A/` = `src/engine/actions/`, `K/` = `src/e
 
 ## Open questions
 
-Neither blocks a task.
+Only the sitting-out questions block tasks.
 
-| #   | Question                                                         | Source            | Blocks                                                    |
-| --- | ---------------------------------------------------------------- | ----------------- | --------------------------------------------------------- |
-| Q4  | Are defenses interesting? For playtesting.                       | open-questions.md | Nothing. Check after wire-reaction.                       |
-| Q6  | Is the shop more fun, and are its prices right? For playtesting. | open-questions.md | Nothing. Check after wire-shop, with `balance-simulator`. |
+| #   | Question                                                         | Source                         | Blocks                                                    |
+| --- | ---------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| Q4  | Are defenses interesting? For playtesting.                       | open-questions.md              | Nothing. Check after wire-reaction.                       |
+| Q6  | Is the shop more fun, and are its prices right? For playtesting. | open-questions.md              | Nothing. Check after wire-shop, with `balance-simulator`. |
+| Q7  | Sitting out: the rules for an away player.                       | open-questions.md, Sitting out | Every `sit-out-*` task in wave 9 until the owner answers. |
 
 ## Risks
 
