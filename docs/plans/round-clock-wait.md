@@ -46,7 +46,13 @@ A new `G/shop.round-wait.test.ts`, through the real `reduce` (`G/shop.test.ts` m
 
 Two tests in `G/shop.broke.edge.test.ts` asserted no wait and change, losing "with no wait" from their names: "after a last purchase two broke players' Pular start the round" (`3000 + 1540 + turnMs`), and "the second's purchase starts the round" (a last face-down defense: `5000` + 7300 + 130 × price + `turnMs`, as a literal). That one covers the face-down part of the closing wait.
 
+## Found in review
+
+`reduceWith` released any held turn clock on every accepted action, so a host changing the tick sound or the screen mode during the close started the clock early (decision 219's holds leaked the same way). `E/reduce.ts` now skips the release for `setScreenMode` and `setTickSeconds`. rules-tester's `G/shop.round-wait.edge.test.ts` covers it.
+
 ## Skipped
+
+Leaves and joins during the close: a leave or join still cuts the hold, and a starter leaving gives the next player an unheld clock, as with decisions 219 and 227. Rare; add when it shows in play.
 
 A broke last shopper's Pular is a skip like any other, so it waits 1.54 s too: no separate test.
 
