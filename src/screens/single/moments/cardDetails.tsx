@@ -36,7 +36,11 @@ function Details({
           tone: "gold",
           disabled: cardPlay.disabled,
           note: cardPlay.closedReason !== undefined && (
-            <ClosedReason place="beside" reason={cardPlay.closedReason} />
+            <ClosedReason
+              place="beside"
+              card={cardPlay.reasonCard}
+              reason={cardPlay.closedReason}
+            />
           ),
           onClick: cardPlay.play,
         },

@@ -22,6 +22,10 @@ import {
   expectReason,
   type BetSetup,
 } from "../../../fixtures/all-or-nothing-closed";
+import {
+  expectRefusal,
+  refusedGame,
+} from "../../../fixtures/card-refusal-reason";
 import { expectResultsBehind } from "../../../fixtures/round-end-behind";
 import { t } from "../../../i18n";
 import { SingleScreen } from "../SingleScreen";
@@ -404,5 +408,35 @@ export const OpenFromReload: Story = {
       within(canvasElement).getByRole("button", { name: /^Jogar$/ }),
     ).toBeEnabled();
     await expectReason(canvasElement, null);
+  },
+};
+
+/** Toll with everyone else out of the round: the longest reason, in a small window. */
+export const RefusedToll: Story = {
+  args: {
+    state: show(
+      refusedGame("single", "toll", { leo: { out: true }, bia: { out: true } }),
+      { kind: "hand", owner: "nina", index: 0 },
+    ),
+  },
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    await expectRefusal(canvasElement, "toll");
+  },
+};
+
+/** Card Steal, and only Bia, who is away, has a card to take. */
+export const RefusedOnlyAway: Story = {
+  args: {
+    state: show(
+      refusedGame("single", "card-steal", {
+        bia: { away: true, hand: [up("double")] },
+      }),
+      { kind: "hand", owner: "nina", index: 0 },
+    ),
+  },
+  globals: { viewport: { value: "1024x768", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    await expectRefusal(canvasElement, "onlyAway");
   },
 };

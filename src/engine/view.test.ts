@@ -3,7 +3,10 @@ import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { canPlayCard } from "./actions/playCard";
 import allOrNothing from "./cards/all-or-nothing";
+import block from "./cards/block";
+import cardSteal from "./cards/card-steal";
 import double from "./cards/double";
+import pressure from "./cards/pressure";
 import secondChance from "./cards/second-chance";
 import toll from "./cards/toll";
 import { reduce } from "./reduce";
@@ -1146,4 +1149,153 @@ it("every view carries who is away", () => {
   });
   for (const view of [publicView(state), hostView(state), singleView(state)])
     expect(view.players.map((p) => p.away ?? false)).toEqual([true, false]);
+});
+
+describe("why the open card can't be played", () => {
+  const up = (card: CardId): HeldCard => ({
+    card,
+    faceUp: true,
+    roundsLeft: null,
+  });
+  const four = ["block", "toll", "pressure", "card-steal"] as const;
+  type Card = (typeof four)[number];
+  type Other = { away?: boolean; out?: boolean; hand?: HeldCard[] };
+
+  beforeEach(() => {
+    Object.assign(cards, { block, toll, pressure, "card-steal": cardSteal });
+    fake("x-ray", {});
+  });
+
+  /** Ana's turn, with this card and an X-Ray in hand and the card open. */
+  const open = (
+    card: CardId,
+    bruno: Other = {},
+    carla: Other = {},
+    overrides: Partial<GameState> = {},
+  ) =>
+    makeState({
+      players: [
+        makePlayer("ana", { hand: [up(card), up("x-ray")] }),
+        makePlayer("bruno", bruno),
+        makePlayer("carla", carla),
+      ],
+      round: makeRound({ revealed: [] }),
+      turn: { player: "ana" },
+      cardDetails: { owner: "ana", index: 0 },
+      ...overrides,
+    });
+  const on = (card: CardId, ids: string[], spent = false) => ({
+    effects: ids.map((id, i): ActiveEffect => ({
+      id: i + 1,
+      card,
+      from: "ana",
+      on: id,
+      sinceRound: 1,
+      spent,
+    })),
+  });
+  const why = (state: GameState) => hostView(state).openCardRefusal;
+  const refused = (state: GameState, reason: ReturnType<typeof why>) => {
+    expect(why(state)).toBe(reason);
+    expect(hostView(state).openCardPlayable).toBe(false);
+  };
+
+  it("Block: everyone else is blocked or just lost a turn", () => {
+    for (const spent of [false, true])
+      refused(
+        open("block", {}, {}, on("block", ["bruno", "carla"], spent)),
+        "noTarget",
+      );
+  });
+
+  it("Toll: everyone else is out of the round", () => {
+    refused(open("toll", { out: true }, { out: true }), "noTarget");
+  });
+
+  it("Pressure: everyone else is under Pressure", () => {
+    refused(
+      open("pressure", {}, {}, on("pressure", ["bruno", "carla"])),
+      "noTarget",
+    );
+  });
+
+  it("Card Steal: nobody has a card the player can take", () => {
+    refused(open("card-steal"), "noTarget");
+    refused(open("card-steal", { hand: [up("x-ray")] }), "noTarget");
+  });
+
+  /** Bruno can't be picked; Carla could be, if she were here. */
+  const carlaLeft: Record<Card, (carla: Other) => GameState> = {
+    block: (carla) => open("block", {}, carla, on("block", ["bruno"])),
+    toll: (carla) => open("toll", { out: true }, carla),
+    pressure: (carla) => open("pressure", {}, carla, on("pressure", ["bruno"])),
+    "card-steal": (carla) =>
+      open("card-steal", {}, { hand: [up("double")], ...carla }),
+  };
+
+  it.each(four)("%s: only away players are left to pick", (card) => {
+    refused(carlaLeft[card]({ away: true }), "onlyAway");
+  });
+
+  it.each(four)("%s: no reason when it can be played", (card) => {
+    const state = carlaLeft[card]({});
+    expect(why(state)).toBeNull();
+    expect(hostView(state).openCardPlayable).toBe(true);
+  });
+
+  it("an away player who couldn't be picked anyway doesn't count", () => {
+    const away = { away: true };
+    refused(
+      open("block", {}, away, on("block", ["bruno", "carla"])),
+      "noTarget",
+    );
+    refused(open("toll", { out: true }, { out: true, ...away }), "noTarget");
+    refused(
+      open("pressure", {}, away, on("pressure", ["bruno", "carla"])),
+      "noTarget",
+    );
+    refused(open("card-steal", {}, away), "noTarget");
+  });
+
+  it("none for another player's card, another card, nothing open or outside the turn", () => {
+    const out = { out: true };
+    const state = open("toll", out, out);
+    refused(state, "noTarget");
+    for (const other of [
+      { ...state, cardDetails: { owner: "ana", index: 1 } },
+      { ...state, cardDetails: null },
+      { ...state, phase: roundEnd },
+    ])
+      expect(why(other)).toBeNull();
+    // Bruno's own rule refuses this Block too.
+    const theirs = open(
+      "block",
+      { hand: [up("block")] },
+      {},
+      {
+        ...on("block", ["ana", "carla"]),
+        cardDetails: { owner: "bruno", index: 0 },
+      },
+    );
+    expect(block.canPlay(theirs, "bruno")).toBe(false);
+    expect(why(theirs)).toBeNull();
+    fake("x-ray", { canPlay: () => false });
+    expect(
+      why({ ...state, cardDetails: { owner: "ana", index: 1 } }),
+    ).toBeNull();
+  });
+
+  it("none when only a full-hand choice blocks it", () => {
+    const state = open(
+      "block",
+      {},
+      {},
+      {
+        pendingCards: [
+          { id: 9, player: "bruno", card: "double", source: "streak" },
+        ],
+      },
+    );
+    refused(state, null);
+  });
 });

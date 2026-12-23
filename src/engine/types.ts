@@ -749,6 +749,12 @@ export type HostView = PublicView & {
    * play now with its details closed: `playable` is empty while they are open.
    */
   openCardPlayable: boolean;
+  /**
+   * Why the open card, the turn player's Block, Toll, Pressure or Card Steal,
+   * can't be played: nobody it can pick, or only away players left to pick.
+   * `null` when its own rule accepts it, and for any other card.
+   */
+  openCardRefusal: "noTarget" | "onlyAway" | null;
   /** Computed by engine-public-view: valid targets for the current choosing step. */
   targets: PlayerId[];
   /** Computed by engine-public-view: players who can play Cut In now. */
