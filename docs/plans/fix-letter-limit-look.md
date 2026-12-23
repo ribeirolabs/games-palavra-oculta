@@ -29,12 +29,12 @@ When the turn player can't call letters, the letters nobody called are greyed ou
    - Stories `OffStage` and `OffAdmin`, with right, wrong, banned and removed letters: no buttons, and only the uncalled letters are grey.
 2. **`src/components/AdminTurn/AdminTurn.tsx`**: pass `off={!canCallLetters || locked}` and `onLetter={onLetter}`. The stories `Paused` and `LetterLimited` check that the group is disabled and has no buttons.
 3. **Single screen**: `src/screens/single/moments/turn.tsx` passes `lettersOff={guess === null && !canCall}` to `SingleStage`, which passes it to `StageFooter`, then to `Alphabet` as `off`. `canCall` already covers the limit, the pause, the menu and the peek. The stories `TurnPaused` and `LetterLimited` in `SingleScreen.stories.tsx` check the same as in step 2.
-4. **`src/animations/anim-remove-letters.tsx`**: Remove 1 and Remove 3 Letters can be played at the limit. Until each card lands, the scene covers the removed key with a normal uncalled one, which would flash bright among grey keys. When the alphabet is off, the cover takes the `off` look over an opaque backing in the footer's color, so the red key under it doesn't show through. One story, `OneAtLimitSingle`, checks it.
+4. **`src/animations/anim-remove-letters.tsx`**: Remove 1 and Remove 3 Letters can be played at the limit. Until each card lands, the scene covers the removed key with a normal uncalled one, which would flash bright among grey keys. When the alphabet is off, the cover takes the `off` look over an opaque backing in the footer's color, so the red key under it doesn't show through. One story, `OneAtLimitSingle`, checks it. `src/animations/anim-letter.tsx` covers a landing letter the same way, and X-Ray can open one at the limit, so it gets the same fix and the story `XRayAtLimitSingle` (found in code review).
 5. **Admin cut-in story `AtLetterLimit`**: also check that the group is disabled.
 
 ## Files
 
-The roadmap's list, plus `src/screens/single/SingleScreen.tsx` and its stories: `SingleStage` sits between `turn.tsx` and `StageFooter`. Also `src/animations/anim-remove-letters.tsx` and its stories (step 4). No open task owns them; the coordinator widens the roadmap row.
+The roadmap's list, plus `src/screens/single/SingleScreen.tsx` and its stories: `SingleStage` sits between `turn.tsx` and `StageFooter`. Also `src/animations/anim-remove-letters.tsx`, `src/animations/anim-letter.tsx` and their stories (step 4). No open task owns them; the coordinator widens the roadmap row.
 
 ## Checks
 

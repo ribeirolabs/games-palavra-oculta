@@ -80,6 +80,8 @@ interface Parts extends StageParts {
   bet?: Element;
   key?: Box;
   clickable: boolean;
+  /** The free keys are grey: the player on turn can't call letters. */
+  off: boolean;
   score?: HTMLElement;
   scoreBox?: Box;
   gain?: HTMLElement;
@@ -99,7 +101,7 @@ function measure(
     !main ||
     (event.kind !== "letterRevealed" && event.kind !== "letterMissed")
   )
-    return { clickable: false, early: [] };
+    return { clickable: false, off: false, early: [] };
   const named = (within: Element, role: string, label: string) =>
     [...within.querySelectorAll<HTMLElement>(`[role="${role}"]`)].find(
       (el) => el.getAttribute("aria-label") === label,
@@ -156,14 +158,15 @@ function measure(
       t("ui-streak-tray.label", { count: Math.min(streak, length), length }),
     );
 
+  const letters = named(main, "group", t("ui-alphabet.group"));
+
   return {
     ...stageParts(main, root),
     pile: main.querySelector('[data-part="waiting-double"]') ?? undefined,
     bet: main.querySelector('[data-part="waiting-bet"]') ?? undefined,
     key: keyEl && toLayer(keyEl, root),
-    clickable: !!named(main, "group", t("ui-alphabet.group"))?.querySelector(
-      "button",
-    ),
+    clickable: !!letters?.querySelector("button"),
+    off: letters?.ariaDisabled === "true",
     gain: gain ?? undefined,
     score: score ?? undefined,
     scoreBox: score ? toLayer(score, root) : undefined,
@@ -726,17 +729,20 @@ export default function LetterAnimation({
       {parts?.key && (
         <>
           <Over box={parts.key} w={66}>
-            <div
-              data-part="cover"
-              className={key({
-                size: "stage",
-                state: "unused",
-                clickable: parts.clickable,
-              })}
-            >
-              {event.kind === "letterRevealed" || event.kind === "letterMissed"
-                ? event.letter
-                : null}
+            {/* As in anim-remove-letters: a grey key is see-through, and the real one has its result. */}
+            <div data-part="cover" className="rounded-[13px] bg-iron-855">
+              <div
+                className={key({
+                  size: "stage",
+                  state: parts.off ? "off" : "unused",
+                  clickable: parts.clickable,
+                })}
+              >
+                {event.kind === "letterRevealed" ||
+                event.kind === "letterMissed"
+                  ? event.letter
+                  : null}
+              </div>
             </div>
           </Over>
           <Over box={parts.key} w={66}>
