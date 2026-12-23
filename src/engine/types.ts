@@ -247,7 +247,8 @@ export type RoundEnd =
     }
   /** `by` revealed the last letter. */
   | { kind: "completed"; by?: PlayerId }
-  | { kind: "nobody" };
+  /** `skipped`: the host skipped the word, so not everyone was out. */
+  | { kind: "nobody"; skipped?: true };
 
 export type RevealSource = "letter" | "x-ray" | "guess";
 
@@ -352,7 +353,12 @@ export type Phase =
       /** The wrong letter that opened the pause; missing after a wrong guess. */
       missed?: Letter;
     }
-  | { kind: "cutInGuess"; player: PlayerId }
+  | {
+      kind: "cutInGuess";
+      player: PlayerId;
+      /** The played Cut In's count, for a skip that gives it back. Missing in older saves. */
+      roundsLeft?: number | null;
+    }
   | {
       kind: "roundEnd";
       end: RoundEnd;
@@ -573,6 +579,8 @@ export type ActionInput =
   | { type: "closeLastPlaceCards" }
   /** Continuar on the "nobody can buy" notice. */
   | { type: "closeNobodyCanBuy" }
+  /** Ends the round with no winner (rules.md, Round end). */
+  | { type: "skipWord" }
   | { type: "endGame" }
   | { type: "playAgain" }
   | { type: "backToLobby" }

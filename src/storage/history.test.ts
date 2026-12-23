@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { toHeldCard } from "../engine/hand";
 import { reduce } from "../engine/reduce";
+import { startTimer } from "../engine/timer";
 import type { ActionInput, GameState } from "../engine/types";
 import { makePlayer, makeState, sampleSettings } from "../fixtures";
 import { followUp, noHistory, restore } from "./history";
@@ -42,4 +43,24 @@ test("a purchase undoes in one press", () => {
   const undone = restore(history[0]!, state, 5000);
   expect(undone.phase).toEqual(before.phase);
   expect(undone.players).toEqual(before.players);
+});
+
+test("undoing a skipped word brings the turn back, with its time left", () => {
+  const before = startTimer(
+    makeState({
+      players: [makePlayer("ana", { streak: 2 }), makePlayer("bruno")],
+    }),
+    "turnTimer",
+    { kind: "turn", owner: "ana", durationMs: 60_000 },
+    0,
+  );
+  const state = reduce(before, { type: "skipWord", now: 20_000, seed: 1 });
+  expect(state.phase.kind).toBe("roundEnd");
+  expect(noHistory.has("skipWord") || followUp.has("skipWord")).toBe(false);
+
+  const undone = restore({ state: before, at: 20_000 }, state, 50_000);
+  expect(undone.phase).toEqual(before.phase);
+  expect(undone.players).toEqual(before.players);
+  expect(undone.round).toEqual(before.round);
+  expect(undone.turnTimer?.endsAt).toBe(90_000);
 });

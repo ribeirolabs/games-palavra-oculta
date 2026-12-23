@@ -437,7 +437,7 @@ describe("playCard after a miss and out of turn", () => {
 
   it("Cut In at the start of the turn", () => {
     const next = play(holding({ bruno: ["cut-in"] }), "bruno", "cut-in");
-    expect(next.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(next.phase).toMatchObject({ kind: "cutInGuess", player: "bruno" });
     expect(handOf(next, "bruno")).toEqual([]);
   });
 
@@ -459,7 +459,7 @@ describe("playCard edge cases", () => {
       "second-chance",
     ]);
     const kept = play(state, "ana", "second-chance", 2000);
-    expect(play(kept, "bruno", "cut-in", 3000).phase).toEqual({
+    expect(play(kept, "bruno", "cut-in", 3000).phase).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });
@@ -470,7 +470,7 @@ describe("playCard edge cases", () => {
       "second-chance",
     ]);
     const kept = play(state, "ana", "second-chance", 2000);
-    expect(play(kept, "bruno", "cut-in", 3000).phase).toEqual({
+    expect(play(kept, "bruno", "cut-in", 3000).phase).toMatchObject({
       kind: "cutInGuess",
       player: "bruno",
     });
@@ -479,7 +479,7 @@ describe("playCard edge cases", () => {
   it("a second player can Cut In after the first Cut In missed", () => {
     // bruno's card is spent and ana's turn continues.
     const state = holding({ carla: ["cut-in"] });
-    expect(play(state, "carla", "cut-in").phase).toEqual({
+    expect(play(state, "carla", "cut-in").phase).toMatchObject({
       kind: "cutInGuess",
       player: "carla",
     });
