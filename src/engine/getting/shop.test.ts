@@ -11,7 +11,7 @@ import type {
 import shopBuy from "../actions/shopBuy";
 import shopSkip from "../actions/shopSkip";
 import { setPauseReason, timeLeft } from "../timer";
-import { nextShopper, openShop } from "./shop";
+import { awayInShop, nextShopper, openShop } from "./shop";
 
 // The round start goes through `reduce`; a fake one checks the call without
 // the other handlers, as in timerExpired.test.ts.
@@ -382,3 +382,11 @@ describe("the shop clock waits for the scene", () => {
     expect(play()).toEqual(play());
   });
 });
+
+it.each([true, false])(
+  "marking a player away or back is refused during the shop for now (away: %s)",
+  (away) => {
+    const state = shopAt(0);
+    expect(awayInShop(state, "ana", away, meta)).toBe(state);
+  },
+);
