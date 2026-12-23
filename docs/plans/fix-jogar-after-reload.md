@@ -31,7 +31,7 @@ The engine refuses every card while details are open, so `view.playable` is empt
 2. **`useCardPlay`.** Remove its state. `disabled` becomes `!view.openCardPlayable` or a host pause (`heldByHost`), which stays checked here. The field already covers a played card and a closed All or Nothing. When the button shows, `closedReason` and `play` don't change. Update the comment, which asks for a moment that stays mounted.
 3. **Stories.** One in each card details file, mounted with a playable All or Nothing already open (`betGame`), finds Jogar enabled.
 
-One difference: the answer is now read live, not remembered from when the details opened. Nothing the host can do with details open makes a card playable or not, apart from closing them, so this isn't visible.
+One difference: the answer is now read live, not remembered from when the details opened. If something changes it while they are open, such as the turn moving on, Jogar follows.
 
 ## Tests
 
