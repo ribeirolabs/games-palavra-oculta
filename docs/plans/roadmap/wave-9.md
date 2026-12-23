@@ -51,15 +51,15 @@ A task that needs a design writes to the design inbox while planning; building w
 ### skip-word-engine
 
 - **Goal:** A `skipWord` host action that ends the round as if every player were out: the word is revealed, nobody wins, letter points stay, and streaks, the next starter, the last-place card, the shop and the game's end follow as they do after such a round. It works with the menu open and has its undo label. The plan says what happens to a pick, a countdown, a word guess or a card choice open at that moment, and asks the owner where the scope has no answer.
-- **Covers:** rules.md (Round end: word skipped), owner decision 230
-- **Files owned:** a new `A/skipWord.ts` and its tests, `E/types.ts` (the action only), `E/reduce.ts` (its `refusedWhileHeld` entry only), `src/screens/undo.ts` (its entry), `src/i18n/pt-BR/skip-word-engine.ts` (the undo label)
+- **Covers:** rules.md (Round end: word skipped), owner decisions 230 and 235 to 237
+- **Files owned:** a new `A/skipWord.ts` and its tests, `E/types.ts` (the action only), `E/reduce.ts` (its `refusedWhileHeld` entry only), `src/screens/undo.ts` (its entry), `src/i18n/pt-BR/skip-word-engine.ts` (the undo label and the round end's text), `K/cut-in.ts`, `C/RoundEnd/lines.ts` and its stories, `src/storage/history.test.ts` (one test), `E/lastPlaceHold.edge.test.ts` (its action list)
 - **Depends on:** sit-out-types (same files: `E/types.ts`, `E/reduce.ts`, `src/screens/undo.ts`). It reuses `closeRound` without editing `E/round.ts`, which sit-out-engine owns
 - **Done when:** Tests, each named after its rule, show: a skip gives the same round end as every player being out, with letter points kept; it counts toward a Rounds game; it is refused with no word in play; each step the plan names ends as planned; undo brings the turn back; the same actions replay to the same game. rules-tester joins.
 
 ### skip-word-menu
 
-- **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play.
-- **Covers:** screens.md (Skipping the word), owner decision 230
+- **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play, and while a full-hand choice or a card shown until Continuar waits.
+- **Covers:** screens.md (Skipping the word), owner decisions 230 and 236
 - **Files owned:** `C/GameMenu/GameMenu.tsx`, its `variants.ts` and stories, `S/gameMenu.ts` (its props), `src/i18n/pt-BR/skip-word-menu.ts`
 - **Depends on:** skip-word-engine, sit-out-menu and sit-out-getting (same files). The plan writes to the design inbox (`inbox/design/skip-word-menu.md`); building waits for the answer
 - **Done when:** Stories show it enabled and greyed, and clicking it as designed sends `skipWord`. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
