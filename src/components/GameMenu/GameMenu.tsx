@@ -5,13 +5,26 @@ import { config } from "../../engine/config";
 import type { Player, PlayerId, ScreenMode } from "../../engine/types";
 import { t } from "../../i18n";
 import { TickSeconds } from "../Segmented/TickSeconds";
-import { keyChip, menuButton, nameField, panel, row } from "./variants";
+import {
+  checkbox,
+  keyChip,
+  menuButton,
+  nameField,
+  panel,
+  row,
+} from "./variants";
+
+export interface MenuPlayer extends Pick<Player, "id" | "name"> {
+  away: boolean;
+  /** False when removing them would leave fewer than 2 present. */
+  canRemove: boolean;
+  /** Why they can't be marked away or back; undefined when they can. */
+  awayBlocked?: "podium" | "cutIn" | "shop" | "twoLeft" | "card";
+}
 
 export interface GameMenuProps {
-  players: Pick<Player, "id" | "name">[];
+  players: MenuPlayer[];
   currentPlayer: PlayerId | null;
-  /** False when removing one more would leave fewer than 2 players. */
-  canRemove: boolean;
   /** Why adding is off; undefined when it is allowed. */
   addBlocked?: "midRound" | "shop" | "card" | "full" | "podium";
   /** `nameIsFree` from the engine, bound to the current players. */
@@ -29,6 +42,8 @@ export interface GameMenuProps {
   tickSeconds: number;
   onTickSeconds: (seconds: number) => void;
   onRemove: (player: PlayerId) => void;
+  onAway: (player: PlayerId) => void;
+  onBack: (player: PlayerId) => void;
   onAddPlayer: (name: string) => void;
   onSwitchMode: () => void;
   /** Without it "Encerrar" is drawn disabled: the game is over. */
@@ -49,6 +64,31 @@ const blockedNote = {
   podium: () => t("wire-game-menu.gameOver"),
 };
 
+/** The note under the list: one reason, the whole list's before one player's. */
+function awayNote(players: MenuPlayer[]): ReactNode {
+  const player =
+    players.find((p) => p.awayBlocked && p.awayBlocked !== "card") ??
+    players.find((p) => p.awayBlocked);
+  switch (player?.awayBlocked) {
+    case undefined:
+      return null;
+    case "podium":
+      return t("wire-game-menu.gameOver");
+    case "shop":
+      return t("ui-game-menu.addShop");
+    case "card":
+      return (
+        <span className="flex gap-1 whitespace-nowrap">
+          <span className="min-w-0 truncate">{player?.name}</span>
+          <span className="flex-none">{t("sit-out-menu.card")}</span>
+        </span>
+      );
+    case "cutIn":
+    case "twoLeft":
+      return t(`sit-out-menu.${player.awayBlocked}`);
+  }
+}
+
 function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
@@ -66,7 +106,6 @@ function Icon({ children }: { children: ReactNode }) {
 export function GameMenu({
   players,
   currentPlayer,
-  canRemove,
   addBlocked,
   isNameFree,
   screenMode,
@@ -77,6 +116,8 @@ export function GameMenu({
   tickSeconds,
   onTickSeconds,
   onRemove,
+  onAway,
+  onBack,
   onAddPlayer,
   onSwitchMode,
   onEndGame,
@@ -101,6 +142,7 @@ export function GameMenu({
       ?.focus();
   };
   const nameOk = isNameFree(name);
+  const blockedAway = awayNote(players);
 
   const addName = () => {
     if (!nameOk) return;
@@ -220,8 +262,8 @@ export function GameMenu({
                     <button
                       type="button"
                       autoFocus
-                      // canRemove can turn false while the question is open.
-                      disabled={!canRemove}
+                      // It can turn false while the question is open.
+                      disabled={!player.canRemove}
                       className={menuButton({ size: "sm", tone: "danger" })}
                       onClick={() => {
                         setOpen(null);
@@ -235,13 +277,64 @@ export function GameMenu({
                 </li>
               ) : (
                 <li key={player.id} className={r.base()}>
-                  <span className={r.name()}>{player.name}</span>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={!player.away}
+                    aria-label={t("sit-out-menu.present", {
+                      name: player.name,
+                    })}
+                    disabled={player.awayBlocked !== undefined}
+                    className={checkbox({ checked: !player.away })}
+                    onClick={(event) => {
+                      (player.away ? onBack : onAway)(player.id);
+                      // As for the pause: Space must not flip it again.
+                      if (event.detail > 0) root.current?.focus();
+                    }}
+                  >
+                    {!player.away && (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="size-5"
+                      >
+                        <path
+                          d="M5 12l5 5 9-10"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3.4"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                  <span
+                    className={r.name({
+                      className: player.away && "text-iron-480",
+                    })}
+                  >
+                    {player.name}
+                  </span>
+                  {player.away && (
+                    <span className={r.away()}>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 80 80"
+                        className="size-4"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M24 4h32a6 6 0 0 1 6 6v30H18V10a6 6 0 0 1 6-6zM14 44h52a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5zM16 60h10v16H16zM54 60h10v16H54z"
+                        />
+                      </svg>
+                      {t("sit-out-menu.away")}
+                    </span>
+                  )}
                   {player.id === currentPlayer && (
                     <span className={r.tag()}>{t("ui-game-menu.current")}</span>
                   )}
                   <button
                     type="button"
-                    disabled={!canRemove}
+                    disabled={!player.canRemove}
                     data-opener={`remove:${player.id}`}
                     aria-label={t("ui-game-menu.removeLabel", {
                       name: player.name,
@@ -261,6 +354,7 @@ export function GameMenu({
               ),
             )}
           </ul>
+          {blockedAway && <div className={s.note()}>{blockedAway}</div>}
 
           {open?.kind === "add" && !addBlocked ? (
             <form

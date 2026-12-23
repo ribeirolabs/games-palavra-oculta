@@ -28,6 +28,7 @@ export const row = tv({
     base: "flex h-12.5 items-center gap-3",
     name: "min-w-0 truncate font-title text-[24px]/[29px] font-medium text-cream-130",
     tag: "flex-none text-[16px]/[20px] whitespace-nowrap text-brass-305",
+    away: "flex flex-none items-center gap-1.25 text-[16px]/[24px] whitespace-nowrap text-iron-320",
     // Two lines fit the row, so a long name or question still reads.
     ask: "line-clamp-2 min-w-0 flex-1 text-[16px]/[20px] font-bold text-cream-130",
     actions: "ml-auto flex flex-none gap-2",
@@ -55,6 +56,17 @@ export const menuButton = tv({
     },
   },
   defaultVariants: { size: "lg", tone: "plain" },
+});
+
+/** "Presente", before each name. The `after` widens the click target to the row's height. */
+export const checkbox = tv({
+  base: "relative flex size-7 flex-none cursor-pointer items-center justify-center rounded-md border-2 after:absolute after:-inset-2.5 disabled:cursor-default disabled:opacity-60",
+  variants: {
+    checked: {
+      true: "border-gold-260 bg-gold-260 text-wood-900 disabled:border-iron-440 disabled:bg-iron-440",
+      false: "border-iron-570 bg-iron-910 disabled:border-iron-780",
+    },
+  },
 });
 
 export const keyChip = tv({
