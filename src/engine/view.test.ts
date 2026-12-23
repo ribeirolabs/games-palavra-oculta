@@ -731,6 +731,32 @@ describe("targets", () => {
     expect(hostView(state).targets).toEqual(["ana", "carla", "dani"]);
   });
 
+  it("an away player is never a target, and is one again once back", () => {
+    const attack = {
+      card: "block" as const,
+      from: "ana",
+      target: "bruno",
+      chain: [],
+    };
+    const game = (carlaAway: boolean, phase: GameState["phase"]) =>
+      hostView(
+        makeState({
+          phase,
+          players: ["ana", "bruno", "carla", "dani"].map((id) =>
+            makePlayer(id, { away: id === "carla" && carlaAway }),
+          ),
+        }),
+      ).targets;
+    const redirecting = {
+      kind: "choosingRedirectTarget" as const,
+      attack,
+    };
+    expect(game(true, choosing)).toEqual(["bruno", "dani"]);
+    expect(game(true, redirecting)).toEqual(["ana", "dani"]);
+    expect(game(false, choosing)).toEqual(["bruno", "carla", "dani"]);
+    expect(game(false, redirecting)).toEqual(["ana", "carla", "dani"]);
+  });
+
   it("no targets outside a choosing step", () => {
     expect(hostView(makeState()).targets).toEqual([]);
   });

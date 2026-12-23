@@ -259,4 +259,18 @@ describe("toll", () => {
     expect(player(next, "carla").score).toBe(3);
     expect(player(next, "bruno").score).toBe(2);
   });
+
+  it("can't be played when every other present player is out", () => {
+    const state = (away: boolean) =>
+      game({
+        effects: [],
+        players: {
+          ana: { hand: [toHeldCard("toll")] },
+          bruno: { out: true },
+          carla: { away },
+        },
+      });
+    expect(canPlayCard(state(true), "ana", "toll")).toBe(false);
+    expect(canPlayCard(state(false), "ana", "toll")).toBe(true);
+  });
 });
