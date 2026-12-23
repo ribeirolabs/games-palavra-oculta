@@ -35,6 +35,14 @@ function game(out: string[] = []): GameState {
   });
 }
 
+/** The same game with these players away. */
+const away = (state: GameState, ...ids: string[]): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    ids.includes(p.id) ? { ...p, away: true } : p,
+  ),
+});
+
 describe("redirectAttack", () => {
   it("records who sent it where", () => {
     expect(redirectAttack(base, "deflect", "carla")).toEqual({
@@ -76,6 +84,11 @@ describe("canRedirectTo", () => {
 
   it("accepts an out player", () => {
     expect(canRedirectTo(game(["carla"]), base, "carla")).toBe(true);
+  });
+
+  it("refuses an away player", () => {
+    expect(canRedirectTo(away(game(), "carla"), base, "carla")).toBe(false);
+    expect(canRedirectTo(away(game(), "carla"), base, "dani")).toBe(true);
   });
 
   it("keeps the attack card's limit", () => {

@@ -16,6 +16,7 @@ import type {
   PlayerId,
 } from "../types";
 import { hostView } from "../view";
+import { deflectFallback } from "./deflect";
 import { getCard } from "./index";
 
 // A fake `block` attack, so "never lands" and "hits" can be checked, and a
@@ -106,6 +107,14 @@ const choose = (target: PlayerId): Action => ({
 });
 const hand = (state: GameState, id: string) =>
   state.players.find((p) => p.id === id)!.hand;
+
+/** The same game with these players away. */
+const away = (state: GameState, ...ids: string[]): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    ids.includes(p.id) ? { ...p, away: true } : p,
+  ),
+});
 
 describe("deflect", () => {
   it("is registered as a defense reaction that needs nothing", () => {
@@ -247,6 +256,38 @@ describe("deflect", () => {
     expect(getCard("deflect")!.canPlay(state, "bruno")).toBe(false);
     expect(reduce(state, deflect)).toBe(state);
     expect(hostView(state).playable).not.toContain("deflect");
+  });
+
+  it("falls back on the attacker when everyone else is away", () => {
+    const next = reduce(away(open(), "carla", "dora"), deflect);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.events.find((e) => e.kind === "attackHit")).toMatchObject({
+      attack: { card: "block", from: "bruno", target: "ana" },
+    });
+  });
+
+  it("an open pick has the attacker to fall back on once everyone else is away", () => {
+    const picking = reduce(open(), deflect);
+    expect(deflectFallback(picking, blockAttack)).toBeNull();
+    expect(
+      deflectFallback(away(picking, "carla", "dora"), blockAttack),
+    ).toMatchObject({ from: "bruno", target: "ana" });
+  });
+
+  it("still opens the pick with one other player present", () => {
+    const next = reduce(away(open(), "carla"), deflect);
+    expect(next.phase.kind).toBe("choosingRedirectTarget");
+    expect(hostView(next).targets).toEqual(["ana", "dora"]);
+  });
+
+  it("is refused when the attacker can't take the attack and everyone else is away", () => {
+    const state = away(
+      open({ attack: tollAttack, out: ["ana"] }),
+      "carla",
+      "dora",
+    );
+    expect(getCard("deflect")!.canPlay(state, "bruno")).toBe(false);
+    expect(reduce(state, deflect)).toBe(state);
   });
 
   it("with two players sends the attack straight back to the attacker", () => {

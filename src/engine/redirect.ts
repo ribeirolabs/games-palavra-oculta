@@ -25,14 +25,14 @@ export function redirectAttack(
   };
 }
 
-/** Not back to yourself, and still within the attack card's own limit. */
+/** Not back to yourself nor to an away player, and still within the attack card's own limit. */
 export function canRedirectTo(
   state: GameState,
   attack: Attack,
   to: PlayerId,
 ): boolean {
   if (to === attack.target) return false;
-  if (!state.players.some((p) => p.id === to)) return false;
+  if (!state.players.some((p) => p.id === to && !p.away)) return false;
   return getCard(attack.card)?.canTarget?.(state, attack.target, to) ?? true;
 }
 

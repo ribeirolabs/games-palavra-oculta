@@ -99,6 +99,14 @@ const hitTarget = () => {
   return call?.[3];
 };
 
+/** The same game with these players away. */
+const away = (state: GameState, ...ids: string[]): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    ids.includes(p.id) ? { ...p, away: true } : p,
+  ),
+});
+
 describe("reverse", () => {
   it("is registered as a defense reaction that needs nothing", async () => {
     const registry = await vi.importActual<typeof import("./index")>("./index");
@@ -218,5 +226,11 @@ describe("reverse", () => {
     });
     expect(card.canPlay(state, "carla")).toBe(false);
     expect(card.canPlay(state, "bruno")).toBe(true);
+  });
+
+  it("can't send the attack back to a player who is away", () => {
+    const state = away(open(), "ana");
+    expect(reverseCard.canPlay(state, "bruno")).toBe(false);
+    expect(reduce(state, play("reverse"))).toBe(state);
   });
 });

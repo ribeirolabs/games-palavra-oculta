@@ -31,6 +31,9 @@ export const panel = tv({
     letterIcon: "",
     guessIcon: "",
     count: "font-ui font-bold",
+    /** An away player's chair, in the counters' place; on the TV, over the word. */
+    away: "text-iron-320",
+    awayIcon: "",
     marks: "flex flex-none items-center",
     /** Each mark owns the gap after it: `mark` to the next, `toName` for the last that stays. */
     mark: "relative flex flex-none",
@@ -38,14 +41,20 @@ export const panel = tv({
     // The design crops the curse art to 74 of its 80 units: it is drawn larger,
     // and the negative margin gives it the same room as the others.
     curse: "",
-    block: "text-wrong-255",
+    block: "",
     toll: "",
     pressure: "",
   },
   variants: {
     layout: { tv: {}, admin: {} },
     current: { true: {}, false: {} },
+    /** Out of the round, or away. */
     out: { true: {}, false: {} },
+    /** Out of the round keeps the Block's red; away greys every mark. */
+    away: {
+      true: { block: "text-iron-480" },
+      false: { block: "text-wrong-255" },
+    },
     /** Admin only: the attack's target, choosing a defense. */
     answering: { true: {}, false: {} },
     /** Admin only: the player guessing with Cut In. */
@@ -71,6 +80,8 @@ export const panel = tv({
         well: "h-24 gap-1 rounded-xl border border-ink px-1.5",
         empty: "h-19 w-11.25",
         counters: "m-auto flex-col gap-1.5",
+        away: "m-auto flex flex-col items-center gap-0.5 font-ui text-[30px]/[34px] font-bold",
+        awayIcon: "size-13.5",
         counter: "gap-2.5",
         letterBox: "w-[62px]",
         letterIcon: "size-11",
@@ -193,6 +204,8 @@ export const panel = tv({
         well: "gap-[3px] rounded-[7px] p-1",
         empty: "h-8.5 w-5.5",
         counters: "ml-auto flex-none gap-[7px]",
+        away: "ml-auto flex-none",
+        awayIcon: "size-5.5",
         counter: "gap-1",
         letterIcon: "size-[17px]",
         guessIcon: "h-[17px] w-[25px]",
@@ -359,6 +372,7 @@ export const panel = tv({
     layout: "tv",
     current: false,
     out: false,
+    away: false,
     answering: false,
     guessing: false,
     dense: false,

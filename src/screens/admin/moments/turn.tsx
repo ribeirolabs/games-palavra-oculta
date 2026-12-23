@@ -6,6 +6,7 @@ import { riseIn } from "../../../components/AdminMoment/variants";
 import { AdminTurn } from "../../../components/AdminTurn/AdminTurn";
 import { waitingOf } from "../../../components/StageFooter/wells";
 import { valueIconsOf } from "../../../components/ValueIcons/icons";
+import { letterWorth } from "../../../engine/letterWorth";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
@@ -59,6 +60,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       letters={view.letters}
       highlight={highlight}
       canCallLetters={canCallLetters}
+      letterWorth={letterWorth(view)}
       wordValue={view.wordValue}
       icons={valueIconsOf(view)}
       hand={player.hand}
