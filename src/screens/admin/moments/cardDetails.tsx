@@ -78,7 +78,11 @@ function Details({
                 {t("ui-admin-turn-controls.play")}
               </button>
               {cardPlay.closedReason !== undefined && (
-                <ClosedReason id={reasonId} reason={cardPlay.closedReason} />
+                <ClosedReason
+                  id={reasonId}
+                  card={cardPlay.reasonCard}
+                  reason={cardPlay.closedReason}
+                />
               )}
             </div>
           )}

@@ -1,5 +1,6 @@
 import { heldByHost } from "../engine/reduce";
 import type { HostView } from "../engine/types";
+import { isRefusable } from "../engine/view";
 import type { Dispatch } from "../storage/useGame";
 
 /**
@@ -19,14 +20,17 @@ export function useCardPlay(view: HostView, dispatch: Dispatch) {
     owner === view.turn?.player;
   if (!inTurnHand || card.faceDown) return null;
 
-  // Undefined for any other card, and for a bet already played.
-  const closedReason =
-    !waiting && card.card === "all-or-nothing"
+  const reasonCard = isRefusable(card.card) ? card.card : undefined;
+  // Undefined for a card with no reasons, and for a bet already played.
+  const closedReason = reasonCard
+    ? view.openCardRefusal
+    : !waiting && card.card === "all-or-nothing"
       ? view.allOrNothingClosed
       : undefined;
 
   return {
     closedReason,
+    reasonCard,
     disabled:
       !view.openCardPlayable ||
       view.pauseReasons.some((r) => heldByHost.includes(r)),

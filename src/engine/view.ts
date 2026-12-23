@@ -209,6 +209,13 @@ export function publicView(state: GameState): PublicView {
   };
 }
 
+/** The cards whose details say why they can't be played (owner decision 232). */
+const refusable = ["block", "toll", "pressure", "card-steal"] as const;
+export type RefusableCard = (typeof refusable)[number];
+
+export const isRefusable = (card: CardId): card is RefusableCard =>
+  (refusable as readonly CardId[]).includes(card);
+
 /** Face-up cards the acting player can play now, in hand order. */
 function playable(state: GameState): CardId[] {
   const { phase } = state;
@@ -236,21 +243,41 @@ function playable(state: GameState): CardId[] {
   return [];
 }
 
+/** The open card, when it is a face-up one in the turn player's hand. */
+function openTurnCard(
+  state: GameState,
+): { owner: PlayerId; card: CardId } | null {
+  const at = state.cardDetails;
+  // Not a Second Chance after a miss: the button is for the turn only.
+  if (!at || (at.kind ?? "hand") !== "hand" || state.phase.kind !== "turn")
+    return null;
+  const open = detailsCard(state, at);
+  // A face-down card always says no, so it hints at nothing. Nor a Cut In or a
+  // Pressure someone else could play now.
+  if (!open?.card.faceUp || open.owner !== state.turn?.player) return null;
+  return { owner: open.owner, card: open.card.card };
+}
+
 /** The turn player could play the open card if its details were closed. */
 function openCardPlayable(state: GameState): boolean {
-  const at = state.cardDetails;
-  if (!at || (at.kind ?? "hand") !== "hand") return false;
-  const open = detailsCard(state, at);
+  const open = openTurnCard(state);
   return (
     open !== null &&
-    // A face-down card always says no, so it hints at nothing.
-    open.card.faceUp &&
-    // Not a Cut In or a Pressure someone else could play now.
-    open.owner === state.turn?.player &&
-    // Not a Second Chance after a miss: the button is for the turn only.
-    state.phase.kind === "turn" &&
-    canPlayCard({ ...state, cardDetails: null }, open.owner, open.card.card)
+    canPlayCard({ ...state, cardDetails: null }, open.owner, open.card)
   );
+}
+
+/** screens.md, Other cards that can't be played. Asks the card's own rule. */
+function openCardRefusal(state: GameState): HostView["openCardRefusal"] {
+  const open = openTurnCard(state);
+  if (!open || !isRefusable(open.card)) return null;
+  const card = getCard(open.card);
+  if (!card || card.canPlay(state, open.owner)) return null;
+  const allPresent = {
+    ...state,
+    players: state.players.map((p) => ({ ...p, away: false })),
+  };
+  return card.canPlay(allPresent, open.owner) ? "onlyAway" : "noTarget";
 }
 
 function targets(state: GameState): PlayerId[] {
@@ -279,6 +306,7 @@ export function hostView(state: GameState): HostView {
     word: state.round?.word ?? "",
     playable: playable(state),
     openCardPlayable: openCardPlayable(state),
+    openCardRefusal: openCardRefusal(state),
     targets: targets(state),
     cutIn: state.players
       .filter((p) => canPlayCard(state, p.id, "cut-in"))
