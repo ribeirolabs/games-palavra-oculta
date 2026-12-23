@@ -18,7 +18,7 @@ Milestone: 🎯 **PLAYABLE** in **wave 5**, once `screen-single`, `screen-lobby`
 | [Wave 6](roadmap/wave-6.md) | 0     | 52   |
 | [Wave 7](roadmap/wave-7.md) | 0     | 30   |
 | [Wave 8](roadmap/wave-8.md) | 0     | 6    |
-| [Wave 9](roadmap/wave-9.md) | 6     | 3    |
+| [Wave 9](roadmap/wave-9.md) | 9     | 4    |
 | [Later](roadmap/later.md)   | 1     | 48   |
 
 - **Open only the wave you need,** and only its "To do" section. To read one task, find its heading: `grep -n -A 8 "^### <id>" docs/plans/roadmap/*.md`.
@@ -90,7 +90,6 @@ Found during wave 6. Not tasks yet.
 - **Story `Rules` in `src/hooks/useSounds.stories.tsx` fails.** Its expected list for the letter that ends the round lacks the round end's sounds. The game is fine. (sound-card-arrive, 2026-12-21)
 - **Move `ARRIVES_AT` (0.45 s)** from `src/sounds/cues.ts` to `AN/anim-earn-card.timing.ts` once fix-streak-card-dismiss is merged. (sound-card-arrive, 2026-12-21)
 - **A lifted Block leaves late.** If the last shop buy starts the round and a letter is called while the shop scene still plays, the Block stays several seconds before its exit (`AN/mark-exit.timing.ts`). Cosmetic. (anim-mark-exit, 2026-12-21)
-- **"Letra vale ×2" while cursed.** The host panel still shows it, though the letter earns nothing. Told to the owner, not decided (ui-tile-points, 2026-12-21).
 - **Cancelar's first 0.55 s on an attack from a hand of four.** The card name jumps slightly because the cancel copy starts at scale 1 (`AN/anim-cancel-play.tsx`). Fix: start from the narrow scale times 1 - reached(FLY_UP). (double-whole-turn, 2026-12-20)
 - **Rename "waiting" Double to "active".** The code still says it: `waitingDouble`, `ui-double-waiting`, the `DoubleWaiting` stories, the `waiting-double` data-part, `moment.ts:29`. A later cleanup. (double-whole-turn, 2026-12-20)
 - **Story `PlayerPanel/AdminDense` fails**, also on `main`.

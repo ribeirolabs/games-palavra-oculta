@@ -200,3 +200,14 @@ export function leaveShop(
   const index = at !== -1 && at < phase.index ? phase.index - 1 : phase.index;
   return { ...removed, phase: { ...phase, order, index } };
 }
+
+/**
+ * The host marks `player` away, or back when `away` is false, during the shop.
+ * Refuses both for now by returning `state`; sit-out-getting fills it in.
+ */
+export const awayInShop: (
+  state: GameState,
+  player: PlayerId,
+  away: boolean,
+  meta: ActionMeta,
+) => GameState = (state) => state;

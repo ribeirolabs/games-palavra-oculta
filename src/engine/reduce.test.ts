@@ -85,6 +85,14 @@ describe("reduce", () => {
     const state = makeState();
     expect(reduce(state, undo)).toBe(state);
   });
+
+  it.each(["playerAway", "playerBack"] as const)(
+    "%s leaves the state unchanged for now",
+    (type) => {
+      const state = makeState();
+      expect(reduce(state, { type, player: "ana", ...meta })).toBe(state);
+    },
+  );
 });
 
 // rules.md, Turns: the game refuses player moves while the host holds it.
@@ -111,6 +119,8 @@ const hostActions: ActionInput[] = [
   { type: "endGame" },
   { type: "nextRound" },
   { type: "playerLeaves", player: "bruno" },
+  { type: "playerAway", player: "bruno" },
+  { type: "playerBack", player: "bruno" },
   { type: "playerJoins", name: "dani" },
   { type: "setScreenMode", mode: "split" },
   { type: "setTickSeconds", seconds: 5 },

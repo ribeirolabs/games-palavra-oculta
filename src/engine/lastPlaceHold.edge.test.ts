@@ -107,6 +107,8 @@ describe("nothing but Continuar moves the game during the hold", () => {
     | "openCardDetails"
     | "closeCardDetails"
     | "playerLeaves"
+    | "playerAway"
+    | "playerBack"
     | "playerJoins"
     | "setScreenMode"
     | "setTickSeconds";
