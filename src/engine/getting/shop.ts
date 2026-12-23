@@ -1,4 +1,5 @@
 import { config } from "../config";
+import { closeDetails } from "../actions/playerLeaves";
 import { nextStarter } from "../actions/startRound";
 import { reduce } from "../reduce";
 import { holdTurnTimer, startTimer } from "../timer";
@@ -9,6 +10,10 @@ import type { GiveCards } from "./index";
 // each player in turn order buys one card or skips, with 15 seconds each. A
 // player who can't afford the cheapest option gets a turn with no clock, where
 // only Pular moves on (owner decision 215).
+//
+// screens.md, Player away: an away player gets no turn. They stay in the
+// shop's `order` only while their seat hasn't passed, so they can still shop
+// if they come back in time. During the notice, a broke one always stays.
 
 /** The lowest shop price, as the host set it in the lobby. */
 function cheapest(state: GameState): number {
@@ -19,6 +24,24 @@ function cheapest(state: GameState): number {
 function broke(state: GameState, id: PlayerId): boolean {
   const player = state.players.find((p) => p.id === id);
   return player !== undefined && player.score < cheapest(state);
+}
+
+const isAway = (state: GameState, id: PlayerId): boolean =>
+  state.players.find((p) => p.id === id)?.away === true;
+
+/**
+ * A payer still to shop went, away or for good, and only broke players are
+ * left among `rest`, the seats from the current one on (owner decision 215).
+ */
+function onlyBrokeLeft(
+  before: GameState,
+  after: GameState,
+  gone: PlayerId,
+  rest: PlayerId[],
+): boolean {
+  if (isAway(before, gone) || broke(before, gone)) return false;
+  const present = rest.filter((id) => !isAway(after, id));
+  return present.length > 0 && present.every((id) => broke(after, id));
 }
 
 /**
@@ -90,7 +113,7 @@ export const openShop: GiveCards = (state, meta) => {
   const ids = state.players.map((p) => p.id);
   const start = Math.max(0, ids.indexOf(nextStarter(state)));
   const order = [...ids.slice(start), ...ids.slice(0, start)];
-  if (state.players.every((p) => broke(state, p.id))) {
+  if (state.players.every((p) => p.away || broke(state, p.id))) {
     return showNotice(state, order);
   }
   return seatFrom(
@@ -118,8 +141,8 @@ export function nextShopper(
 
 /**
  * The player at `index` gets the turn: with the 15 seconds, or with no clock
- * when broke, where only Pular moves on (owner decision 215). Past the end,
- * the round starts.
+ * when broke, where only Pular moves on (owner decision 215). Away players
+ * from there on are passed and leave the order. Past the end, the round starts.
  */
 function seatFrom(
   state: GameState,
@@ -130,11 +153,14 @@ function seatFrom(
 ): GameState {
   const { phase } = state;
   if (phase.kind !== "shop") return state;
-  const id = phase.order[index];
+  const rest = phase.order.slice(index);
+  const passed = rest.findIndex((id) => !isAway(state, id));
+  const id = rest[passed];
   if (id === undefined) return endShop(state, meta, closeMs);
+  const order = [...phase.order.slice(0, index), ...rest.slice(passed)];
   const seated: GameState = {
     ...state,
-    phase: { ...phase, index, option: null },
+    phase: { kind: "shop", order, index, option: null },
   };
   return broke(state, id)
     ? { ...seated, countdown: null }
@@ -180,12 +206,9 @@ export function leaveShop(
   if (phase.kind !== "shop") return removed;
   const at = phase.order.indexOf(player);
   const order = phase.order.filter((id) => id !== player);
-  const rest = order.slice(phase.index);
   if (
-    !broke(before, player) &&
     at >= phase.index &&
-    rest.length > 0 &&
-    rest.every((id) => broke(removed, id))
+    onlyBrokeLeft(before, removed, player, order.slice(phase.index))
   ) {
     return showNotice(removed, order);
   }
@@ -202,12 +225,49 @@ export function leaveShop(
 }
 
 /**
- * The host marks `player` away, or back when `away` is false, during the shop.
- * Refuses both for now by returning `state`; sit-out-getting fills it in.
+ * The host marks `player` away, or back when `away` is false, during the shop
+ * (screens.md, Player away). `state` still has the flag as it was.
  */
-export const awayInShop: (
+export function awayInShop(
   state: GameState,
   player: PlayerId,
   away: boolean,
   meta: ActionMeta,
-) => GameState = (state) => state;
+): GameState {
+  const { phase } = state;
+  if (phase.kind !== "shop") return state;
+  const { order, index } = phase;
+  const at = order.indexOf(player);
+  const marked = closeDetails(
+    {
+      ...state,
+      players: state.players.map((p) => {
+        if (p.id !== player) return p;
+        if (away) return { ...p, away };
+        const present = { ...p };
+        delete present.away;
+        return present;
+      }),
+    },
+    meta.now,
+  );
+  if (away) {
+    // The notice hides whose seat has passed, but not from a payer: they would
+    // still be shopping. A broke player keeps the seat for a reopened shop.
+    if (phase.nobodyCanBuy && broke(state, player)) return marked;
+    // On their turn or after it, the seat has passed: as when they leave.
+    if (at <= index) return leaveShop(state, marked, player, meta);
+    return onlyBrokeLeft(state, marked, player, order.slice(index))
+      ? showNotice(marked, order)
+      : marked;
+  }
+  if (!phase.nobodyCanBuy || at === -1 || broke(marked, player)) return marked;
+  // Owner decision 238: the shop reopens on their turn. That passes the seats
+  // before theirs, so whoever is still away there leaves the order.
+  const before = order.slice(0, at).filter((id) => !isAway(marked, id));
+  return seatFrom(
+    { ...marked, phase: { ...phase, order: [...before, ...order.slice(at)] } },
+    before.length,
+    meta,
+  );
+}
