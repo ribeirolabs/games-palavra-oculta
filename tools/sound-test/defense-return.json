@@ -1,0 +1,39 @@
+{
+  "scene": "Reverso",
+  "sounds": [
+    {
+      "file": "defense-return",
+      "label": "Defense",
+      "start": 5,
+      "level": 0.6,
+      "names": {
+        "1": "glance and whoosh",
+        "2": "glance and whoosh",
+        "3": "parry, whoosh back, drum, kalimba",
+        "4": "parry, whoosh back, drum, kalimba",
+        "5": "attack-hit impact, swing reversed"
+      },
+      "at": [8.08]
+    },
+    {
+      "file": "card-turn",
+      "label": "Reverse card spins",
+      "level": 0.4,
+      "at": [8.16]
+    },
+    { "file": "click", "label": "Clicks", "level": 0.24, "at": [0.32, 7.3] },
+    { "file": "card-play", "label": "Card played", "level": 0.4, "at": [0.4] },
+    {
+      "file": "attack-open",
+      "label": "Attack opens",
+      "level": 0.6,
+      "at": [1.19]
+    },
+    {
+      "file": "attack-warning",
+      "label": "Countdown opens",
+      "level": 0.5,
+      "at": [3.45]
+    }
+  ]
+}

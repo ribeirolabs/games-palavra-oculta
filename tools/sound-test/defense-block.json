@@ -1,0 +1,43 @@
+{
+  "scene": "Escudo",
+  "sounds": [
+    {
+      "file": "defense-block",
+      "label": "Defense",
+      "level": 0.6,
+      "names": {
+        "1": "iron clang",
+        "2": "iron clang",
+        "3": "clang, drum, major chord",
+        "4": "clang, drum, major chord",
+        "5": "attack-hit impact, higher"
+      },
+      "at": [8.08],
+      "start": 2
+    },
+    {
+      "file": "click",
+      "label": "Clicks",
+      "level": 0.24,
+      "at": [0.32, 7.3]
+    },
+    {
+      "file": "card-play",
+      "label": "Card played",
+      "level": 0.4,
+      "at": [0.4]
+    },
+    {
+      "file": "attack-open",
+      "label": "Attack opens",
+      "level": 0.6,
+      "at": [1.19]
+    },
+    {
+      "file": "attack-warning",
+      "label": "Countdown opens",
+      "level": 0.5,
+      "at": [3.45]
+    }
+  ]
+}

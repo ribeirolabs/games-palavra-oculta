@@ -1,0 +1,48 @@
+{
+  "scene": "Captura",
+  "sounds": [
+    {
+      "file": "defense-capture",
+      "label": "Defense",
+      "level": 0.6,
+      "names": {
+        "1": "trap and lock",
+        "2": "trap and lock",
+        "3": "caught, drum, two notes up",
+        "4": "caught, drum, two notes up",
+        "5": "low hit, blade sheathed",
+        "6": "air sucked into a vortex, pop",
+        "7": "air sucked into a vortex, pop",
+        "8": "air sucked in, thump, marimba note",
+        "9": "air sucked in, thump, marimba note",
+        "10": "attack-hit impact backwards"
+      },
+      "at": [8.08],
+      "start": 8
+    },
+    {
+      "file": "click",
+      "label": "Clicks",
+      "level": 0.24,
+      "at": [0.32, 7.3]
+    },
+    {
+      "file": "card-play",
+      "label": "Card played",
+      "level": 0.4,
+      "at": [0.4]
+    },
+    {
+      "file": "attack-open",
+      "label": "Attack opens",
+      "level": 0.6,
+      "at": [1.19]
+    },
+    {
+      "file": "attack-warning",
+      "label": "Countdown opens",
+      "level": 0.5,
+      "at": [3.45]
+    }
+  ]
+}
