@@ -259,8 +259,8 @@ export function awayInShop(
       : marked;
   }
   if (!phase.nobodyCanBuy || at === -1 || broke(marked, player)) return marked;
-  // Someone can buy after all, so the shop reopens on their turn. That passes
-  // the seats before theirs, so whoever is still away there leaves the order.
+  // Owner decision 238: the shop reopens on their turn. That passes the seats
+  // before theirs, so whoever is still away there leaves the order.
   const before = order.slice(0, at).filter((id) => !isAway(marked, id));
   return seatFrom(
     { ...marked, phase: { ...phase, order: [...before, ...order.slice(at)] } },
