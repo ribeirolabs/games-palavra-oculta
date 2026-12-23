@@ -8,6 +8,7 @@
 
 **Not in the roadmap's list:**
 
+- `src/components/GameMenu/GameMenu.tsx`: `"shop"` leaves the `awayBlocked` type and its note.
 - `src/components/GameMenu/GameMenu.stories.tsx`: its `AwayOffInShop` story checks the grey this task removes.
 - `src/engine/actions/playerAway.test.ts`: its test that the shop refuses both actions "for now" goes.
 
@@ -32,13 +33,17 @@ Waits for sit-out-engine and sit-out-menu. Merge main in first. Every check is "
    - **Away, seat not reached yet:** set the flag and keep the seat. If they could pay and only broke present players are left from the current turn on, the notice comes up.
    - **Away on their own turn, or after it:** set the flag and take the seat out of the order, through `leaveShop`. On their own turn they pay nothing, a chosen option is dropped, and the next shopper gets the turn with a full clock, or the notice comes up, or the round starts. After their turn nothing else changes.
    - **Back:** clear the flag. If their seat is still in the order, the turn reaches them later. The current shopper and clock don't change.
-   - **Back during the "nobody can buy" notice:** if their seat is still in the order and they can pay, the notice is no longer true, so the shop reopens on their turn. Broke players after them get their usual turn. Otherwise the notice stays.
-5. **`gameMenu.ts`:** delete the shop line of `awayBlocked` and `"shop"` from its type if nothing else uses it. `addBlocked` keeps its own shop reason. The story becomes `AwayWorksInShop`: every box enabled, no note.
+   - **Back during the "nobody can buy" notice:** if their seat is still in the order and they can pay, the notice is no longer true, so the shop reopens on their turn. Broke players before them get no turn, and those after them get their usual one. Reopening passes the seats before theirs, so away players there leave the order. Otherwise the notice stays.
+5. **`gameMenu.ts`:** delete the shop line of `awayBlocked`, and in `GameMenu.tsx` its `"shop"` type member and note. `addBlocked` keeps its own shop reason. The story becomes `AwayWorksInShop`: every box enabled, no note.
 
 ## Two details that follow from the rules
 
 - The starter goes away mid-shop: the round starts with the next present player, since `startRound` asks `nextStarter` again.
 - The player whose round it was to start is away when the shop opens, then comes back during it: their seat is last in that shop's order, so they still get a shop turn, and they start the round because they are present when it starts (owner decision 233).
+
+## Clocks
+
+No scene wait is carried over when a shopper goes away. The host marks players from the menu, which stops the clock and drops any wait (owner decision 227), so the next shopper has the full 15 seconds once it closes. The same goes for the round's first turn.
 
 ## Tests
 
@@ -48,7 +53,7 @@ Named after their rules. The shop's go through `reduce` with real actions, in a 
 - **Joining:** the score ignores away players.
 - **Order:** the shop skips away players, at the start, in the middle and at the end; an away payer doesn't stop "nobody can buy".
 - **Away:** on the current turn it moves on, pays nothing and drops a chosen option, with a full clock for the next; it shows the notice when only broke players are left; the last shopper going away starts the round, also when only away players sit after them. Before their seat, the current clock doesn't change; the last payer going away then shows the notice. After their turn, nothing moves.
-- **Back:** before their seat they get a shop turn, after it they don't, and neither does someone who went away on their own turn. During the notice, a payer reopens the shop, a broke player doesn't, and a payer whose seat passed doesn't.
+- **Back:** before their seat they get a shop turn, after it they don't, and neither does someone who went away on their own turn. During the notice, a payer reopens the shop, a broke player doesn't, and a payer whose seat passed doesn't. With two away payers, the second one coming back first passes the first one's seat, also if the notice then returns.
 - **Leaving:** removing an away payer mid-shop doesn't bring up the notice.
 - **Round start:** never refused with two present players; both starter details above.
 - **Pause and details:** under the menu's pause the next clock starts stopped; open card details close.
