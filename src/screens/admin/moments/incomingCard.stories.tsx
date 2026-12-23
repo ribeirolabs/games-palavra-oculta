@@ -83,8 +83,8 @@ const shown = (state?: Partial<GameState>) =>
   waiting("remove-1-letter", { players: room(), ...state });
 
 /** Every action goes through the engine, with the same draw on every run. */
-function Live() {
-  const [state, setState] = useState(() => game());
+function Live({ start = game }: { start?: () => GameState }) {
+  const [state, setState] = useState(start);
   return (
     <AdminScreen
       state={state}
@@ -118,7 +118,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The choice shows at once, disabled until the TV's reveal would end. */
+/** Only who earned a card shows at once; the card and its choice wait for the TV's reveal. */
 export const LiveStreakFullHand: Story = {
   render: () => <Live />,
   play: async ({ canvasElement }) => {
@@ -128,17 +128,12 @@ export const LiveStreakFullHand: Story = {
         name: t("ui-alphabet.callAdmin", { letter: "I" }),
       }),
     );
-    await expect(canvas.getByText("Qual carta sai?")).toBeVisible();
+    await expect(canvasElement).toHaveTextContent("Nina ganhou uma carta");
+    await expect(canvas.queryByText("Qual carta sai?")).toBeNull();
+    await canvas.findByText("Qual carta sai?", {}, { timeout: 10_000 });
     await expect(optionsIn(canvasElement)).toHaveLength(4);
     for (const option of optionsIn(canvasElement))
-      await expect(option).toBeDisabled();
-    await waitFor(
-      () => {
-        for (const option of optionsIn(canvasElement))
-          if (option.matches(":disabled")) throw new Error("still disabled");
-      },
-      { timeout: 10_000 },
-    );
+      await expect(option).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: /^Sai Raio-X/ }));
     await expect(
       await canvas.findByRole("button", { name: /^Pausar/ }),
@@ -334,5 +329,28 @@ export const HeldStreakCard: Story = {
       pending: 7,
       discard: 1,
     });
+  },
+};
+
+/** The held card itself waits for the TV's reveal, as its Continuar does. */
+export const LiveHeldStreakCard: Story = {
+  render: () => <Live start={() => game({ players: room() })} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Continuar and, once shown, the new card.
+    const moment = () =>
+      continueIn(canvasElement).parentElement!.querySelectorAll("button");
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: t("ui-alphabet.callAdmin", { letter: "I" }),
+      }),
+    );
+    await expect(canvasElement).toHaveTextContent("Nina ganhou uma carta");
+    await expect(continueIn(canvasElement)).toBeDisabled();
+    await expect(moment()).toHaveLength(1);
+    await waitFor(() => expect(continueIn(canvasElement)).toBeEnabled(), {
+      timeout: 10_000,
+    });
+    await expect(moment()).toHaveLength(2);
   },
 };
