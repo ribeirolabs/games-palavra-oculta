@@ -79,6 +79,12 @@ describe("playerJoins", () => {
     expect(join(roundEndState([12, 5, 9])).players[3]!.score).toBe(5);
   });
 
+  it("a joiner's score ignores away players", () => {
+    const state = roundEndState([12, 5, 9]);
+    state.players[1]!.away = true;
+    expect(join(state).players[3]!.score).toBe(9);
+  });
+
   it("a tie for last gives that score", () => {
     expect(join(roundEndState([7, 7, 10])).players[3]!.score).toBe(7);
   });

@@ -8,14 +8,17 @@ import type { GiveCards } from "./index";
 /**
  * Who gets the last-place card before the next round, from round 2 on:
  * everyone tied for last, nobody when every score is equal. A player who
- * joined is left out until they have played one full round.
+ * joined is left out until they have played one full round, and an away one
+ * while they are away.
  * `state.roundNumber` is the round just played.
  */
 export function lastPlaceRecipients(state: GameState): PlayerId[] {
   const upcoming = state.roundNumber + 1;
   if (upcoming < config.lastPlaceFromRound) return [];
 
-  const eligible = state.players.filter((p) => p.joinedRound + 2 <= upcoming);
+  const eligible = state.players.filter(
+    (p) => !p.away && p.joinedRound + 2 <= upcoming,
+  );
   const lowest = Math.min(...eligible.map((p) => p.score));
   const last = eligible.filter((p) => p.score === lowest);
   if (eligible.length < 2 || last.length === eligible.length) return [];

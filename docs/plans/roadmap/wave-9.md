@@ -8,14 +8,6 @@ A task that needs a design writes to the design inbox while planning; building w
 
 ## To do
 
-### sit-out-getting
-
-- **Goal:** Away players and getting cards. The rules ([screens.md, Player away](../../scope/screens.md#corrections-during-a-game)): no last-place card and no shop turn while away, and they are left out of the "who is last" comparison, the joiner's starting score included; a player back again can get the last-place card at once; no new starting hand on return. It fills in `awayInShop`: going away on your own shop turn skips it and pays nothing, with the "nobody can buy" check as `leaveShop` does; coming back mid-shop gives a shop turn if their seat hasn't passed. Coming back during the "nobody can buy" notice reopens the shop for a player who can pay (owner decision 238). It also lifts the menu's shop grey from sit-out-menu.
-- **Covers:** getting-cards.md (last place, card shop), screens.md (Player joins), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
-- **Files owned:** `G/last-place.ts`, `G/shop.ts` (`awayInShop` and the shop order) and their tests, `A/playerJoins.ts` (the last-place score) and its test, `S/gameMenu.ts` (lifting the shop grey only)
-- **Depends on:** sit-out-types, sit-out-engine (the shop order uses its `nextStarter`), sit-out-menu (same file: `S/gameMenu.ts`)
-- **Done when:** Tests, each named after its rule, show: an away player in last place gets no card and the next present one does; a player back again in last place gets it; a joiner's score ignores away players; the shop order skips away players; a player back before their seat gets a shop turn and one back after it doesn't; away on the current shop turn moves on, or shows the notice when only broke players are left; the last shopper going away starts the round, which never refuses with two present players; the same actions replay to the same game. The menu's away and back work in the shop. rules-tester joins.
-
 ### skip-word-menu
 
 - **Goal:** "Pular palavra" in the game menu, on the admin and the single screen, greyed when no word is in play, and while a full-hand choice or a card shown until Continuar waits.
@@ -33,6 +25,14 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
 
 ## Done
+
+### sit-out-getting
+
+- **Goal:** Away players and getting cards. The rules ([screens.md, Player away](../../scope/screens.md#corrections-during-a-game)): no last-place card and no shop turn while away, and they are left out of the "who is last" comparison, the joiner's starting score included; a player back again can get the last-place card at once; no new starting hand on return. It fills in `awayInShop`: going away on your own shop turn skips it and pays nothing, with the "nobody can buy" check as `leaveShop` does; coming back mid-shop gives a shop turn if their seat hasn't passed. Coming back during the "nobody can buy" notice reopens the shop for a player who can pay (owner decision 238). It also lifts the menu's shop grey from sit-out-menu.
+- **Covers:** getting-cards.md (last place, card shop), screens.md (Player joins), [screens.md, Player away](../../scope/screens.md#corrections-during-a-game)
+- **Files owned:** `G/last-place.ts`, `G/shop.ts` (`awayInShop` and the shop order) and their tests, `A/playerJoins.ts` (the last-place score) and its test, `S/gameMenu.ts` (lifting the shop grey only)
+- **Depends on:** sit-out-types, sit-out-engine (the shop order uses its `nextStarter`), sit-out-menu (same file: `S/gameMenu.ts`)
+- **Done when:** Tests, each named after its rule, show: an away player in last place gets no card and the next present one does; a player back again in last place gets it; a joiner's score ignores away players; the shop order skips away players; a player back before their seat gets a shop turn and one back after it doesn't; away on the current shop turn moves on, or shows the notice when only broke players are left; the last shopper going away starts the round, which never refuses with two present players; the same actions replay to the same game. The menu's away and back work in the shop. rules-tester joins.
 
 ### sit-out-menu
 

@@ -20,7 +20,7 @@ export interface MenuPlayer extends Pick<Player, "id" | "name"> {
   /** False when removing them would leave fewer than 2 present. */
   canRemove: boolean;
   /** Why they can't be marked away or back; undefined when they can. */
-  awayBlocked?: "podium" | "cutIn" | "shop" | "twoLeft" | "card";
+  awayBlocked?: "podium" | "cutIn" | "twoLeft" | "card";
 }
 
 export interface GameMenuProps {
@@ -73,8 +73,6 @@ function awayNote(players: MenuPlayer[]): ReactNode {
       return null;
     case "podium":
       return t("wire-game-menu.gameOver");
-    case "shop":
-      return t("ui-game-menu.addShop");
     case "card":
       return (
         <span className="flex gap-1 whitespace-nowrap">

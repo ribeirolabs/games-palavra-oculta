@@ -423,12 +423,12 @@ export const AwayOffInCutIn: Story = inGame(
   { boxes: [], remove: all, note: "Não durante o Fura-fila" },
 );
 
-export const AwayOffInShop: Story = inGame(
+export const AwayWorksInShop: Story = inGame(
   {
     turn: null,
     phase: { kind: "shop", order: ["p1"], index: 0, option: null },
   },
-  { boxes: [], remove: all, note: "Não durante as compras" },
+  { boxes: all, remove: all, note: null },
 );
 
 export const AwayOffAtPodium: Story = inGame(
