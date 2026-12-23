@@ -11,7 +11,7 @@ import { useRevealing } from "../../../hooks/useRevealing";
 import { t } from "../../../i18n";
 import type { Moment } from "../../moment";
 
-/** A held streak or prize card with Continuar, or "Qual carta sai?", in the center, disabled until the TV's reveal ends. Clicks only: no keys (screens.md, Admin keyboard). */
+/** A held streak or prize card with Continuar, or "Qual carta sai?", in the center. Until the TV's reveal ends it only says who earned a card, not which. Clicks only: no keys (screens.md, Admin keyboard). */
 const IncomingCard: Moment = ({ view, dispatch }) => {
   // Before the return: it must be mounted when the card arrives.
   const revealing = useRevealing(view);
@@ -36,7 +36,8 @@ const IncomingCard: Moment = ({ view, dispatch }) => {
   const name = player?.name ?? pending.player;
   const hand = player?.hand ?? [];
 
-  if (isHeldCard(pending, view.players))
+  const held = isHeldCard(pending, view.players);
+  if (held || revealing)
     return (
       <AdminMoment
         timer={null}
@@ -45,33 +46,43 @@ const IncomingCard: Moment = ({ view, dispatch }) => {
         subtitle={t(
           pending.source === "prize"
             ? "ui-incoming-card.prize"
-            : "ui-incoming-card.streak",
+            : pending.source === "lastPlace"
+              ? "ui-incoming-card.lastPlace"
+              : "ui-incoming-card.streak",
         )}
       >
         {/* Under the host's pause the engine refuses Continuar: resume first. */}
-        <button
-          type="button"
-          disabled={revealing || (locked && !resume)}
-          onClick={resume ?? (() => resolve(hand.length))}
-          className={`mt-1.5 ${adminButton({ size: "wide", tone: "gold", disabled: revealing || (locked && !resume) })}`}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="fill-current">
-            <path d="M7 4l13 8-13 8z" />
-          </svg>
-          {t("ui-host-controls.resume")}
-        </button>
-        <LastPlaceCards
-          cards={[
-            {
-              player: pending.player,
-              name,
-              card: pending.card,
-              at: { kind: "pending", id: pending.id },
-            },
-          ]}
-          layout="admin"
-          onOpenCard={openCard}
-        />
+        {held && (
+          <button
+            type="button"
+            disabled={revealing || (locked && !resume)}
+            onClick={resume ?? (() => resolve(hand.length))}
+            className={`mt-1.5 ${adminButton({ size: "wide", tone: "gold", disabled: revealing || (locked && !resume) })}`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="fill-current"
+            >
+              <path d="M7 4l13 8-13 8z" />
+            </svg>
+            {t("ui-host-controls.resume")}
+          </button>
+        )}
+        {!revealing && (
+          <LastPlaceCards
+            cards={[
+              {
+                player: pending.player,
+                name,
+                card: pending.card,
+                at: { kind: "pending", id: pending.id },
+              },
+            ]}
+            layout="admin"
+            onOpenCard={openCard}
+          />
+        )}
       </AdminMoment>
     );
 
