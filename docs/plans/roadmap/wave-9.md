@@ -16,6 +16,8 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Depends on:** skip-word-engine, sit-out-menu and sit-out-getting (same files). The plan writes to the design inbox (`inbox/design/skip-word-menu.md`); building waits for the answer
 - **Done when:** Stories show it enabled and greyed, and clicking it as designed sends `skipWord`. `pnpm test:stories` on `C/GameMenu`. design-reviewer joins.
 
+## Done
+
 ### card-refusal-reason
 
 - **Goal:** When the turn player's Block, Toll, Pressure or Card Steal can't be played, its card details say why in one line, with the look and place of All or Nothing's reason (`ClosedReason`). The plan writes the texts in Portuguese for the owner to approve. Only the card details: the admin's card row stays as it is.
@@ -23,8 +25,6 @@ A task that needs a design writes to the design inbox while planning; building w
 - **Files owned:** `E/types.ts` (one `HostView` field), `E/view.ts` (filling it) and its test, `S/cardPlay.ts`, `C/AdminTurn/ClosedReason.tsx` and its part of `C/AdminTurn/variants.ts`, `S/admin/moments/cardDetails.tsx`, `S/single/moments/cardDetails.tsx` and their stories, `src/i18n/pt-BR/card-refusal-reason.ts`
 - **Depends on:** sit-out-targets (same file: `E/view.ts`, and away players change who can be picked), skip-word-engine (same file: `E/types.ts`)
 - **Done when:** Tests, each named after its rule, show the reason for each of the four cards, none when the card can be played, and the right one when only away players are left to pick; stories on both screens show the longest text; All or Nothing's reasons are unchanged. `pnpm test:stories` on the two card details files. design-reviewer joins.
-
-## Done
 
 ### sit-out-getting
 
