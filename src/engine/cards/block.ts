@@ -20,7 +20,9 @@ const block: CardDefinition = {
   canTarget: (state, _from, target) => !blockOn(state, target),
 
   canPlay: (state, player) =>
-    state.players.some((p) => p.id !== player && !blockOn(state, p.id)),
+    state.players.some(
+      (p) => p.id !== player && !p.away && !blockOn(state, p.id),
+    ),
 
   play(state, { player }, _meta, choice) {
     if (choice?.kind !== "target") return state;

@@ -255,7 +255,7 @@ function openCardPlayable(state: GameState): boolean {
 
 function targets(state: GameState): PlayerId[] {
   const { phase } = state;
-  const ids = state.players.map((p) => p.id);
+  const ids = state.players.filter((p) => !p.away).map((p) => p.id);
   if (phase.kind === "choosingTarget") {
     const { player, card } = phase.play;
     const canTarget = getCard(card)?.canTarget;

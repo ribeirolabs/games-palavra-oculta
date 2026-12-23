@@ -47,6 +47,8 @@ export interface AdminTurnProps {
   highlight?: readonly Letter[];
   /** False once the player reached the wrong-letter limit. */
   canCallLetters: boolean;
+  /** `letterWorth(view)`, for "Letra vale"; hidden when undefined. */
+  letterWorth: number | undefined;
   /** `view.wordValue`, for "Vale 8". */
   wordValue: number;
   /** `valueIconsOf(view)`: the played cards, at its right. */
@@ -105,6 +107,7 @@ export function AdminTurn({
   letters,
   highlight,
   canCallLetters,
+  letterWorth,
   wordValue,
   icons,
   hand,
@@ -138,7 +141,6 @@ export function AdminTurn({
   /** The waiting cards' last place; -1 with none. */
   const last = Math.max(double?.slot ?? -1, bet?.slot ?? -1);
   const anyWaiting = last >= 0;
-  const badge = double && <DoubleBadge times={double.times} size="panel" />;
 
   return (
     <AdminMoment
@@ -190,10 +192,10 @@ export function AdminTurn({
             <div className={s.sectionTitle()}>
               {t("ui-admin-turn-controls.letters")}
             </div>
-            {badge && (
+            {letterWorth !== undefined && (
               <div className={s.letterWorth()}>
                 {t("ui-double-waiting.letterWorth")}
-                {badge}
+                <DoubleBadge times={letterWorth} size="panel" />
               </div>
             )}
             <div className={s.legend()}>

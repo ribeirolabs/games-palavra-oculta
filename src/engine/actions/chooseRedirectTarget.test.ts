@@ -119,6 +119,14 @@ const defend = (
 const hand = (state: GameState, id: string) =>
   state.players.find((p) => p.id === id)!.hand;
 
+/** The same game with these players away. */
+const away = (state: GameState, ...ids: string[]): GameState => ({
+  ...state,
+  players: state.players.map((p) =>
+    ids.includes(p.id) ? { ...p, away: true } : p,
+  ),
+});
+
 describe("chooseRedirectTarget", () => {
   it("reveals the new target's defenses", () => {
     const state = deflected({ carla: [toHeldCard("shield")] });
@@ -183,6 +191,13 @@ describe("chooseRedirectTarget", () => {
     const state = deflected({}, { ...base, card: "toll" }, ["carla"]);
     expect(reduce(state, choose("carla"))).toBe(state);
     expect(reduce(state, choose("dani"))).not.toBe(state);
+  });
+
+  it("refuses an away player until they are back", () => {
+    const state = deflected();
+    const gone = away(state, "carla");
+    expect(reduce(gone, choose("carla"))).toBe(gone);
+    expect(reduce(state, choose("carla")).phase).toEqual({ kind: "turn" });
   });
 
   it("is refused outside the redirect step", () => {

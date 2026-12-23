@@ -40,7 +40,9 @@ const pressure: CardDefinition = {
   canTarget: (state, _from, target) => !underPressure(state, target),
 
   canPlay: (state, player) =>
-    state.players.some((p) => p.id !== player && !underPressure(state, p.id)),
+    state.players.some(
+      (p) => p.id !== player && !p.away && !underPressure(state, p.id),
+    ),
 
   play(state, { player }, { now }, choice) {
     if (choice?.kind !== "target") return state;
