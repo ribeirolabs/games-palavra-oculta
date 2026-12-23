@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { config } from "../../engine/config";
 import type { Player, PlayerId, ScreenMode } from "../../engine/types";
 import { t } from "../../i18n";
+import { AwayIcon } from "../PlayerPanel/icons";
 import { TickSeconds } from "../Segmented/TickSeconds";
 import {
   checkbox,
@@ -314,17 +315,8 @@ export function GameMenu({
                   </span>
                   {player.away && (
                     <span className={r.away()}>
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 80 80"
-                        className="size-4"
-                      >
-                        <path
-                          fill="currentColor"
-                          d="M24 4h32a6 6 0 0 1 6 6v30H18V10a6 6 0 0 1 6-6zM14 44h52a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5v-6a5 5 0 0 1 5-5zM16 60h10v16H16zM54 60h10v16H54z"
-                        />
-                      </svg>
-                      {t("sit-out-menu.away")}
+                      <AwayIcon className="size-4" />
+                      {t("sit-out-look.away")}
                     </span>
                   )}
                   {player.id === currentPlayer && (
