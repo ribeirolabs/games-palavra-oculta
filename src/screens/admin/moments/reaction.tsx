@@ -34,6 +34,7 @@ function Countdown({
   countdown,
 }: MomentProps & { attack: Attack; countdown: PublicTimer }) {
   const now = useNow();
+  const { pauseReasons } = view;
   return (
     <AdminCountdown
       attack={attack}
@@ -43,11 +44,17 @@ function Countdown({
       now={now}
       playable={view.playable}
       // The engine refuses both answers under these pauses.
-      locked={view.pauseReasons.some((r) => heldByHost.includes(r))}
+      locked={pauseReasons.some((r) => heldByHost.includes(r))}
       onDefend={(card) => dispatch({ type: "playDefense", card })}
       onLetThrough={() => dispatch({ type: "letAttackThrough" })}
       onOpenAttack={() =>
         dispatch({ type: "openCardDetails", details: { kind: "attack" } })
+      }
+      onResume={
+        pauseReasons.includes("manual")
+          ? () =>
+              dispatch({ type: "setPause", reason: "manual", paused: false })
+          : undefined
       }
     />
   );

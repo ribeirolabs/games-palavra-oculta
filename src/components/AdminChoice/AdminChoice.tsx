@@ -96,6 +96,8 @@ export interface AdminCountdownProps {
   onDefend: (card: DefenseCardId) => void;
   onLetThrough: () => void;
   onOpenAttack?: () => void;
+  /** Continuar, under the host's own pause. */
+  onResume?: () => void;
 }
 
 /** "Davi vai se defender?": one button per face-up defense, and Deixar passar. */
@@ -110,6 +112,7 @@ export function AdminCountdown({
   onDefend,
   onLetThrough,
   onOpenAttack,
+  onResume,
 }: AdminCountdownProps) {
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? id;
   const last = attack.chain.at(-1);
@@ -146,7 +149,12 @@ export function AdminCountdown({
         />
       }
       subtitle={subtitle}
-      actions={turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
+      actions={
+        <>
+          {turnTimer && <TurnPaused turnTimer={turnTimer} now={now} />}
+          {onResume && <ResumeButton onClick={onResume} />}
+        </>
+      }
     >
       <div className={s.body()}>
         <Lead

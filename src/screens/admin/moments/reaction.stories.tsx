@@ -351,11 +351,20 @@ export const MenuHeldPick: Story = {
   },
 };
 
-/** The host's pause. The countdown has no Continuar yet (`AdminCountdown` takes none). */
+/** The host's pause: no answers until Continuar. */
 export const Paused: Story = {
   args: { setup: { path: "countdown", pause: "manual" }, dispatch: fn() },
   play: async ({ canvasElement, args }) => {
     await off(canvasElement, args.dispatch, ...answers);
+    await click(canvasElement, "Continuar");
+    await expect(args.dispatch).toHaveBeenCalledWith({
+      type: "setPause",
+      reason: "manual",
+      paused: false,
+    });
+    for (const name of answers)
+      await expect(button(canvasElement, name)).toBeEnabled();
+    await noResume(canvasElement);
   },
 };
 
@@ -384,9 +393,14 @@ const pageAt = (
   globals: at(size),
   play: ({ canvasElement }) => expectPage(canvasElement),
 });
-const countdown: ReactionSetup = { path: "countdown", hands: { davi: three } };
+const countdown: ReactionSetup = {
+  path: "countdown",
+  hands: { davi: three },
+  pause: "manual",
+};
 const pausedPick: ReactionSetup = { path: "pick", pause: "manual" };
 
+/** Continuar sits beside the turn's paused time. */
 export const Page1024x768: Story = pageAt("1024x768", countdown);
 export const Page1440x900: Story = pageAt("1440x900", countdown);
 export const Page960x600: Story = pageAt("960x600", countdown);
