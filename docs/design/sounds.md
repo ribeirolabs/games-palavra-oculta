@@ -1,6 +1,6 @@
 # Sounds
 
-Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the click, the right and the wrong letter, the right and the wrong word guess, the streaks, the tiles and cards that turn over, the turn change, the cards played, the letters a card removes, a boost landing, a card that helps its player, new cards, an attack's board opening, a defense countdown opening, an attack that lands, the timer, and the start and the end of a round someone won so far.
+Every sound the game needs, when it plays, and the ElevenLabs prompt that makes it. The files that are ready are in [`src/sounds/`](../../src/sounds/). The game plays only the click, the right and the wrong letter, the right and the wrong word guess, the streaks, the tiles and cards that turn over, the turn change, the cards played, the letters a card removes, a letter a card bans, a boost landing, a card that helps its player, new cards, an attack's board opening, a defense countdown opening, an attack that lands, the timer, and the start and the end of a round someone won so far.
 
 ## Feel
 
