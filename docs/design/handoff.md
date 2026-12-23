@@ -51,6 +51,7 @@ To change an existing screen, edit its `.html` here and render a new `.jpg` with
 ### How states are shown
 
 - **Disabled:** stays visible, never hidden, so the layout doesn't jump. It uses the `off` button style. It is flat, grey and at 60% opacity (owner decision 35), also when a pause, the menu or the word peek disables it. The control line's quiet commands have no frame, so they only get the grey `#8a9390` and the 60%, keycaps included. Only the Cut In banner's buttons are dashed and at `opacity: .45` while paused.
+- **An alphabet that can't be called** (design session, 2026-12-23; at the wrong-letter limit, and under a pause, the menu or the word peek): uncalled letters take the `off` look (flat `#151817`, `#343a39` border, grey `#8a9390` letter, no drop shadow, 60%), on the admin and the single screen alike. Called right, called wrong and banned letters keep their full looks, because they still inform. On the single screen they are not the TV's read-only wells, which mean the screen never takes letters. The Cut In paused frames and the paused letter pick keep their whole-board fades. Rejected: fading the whole alphabet under a pause (it hides what the table is reading), and a separate look for the limit.
 - **Paused:** greyed. Panels become flat `#1a1d1c` with a grey border, text goes grey, and the timer ring turns grey. A gold "Continuar" (Espaço) is the one live control. Countdowns show "parado".
 - **Colors carry meaning, and nothing else uses them:**
 
