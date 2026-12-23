@@ -2,15 +2,7 @@ import { config, startingCards, tickSeconds } from "../../engine/config";
 import type { Settings, ShopOption } from "../../engine/types";
 import { t } from "../../i18n";
 import { TickSeconds } from "../Segmented/TickSeconds";
-import {
-  chevron,
-  priceLabel,
-  prices,
-  row,
-  stepButton,
-  stepper,
-  summary,
-} from "./variants";
+import { chevron, priceLabel, prices, row, stepper, summary } from "./variants";
 
 // getting-cards.md: a streak is 3 to 5 correct letters. lobby.ts keeps its 3
 // private, and config.streakLength.default is 3 only by coincidence.
@@ -167,7 +159,7 @@ function Stepper({
       <button
         type="button"
         aria-label={t("ui-lobby-more-options.decrease")}
-        className={stepButton()}
+        className={s.button()}
         disabled={value <= min}
         onClick={() => onChange(value - 1)}
       >
@@ -177,7 +169,7 @@ function Stepper({
       <button
         type="button"
         aria-label={t("ui-lobby-more-options.increase")}
-        className={stepButton()}
+        className={s.button()}
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
