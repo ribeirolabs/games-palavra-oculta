@@ -388,7 +388,7 @@ describe("turn cards at any point of the turn", () => {
     expect(
       at(called, late, { type: "playCard", player: "bruno", card: "cut-in" })
         .phase,
-    ).toEqual({ kind: "cutInGuess", player: "bruno" });
+    ).toMatchObject({ kind: "cutInGuess", player: "bruno" });
   });
 
   it("at the wrong-letter limit after Second Chance, a card and an attack can be played", () => {

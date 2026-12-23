@@ -16,9 +16,9 @@ const cutIn: CardDefinition = {
 
   canPlay: (state) => state.round !== null,
 
-  play: (state, { player }, { now }) =>
+  play: (state, { player, roundsLeft }, { now }) =>
     setPauseReason(
-      { ...state, phase: { kind: "cutInGuess", player } },
+      { ...state, phase: { kind: "cutInGuess", player, roundsLeft } },
       "reaction",
       true,
       now,

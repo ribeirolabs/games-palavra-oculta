@@ -75,7 +75,7 @@ describe("which plays are announced", () => {
     expect(saved.events).toEqual([]);
 
     const cutIn = act(start, play("cut-in", "bruno"));
-    expect(cutIn.phase).toEqual({ kind: "cutInGuess", player: "bruno" });
+    expect(cutIn.phase).toMatchObject({ kind: "cutInGuess", player: "bruno" });
     expect(cutIn.events).toEqual([]);
   });
 
