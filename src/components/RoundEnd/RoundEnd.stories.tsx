@@ -243,6 +243,14 @@ export const Nobody: Story = {
   },
 };
 
+/** The host skipped the word: nobody "ficou de fora". */
+export const Skipped: Story = {
+  args: { ...Nobody.args, end: { kind: "nobody", skipped: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/A palavra foi pulada/)).toBeVisible();
+  },
+};
+
 export const TiedLast: Story = {
   args: {
     end: { kind: "guessed", by: "Nina", points: 8 },

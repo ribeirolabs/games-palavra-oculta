@@ -276,6 +276,17 @@ describe("rotation", () => {
   it("an unknown starter falls back to the first player", () => {
     expect(starterAfter(afterRound("zé"))).toBe("ana");
   });
+
+  it("an away player's round is started by the next present player", () => {
+    const players = [
+      makePlayer("ana"),
+      makePlayer("bruno", { away: true }),
+      makePlayer("carla"),
+    ];
+    expect(starterAfter(afterRound("ana", { players }))).toBe("carla");
+    // The rotation goes on from who started.
+    expect(starterAfter(afterRound("carla", { players }))).toBe("ana");
+  });
 });
 
 describe("players and streaks", () => {

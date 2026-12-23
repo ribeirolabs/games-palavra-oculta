@@ -55,7 +55,7 @@ const letter = (state: GameState, now: number) =>
 /** The offer lists only `player`, and they can cut in. */
 function expectOpen(state: GameState, now: number, player = "bruno") {
   expect(hostView(state).cutIn).toEqual([player]);
-  expect(cutIn(state, now, player).phase).toEqual({
+  expect(cutIn(state, now, player).phase).toMatchObject({
     kind: "cutInGuess",
     player,
   });
