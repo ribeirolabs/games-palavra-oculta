@@ -251,12 +251,6 @@ describe("lastPlaceCard with players away", () => {
     expect(earned(next).map((e) => e.player)).toEqual(["bruno"]);
   });
 
-  it("a player back again in last place gets the card at once", () => {
-    expect(lastPlaceRecipients(scores({ ana: 1, bruno: 5, carla: 9 }))).toEqual(
-      ["ana"],
-    );
-  });
-
   it("an away player tied for last doesn't make it a tie", () => {
     expect(
       lastPlaceRecipients(scores({ ana: 1, bruno: 1, carla: 9 }, {}, away)),

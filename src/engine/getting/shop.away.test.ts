@@ -81,6 +81,19 @@ function rest(state: GameState): PlayerId[] {
 
 const four = { ana: 10, bruno: 10, carla: 10, davi: 10 };
 
+describe("the last-place card after being away", () => {
+  it("a player back again in last place gets it at once", () => {
+    const scores = { ana: 1, bruno: 5, carla: 9 };
+    const earners = (...before: Action[]) =>
+      act(atRoundEnd(scores, ["ana"]), ...before, {
+        type: "nextRound",
+        ...at(4000),
+      }).events.flatMap((e) => (e.kind === "cardEarned" ? [e.player] : []));
+    expect(earners()).toEqual(["bruno"]);
+    expect(earners(back("ana"))).toEqual(["ana"]);
+  });
+});
+
 describe("the shop order with players away", () => {
   it.each([
     ["ana", ["bruno", "carla", "davi"]],
