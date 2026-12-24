@@ -100,6 +100,7 @@ describe("chooseTarget", () => {
         caster: "ana",
         roundsLeft: null,
       },
+      revealed: [0],
     });
     expect(next.players[1]!.hand).toEqual([
       { ...toHeldCard("shield"), faceUp: true },

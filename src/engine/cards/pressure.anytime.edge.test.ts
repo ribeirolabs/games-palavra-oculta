@@ -4,6 +4,7 @@ import {
   makePlayer,
   makeRound,
   makeState,
+  revealWait,
   sampleSettings,
 } from "../../fixtures";
 import { canPlayCard } from "../actions/playCard";
@@ -559,7 +560,7 @@ describe("leaving around a Pressure, three players down to two", () => {
       kind: "reaction",
       attack: { target: "bruno" },
     });
-    expect(s.countdown?.endsAt).toBe(T + 11000);
+    expect(s.countdown?.endsAt).toBe(T + 11000 + revealWait());
     expect(left(s, T + 10000)).toBe(45000);
     const shielded = defend(s, "shield", T + 10000);
     expect(shielded.turnTimer?.endsAt).toBe(

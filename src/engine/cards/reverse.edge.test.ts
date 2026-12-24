@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cardWait, makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { redirectAttack } from "../redirect";
@@ -197,7 +197,10 @@ describe("reverse edge cases", () => {
           ],
         },
       });
-      expect(back.countdown).toMatchObject({ owner: "bruno", endsAt: 8000 });
+      expect(back.countdown).toMatchObject({
+        owner: "bruno",
+        endsAt: 8000 + cardWait("reversed"),
+      });
 
       const done = reduce(back, defend("shield", 4000));
       expect(done.phase).toEqual({ kind: "turn" });
@@ -405,7 +408,10 @@ describe("reverse edge cases", () => {
       });
       expect(expired).toBe(state);
       const next = reduce(state, defend("reverse", 9000));
-      expect(next.countdown).toMatchObject({ owner: "ana", endsAt: 14000 });
+      expect(next.countdown).toMatchObject({
+        owner: "ana",
+        endsAt: 14000 + revealWait(1, "reversed"),
+      });
       const stale = reduce(next, {
         type: "timerExpired",
         timerId: state.countdown!.id,
@@ -432,7 +438,10 @@ describe("reverse edge cases", () => {
         seed: 7,
       });
       const next = reduce(resumed, defend("reverse", 3000));
-      expect(next.countdown).toMatchObject({ owner: "ana", endsAt: 8000 });
+      expect(next.countdown).toMatchObject({
+        owner: "ana",
+        endsAt: 8000 + revealWait(1, "reversed"),
+      });
       expect(next.turnTimer).toMatchObject({
         endsAt: null,
         remainingMs: 59000,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardWait, makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -598,7 +598,10 @@ describe("deflect edge cases", () => {
       "carla",
       4000,
     );
-    expect(s.countdown).toMatchObject({ owner: "carla", endsAt: 9000 });
+    expect(s.countdown).toMatchObject({
+      owner: "carla",
+      endsAt: 9000 + revealWait(),
+    });
     expect(handOf(s, "carla")).toEqual([up("shield")]);
     expect(handOf(s, "dora")).toEqual([]);
   });
@@ -766,17 +769,20 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
       7000,
     );
     const back = deflect(zero, 8000);
-    expect(back.countdown).toMatchObject({ owner: "ana", endsAt: 13000 });
+    expect(back.countdown).toMatchObject({
+      owner: "ana",
+      endsAt: 13000 + revealWait(1, "deflected"),
+    });
     const late = act(
       back,
       { type: "timerExpired", timerId: back.countdown!.id },
-      13000,
+      back.countdown!.endsAt!,
     );
     expect(late.phase.kind).toBe("reaction");
-    const s = act(late, { type: "letAttackThrough" }, 14000);
+    const s = act(late, { type: "letAttackThrough" }, 20000);
     expect(effectsOf(s)).toEqual([{ card: "block", from: "bruno", on: "ana" }]);
     expect(s.pauseReasons).toEqual([]);
-    expect(s.turnTimer?.endsAt).toBe(14000 + 59000 + cardWait("letThrough"));
+    expect(s.turnTimer?.endsAt).toBe(20000 + 59000 + cardWait("letThrough"));
   });
 
   it("in a two-player game a deflected Card Steal lets the deflector take a face-up card from the attacker", () => {
@@ -1013,7 +1019,12 @@ describe("deflect picked back at the attacker, with other players to choose from
     let now = 2000;
     for (const to of ["ana", "bruno", "ana"]) {
       s = redirect(deflect(s, now), to, now + 500);
-      expect(s.countdown).toMatchObject({ owner: to, endsAt: now + 5500 });
+      // Only Ana's first time has defenses to turn up: they stay open.
+      const wait = now === 2000 ? revealWait(2) : 0;
+      expect(s.countdown).toMatchObject({
+        owner: to,
+        endsAt: now + 5500 + wait,
+      });
       now += 1000;
     }
     s = redirect(deflect(s, now), "bruno", now + 500);

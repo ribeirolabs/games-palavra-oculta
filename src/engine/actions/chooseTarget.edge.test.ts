@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cardWait, makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -290,12 +290,12 @@ describe("chooseTarget, the countdown or the immediate hit", () => {
     expect(next.countdown).toMatchObject({
       kind: "reaction",
       owner: "bruno",
-      endsAt: 6000,
+      endsAt: 6000 + revealWait(),
       remainingMs: 5000,
     });
     expect(next.pauseReasons).toContain("reaction");
     expect(next.turnTimer).toMatchObject({ endsAt: null, remainingMs: 59000 });
-    expect(next.events).toEqual([]);
+    expect(next.events.map((e) => e.kind)).toEqual(["defensesRevealed"]);
   });
 
   it("a hit at once leaves the turn timer running and no pause behind", () => {

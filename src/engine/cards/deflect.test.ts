@@ -164,6 +164,7 @@ describe("deflect", () => {
         target: "ana",
         chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
       },
+      revealed: [0],
     });
     expect(next.countdown?.owner).toBe("ana");
     expect(hand(next, "ana")).toEqual([
@@ -204,6 +205,7 @@ describe("deflect", () => {
         target: "carla",
         chain: [{ by: "bruno", defense: "deflect", to: "carla" }],
       },
+      revealed: [0],
     });
     expect(hand(next, "carla")).toEqual([
       { ...toHeldCard("shield"), faceUp: true },
@@ -338,6 +340,7 @@ describe("deflect", () => {
         target: "ana",
         chain: [{ by: "bruno", defense: "deflect", to: "ana" }],
       },
+      revealed: [0],
     });
     expect(next.countdown?.owner).toBe("ana");
     expect(hand(next, "ana")).toEqual([
@@ -367,6 +370,7 @@ describe("deflect", () => {
           { by: "ana", defense: "deflect", to: "bruno" },
         ],
       },
+      revealed: [0],
     });
     expect(next.countdown?.owner).toBe("bruno");
   });

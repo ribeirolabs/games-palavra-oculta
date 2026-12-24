@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardWait, makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduce } from "../reduce";
@@ -156,10 +156,10 @@ describe("shield edge cases", () => {
       open({ bruno: [toHeldCard("shield")] }),
       act(
         { type: "openCardDetails", details: { owner: "bruno", index: 0 } },
-        2000,
+        2000 + revealWait(),
       ),
     );
-    expect(reduce(opened, shield(3000))).toBe(opened);
+    expect(reduce(opened, shield(4000))).toBe(opened);
     const closed = reduce(opened, act({ type: "closeCardDetails" }, 10000));
     expect(closed.countdown?.endsAt).toBe(14000);
     const next = reduce(closed, shield(11000));

@@ -72,8 +72,10 @@ export interface ReactionSetup {
   hands?: Record<PlayerId, HeldCard[]>;
   /** A player who already carries a waiting Block. */
   blocked?: PlayerId;
-  /** How long ago the last step was played. */
+  /** How long ago the last countdown started, or a pick opened. */
   elapsedMs?: number;
+  /** Instead, how long ago the last step was played: its defenses may still be turning up. */
+  sinceMs?: number;
   /** Only Nina and Davi. */
   two?: boolean;
   /** Who leaves after the path. */
@@ -95,6 +97,7 @@ export function reacting(
     hands = {},
     blocked,
     elapsedMs = 0,
+    sinceMs,
     two = false,
     leaves,
     pause,
@@ -114,42 +117,45 @@ export function reacting(
     ...p,
     hand: hands[p.id] ?? p.hand,
   }));
-  const playedAt = now - elapsedMs;
-  const start = startTimer(
-    makeState({
-      settings: { ...sampleSettings, screenMode },
-      players,
-      round: makeRound({
-        revealed: [0, 1, 2, 4, 5, 9, 12],
-        called: ["P", "A", "O", "D", "E"],
-        startingPlayer: "nina",
-        ...(long && longRound),
+  const start = (playedAt: number) =>
+    startTimer(
+      makeState({
+        settings: { ...sampleSettings, screenMode },
+        players,
+        round: makeRound({
+          revealed: [0, 1, 2, 4, 5, 9, 12],
+          called: ["P", "A", "O", "D", "E"],
+          startingPlayer: "nina",
+          ...(long && longRound),
+        }),
+        turn: { player: "nina" },
+        effects: blocked
+          ? [
+              {
+                id: 1,
+                card: "block",
+                from: "bia",
+                on: blocked,
+                sinceRound: 1,
+                spent: false,
+              },
+            ]
+          : [],
+        nextId: 10,
       }),
-      turn: { player: "nina" },
-      effects: blocked
-        ? [
-            {
-              id: 1,
-              card: "block",
-              from: "bia",
-              on: blocked,
-              sinceRound: 1,
-              spent: false,
-            },
-          ]
-        : [],
-      nextId: 10,
-    }),
-    "turnTimer",
-    { kind: "turn", owner: "nina", durationMs: 60_000 },
-    playedAt - 15_000,
-  );
+      "turnTimer",
+      { kind: "turn", owner: "nina", durationMs: 60_000 },
+      playedAt - 15_000,
+    );
   const play = (state: GameState, action: ActionInput, at: number) =>
     reduce(state, { ...action, now: at, seed: 1 });
-  const played = [...attack(card), ...steps[path]].reduce(
-    (state, action) => play(state, action, playedAt),
-    start,
-  );
+  const playedFrom = (at: number) =>
+    [...attack(card), ...steps[path]].reduce(
+      (state, action) => play(state, action, at),
+      start(at),
+    );
+  const wait = (playedFrom(0).countdown?.heldUntil ?? 0) + elapsedMs;
+  const played = playedFrom(now - (sinceMs ?? wait));
   const left = leaves
     ? play(played, { type: "playerLeaves", player: leaves }, now)
     : played;

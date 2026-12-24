@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cardWait, makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduceWith } from "../reduce";
@@ -138,7 +138,10 @@ describe("playDefense", () => {
       bruno: [toHeldCard("reverse")],
     });
     const next = run(state, defend("reverse", 3000));
-    expect(next.events.map((e) => e.kind)).toEqual(["attackRedirected"]);
+    expect(next.events.map((e) => e.kind)).toEqual([
+      "attackRedirected",
+      "defensesRevealed",
+    ]);
     expect(next.events[0]).toMatchObject({ attack, defense: "reverse" });
     expect(next.phase).toMatchObject({
       kind: "reaction",
@@ -148,7 +151,10 @@ describe("playDefense", () => {
       { ...toHeldCard("capture"), faceUp: true },
     ]);
     expect(next.countdown?.id).not.toBe(state.countdown?.id);
-    expect(next.countdown).toMatchObject({ owner: "ana", endsAt: 8000 });
+    expect(next.countdown).toMatchObject({
+      owner: "ana",
+      endsAt: 8000 + revealWait(1, "reversed"),
+    });
     expect(next.pauseReasons).toContain("reaction");
     expect(next.turnTimer?.endsAt).toBeNull();
   });
@@ -204,7 +210,7 @@ describe("playDefense", () => {
       bruno: [toHeldCard("reverse")],
     });
     const reversed = run(state, defend("reverse", 3000));
-    expect(reversed.events.at(-1)).toMatchObject({
+    expect(reversed.events[0]).toMatchObject({
       kind: "attackRedirected",
       index: 0,
     });

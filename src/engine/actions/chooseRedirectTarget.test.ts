@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { redirectAttack } from "../redirect";
@@ -139,6 +139,7 @@ describe("chooseRedirectTarget", () => {
         target: "carla",
         chain: [{ by: "bruno", defense: "deflect", to: "carla" }],
       },
+      revealed: [0],
     });
     expect(hand(next, "carla")).toEqual([
       { ...toHeldCard("shield"), faceUp: true },
@@ -146,7 +147,7 @@ describe("chooseRedirectTarget", () => {
     expect(next.countdown).toMatchObject({
       kind: "reaction",
       owner: "carla",
-      endsAt: 7000,
+      endsAt: 7000 + revealWait(),
     });
     expect(next.pauseReasons).toContain("reaction");
     expect(next.turnTimer?.endsAt).toBeNull();
@@ -255,8 +256,14 @@ describe("chooseRedirectTarget", () => {
         kind: "reaction",
         attack: { from: "bruno", target: "ana" },
       });
-      expect(reversed.countdown).toMatchObject({ owner: "ana", endsAt: 6000 });
-      expect(chosen.countdown).toMatchObject({ owner: "carla", endsAt: 8000 });
+      expect(reversed.countdown).toMatchObject({
+        owner: "ana",
+        endsAt: 6000 + revealWait(1, "reversed"),
+      });
+      expect(chosen.countdown).toMatchObject({
+        owner: "carla",
+        endsAt: 8000 + revealWait(),
+      });
 
       const next = reduce(chosen, defend("shield", 4000));
       expect(next.phase).toEqual({ kind: "turn" });

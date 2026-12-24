@@ -85,7 +85,7 @@ describe("which plays are announced", () => {
       play("card-steal"),
       { type: "chooseTarget", target: "bruno" },
     );
-    expect(kinds(aimed)).toEqual([]);
+    expect(kinds(aimed)).toEqual(["defensesRevealed"]);
     const back = act(aimed, { type: "playDefense", card: "reverse" });
     expect(back.phase).toMatchObject({
       kind: "choosingSteal",

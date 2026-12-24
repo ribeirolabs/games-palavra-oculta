@@ -1,7 +1,11 @@
 import { config } from "./config";
-import type { Action, GameEvent } from "./types";
+import type { Action, DefenseCardId, GameEvent } from "./types";
 
 const wait = config.cardWaitSeconds;
+
+/** Seconds a Reverse's scene plays, or a Deflect's with nobody to pick. */
+export const redirectSeconds = (defense: DefenseCardId): number =>
+  defense === "reverse" ? wait.reversed : wait.deflected;
 
 /** Seconds the TV plays one event of a card taking effect; 0 for any other. */
 function eventSeconds(event: GameEvent, action: Action): number {
@@ -28,7 +32,7 @@ function eventSeconds(event: GameEvent, action: Action): number {
     case "attackDefended":
       return event.defense === "capture" ? wait.capture : wait.shield;
     case "attackRedirected":
-      return event.defense === "reverse" ? wait.reversed : wait.deflected;
+      return redirectSeconds(event.defense);
     case "cardEarned":
       return event.source === "steal" ? wait.stolen : 0;
     default:

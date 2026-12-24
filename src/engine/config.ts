@@ -103,6 +103,20 @@ export const config = {
   },
   // Scope: cards.md (owner's answer to G1)
   defenseCountdownSeconds: 5,
+  // Owner decision (2026-12-24): the suspense before a face-down defense shows.
+  // The countdown waits for all of it.
+  defenseRevealSeconds: {
+    /** The target list closes and the defenses come out of their tray. */
+    arrive: 0.57,
+    /** They shake, all together. */
+    suspense: 0.8,
+    /** Between one turn and the next. */
+    next: 0.24,
+    /** One turn. */
+    turn: 0.36,
+    /** Into a turn, the card is edge-on and changes face: it snaps over. */
+    edge: 0.05,
+  },
   // Scope (cards.md, Choosing a target): turn seconds a play can be cancelled
   cancelWindowSeconds: 5,
   // Scope: cards.md (owner's answer to G1)

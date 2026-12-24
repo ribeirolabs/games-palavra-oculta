@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cardWait, makePlayer, makeState } from "../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { startAttack } from "./reaction";
 import { redirectAttack } from "./redirect";
@@ -140,7 +140,7 @@ describe("redirect edge cases", () => {
       choose("ana", 16000), // …to ana, who has nothing left
     ];
 
-    it("gives each new target their own countdown from the moment it reaches them", () => {
+    it("gives each new target their own countdown from the moment it reaches them and their defenses are up", () => {
       let state = start();
       const owners: (string | null)[] = [];
       const ends: (number | null)[] = [];
@@ -150,7 +150,14 @@ describe("redirect edge cases", () => {
         ends.push(state.countdown?.endsAt ?? null);
       }
       expect(owners).toEqual(["ana", "bruno", null, "carla", null, null]);
-      expect(ends).toEqual([16000, 17000, null, 19000, null, null]);
+      expect(ends).toEqual([
+        16000 + revealWait(1, "reversed"),
+        17000 + cardWait("reversed"),
+        null,
+        19000 + revealWait(),
+        null,
+        null,
+      ]);
     });
 
     it("lands on the last target, sent by the last deflector, with every link", () => {
@@ -214,7 +221,10 @@ describe("redirect edge cases", () => {
       kind: "reaction",
       attack: { from: "carla", target: "bruno" },
     });
-    expect(back.countdown).toMatchObject({ owner: "bruno", endsAt: 8000 });
+    expect(back.countdown).toMatchObject({
+      owner: "bruno",
+      endsAt: 8000 + cardWait("reversed"),
+    });
 
     const next = reduce(back, defend("reverse", 4000));
     expect(fakes.block!.play).toHaveBeenCalledWith(
@@ -247,7 +257,10 @@ describe("redirect edge cases", () => {
       defend("deflect", 1000),
     );
     const chosen = reduce(state, choose("carla", 2000));
-    expect(chosen.countdown).toMatchObject({ owner: "carla", endsAt: 7000 });
+    expect(chosen.countdown).toMatchObject({
+      owner: "carla",
+      endsAt: 7000 + revealWait(),
+    });
     const next = reduce(chosen, defend("shield", 3000));
     expect(next.phase).toEqual({ kind: "turn" });
     expect(fakes.block!.play).not.toHaveBeenCalled();
@@ -338,7 +351,7 @@ describe("redirect edge cases", () => {
         deflected({ carla: [toHeldCard("shield")] }),
         choose("carla", 2000),
       );
-      const paused = reduce(chosen, pause(true, 4000));
+      const paused = reduce(chosen, pause(true, 4000 + revealWait()));
       expect(paused.countdown).toMatchObject({
         endsAt: null,
         remainingMs: 3000,
