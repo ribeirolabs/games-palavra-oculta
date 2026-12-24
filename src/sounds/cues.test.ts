@@ -57,6 +57,7 @@ import {
   makePlayer,
   makeRound,
   makeState,
+  revealWait,
   sampleSettings,
 } from "../fixtures";
 import { reacting } from "../fixtures/wire-reaction";
@@ -231,7 +232,9 @@ const guess = (state: GameState) =>
 const kinds = (view: PublicView) => view.events.map((event) => event.kind);
 /** All the sounds of the view's events. */
 const allOf = (view: PublicView, reduced = false) =>
-  rounded(view.events.flatMap((event) => soundsFor(event, view, reduced)));
+  rounded(
+    view.events.flatMap((event) => soundsFor(event, view, reduced, false, 0)),
+  );
 const streakOf = (view: PublicView, reduced = false) =>
   allOf(view, reduced).filter(([name]) => String(name).startsWith("streak"));
 const held = (...cards: CardId[]) => cards.map(toHeldCard);
@@ -2313,16 +2316,39 @@ describe("an attack opens and waits for a defense", () => {
     expect(warning(reaction, through)).toEqual([]);
   });
 
+  test.each([false, true])(
+    "each face-down defense turns with the same sound, at its time (reduced motion: %s)",
+    (reduced) => {
+      const turns = (bruno: CardId[], late = 0) => {
+        const view = hostView(pick(play(start(bruno))));
+        const now = view.countdown!.heldUntil! - revealWait(bruno.length);
+        return rounded(
+          view.events.flatMap((e) =>
+            soundsFor(e, view, reduced, false, now + late),
+          ),
+        );
+      };
+      for (const card of ["shield", "capture", "reverse", "deflect"] as const)
+        expect(turns([card])).toEqual([["card-turn", seconds(1.37), 1]]);
+      expect(turns(["shield", "reverse", "capture"])).toEqual(
+        [1.37, 1.61, 1.85].map((at) => ["card-turn", seconds(at), 1]),
+      );
+      // The board was still opening: the sound comes as the card turns.
+      expect(turns(["shield"], 250)).toEqual([["card-turn", seconds(1.12), 1]]);
+    },
+  );
+
   test("an undo back into a countdown is silent", () => {
     const reaction = pick(play(start(["shield"])));
-    // A second later, Bruno defends; the undo brings back 4 s.
+    // A second into the countdown, Bruno defends; the undo brings back 4 s.
+    const now = reaction.countdown!.heldUntil! + 1000;
     const defended = reduce(reaction, {
       type: "playDefense",
       card: "shield",
-      now: 1000,
+      now,
       seed: 1,
     });
-    const back = restore({ state: reaction, at: 1000 }, defended, 1000);
+    const back = restore({ state: reaction, at: now }, defended, now);
     expect(back.phase.kind).toBe("reaction");
     expect(warning(defended, back)).toEqual([]);
   });
@@ -2336,6 +2362,8 @@ describe("a defense is used", () => {
   const at = (name: string, when: number) => [name, seconds(when), 1];
   const returned = at("defense-return", CLASH);
   const turned = at("card-turn", REVERSE_TURN_AT);
+  // Ana's Shield turns up after the Reverse's scene and the suspense.
+  const revealed = at("card-turn", 2.03 + 0.8);
   const silentUndo = (before: GameState, next: GameState) =>
     expect(allOf(hostView(undone(before, next)))).toEqual([]);
   /** Ana also holds a Shield when the attack comes back. */
@@ -2360,11 +2388,11 @@ describe("a defense is used", () => {
     silentUndo(before, next);
   });
 
-  test("a Reverse onto a defended attacker sends it back and turns, nothing else", () => {
+  test("a Reverse onto a defended attacker sends it back and turns, then the defense turns up", () => {
     const before = shielded(aimed(["reverse"]));
     const next = defend(before, "reverse");
     expect(next.phase.kind).toBe("reaction");
-    expect(heard(next)).toEqual([returned, turned]);
+    expect(heard(next)).toEqual([returned, turned, revealed]);
     silentUndo(before, next);
   });
 
@@ -2400,7 +2428,7 @@ describe("a defense is used", () => {
 
   test("in a chain, each defense sounds only in its own action", () => {
     const reversed = defend(shielded(aimed(["reverse"])), "reverse");
-    expect(heard(reversed)).toEqual([returned, turned]);
+    expect(heard(reversed)).toEqual([returned, turned, revealed]);
     const blocked = defend(reversed, "shield");
     expect(heard(blocked)).toEqual([at("defense-block", DEFENDED_CLASH)]);
   });
@@ -2414,7 +2442,7 @@ describe("a defense is used", () => {
       now("defense-capture"),
     ]);
     const reversed = defend(shielded(aimed(["reverse"])), "reverse");
-    expect(heard(reversed, true)).toEqual([now("defense-return")]);
+    expect(heard(reversed, true)).toEqual([now("defense-return"), revealed]);
     const deflected = defend(aimed(["deflect"]), "deflect");
     expect(heard(deflected, true)).toEqual([now("defense-return")]);
     const back = defend(aimed(["reverse"]), "reverse");

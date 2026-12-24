@@ -51,6 +51,7 @@ import {
   nextSlide,
   travelOf,
 } from "../animations/turn-slide.timing";
+import { revealTimes } from "../engine/defenseReveal";
 import { roundBands, tilePoints } from "../engine/roundPoints";
 import type {
   GameState,
@@ -169,6 +170,7 @@ function sceneSounds(
   view: PublicView,
   reduced: boolean,
   fromDetails: boolean,
+  now: number,
 ): Cue[] {
   switch (event.kind) {
     case "letterRevealed": {
@@ -400,21 +402,30 @@ function sceneSounds(
           ? [cardTurn(REVERSE_TURN_AT)]
           : []),
       ];
+    case "defensesRevealed":
+      // The same for every defense. By the clock, as the screens turn them.
+      return revealTimes(view.phase, view.countdown).map(({ turnsAt }) =>
+        cardTurn(Math.max(0, (turnsAt - now) / 1000)),
+      );
     default:
       return [];
   }
 }
 
-/** The sounds of one event's scene. Reduced motion skips it: each sound's first plays, at once. */
+/**
+ * The sounds of one event's scene. Reduced motion skips it: each sound's first
+ * plays, at once. Not a defense's turn, which still comes after the same wait.
+ */
 export function soundsFor(
   event: PublicGameEvent,
   view: PublicView,
   reduced: boolean,
   /** The card was played from its open details, by `playedFromDetails`. */
   fromDetails = false,
+  now = Date.now(),
 ): Cue[] {
-  const cues = sceneSounds(event, view, reduced, fromDetails);
-  return reduced
+  const cues = sceneSounds(event, view, reduced, fromDetails, now);
+  return reduced && event.kind !== "defensesRevealed"
     ? cues
         .filter((cue, i) => cues.findIndex((c) => c.name === cue.name) === i)
         .map((cue) => ({ ...cue, at: 0 }))
