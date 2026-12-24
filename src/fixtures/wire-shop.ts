@@ -7,6 +7,7 @@ import type {
   HeldCard,
   Player,
   ShopOption,
+  Timer,
 } from "../engine/types";
 import { makePlayer, makeState, sampleSettings } from ".";
 
@@ -102,14 +103,25 @@ export const notice = (
 export const brokeResults = (screenMode: "split" | "single" = "split") =>
   notice({ phase: { kind: "roundEnd", end: { kind: "nobody" } } }, screenMode);
 
+/** Nina's 15 s ran out: the shop waits for the host. */
+export const clockAtZero: Timer = {
+  id: "zero",
+  kind: "shop",
+  owner: "nina",
+  durationMs: 15_000,
+  endsAt: 1,
+  remainingMs: 15_000,
+};
+
 /**
  * The state with the buyer's 15 s started at the story's first render, 12
  * left, so it never runs out while Storybook loads. As in the engine, a broke
- * buyer, a purchase and the notice get no clock.
+ * buyer, a purchase and the notice get no clock. A clock of its own stays.
  */
 export function useShopClock(state: GameState): GameState {
   const [fresh] = useState(() => {
     const { phase } = state;
+    if (state.countdown) return state;
     const buyer =
       phase.kind === "shop"
         ? state.players.find((p) => p.id === phase.order[phase.index])
@@ -125,7 +137,6 @@ export function useShopClock(state: GameState): GameState {
         owner:
           phase.kind === "shop" ? (phase.order[phase.index] ?? null) : null,
         durationMs: 15_000,
-        onExpire: { type: "shopSkip" },
       },
       Date.now() - 3000,
     );

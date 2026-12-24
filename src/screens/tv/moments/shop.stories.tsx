@@ -4,6 +4,7 @@ import { expect, within } from "storybook/test";
 import type { GameState } from "../../../engine/types";
 import {
   boughtBy,
+  clockAtZero,
   down,
   notice,
   shopping,
@@ -34,6 +35,16 @@ export const Main: Story = {
     await expect(canvas.getByText(/quer comprar uma carta/)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(document.body.innerHTML).not.toMatch(/shield|escudo/i);
+  },
+};
+
+/** The clock ran out: the room still sees Nina's options, and the clock's 0. */
+export const AtZero: Story = {
+  args: { state: shopping({}, { countdown: clockAtZero }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/quer comprar uma carta/)).toBeVisible();
+    await expect(canvas.getByRole("timer")).toHaveTextContent("0");
   },
 };
 

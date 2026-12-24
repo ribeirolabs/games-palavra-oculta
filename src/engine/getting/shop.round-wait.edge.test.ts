@@ -64,23 +64,6 @@ const lastBuy = (opened = shopOpen()) =>
   );
 
 describe("the round's first turn clock waiting for the shop's close, edge cases", () => {
-  it("the last shopper's clock running out skips, and the first turn's clock waits for the skip's close", () => {
-    const second = act(shopOpen(), { type: "shopSkip", ...at(1000) });
-    const clock = second.countdown!;
-    expect(clock.kind).toBe("shop");
-    const expiry = clock.endsAt!;
-    const next = act(second, {
-      type: "timerExpired",
-      timerId: clock.id,
-      ...at(expiry),
-    });
-    expect(next.phase.kind).toBe("turn");
-    expect(next.turnTimer).toMatchObject({
-      endsAt: expiry + skipCloseMs + turnMs,
-      heldUntil: expiry + skipCloseMs,
-    });
-  });
-
   it("a blocked starter is skipped, and the next player's first clock waits for the close", () => {
     const next = lastBuy(shopOpen([effect("block", "ana")]));
     expect(next.turn?.player).toBe("bruno");

@@ -37,23 +37,11 @@ function shopOpen(): GameState {
 }
 
 describe("the shop clock's scene wait, edge cases", () => {
-  it("a tick at the old 15 s end does nothing, and the tick at the new end skips with the next buyer waiting for the skip scene", () => {
+  it("a skip at the clock's end hands over with the next buyer waiting for the skip scene", () => {
     const bruno = act(shopOpen(), { type: "shopSkip", ...at(2000) });
-    const id = bruno.countdown!.id;
     expect(bruno.countdown).toMatchObject({ owner: "bruno", endsAt: 18590 });
 
-    const early = act(bruno, {
-      type: "timerExpired",
-      timerId: id,
-      ...at(17000),
-    });
-    expect(early).toBe(bruno);
-
-    const carla = act(bruno, {
-      type: "timerExpired",
-      timerId: id,
-      ...at(18590),
-    });
+    const carla = act(bruno, { type: "shopSkip", ...at(18590) });
     expect(carla.events).toContainEqual(
       expect.objectContaining({ kind: "shopSkipped", player: "bruno" }),
     );

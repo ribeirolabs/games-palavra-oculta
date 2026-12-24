@@ -7,6 +7,7 @@ import type { Dispatch } from "../../../storage/useGame";
 
 import {
   boughtBy,
+  clockAtZero,
   brokeResults,
   down,
   shopping,
@@ -81,6 +82,24 @@ export const Options: Story = {
       sent("shopChoose", { option: "uncommon" }),
     );
     await expect(args.dispatch).toHaveBeenNthCalledWith(2, sent("shopBuy"));
+  },
+};
+
+/** The clock ran out: nothing happens by itself, and Pular still works. */
+export const AtZero: Story = {
+  args: { state: shopping({}, { countdown: clockAtZero }) },
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(args.dispatch).toHaveBeenCalledWith(sent("timerExpired")),
+    );
+    await expect(args.dispatch).toHaveBeenCalledTimes(1);
+    await expect(canvas.getAllByRole("timer")[0]).toHaveTextContent("0");
+    await userEvent.click(canvas.getByRole("button", { name: /^Pular/ }));
+    await waitFor(() =>
+      expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopSkip")),
+    );
   },
 };
 

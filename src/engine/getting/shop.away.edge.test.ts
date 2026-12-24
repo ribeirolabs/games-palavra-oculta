@@ -369,8 +369,12 @@ function play(seed: number): { state: GameState; log: string[] } {
       const clock = before.countdown;
       if (clock && chance(0.5)) {
         now = Math.max(now, clock.endsAt ?? now + shopMs);
-        state = run(before, { type: "timerExpired", timerId: clock.id });
-      } else state = run(before, { type: "shopSkip" });
+        // At zero the shop waits for the host.
+        expect(run(before, { type: "timerExpired", timerId: clock.id })).toBe(
+          before,
+        );
+      }
+      state = run(before, { type: "shopSkip" });
       if (accepted) {
         seatOf(m, current!)!.done = true;
         advance(m, state);

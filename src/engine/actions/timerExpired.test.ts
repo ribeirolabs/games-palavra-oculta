@@ -38,9 +38,10 @@ function withTimer(slot: "turnTimer" | "countdown", timer: Partial<Timer>) {
   });
 }
 
-const shop = (timer: Partial<Timer> = {}) =>
+/** A countdown with a follow-up; today no real timer has one. */
+const counting = (timer: Partial<Timer> = {}) =>
   withTimer("countdown", {
-    kind: "shop",
+    kind: "reaction",
     onExpire: { type: "shopSkip" },
     ...timer,
   });
@@ -49,14 +50,14 @@ describe("timerExpired", () => {
   beforeEach(() => vi.mocked(reduce).mockClear());
 
   it("changes nothing for a stale id", () => {
-    const state = shop();
+    const state = counting();
     expect(run(state, expire("nope", 20000))).toBe(state);
     expect(reduce).not.toHaveBeenCalled();
   });
 
   it("changes nothing for a restarted timer's old id", () => {
     const options = {
-      kind: "shop",
+      kind: "reaction",
       owner: "ana",
       durationMs: 15000,
       onExpire: { type: "shopSkip" },
@@ -79,9 +80,15 @@ describe("timerExpired", () => {
     expect(reduce).not.toHaveBeenCalled();
   });
 
+  it("a game saved with the shop's old skip waits for the host too", () => {
+    const state = counting({ kind: "shop" });
+    expect(run(state, expire("t1", 20000))).toBe(state);
+    expect(reduce).not.toHaveBeenCalled();
+  });
+
   it("reduces the timer's onExpire with the tick's now and seed", () => {
     const turnTimer = withTimer("turnTimer", { id: "t0" }).turnTimer;
-    const state = { ...shop(), turnTimer };
+    const state = { ...counting(), turnTimer };
     const next = run(state, expire("t1", 20000, 7));
     expect(reduce).toHaveBeenCalledOnce();
     expect(reduce).toHaveBeenCalledWith(
@@ -94,25 +101,25 @@ describe("timerExpired", () => {
 
   it("runs the follow-up once", () => {
     vi.mocked(reduce).mockImplementationOnce((s) => s);
-    const once = run(shop(), expire("t1", 20000));
+    const once = run(counting(), expire("t1", 20000));
     run(once, expire("t1", 20001));
     expect(reduce).toHaveBeenCalledOnce();
   });
 
   it("doesn't fire a paused timer", () => {
-    const state = shop({ endsAt: null, remainingMs: 4000 });
+    const state = counting({ endsAt: null, remainingMs: 4000 });
     expect(run(state, expire("t1", 99999))).toBe(state);
     expect(reduce).not.toHaveBeenCalled();
   });
 
   it("doesn't fire an early tick", () => {
-    const state = shop();
+    const state = counting();
     expect(run(state, expire("t1", 14999))).toBe(state);
     expect(reduce).not.toHaveBeenCalled();
   });
 
   it("fires exactly at the end time", () => {
-    run(shop(), expire("t1", 15000));
+    run(counting(), expire("t1", 15000));
     expect(reduce).toHaveBeenCalledOnce();
   });
 });
@@ -123,9 +130,9 @@ describe("timerExpired with the host and the rules around it", () => {
   const hostReasons: PauseReason[] = ["manual", "menu", "peek", "cardDetails"];
 
   it.each(hostReasons)(
-    "a shop countdown paused by %s doesn't run out, even past its old end time",
+    "a countdown paused by %s doesn't run out, even past its old end time",
     (reason) => {
-      const state = setPauseReason(shop(), reason, true, 5000);
+      const state = setPauseReason(counting(), reason, true, 5000);
       expect(run(state, expire("t1", 15000))).toBe(state);
       expect(run(state, expire("t1", 99999))).toBe(state);
       expect(reduce).not.toHaveBeenCalled();
@@ -133,7 +140,7 @@ describe("timerExpired with the host and the rules around it", () => {
   );
 
   it("a resumed countdown runs out at its new end time, not the old one", () => {
-    const paused = setPauseReason(shop(), "manual", true, 5000);
+    const paused = setPauseReason(counting(), "manual", true, 5000);
     const resumed = setPauseReason(paused, "manual", false, 8000);
     expect(run(resumed, expire("t1", 15000))).toBe(resumed);
     expect(run(resumed, expire("t1", 17999))).toBe(resumed);
@@ -143,7 +150,7 @@ describe("timerExpired with the host and the rules around it", () => {
   });
 
   it("a countdown paused right at zero runs out once it resumes", () => {
-    const paused = setPauseReason(shop(), "menu", true, 15000);
+    const paused = setPauseReason(counting(), "menu", true, 15000);
     expect(run(paused, expire("t1", 15000))).toBe(paused);
     const resumed = setPauseReason(paused, "menu", false, 20000);
     run(resumed, expire("t1", 20000));
@@ -152,7 +159,7 @@ describe("timerExpired with the host and the rules around it", () => {
 
   it("when both timers reach zero together only the countdown's follow-up runs and the turn timer stays", () => {
     const turnTimer = withTimer("turnTimer", { id: "t0" }).turnTimer;
-    const state = { ...shop(), turnTimer };
+    const state = { ...counting(), turnTimer };
     expect(run(state, expire("t0", 15000))).toBe(state);
     expect(reduce).not.toHaveBeenCalled();
     vi.mocked(reduce).mockImplementationOnce((s) => s);
@@ -166,7 +173,7 @@ describe("timerExpired with the host and the rules around it", () => {
 
   it("a follow-up that starts the next countdown makes the old tick stale and the new one fires on its own", () => {
     const options = {
-      kind: "shop",
+      kind: "reaction",
       owner: "bruno",
       durationMs: 15000,
       onExpire: { type: "shopSkip" },
@@ -188,7 +195,7 @@ describe("timerExpired with the host and the rules around it", () => {
   it("an expiry keeps the follow-up's events and names the tick as the last action", () => {
     vi.mocked(reduce).mockImplementationOnce(realReduce);
     const state = {
-      ...shop({ onExpire: { type: "endGame" } }),
+      ...counting({ onExpire: { type: "endGame" } }),
       events: [{ id: 0, kind: "shopSkipped", player: "ana" }],
       nextId: 5,
     } satisfies GameState;
@@ -204,7 +211,7 @@ describe("timerExpired with the host and the rules around it", () => {
 
   it("an expiry doesn't change the state it was given", () => {
     vi.mocked(reduce).mockImplementationOnce(realReduce);
-    const state = structuredClone(shop({ onExpire: { type: "endGame" } }));
+    const state = structuredClone(counting({ onExpire: { type: "endGame" } }));
     const copy = structuredClone(state);
     run(state, expire("t1", 15000));
     expect(state).toEqual(copy);
@@ -212,7 +219,7 @@ describe("timerExpired with the host and the rules around it", () => {
 
   it("a refused tick keeps the last action and events of the action before", () => {
     const state = {
-      ...shop(),
+      ...counting(),
       events: [{ id: 0, kind: "shopSkipped", player: "ana" }],
       lastAction: { type: "shopSkip" },
     } satisfies GameState;

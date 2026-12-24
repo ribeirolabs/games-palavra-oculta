@@ -51,6 +51,7 @@ const firstLeft = ({ index, bought }: { index: number; bought?: unknown }) =>
 /**
  * Owner decision 227: after a skip or a purchase's Continuar, the 15 seconds start when
  * the TV's scene ends, `waitMs` after `now`; `timeLeft` shows 15 until then.
+ * No `onExpire`: at zero the shop waits for the host.
  */
 function startShopTimer(
   state: GameState,
@@ -66,7 +67,6 @@ function startShopTimer(
       kind: "shop",
       owner: order[index] ?? null,
       durationMs: config.shopSeconds * 1000,
-      onExpire: { type: "shopSkip" },
     },
     now,
   );

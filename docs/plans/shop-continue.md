@@ -43,6 +43,14 @@ Sounds: a purchase brings no pop or round start, Continuar does.
 
 Stories: the shop's on the three screens (waiting, defense, full hand; the click and its lock), `anim-shop`, `anim-shop-skip` (Continuar to a payer, to a broke player, to the close) and `Shop`.
 
+## No automatic skip at zero
+
+Asked by the owner after the plan was approved: "This shop should not auto skip when the timer ends." At zero the shop waits, still on that buyer, until the host presses Pular or the purchase is done. No buzzer and no ticks (decisions 211 and 220). The clock rests on 0.
+
+- `startShopTimer` starts the clock with no `onExpire`, so nothing in the game has one now. `timerExpired` and its ticker stay: about 30 test files send the action, so removing it is its own task.
+- A game saved with the old skip waits too: `timerExpired` ignores a shop clock's `onExpire`.
+- Tests: nothing happens at zero, Pular and a purchase still work, the last buyer's Pular ends the shop, a pause at zero, undo of a Pular made at zero, an old save. One story at zero per screen.
+
 ## For the coordinator
 
 The scope (`getting-cards.md`, Card shop: Timer and Screen) and a new decision amending 227 and 228, and `screens.md`, Player away: a bought card on show doesn't grey out Ausente. The wording goes in the merge request.

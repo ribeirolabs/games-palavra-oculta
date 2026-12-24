@@ -41,7 +41,6 @@ function shopAt(
       durationMs: 15000,
       endsAt: 15000,
       remainingMs: 15000,
-      onExpire: { type: "shopSkip" },
     },
     ...overrides,
   });
@@ -86,7 +85,6 @@ describe("openShop", () => {
       owner: "ana",
       durationMs: 15000,
       endsAt: 16000,
-      onExpire: { type: "shopSkip" },
     });
   });
 

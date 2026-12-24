@@ -504,7 +504,7 @@ export type GameEvent = { id: number } & (
       /** The hand slot `discarded` came from, or `null`. */
       discardedIndex: number | null;
     }
-  /** A shop turn that ended without a purchase: Pular, or the time ran out. */
+  /** A shop turn that ended without a purchase: Pular. */
   | { kind: "shopSkipped"; player: PlayerId }
   /** Continuar after a purchase: the next buyer comes in, or the shop closes. */
   | { kind: "shopContinued"; player: PlayerId; option: ShopOption }

@@ -8,6 +8,7 @@ import type { Dispatch } from "../../../storage/useGame";
 import type { GameState, PauseReason } from "../../../engine/types";
 import {
   boughtBy,
+  clockAtZero,
   brokeResults,
   shopping,
   up,
@@ -101,6 +102,24 @@ export const Options: Story = {
     ]);
     await userEvent.keyboard("{Control>}z{/Control}");
     await expect(args.dispatch).toHaveBeenLastCalledWith(sent("undo"));
+  },
+};
+
+/** The clock ran out: nothing happens by itself, and Pular still works. */
+export const AtZero: Story = {
+  args: { state: single({}, { countdown: clockAtZero }) },
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(args.dispatch).toHaveBeenCalledWith(sent("timerExpired")),
+    );
+    await expect(args.dispatch).toHaveBeenCalledTimes(1);
+    await expect(canvas.getAllByRole("timer")[0]).toHaveTextContent("0");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopSkip")),
+    );
   },
 };
 
