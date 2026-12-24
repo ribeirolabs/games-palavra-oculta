@@ -7,6 +7,7 @@ import type { Dispatch } from "../../../storage/useGame";
 
 import type { GameState, PauseReason } from "../../../engine/types";
 import {
+  boughtBy,
   brokeResults,
   shopping,
   up,
@@ -179,24 +180,54 @@ export const CarriedPause: Story = {
   },
 };
 
-/** Nina buys: Leo's choices wait while her purchase plays, and Esc skips nothing. */
+/** Nina buys: Continuar waits for the card to land in her hand. Then Leo comes in, his choices locked while he does. */
 export const LastScene: Story = {
-  render: ({ state }) => <Live state={state} />,
-  play: async ({ canvasElement }) => {
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: "Comprar Incomum" }),
     );
-    await waitFor(() =>
-      expect(canvas.getByText("Leo", { selector: "span" })).toBeVisible(),
-    );
+    const line = lineButtons(canvasElement);
+    await expect(line.map((b) => b.textContent)).toEqual([
+      t("shop-leave-rules.continue"),
+      expect.stringMatching(/^Desfazer.*compra/),
+      "",
+    ]);
+    await expect(line[0]).toBeDisabled();
+    await waitFor(() => expect(line[0]).toBeEnabled(), { timeout: 10_000 });
+    await expect(line[0]).not.toHaveAttribute("aria-keyshortcuts");
+    args.dispatch.mockClear();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard(" ");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await userEvent.click(line[0]!);
+    await expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopContinue"));
     for (const name of ["Defesa", "Comum"])
       await expect(canvas.getByRole("button", { name })).toBeDisabled();
-    await expect(canvas.queryByRole("button", { name: /^Comprar/ })).toBeNull();
     await waitFor(
       () => expect(canvas.getByRole("button", { name: "Comum" })).toBeEnabled(),
       { timeout: 10_000 },
     );
+  },
+};
+
+/** The saved game opened while it waits, under the host's pause: both Continuar work at once, and there is no resume. */
+export const BoughtUnderPause: Story = {
+  args: {
+    state: boughtBy("uncommon", {}, { pauseReasons: ["manual"] }, "single"),
+  },
+  play: async ({ args, canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole("button", {
+      name: t("shop-leave-rules.continue"),
+    });
+    await expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      await userEvent.click(button);
+      await expect(args.dispatch).toHaveBeenLastCalledWith(
+        sent("shopContinue"),
+      );
+    }
   },
 };
 

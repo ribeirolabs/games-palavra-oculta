@@ -57,6 +57,14 @@ export const shop = tv({
         tag: "idle-shown origin-[-32px_119px] [--idle-depth:800px]",
       },
     },
+    /** After a purchase only the hand, its line and Continuar show. The rest keeps its place, where anim-shop-skip finds it. */
+    bought: {
+      true: {
+        header: "invisible",
+        options: "invisible",
+        divider: "invisible",
+      },
+    },
     /** The other options' "fica com" at the discard step. */
     faded: {
       true: { keeps: "opacity-35" },

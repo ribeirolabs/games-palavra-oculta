@@ -14,7 +14,6 @@ import type { Action, ActiveEffect, GameState } from "../types";
 
 const turnMs = sampleSettings.turnSeconds * 1000;
 const skipCloseMs = 1540;
-const rareCloseMs = 7910;
 const at = (now: number) => ({ now, seed: 3 });
 const act = (state: GameState, ...actions: Action[]) =>
   actions.reduce(reduce, state);
@@ -54,13 +53,14 @@ const lastSkip = (opened = shopOpen()) =>
     { type: "shopSkip", ...at(2000) },
   );
 
-/** ana skips at 1000; bruno, the last, buys a rare at 2000. */
+/** ana skips at 1000; bruno, the last, buys a rare at 1500 and continues at 2000. */
 const lastBuy = (opened = shopOpen()) =>
   act(
     opened,
     { type: "shopSkip", ...at(1000) },
-    { type: "shopChoose", option: "rare", ...at(2000) },
-    { type: "shopBuy", ...at(2000) },
+    { type: "shopChoose", option: "rare", ...at(1500) },
+    { type: "shopBuy", ...at(1500) },
+    { type: "shopContinue", ...at(2000) },
   );
 
 describe("the round's first turn clock waiting for the shop's close, edge cases", () => {
@@ -86,8 +86,8 @@ describe("the round's first turn clock waiting for the shop's close, edge cases"
     expect(next.turn?.player).toBe("bruno");
     expect(next.turnTimer).toMatchObject({
       owner: "bruno",
-      endsAt: 2000 + rareCloseMs + turnMs,
-      heldUntil: 2000 + rareCloseMs,
+      endsAt: 2000 + skipCloseMs + turnMs,
+      heldUntil: 2000 + skipCloseMs,
     });
   });
 

@@ -39,17 +39,8 @@ import {
   rowBefore,
   TURN_AT,
 } from "../animations/anim-round-end.timing";
-import {
-  closesShop,
-  NOTICE_OUT,
-  noticeCloses,
-  SHOP_CLOSE,
-} from "../animations/anim-shop-skip.timing";
-import {
-  boughtSeconds,
-  boughtSteps,
-  shopHold,
-} from "../animations/anim-shop.timing";
+import { NOTICE_OUT, noticeCloses } from "../animations/anim-shop-skip.timing";
+import { boughtSteps } from "../animations/anim-shop.timing";
 import { FLY_DOWN } from "../animations/anim-ban-letter.timing";
 import { LANDED_AT } from "../animations/card-details.timing";
 import { selfPlay, SG, VD } from "../animations/self-play";
@@ -510,21 +501,6 @@ function secondsToRound(
       return reduced ? 0 : CLOSE;
     case "incomingCardResolved":
       return reduced ? 0 : discardSteps(event.discard, true).length;
-    case "shopBought": {
-      if (!reduced)
-        return (
-          boughtSeconds(event, view) +
-          (closesShop(event, view) ? SHOP_CLOSE : 0)
-        );
-      // Its result still shows, without moving.
-      const earned = view.events.find(
-        (e) => e.kind === "cardEarned" && e.source === "shop",
-      );
-      return shopHold(
-        false,
-        earned?.kind === "cardEarned" && earned.card.faceDown,
-      );
-    }
     default:
       return sceneSeconds(event, view, reduced);
   }
@@ -559,8 +535,7 @@ export function buyerSounds(
       shoppersLeft(before) <= shoppersLeft(view))
   )
     return [];
-  // The shop opens as the round's scenes end; in it, a purchase with a buyer
-  // after it holds its result shorter, as `sceneSeconds` counts it.
+  // The shop opens as the round's scenes end.
   const at = totalSeconds(
     view,
     reduced,

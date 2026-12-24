@@ -17,7 +17,6 @@ import { makePlayer, makeRound, makeState } from "../fixtures";
 import { fakeReducedMotion } from "../fixtures/anim-attack-open";
 import { t } from "../i18n";
 import { AnimationLayer, AnimationQueue, type AnimationProps } from ".";
-import ShopAnimation from "./anim-shop";
 import ShopSkipAnimation, {
   ShopNotice,
   ShopNoticeExit,
@@ -37,7 +36,6 @@ const counted = (Scene: ComponentType<AnimationProps>) =>
     return <Scene {...props} />;
   };
 const files = {
-  "anim-shop": counted(ShopAnimation),
   "anim-shop-skip": counted(ShopSkipAnimation),
 };
 
@@ -86,28 +84,36 @@ const state = (over: Partial<GameState>) =>
     ...over,
   });
 
-/** The shop with `index` on their turn: a payer has a full clock. */
+/** Bia with the X-Ray a Comum gave her, and Davi able to pay. */
+const afterBuying = () =>
+  players({ bia: 7, davi: 9 }).map((p) =>
+    p.id === "bia" ? { ...p, hand: [up("x-ray")] } : p,
+  );
+
+/** The shop with `index` on their turn: a payer has a full clock, and a buyer waiting for Continuar none. */
 const shopAt = (
   index: number,
   events: GameEvent[] = [],
   scores?: Partial<Record<string, number>>,
+  bought?: "common",
 ) => {
-  const list = players(scores);
+  const list = bought ? afterBuying() : players(scores);
   const broke = list[index]!.score < 2;
   return publicView(
     state({
       players: list,
-      phase: { kind: "shop", order, index, option: null },
-      countdown: broke
-        ? null
-        : {
-            id: "1",
-            kind: "shop",
-            owner: null,
-            durationMs: 15_000,
-            endsAt: 15_000,
-            remainingMs: 15_000,
-          },
+      phase: { kind: "shop", order, index, option: null, bought },
+      countdown:
+        broke || bought
+          ? null
+          : {
+              id: "1",
+              kind: "shop",
+              owner: null,
+              durationMs: 15_000,
+              endsAt: 15_000,
+              remainingMs: 15_000,
+            },
       events,
       nextId: events.length + 1,
     }),
@@ -156,29 +162,13 @@ const notice = (id: number): GameEvent => ({
   player: null,
   reason: "nobodyCanBuy",
 });
-/** Bia buys a Comum and gets X-Ray, 9 → 7. */
-const purchase = (id: number): GameEvent[] => [
-  {
-    id,
-    kind: "shopBought",
-    player: "bia",
-    option: "common",
-    discarded: null,
-    discardedIndex: null,
-  },
-  {
-    id: id + 1,
-    kind: "cardEarned",
-    player: "bia",
-    card: "x-ray",
-    source: "shop",
-    waits: false,
-  },
-];
-const bought = () =>
-  players({ bia: 7 }).map((p) =>
-    p.id === "bia" ? { ...p, hand: [up("x-ray")] } : p,
-  );
+/** Continuar after a purchase of a Comum. */
+const goOn = (player: string): GameEvent => ({
+  id: 1,
+  kind: "shopContinued",
+  player,
+  option: "common",
+});
 
 /** What the screen shows under the layer: the shopper's shop, the notice once the scenes are done, or the round. */
 function Under({ view, resting }: { view: PublicView; resting: boolean }) {
@@ -205,6 +195,7 @@ function Under({ view, resting }: { view: PublicView; resting: boolean }) {
             player={shopper}
             prices={view.settings.shopPrices}
             option={null}
+            bought={view.phase.kind === "shop" ? view.phase.bought : undefined}
             timer={view.countdown}
             now={0}
           />
@@ -381,14 +372,38 @@ export const NoticeMidShop: Story = {
   play: noticeUp,
 };
 
-/** Bia buys, and nobody after her can: anim-shop closes with the veil kept, then the notice. */
+/** Bia's purchase waits as the last payer leaves: her hand's table closes, then the notice. */
 export const NoticeAfterPurchase: Story = {
   args: {
-    before: shopAt(3),
-    after: waiting([...purchase(1), notice(3)], { players: bought() }),
+    before: shopAt(3, [], undefined, "common"),
+    after: waiting([notice(1)], { players: afterBuying() }),
     closed: continued,
   },
   play: noticeUp,
+};
+
+/** Nina's purchase goes on to Davi, who can pay: the options come in with his row, and the clock. */
+export const ContinueToPayer: Story = {
+  args: {
+    before: shopAt(0, [], undefined, "common"),
+    after: shopAt(1, [goOn("nina")], { davi: 9 }),
+  },
+  play: async (context) => {
+    await plays(context);
+    await expect(context.canvas.getByRole("timer")).toBeVisible();
+  },
+};
+
+/** Davi's goes on to broke Rui: the options come in dim, with no clock. */
+export const ContinueToBroke: Story = {
+  args: {
+    before: shopAt(1, [], undefined, "common"),
+    after: shopAt(2, [goOn("davi")]),
+  },
+  play: async (context) => {
+    await plays(context);
+    await expect(context.canvas.queryByRole("timer")).toBeNull();
+  },
 };
 
 /** Bia, the last shopper, skips: "Fecha a loja", and the round is there. */
@@ -397,11 +412,11 @@ export const CloseAfterLastSkip: Story = {
   play: plays,
 };
 
-/** Bia, the last shopper, buys: the purchase, then "Fecha a loja". */
+/** Bia, the last shopper, bought: Continuar's tap, then "Fecha a loja". */
 export const CloseAfterLastPurchase: Story = {
   args: {
-    before: shopAt(3),
-    after: round(purchase(1), { players: bought() }),
+    before: shopAt(3, [], undefined, "common"),
+    after: round([goOn("bia")], { players: afterBuying() }),
   },
   play: plays,
 };

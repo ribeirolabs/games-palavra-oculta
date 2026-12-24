@@ -1,6 +1,5 @@
 import { config } from "../config";
-import { drawCard, isDefense, type Pool } from "../deck";
-import { nextShopper } from "../getting/shop";
+import { drawCard, type Pool } from "../deck";
 import { cardsOf, giveCard } from "../hand";
 import { createRng } from "../rng";
 import type { ActionHandlers, GameState, ShopOption } from "../types";
@@ -16,12 +15,14 @@ const pools: Record<ShopOption, Pool> = {
 
 /**
  * Scope (getting-cards.md, Card shop): the shopper, their score and the shop
- * phase, or `null` when a shop action must be refused. Refused under card
- * details: they may point at the card being discarded.
+ * phase, or `null` when a shop action must be refused. Refused after a
+ * purchase, which waits for Continuar, and under card details: they may point
+ * at the card being discarded.
  */
 function shopper(state: GameState) {
   const { phase } = state;
-  if (phase.kind !== "shop" || state.cardDetails !== null) return null;
+  if (phase.kind !== "shop" || phase.bought || state.cardDetails !== null)
+    return null;
   const player = state.players.find((p) => p.id === phase.order[phase.index]);
   return player ? { phase, player } : null;
 }
@@ -99,20 +100,13 @@ const handlers = {
       ],
       nextId: state.nextId + 1,
     };
-    // Owner decisions 227 and 228: the next buyer's clock, or the round's
-    // first turn clock, waits for the purchase's scene (and the shop's close).
-    const wait = config.shopWaitSeconds;
-    const scene =
-      wait.bought +
-      (discard === undefined ? 0 : wait.discard) +
-      wait.perPrice * price +
-      (isDefense(card) ? wait.faceDown : 0);
-    return nextShopper(
-      giveCard(paid, player.id, card, "shop"),
-      action,
-      Math.round(1000 * scene),
-      Math.round(1000 * (scene + wait.lastHold + wait.close)),
-    );
+    // Scope (getting-cards.md, Card shop): it waits on the buyer, with no
+    // clock, until Continuar.
+    return {
+      ...giveCard(paid, player.id, card, "shop"),
+      phase: { ...phase, option: null, bought: option },
+      countdown: null,
+    };
   },
 } satisfies ActionHandlers;
 

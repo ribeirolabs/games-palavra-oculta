@@ -729,8 +729,9 @@ export const CardLandsBought: Story = {
             phase: {
               kind: "shop",
               order: ["nina", "bia"],
-              index: 1,
+              index: 0,
               option: null,
+              bought: "uncommon",
             },
           },
           "countdown",

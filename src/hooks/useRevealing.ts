@@ -110,15 +110,13 @@ export function sceneSeconds(
         (e) =>
           e.id > event.id && e.kind === "cardEarned" && e.source === "shop",
       );
-      return shopHold(
-        view.phase.kind === "shop",
-        earned?.kind === "cardEarned" && earned.card.faceDown,
-      );
+      return shopHold(earned?.kind === "cardEarned" && earned.card.faceDown);
     }
     case "podium":
       return reduced ? 0 : podiumSteps(view.players.map((p) => p.score)).length;
     // The host's shop choices stay locked while it plays (decision 216).
     case "shopSkipped":
+    case "shopContinued":
       return skipSeconds(event, view, reduced);
     default:
       return 0;

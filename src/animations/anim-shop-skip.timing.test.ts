@@ -42,22 +42,20 @@ const skip = (
   player === null
     ? { id, kind: "shopSkipped", player: null, reason: "nobodyCanBuy" }
     : { id, kind: "shopSkipped", player };
-const buy = (id: number): GameEvent => ({
+const goOn = (id: number): Extract<GameEvent, { kind: "shopContinued" }> => ({
   id,
-  kind: "shopBought",
+  kind: "shopContinued",
   player: "bia",
   option: "common",
-  discarded: null,
-  discardedIndex: null,
 });
 
-test("the shop closes on the action's last purchase or skip, and never before a notice", () => {
+test("the shop closes on the action's last skip or Continuar, and never before a notice", () => {
   const last = view([skip(1)], round);
   expect(closesShop(last.events[0]!, last)).toBe(true);
-  const bought = view([buy(1)], round);
+  const bought = view([goOn(1)], round);
   expect(closesShop(bought.events[0]!, bought)).toBe(true);
 
-  const twice = view([skip(1), buy(2)], round);
+  const twice = view([skip(1), goOn(2)], round);
   expect(closesShop(twice.events[0]!, twice)).toBe(false);
   expect(closesShop(twice.events[1]!, twice)).toBe(true);
 
@@ -69,9 +67,10 @@ test("the shop closes on the action's last purchase or skip, and never before a 
   expect(closesShop(open.events[0]!, open)).toBe(false);
 });
 
-test("a skip rolls to the next player, closes the shop, or only taps before a notice", () => {
+test("a skip or a purchase's Continuar rolls to the next player, closes the shop, or only taps before a notice", () => {
   const next = view([skip(1)]);
   expect(skipSeconds(skip(1), next, false)).toBe(TAP + ROLL);
+  expect(skipSeconds(goOn(1), view([goOn(1)]), false)).toBe(TAP + ROLL);
   const last = view([skip(1)], round);
   expect(skipSeconds(skip(1), last, false)).toBe(TAP + SHOP_CLOSE);
   const notice = view([skip(1), skip(2, null)]);
@@ -79,7 +78,7 @@ test("a skip rolls to the next player, closes the shop, or only taps before a no
   expect(skipSeconds(skip(1), next, true)).toBe(0);
 });
 
-test("the notice comes in after the veil, after the close, or alone after a purchase", () => {
+test("the notice comes in after the veil, or after the close", () => {
   const opening = view([skip(1, null)]);
   const [notice] = opening.events;
   expect(noticeFrom(notice!, opening)).toBe("opening");
@@ -93,9 +92,7 @@ test("the notice comes in after the veil, after the close, or alone after a purc
   expect(skipSeconds(skip(2, null), skipped, false)).toBe(
     NOTICE_IN + NOTICE_RISE,
   );
-  const bought = view([buy(1), skip(2, null)]);
-  expect(skipSeconds(skip(2, null), bought, false)).toBe(NOTICE_RISE);
-  expect(skipSeconds(skip(2, null), bought, true)).toBe(0);
+  expect(skipSeconds(skip(2, null), skipped, true)).toBe(0);
 });
 
 test("Continuar's exit plays after Continuar only, not after an undo past the notice", () => {

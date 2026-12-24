@@ -117,6 +117,7 @@ const hostActions: ActionInput[] = [
   { type: "setScreenMode", mode: "split" },
   { type: "setTickSeconds", seconds: 5 },
   { type: "closeCardDetails" },
+  { type: "shopContinue" },
 ];
 
 const act = (input: ActionInput): Action => ({ ...input, ...meta }) as Action;

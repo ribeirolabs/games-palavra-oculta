@@ -31,6 +31,8 @@ const buy = (discard?: number, seed = meta.seed, now = meta.now) =>
     now,
   );
 
+const goOn = act({ type: "shopContinue" });
+
 const held = (card: CardId, extra: Partial<HeldCard> = {}): HeldCard => ({
   card,
   faceUp: true,
@@ -232,7 +234,9 @@ describe("shop purchase: going back and buying twice", () => {
 
   it("each shopper pays for their own purchase", () => {
     let state = reduce(reduce(shop(), choose("common")), buy());
+    state = reduce(state, goOn);
     state = reduce(reduce(state, choose("uncommon")), buy(undefined, 8));
+    state = reduce(state, goOn);
     expect(state.players.map((p) => p.score)).toEqual([8, 6, 10]);
     expect(state.phase).toMatchObject({ kind: "shop", index: 2, option: null });
   });
@@ -248,18 +252,22 @@ describe("shop purchase: going back and buying twice", () => {
 describe("shop purchase: the last shopper", () => {
   it("a rare card bought by the last shopper starts the round with all 3 rounds", () => {
     const state = reduce(at(shop(), 2), choose("rare"));
-    const next = reduce(state, buy());
+    const waiting = reduce(state, buy());
+    const next = reduce(waiting, goOn);
     expect(next.roundNumber).toBe(2);
     expect(next.phase.kind).not.toBe("shop");
     expect(next.countdown?.kind).not.toBe("shop");
     expect(player(next, "carla").hand).toEqual([
-      held(bought(next)!, { roundsLeft: config.rareExpiryRounds }),
+      held(bought(waiting)!, { roundsLeft: config.rareExpiryRounds }),
     ]);
     expect(player(next, "carla").score).toBe(3);
   });
 
   it("a rare card bought before round 2 lasts rounds 2, 3 and 4", () => {
-    const started = reduce(reduce(at(shop(), 2), choose("rare")), buy());
+    const started = reduce(
+      reduce(reduce(at(shop(), 2), choose("rare")), buy()),
+      goOn,
+    );
     const after2 = countDownRareCards(started);
     const after3 = countDownRareCards(after2);
     const after4 = countDownRareCards(after3);
@@ -268,9 +276,9 @@ describe("shop purchase: the last shopper", () => {
     expect(player(after4, "carla").hand).toEqual([]);
   });
 
-  it("the last purchase keeps its events ahead of the round start", () => {
+  it("the last purchase's events are only its own", () => {
     const next = reduce(reduce(at(shop(), 2), choose("common")), buy());
-    expect(next.events.slice(0, 2)).toMatchObject([
+    expect(next.events).toMatchObject([
       { kind: "shopBought", player: "carla", option: "common" },
       { kind: "cardEarned", player: "carla", source: "shop" },
     ]);
@@ -364,12 +372,14 @@ describe("shop purchase: replay", () => {
     });
     state = reduce(state, act({ type: "shopChoose", option: "rare" }, 11, now));
     state = reduce(state, act({ type: "shopBuy", discard: 0 }, 12, now + 5));
+    state = reduce(state, act({ type: "shopContinue" }, 12, now + 7));
     state = reduce(state, act({ type: "shopSkip" }, 13, now + 9));
     state = reduce(
       state,
       act({ type: "shopChoose", option: "defense" }, 14, now + 12),
     );
-    return reduce(state, act({ type: "shopBuy" }, 15, now + 20));
+    state = reduce(state, act({ type: "shopBuy" }, 15, now + 20));
+    return reduce(state, act({ type: "shopContinue" }, 15, now + 25));
   };
 
   it("the same actions with the same seeds give the same game", () => {

@@ -158,6 +158,7 @@ describe("nothing but Continuar moves the game during the hold", () => {
     shopChoose: { type: "shopChoose", option: "rare" },
     shopBuy: { type: "shopBuy" },
     shopSkip: { type: "shopSkip" },
+    shopContinue: { type: "shopContinue" },
     undo: { type: "undo" },
   };
 

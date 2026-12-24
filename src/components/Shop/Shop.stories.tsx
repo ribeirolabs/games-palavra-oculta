@@ -202,6 +202,44 @@ export const DiscardClicks: Story = {
   },
 };
 
+/** The purchase waits: the new card in the hand, and Continuar in Pular's place. */
+export const Waiting: Story = {
+  args: {
+    player: buyer({
+      name: "Nina",
+      score: 13,
+      hand: [up("block"), up("x-ray")],
+    }),
+    bought: "uncommon",
+    timer: null,
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByText("Nina comprou uma Incomum")).toBeVisible();
+    const buttons = canvas.getAllByRole("button", { name: /^(?!Ver)/ });
+    await expect(
+      canvas.queryByRole("button", { name: t("ui-shop.skip") }),
+    ).toBeNull();
+    await expect(buttons.at(-1)).toHaveTextContent(
+      t("shop-leave-rules.continue"),
+    );
+    await userEvent.click(buttons.at(-1)!);
+    await expect(args.onSkip).toHaveBeenCalledOnce();
+  },
+};
+
+/** A full hand and a long name: nothing is cut. */
+export const WaitingFullHandLongName: Story = {
+  args: {
+    player: buyer({
+      name: "Maria Eduarda Albuquerque",
+      score: 1,
+      hand: [up("block"), up("x-ray"), defense("reverse")],
+    }),
+    bought: "defense",
+    timer: null,
+  },
+};
+
 export const Bought: Story = {
   render: () => (
     <ShopBought

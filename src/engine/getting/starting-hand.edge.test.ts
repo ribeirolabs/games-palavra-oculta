@@ -118,6 +118,7 @@ describe("starting cards meet the other ways to get a card", () => {
       state = act(state, { type: "shopBuy", discard: 1 }, seed);
       expect(score(state)).toEqual([12 - config.shopPrices.uncommon, 0]);
       expect(sizes(state)).toEqual([3, 3]);
+      state = act(state, { type: "shopContinue" }, seed);
       expect(state.phase.kind).toBe("turn");
       expect(state.turn?.player).toBe(state.players[1]!.id);
     },

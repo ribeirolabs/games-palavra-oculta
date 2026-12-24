@@ -114,10 +114,16 @@ describe("a purchase and players going away", () => {
   const choose: ActionInput = { type: "shopChoose", option: "rare" };
 
   it("a full-hand discard still goes through after another player goes away", () => {
-    const next = act(open(scores, [], ["ana"]), choose, away("bruno"), {
-      type: "shopBuy",
-      discard: 0,
-    });
+    const next = act(
+      open(scores, [], ["ana"]),
+      choose,
+      away("bruno"),
+      {
+        type: "shopBuy",
+        discard: 0,
+      },
+      { type: "shopContinue" },
+    );
     expect(find(next, "ana")).toMatchObject({ score: 10 - prices.rare });
     expect(find(next, "ana").hand).toHaveLength(config.handSize);
     expect(shopper(next)).toBe("carla");
@@ -149,6 +155,8 @@ interface Model {
   current: PlayerId | null;
   notice: boolean;
   option: ShopOption | null;
+  /** The current buyer has bought: only Continuar moves on. */
+  bought: ShopOption | null;
 }
 
 const seatOf = (m: Model, id: PlayerId) => m.seats.find((s) => s.id === id);
@@ -157,6 +165,7 @@ const seatOf = (m: Model, id: PlayerId) => m.seats.find((s) => s.id === id);
 function advance(m: Model, state: GameState) {
   m.current = null;
   m.option = null;
+  m.bought = null;
   for (const seat of m.seats) {
     if (seat.done) continue;
     if (!find(state, seat.id).away) {
@@ -177,6 +186,7 @@ function gone(m: Model, state: GameState, id: PlayerId, payer: boolean) {
     m.notice = true;
     m.current = null;
     m.option = null;
+    m.bought = null;
   } else if (m.current === id) advance(m, state);
 }
 
@@ -191,6 +201,7 @@ function openModel(state: GameState, lastStarter: PlayerId): Model {
     current: null,
     notice: !present(state).some((p) => p.score >= cheapest),
     option: null,
+    bought: null,
   };
   if (!m.notice) advance(m, state);
   return m;
@@ -198,10 +209,11 @@ function openModel(state: GameState, lastStarter: PlayerId): Model {
 
 function checkShop(state: GameState, m: Model) {
   if (state.phase.kind !== "shop") throw new Error("the shop closed early");
-  const { order, option } = state.phase;
+  const { order, option, bought = null } = state.phase;
   expect(shopper(state)).toBe(m.current);
   expect(notice(state)).toBe(m.notice);
   expect(option).toBe(m.option);
+  expect(bought).toBe(m.bought);
   for (const { id, done } of m.seats) {
     if (!done) expect(order).toContain(id);
     // The notice may keep a broke player's passed seat: it can't reopen the
@@ -213,7 +225,7 @@ function checkShop(state: GameState, m: Model) {
   if (m.notice)
     expect(toShop(m, state).some((s) => canPay(state, s.id))).toBe(false);
 
-  if (m.current === null || !canPay(state, m.current)) {
+  if (m.current === null || m.bought || !canPay(state, m.current)) {
     expect(state.countdown).toBeNull();
   } else {
     expect(state.countdown).toMatchObject({ kind: "shop", owner: m.current });
@@ -331,6 +343,7 @@ function play(seed: number): { state: GameState; log: string[] } {
       const option = pick(rng, options);
       accepted =
         current !== null &&
+        !m.bought &&
         !held &&
         find(before, current).score >= prices[option];
       state = run(before, { type: "shopChoose", option });
@@ -346,11 +359,13 @@ function play(seed: number): { state: GameState; log: string[] } {
       });
       if (accepted) {
         paid = prices[m.option!];
+        // The seat is used, but the shop stays on it until Continuar.
         seatOf(m, current!)!.done = true;
-        advance(m, state);
+        m.bought = m.option;
+        m.option = null;
       }
     } else if (roll < 0.77) {
-      accepted = current !== null && !held;
+      accepted = current !== null && !m.bought && !held;
       const clock = before.countdown;
       if (clock && chance(0.5)) {
         now = Math.max(now, clock.endsAt ?? now + shopMs);
@@ -372,6 +387,10 @@ function play(seed: number): { state: GameState; log: string[] } {
       m = entry.model;
       checkShop(state, m);
       continue;
+    } else if (m.bought) {
+      accepted = true;
+      state = run(before, { type: "shopContinue" });
+      advance(m, state);
     } else {
       accepted = m.notice;
       state = run(before, { type: "closeNobodyCanBuy" });
@@ -394,7 +413,7 @@ function play(seed: number): { state: GameState; log: string[] } {
       return { state, log };
     }
     checkShop(state, m);
-    if (m.current === current)
+    if (m.current === current && !paid)
       expect(state.countdown).toEqual(before.countdown);
   }
   return { state, log };

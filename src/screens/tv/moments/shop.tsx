@@ -31,6 +31,7 @@ function TvShop({ view, phase }: { view: PublicView; phase: ShopPhase }) {
         player={player}
         prices={view.settings.shopPrices}
         option={full ? phase.option : null}
+        bought={phase.bought}
         timer={view.countdown}
         now={now}
       />

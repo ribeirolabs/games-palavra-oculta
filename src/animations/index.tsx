@@ -58,6 +58,7 @@ const fileFor: Record<GameEvent["kind"] | "cardStolen", string> = {
   allOrNothingEnded: "anim-played-card",
   shopBought: "anim-shop",
   shopSkipped: "anim-shop-skip",
+  shopContinued: "anim-shop-skip",
   lastPlaceShown: "anim-last-place",
   lastPlaceClosed: "anim-last-place",
   incomingCardResolved: "anim-discard",

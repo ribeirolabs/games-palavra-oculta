@@ -5,13 +5,12 @@ import {
   makeState,
   sampleSettings,
 } from "../../fixtures";
-import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { timeLeft } from "../timer";
 import type { Action, GameState, PlayerId } from "../types";
 
-// Owner decision 228 through the real `reduce`: after the last purchase or
-// skip, the round's first turn clock waits for the TV's scene and the shop's
+// Owner decision 228 through the real `reduce`: after the last purchase's Continuar
+// or skip, the round's first turn clock waits for the TV's scene and the shop's
 // close, showing the full turn time until then.
 
 const turnMs = sampleSettings.turnSeconds * 1000;
@@ -22,7 +21,6 @@ const act = (state: GameState, ...actions: Action[]) =>
 /** Round 1 just ended; the shop opens at 1000 with ana, then bruno. */
 function shopOpen(
   scores: Record<PlayerId, number> = { ana: 10, bruno: 10 },
-  hand: GameState["players"][number]["hand"] = [],
 ): GameState {
   const ended = makeState({
     phase: { kind: "roundEnd", end: { kind: "completed" } },
@@ -31,7 +29,7 @@ function shopOpen(
     round: makeRound({ startingPlayer: "bruno" }),
     settings: { ...sampleSettings, shop: true },
     players: Object.entries(scores).map(([id, score]) =>
-      makePlayer(id, { score, hand: id === "bruno" ? hand : [] }),
+      makePlayer(id, { score }),
     ),
   });
   return act(
@@ -41,34 +39,27 @@ function shopOpen(
   );
 }
 
-/** ana skips at 1000; bruno, the last, buys a rare at 2000. */
-const lastBuy = (opened: GameState, discard?: number) =>
+/** ana skips at 1000; bruno, the last, buys a rare at 2000 and continues at 9000. */
+const lastBuy = (opened: GameState) =>
   act(
     opened,
     { type: "shopSkip", ...at(1000) },
     { type: "shopChoose", option: "rare", ...at(2000) },
-    { type: "shopBuy", ...at(2000), discard },
+    { type: "shopBuy", ...at(2000) },
+    { type: "shopContinue", ...at(9000) },
   );
 
 describe("the round's first turn clock waits for the shop's close", () => {
-  it("after the last purchase the first turn's clock ends at now + the purchase scene + the close + the turn time", () => {
+  it("after the last purchase's Continuar the first turn's clock ends at now + its scene + the close + the turn time", () => {
     const next = lastBuy(shopOpen());
     expect(next.phase.kind).toBe("turn");
     expect(next.turnTimer).toMatchObject({
-      endsAt: 2000 + 7910 + turnMs,
-      heldUntil: 2000 + 7910,
+      endsAt: 9000 + 1540 + turnMs,
+      heldUntil: 9000 + 1540,
     });
-    expect(timeLeft(next.turnTimer!, 2000)).toBe(turnMs);
-    expect(timeLeft(next.turnTimer!, 9910)).toBe(turnMs);
-    expect(timeLeft(next.turnTimer!, 10910)).toBe(turnMs - 1000);
-  });
-
-  it("a full-hand discard lengthens the last purchase's wait", () => {
-    const hand = (["double", "x-ray", "block"] as const).map((c) =>
-      toHeldCard(c),
-    );
-    const next = lastBuy(shopOpen({ ana: 10, bruno: 10 }, hand), 0);
-    expect(next.turnTimer?.endsAt).toBe(2000 + 8710 + turnMs);
+    expect(timeLeft(next.turnTimer!, 9000)).toBe(turnMs);
+    expect(timeLeft(next.turnTimer!, 10540)).toBe(turnMs);
+    expect(timeLeft(next.turnTimer!, 11540)).toBe(turnMs - 1000);
   });
 
   it("after the last skip the first turn's clock ends at now + the skip scene + the close + the turn time", () => {

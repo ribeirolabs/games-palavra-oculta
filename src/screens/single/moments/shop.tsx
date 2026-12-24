@@ -2,6 +2,7 @@ import {
   HostControls,
   type HostAction,
 } from "../../../components/HostControls/HostControls";
+import { optionName } from "../../../components/Shop/optionName";
 import { Shop } from "../../../components/Shop/Shop";
 import { RestingNotice } from "../../tv/moments/shop";
 import { config } from "../../../engine/config";
@@ -19,11 +20,6 @@ import { undoAction } from "../undoAction";
 type ShopPhase = Extract<Phase, { kind: "shop" }>;
 
 const options = ["defense", "common", "uncommon", "rare"] as const;
-
-const optionName = (option: ShopOption) =>
-  option === "defense"
-    ? t("i18n-cards.type.defense")
-    : t(`i18n-cards.rarity.${option}`);
 
 /** The shopping round over the stage: the buyer's options, then which card leaves with a full hand. Esc skips. */
 const ShopMoment: Moment = (props) => {
@@ -63,8 +59,12 @@ function Buyer({
   const resume = () =>
     dispatch({ type: "setPause", reason: "manual", paused: false });
   const notice = phase.nobodyCanBuy === true;
+  // Both wait for Continuar, which the host's pause doesn't stop.
+  const waits = notice || phase.bought !== undefined;
+  const goOn = () =>
+    dispatch({ type: notice ? "closeNobodyCanBuy" : "shopContinue" });
   useShortcuts(
-    covered || notice
+    covered || waits
       ? {}
       : paused
         ? { Space: resume }
@@ -98,19 +98,28 @@ function Buyer({
                   player={player}
                   prices={view.settings.shopPrices}
                   option={option}
+                  bought={phase.bought}
                   timer={view.countdown}
                   now={now}
-                  onChoose={locked ? undefined : choose}
+                  onChoose={locked || waits ? undefined : choose}
                   onDiscard={locked ? undefined : discard}
                   onBack={locked ? undefined : back}
-                  onSkip={locked ? undefined : skip}
+                  onSkip={
+                    phase.bought
+                      ? revealing
+                        ? undefined
+                        : goOn
+                      : locked
+                        ? undefined
+                        : skip
+                  }
                   onOpenCard={(i) => onCardClick?.(player.id, i)}
                 />
               )
         }
         controls={
-          // The notice's Continuar has no key, and the host's pause doesn't stop it.
-          notice ? (
+          // Continuar has no key.
+          waits ? (
             <HostControls
               actions={[
                 {
@@ -118,8 +127,9 @@ function Buyer({
                   tone: "gold",
                   // Not while the TV still plays the last scene.
                   disabled: revealing,
-                  onClick: () => dispatch({ type: "closeNobodyCanBuy" }),
+                  onClick: goOn,
                 },
+                ...(notice ? [] : [undoAction(view, dispatch)]),
               ]}
               onMenu={menu}
             />

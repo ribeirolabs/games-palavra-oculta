@@ -6,7 +6,6 @@ import { shop as shopStyles } from "../components/Shop/variants";
 import type { PublicCard, PublicGameEvent, PublicTimer } from "../engine/types";
 import { t } from "../i18n";
 import type { AnimationProps } from ".";
-import { closesShop, noticeFollows, SHOP_CLOSE } from "./anim-shop-skip.timing";
 import { shopHold, shopSteps } from "./anim-shop.timing";
 import {
   ease,
@@ -15,7 +14,6 @@ import {
   toLayer,
   track,
   type Box,
-  type Step,
 } from "./motion";
 
 const { out, io, inn } = ease;
@@ -80,7 +78,6 @@ function read(event: Bought, view: AnimationProps["view"]) {
   if (earned?.kind !== "cardEarned" || !player) return null;
 
   const price = view.settings.shopPrices[event.option];
-  const next = view.phase.kind === "shop";
   // `giveCard` appended the bought card; the discard goes back where it was.
   const hand: PublicCard[] = player.hand.slice(0, -1);
   if (event.discardedIndex !== null && event.discarded)
@@ -88,22 +85,18 @@ function read(event: Bought, view: AnimationProps["view"]) {
 
   return {
     before: { ...player, score: player.score + price, hand },
+    after: player,
     prices: view.settings.shopPrices,
     option: event.option,
     discardedIndex: event.discardedIndex,
     card: earned.card,
     score: player.score,
     price,
-    next,
-    nextRound: next ? view.roundNumber + 1 : view.roundNumber,
-    // anim-shop-skip's "Fecha a loja" plays at the end, on these parts; a
-    // notice after it keeps the veil.
-    closes: closesShop(event, view) || noticeFollows(event, view),
-    keepVeil: noticeFollows(event, view),
+    nextRound: view.roundNumber + 1,
   };
 }
 
-const hold = ({ next, card }: SceneData) => shopHold(next, card.faceDown);
+const hold = ({ card }: SceneData) => shopHold(card.faceDown);
 
 function Result({ scene, score }: { scene: SceneData; score: number }) {
   return (
@@ -139,8 +132,8 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
   const big = useRef<HTMLDivElement>(null);
   const small = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
-  const { card, option, discardedIndex, price, score, closes, keepVeil } =
-    scene;
+  const restRef = useRef<HTMLDivElement>(null);
+  const { card, option, discardedIndex, price, score } = scene;
   const full = discardedIndex !== null;
   const defense = card.faceDown;
 
@@ -188,7 +181,8 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     const from = chosenCard && toLayer(chosenCard, layer);
     const to = resultCard && toLayer(resultCard, layer);
     const discarded = full ? held[discardedIndex] : undefined;
-    const slotEl = discarded ?? empty[0];
+    // With a full hand the cards close up, and the new one goes last, as they rest.
+    const slotEl = full ? held.at(-1) : empty[0];
     const slot = slotEl && toLayer(slotEl, layer);
     if (!from || !to || !slot || !scoreEl || !total || !handRow || !row) {
       onDone();
@@ -196,7 +190,6 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     }
     // The score's way from the header to the result, centre to centre
     const scoreBox = toLayer(scoreEl, layer);
-    const handBox = toLayer(handRow, layer);
     // The options fly off the top: 620 px past it, from wherever the row sits
     const offTop = -(toLayer(row, layer).y + 620);
     const headerBox = headerScore ? toLayer(headerScore, layer) : scoreBox;
@@ -262,15 +255,7 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     ]);
 
     // --- The table clears
-    const { a, m, flipAt, z, e, q, end } = shopSteps(
-      full,
-      price,
-      scene.next,
-      defense,
-    );
-    // "Fecha a loja" from the end: each step below that uses `close` adds it
-    // to a track that already moves that part.
-    const close = (steps: Step[]) => (closes ? steps : []);
+    const { a, m, flipAt, z, e, q, end } = shopSteps(full, price, defense);
     // No opacity at the start: a faded "fica com" fades from where it is.
     const go = (
       el: Element | null | undefined,
@@ -317,32 +302,39 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     held
       .filter((_, i) => i !== discardedIndex)
       .forEach((el, i) => {
+        const x = held[i]
+          ? toLayer(held[i], layer).x - toLayer(el, layer).x
+          : 0;
         const down = a + i * 0.04;
         const up = q + 0.1 + i * 0.05;
         track(play, el, { translate: "0 0" }, [
           [down, 0.32, { translate: `0 ${DOWN}px` }, inn],
-          [up, 0, { translate: `0 ${DOWN}px` }, lin],
-          [up, 0.4, { translate: "0 0" }, out],
-          ...close([[end + i * 0.04, 0.32, { translate: `0 ${DOWN}px` }, inn]]),
+          [up, 0, { translate: `${x}px ${DOWN}px` }, lin],
+          [up, 0.4, { translate: `${x}px 0` }, out],
         ]);
         track(play, el, { opacity: 1 }, [
           [down + 0.32, 0, { opacity: 0 }, lin],
           [up, 0, { opacity: 1 }, lin],
-          ...close([[end + i * 0.04 + 0.32, 0, { opacity: 0 }, lin]]),
         ]);
       });
     for (const el of discarded ? [discarded] : empty) {
       const i = handKids.indexOf(el);
+      // The emptied well moves to the last place, under the new card.
+      if (el === discarded)
+        track(play, el, { translate: "0 0" }, [
+          [q, 0, { translate: `${slot.x - toLayer(el, layer).x}px 0` }, lin],
+        ]);
       track(play, el, { opacity: 1 }, [
         [a + 0.25 + i * 0.04, 0.15, { opacity: 0 }, lin],
         [q + 0.3 + i * 0.04, 0.15, { opacity: 1 }, lin],
-        ...close([[end + 0.25 + i * 0.04, 0.15, { opacity: 0 }, lin]]),
       ]);
     }
 
-    // The table narrows to the result's, which fades in over it
+    // The table narrows to the result's, which fades in over it, and is back
+    // to its own height for the hand
     track(play, floor, { height: "492px" }, [
       [a + 0.2, 0.5, { height: "404px" }, io],
+      [q, 0.4, { height: "492px" }, io],
     ]);
     for (const el of [backdrop, resultFloor])
       track(play, el, { opacity: 0 }, [[a + 0.2, 0.5, { opacity: 1 }, io]]);
@@ -367,20 +359,6 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       [q + 0.2, 0.65, { ...center(slot), opacity: 1 }, io],
       [q + 0.85, 0.09, { ...center(slot, 1.03, -4), opacity: 1 }, out],
       [q + 0.94, 0.14, { ...center(slot), opacity: 1 }, io],
-      ...close([
-        [
-          end + held.length * 0.04,
-          0.32,
-          { ...center(slot, 1, DOWN), opacity: 1 },
-          inn,
-        ],
-        [
-          end + held.length * 0.04 + 0.32,
-          0,
-          { ...center(slot, 1, DOWN), opacity: 0 },
-          lin,
-        ],
-      ]),
     ]);
     // In the middle it turns slowly, and it lands flat
     track(play, fly.current, { "--idle-card": 0 }, [
@@ -403,11 +381,8 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       );
 
     // --- The result: its line, then the price counting off the score
-    // At q it slides right, clear of the hand; the number stays inside the
-    // canvas, where the design's +180 px would push this full-width row out.
     track(play, line, { translate: "40px 0", opacity: 0 }, [
       [m + 0.7, 0.4, { translate: "0 0", opacity: 1 }, out],
-      [q, 0.4, { translate: "180px 0", opacity: 1 }, io],
     ]);
     // The score leaves the header and becomes the result's big number
     const g = a + (defense ? 0.55 : 0.45);
@@ -436,18 +411,18 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
         [q, 0.22, { translate: "0 10px", opacity: 0 }, inn],
       ]);
     });
-    // The row moves down to the table beside the hand. The result's backdrop
-    // and table give way to the shop's, the same by now, so the hand shows.
-    track(play, info?.firstElementChild, { translate: "0 0" }, [
-      [
-        q,
-        0.4,
-        {
-          translate: `0 ${handBox.y + handBox.h / 2 - (scoreBox.y + scoreBox.h / 2)}px`,
-        },
-        io,
-      ],
+    // The row leaves with its texts; what rests beside the hand takes over: the
+    // same line and Continuar, of a copy whose other parts never show.
+    track(play, info?.firstElementChild, { translate: "0 0", opacity: 1 }, [
+      [q, 0.22, { translate: "0 10px", opacity: 0 }, inn],
     ]);
+    for (const el of [
+      ...(restRef.current?.firstElementChild?.lastElementChild?.children ?? []),
+    ].slice(-2)) {
+      if (el instanceof HTMLElement) el.style.visibility = "visible";
+      track(play, el, { opacity: 0 }, [[q + 0.5, 0.4, { opacity: 1 }, out]]);
+    }
+    // The result's backdrop and table give way to the shop's, so the hand shows.
     track(play, backdrop, {}, [[q, 0, { visibility: "hidden" }, lin]]);
     track(play, resultFloor, {}, [
       [
@@ -475,36 +450,12 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
     };
     frame = requestAnimationFrame(count);
 
-    if (closes) {
-      // The result's row and the table leave, then the veil lifts.
-      track(play, info, { translate: "0 0", opacity: 1 }, [
-        [end, 0.22, { translate: "0 14px", opacity: 0 }, inn],
-      ]);
-      track(play, floor, { translate: "0 0" }, [
-        [end + 0.4, 0.45, { translate: "0 560px" }, inn],
-      ]);
-      if (!keepVeil)
-        track(play, shopRoot.firstElementChild, { opacity: 1 }, [
-          [end + 0.6, 0.4, { opacity: 0 }, lin],
-        ]);
-    }
-    after(closes ? end + SHOP_CLOSE : end, onDone);
+    after(end, onDone);
     return () => {
       stop();
       cancelAnimationFrame(frame);
     };
-  }, [
-    scene,
-    onDone,
-    full,
-    discardedIndex,
-    option,
-    price,
-    score,
-    defense,
-    closes,
-    keepVeil,
-  ]);
+  }, [scene, onDone, full, discardedIndex, option, price, score, defense]);
 
   // The card as it ends: detail size, and the hand look over it for the drop.
   const front = (
@@ -551,6 +502,19 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
       </div>
       <div ref={resultRef} className="absolute -inset-x-(--bleed) inset-y-0">
         <Result scene={scene} score={score + price} />
+      </div>
+      <div
+        ref={restRef}
+        className="invisible absolute -inset-x-(--bleed) inset-y-0"
+      >
+        <Shop
+          player={scene.after}
+          prices={scene.prices}
+          option={null}
+          bought={option}
+          timer={null}
+          now={0}
+        />
       </div>
       <div
         ref={fly}

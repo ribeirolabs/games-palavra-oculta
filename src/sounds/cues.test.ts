@@ -24,13 +24,10 @@ import {
   LANDS_AT,
 } from "../animations/anim-played-card.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
-import {
-  boughtSeconds,
-  shopHold,
-  shopSteps,
-} from "../animations/anim-shop.timing";
+import { shopSteps } from "../animations/anim-shop.timing";
 import {
   NOTICE_OUT,
+  ROLL,
   SHOP_CLOSE,
   TAP,
 } from "../animations/anim-shop-skip.timing";
@@ -810,7 +807,7 @@ test("a bought card arrives as it comes forward, then turns over, but not a defe
     const view = { ...hostView(makeState()), events };
     return allOf(view, reduced);
   };
-  const { m, flipAt } = shopSteps(false, 1, false, false);
+  const { m, flipAt } = shopSteps(false, 1, false);
   const sounds = (later: number) => [
     ["card-arrive", seconds(m + later), 1],
     ["card-turn", seconds(flipAt + later), 1],
@@ -1586,27 +1583,14 @@ test("the next round sounds after the full-hand choice's scene", () => {
   }
 });
 
-test("the next round sounds after the shop's last purchase and its close", () => {
-  for (const option of ["common", "defense"] as const) {
-    const before = shopping(2, option);
-    const next = after(before, { type: "shopBuy" });
-    expect(next.turn).not.toBeNull();
-    const event = next.events.find((e) => e.kind === "shopBought")!;
-    const { events } = hostView(next);
-    expect(events.some((e) => e.kind === "cardEarned")).toBe(true);
-    expect(starting(before, next)).toEqual(
-      startsAt(
-        boughtSeconds({ ...event, discarded: null }, hostView(next)) +
-          SHOP_CLOSE,
-      ),
-    );
-    // Its still result stays longer for a defense.
-    expect(starting(before, next, true)).toEqual(
-      startsAt(shopHold(false, option === "defense")),
-    );
-  }
-  const first = shopping(0, "common");
-  expect(starting(first, after(first, { type: "shopBuy" }))).toEqual([]);
+test("the next round sounds once the shop closes on its last purchase's Continuar", () => {
+  const before = shopping(2, "common");
+  const bought = after(before, { type: "shopBuy" });
+  expect(starting(before, bought)).toEqual([]);
+  const next = after(bought, { type: "shopContinue" });
+  expect(next.turn).not.toBeNull();
+  expect(starting(bought, next)).toEqual(startsAt(TAP + SHOP_CLOSE));
+  expect(starting(bought, next, true)).toEqual(startsAt(0));
 });
 
 test("the next round sounds once the shop closes on its last skip", () => {
@@ -1912,19 +1896,14 @@ describe("the shop's buyers", () => {
       ),
     );
 
-    for (const option of ["common", "defense"] as const) {
-      const before = shopping(0, option);
-      const bought = after(before, { type: "shopBuy" });
-      const view = hostView(bought);
-      const event = view.events.find((e) => e.kind === "shopBought");
-      expect(event?.kind).toBe("shopBought");
-      if (event?.kind !== "shopBought") continue;
-      expect(buying(before, bought)).toEqual(popAt(boughtSeconds(event, view)));
-      expect(buying(before, bought, true)).toEqual(
-        // The result holds shorter with a buyer after it.
-        popAt(shopHold(true, option === "defense")),
-      );
-    }
+    // A purchase waits on its buyer: the next one comes with Continuar.
+    const before = shopping(0, "common");
+    const bought = after(before, { type: "shopBuy" });
+    expect(buying(before, bought)).toEqual([]);
+    const next = after(bought, { type: "shopContinue" });
+    expect(buying(bought, next)).toEqual(popAt(TAP + ROLL));
+    expect(buying(bought, next, true)).toEqual(popAt(0));
+    expect(allOf(hostView(next))).toEqual([]);
 
     const left = after(shopping(0), { type: "playerLeaves", player: "ana" });
     expect(left.phase).toMatchObject({ kind: "shop", index: 0 });
@@ -1979,6 +1958,10 @@ describe("the shop's buyers", () => {
     const second = after(first, { type: "shopSkip" });
     expect(buying(second, undone(first, second))).toEqual([]);
 
+    const bought = after(shopping(0, "common"), { type: "shopBuy" });
+    const next = after(bought, { type: "shopContinue" });
+    expect(buying(next, undone(bought, next))).toEqual([]);
+
     const last = shopping(2);
     const round = after(last, { type: "shopSkip" });
     expect(round.phase.kind).toBe("turn");
@@ -2003,8 +1986,11 @@ describe("the shop's buyers", () => {
 
   test("the round after the shop gets round-start and no pop", () => {
     for (const option of [null, "common"] as const) {
-      const before = shopping(2, option);
-      const next = after(before, { type: option ? "shopBuy" : "shopSkip" });
+      const buyer = shopping(2, option);
+      const before = option ? after(buyer, { type: "shopBuy" }) : buyer;
+      const next = after(before, {
+        type: option ? "shopContinue" : "shopSkip",
+      });
       expect(next.turn).not.toBeNull();
       expect(buying(before, next)).toEqual([]);
       expect(starting(before, next)).toHaveLength(1);

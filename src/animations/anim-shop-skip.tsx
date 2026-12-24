@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import { isBroke } from "../components/Shop/broke";
-import { Shop } from "../components/Shop/Shop";
+import { ContinueIcon, Shop } from "../components/Shop/Shop";
 import { shop as shopStyles } from "../components/Shop/variants";
 import type {
   PublicGameEvent,
@@ -61,11 +61,14 @@ const clock = (left: number): PublicTimer => ({
   remainingMs: left * 1000,
 });
 
-type Skipped = Extract<PublicGameEvent, { kind: "shopSkipped" }>;
+type Skipped = Extract<
+  PublicGameEvent,
+  { kind: "shopSkipped" | "shopContinued" }
+>;
 type Prices = Record<ShopOption, number>;
 
 /**
- * The shop's skips and its end, the design's "Pula e passa a vez", "Sem
+ * The shop's skips, a purchase's Continuar and its end, the design's "Pula e passa a vez", "Sem
  * pontos, um depois do outro", "Ninguém pode comprar" and "Ninguém mais pode
  * comprar". Every copy takes its player from a `PublicView`.
  */
@@ -91,7 +94,7 @@ export default function ShopSkipAnimation({
 /** Everything drawn, frozen at mount. `before` is the view before the action. */
 function read(e: PublicGameEvent, view: PublicView, before: PublicView | null) {
   const prices = view.settings.shopPrices;
-  if (e.kind !== "shopSkipped") return null;
+  if (e.kind !== "shopSkipped" && e.kind !== "shopContinued") return null;
   if (e.player !== null) return readSkip(e, view, prices);
   const from = noticeFrom(e, view, before);
   // Mid-shop, the last shopper's table is still up: it closes first. The
@@ -110,18 +113,27 @@ function read(e: PublicGameEvent, view: PublicView, before: PublicView | null) {
     from === "shop"
       ? (before?.players ?? view.players).find((p) => p.id === id)
       : undefined;
+  const bought = phase?.kind === "shop" ? phase.bought : undefined;
   return {
     kind: "noticeIn" as const,
-    // No table to close when the shopper can't be found.
-    from: from === "shop" && !shopper ? ("purchase" as const) : from,
+    from,
     length: noticeSeconds(from),
-    shopper: shopper && { player: shopper, timer: timerOf(shopper, prices) },
+    shopper: shopper && copyOf(shopper, prices, bought),
     prices,
   };
 }
 
-const timerOf = (player: PublicPlayer, prices: Prices, left = 12) =>
-  isBroke(player, prices) ? null : clock(left);
+/** A player's table: no clock for a broke one, nor after a purchase. */
+const copyOf = (
+  player: PublicPlayer,
+  prices: Prices,
+  bought?: ShopOption,
+  left = 12,
+): Copy => ({
+  player,
+  timer: bought || isBroke(player, prices) ? null : clock(left),
+  bought,
+});
 
 function readSkip(event: Skipped, view: PublicView, prices: Prices) {
   const skipper = view.players.find((p) => p.id === event.player);
@@ -133,11 +145,17 @@ function readSkip(event: Skipped, view: PublicView, prices: Prices) {
   return {
     kind: "skip" as const,
     length: skipSeconds(event, view, false),
-    skipper: skipper && { player: skipper, timer: timerOf(skipper, prices) },
+    skipper:
+      skipper &&
+      copyOf(
+        skipper,
+        prices,
+        event.kind === "shopContinued" ? event.option : undefined,
+      ),
     next:
       noticeFollows(event, view) || !next
         ? undefined
-        : { player: next, timer: timerOf(next, prices, 15) },
+        : copyOf(next, prices, undefined, 15),
     closes: closesShop(event, view),
     prices,
   };
@@ -151,6 +169,8 @@ type NoticeInScene = Extract<
 interface Copy {
   player: PublicPlayer;
   timer: PublicTimer | null;
+  /** What they bought: the table as it waits for Continuar. */
+  bought?: ShopOption;
 }
 
 /** A `Shop` copy on the canvas, wide as the stage. */
@@ -169,6 +189,7 @@ function ShopCopy({
         player={copy.player}
         prices={prices}
         option={null}
+        bought={copy.bought}
         timer={copy.timer}
         now={0}
       />
@@ -294,7 +315,10 @@ function roll(
   t: number,
 ) {
   // The table, the options and Pular are the skipper's; only the rows change.
-  for (const el of [b.backdrop, b.floor, b.divider, b.actions, ...b.cards])
+  // A purchase took the options off, so then they come in with the rows.
+  const bought = ab[0].bought !== undefined;
+  const same = [b.divider, b.actions, ...b.cards];
+  for (const el of [b.backdrop, b.floor, ...(bought ? [] : same)])
     if (el instanceof HTMLElement) el.style.visibility = "hidden";
   const outOf = (el: Element | null | undefined, at: number) =>
     track(play, el, { translate: "0 0", opacity: 1 }, [
@@ -304,6 +328,11 @@ function roll(
     track(play, el, { translate: "0 24px", opacity: 0 }, [
       [at, 0.24, { translate: "0 0", opacity: 1 }, out],
     ]);
+  if (bought) {
+    outOf(a.actions, t);
+    for (const el of [b.divider, b.actions]) into(el, t + 0.2);
+    b.cards.forEach((el, i) => into(el, t + 0.2 + i * 0.07));
+  }
   outOf(a.header, t);
   into(b.header, t + 0.2);
   const [from, to] = ab.map(({ player }) =>
@@ -313,7 +342,7 @@ function roll(
     const u = t + 0.2 + i * 0.07;
     outOf(a.keeps[i], u);
     into(b.keeps[i], u + 0.2);
-    if (from![i] !== to![i])
+    if (!bought && from![i] !== to![i])
       track(play, a.cards[i], { filter: from![i] ? DIM : LIT }, [
         [u, 0.35, { filter: to![i] ? DIM : LIT }, io],
       ]);
@@ -399,15 +428,7 @@ export function ShopNotice() {
       <div className="mt-11 flex justify-center">
         <div className={s.skip()}>
           {t("shop-leave-rules.continue")}
-          <svg
-            aria-hidden="true"
-            width="40"
-            height="40"
-            viewBox="0 0 24 24"
-            className="shrink-0 fill-current"
-          >
-            <path d="M5 4l14 8-14 8z" />
-          </svg>
+          <ContinueIcon />
         </div>
       </div>
     </div>

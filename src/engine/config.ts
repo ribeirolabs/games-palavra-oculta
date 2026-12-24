@@ -72,21 +72,13 @@ export const config = {
   // the animations' timing files.
   choiceWaitSeconds: { keep: 2.27, refuse: 1.75 },
   // Scope (getting-cards.md, Card shop; owner decision 227): seconds the next
-  // buyer's clock waits for the TV's purchase or skip scene. They cover
-  // anim-shop.timing.ts (`shopSteps` with a next buyer: `bought` with no
-  // discard, price 0 and face up) and anim-shop-skip.timing.ts (`TAP + ROLL`).
+  // buyer's clock waits for the TV's scene after Pular or a purchase's
+  // Continuar. They cover anim-shop-skip.timing.ts (`TAP + ROLL`).
   shopWaitSeconds: {
-    bought: 4.1,
-    discard: 0.8,
-    perPrice: 0.13,
-    faceDown: 0.3,
     skipped: 1.59,
-    // Owner decision 228: the last purchase or skip, then "Fecha a loja".
-    // The result's longer hold with no next buyer (`shopHold`).
-    lastHold: 1.9,
-    // Pular's tap alone (`TAP`), with no next row rolling in.
+    // Owner decision 228: after the last one, the tap alone (`TAP`), with no
+    // next row rolling in, then "Fecha a loja" (`SHOP_CLOSE`).
     lastSkipped: 0.54,
-    // `SHOP_CLOSE`, after either.
     close: 1,
   },
   // Scope: cards.md (owner's answer to G1)

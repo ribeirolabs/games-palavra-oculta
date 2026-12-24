@@ -88,6 +88,7 @@ describe("broke players in the shop, edge cases", () => {
       opened,
       { type: "shopChoose", option: "defense", ...meta },
       { type: "shopBuy", ...meta },
+      { type: "shopContinue", ...meta },
       skipAt(2000),
       skipAt(3000),
     );
@@ -96,7 +97,7 @@ describe("broke players in the shop, edge cases", () => {
     expect(next.turnTimer?.endsAt).toBe(3000 + 1540 + turnMs);
   });
 
-  it("with two players and the first broke, the second's purchase starts the round, its clock waiting for the purchase's close", () => {
+  it("with two players and the first broke, the second's Continuar starts the round, its clock waiting for the shop's close", () => {
     const opened = act(atRoundEnd({ ana: 0, bruno: 10 }), nextRound, goOn);
     expect(opened.countdown).toBeNull();
     const next = act(
@@ -104,9 +105,10 @@ describe("broke players in the shop, edge cases", () => {
       skipAt(4000),
       { type: "shopChoose", option: "defense", now: 5000, seed: 3 },
       { type: "shopBuy", now: 5000, seed: 3 },
+      { type: "shopContinue", now: 9000, seed: 3 },
     );
     expect(next.phase.kind).toBe("turn");
-    expect(next.turnTimer?.endsAt).toBe(5000 + 7560 + turnMs);
+    expect(next.turnTimer?.endsAt).toBe(9000 + 1540 + turnMs);
     expect(shopEvents(next)).toEqual([]);
   });
 
@@ -166,7 +168,7 @@ describe("broke players in the shop, edge cases", () => {
     expect(next.countdown).toBeNull();
   });
 
-  it("a shop price of 0 lets a player with no points buy, and the next one gets the clock after the purchase scene", () => {
+  it("a shop price of 0 lets a player with no points buy, and the next one gets the clock after Continuar's scene", () => {
     const prices = { ...sampleSettings.shopPrices, defense: 0 };
     const opened = act(
       atRoundEnd(
@@ -181,6 +183,7 @@ describe("broke players in the shop, edge cases", () => {
       opened,
       { type: "shopChoose", option: "defense", now: 4000, seed: 3 },
       { type: "shopBuy", now: 4000, seed: 3 },
+      { type: "shopContinue", now: 9000, seed: 3 },
     );
     expect(next.players.find((p) => p.id === "ana")).toMatchObject({
       score: 0,
@@ -188,7 +191,7 @@ describe("broke players in the shop, edge cases", () => {
     expect(next.players.find((p) => p.id === "ana")?.hand).toHaveLength(1);
     expect(next.countdown).toMatchObject({
       owner: "bruno",
-      endsAt: 4000 + 4400 + shopMs,
+      endsAt: 9000 + 1590 + shopMs,
     });
   });
 

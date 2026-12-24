@@ -44,8 +44,12 @@ function onlyBrokeLeft(
   return present.length > 0 && present.every((id) => broke(after, id));
 }
 
+/** The first seat still to shop: a buyer waiting for Continuar has shopped. */
+const firstLeft = ({ index, bought }: { index: number; bought?: unknown }) =>
+  bought ? index + 1 : index;
+
 /**
- * Owner decision 227: after a purchase or a skip, the 15 seconds start when
+ * Owner decision 227: after a skip or a purchase's Continuar, the 15 seconds start when
  * the TV's scene ends, `waitMs` after `now`; `timeLeft` shows 15 until then.
  */
 function startShopTimer(
@@ -124,7 +128,7 @@ export const openShop: GiveCards = (state, meta) => {
 };
 
 /**
- * After a skip or a purchase: the next player's turn, its clock waiting
+ * After a skip or a purchase's Continuar: the next player's turn, its clock waiting
  * `waitMs` for the TV's scene, or the round starts, its first turn clock
  * waiting `closeMs` for the scene and the shop's close (owner decision 228).
  */
@@ -207,8 +211,8 @@ export function leaveShop(
   const at = phase.order.indexOf(player);
   const order = phase.order.filter((id) => id !== player);
   if (
-    at >= phase.index &&
-    onlyBrokeLeft(before, removed, player, order.slice(phase.index))
+    at >= firstLeft(phase) &&
+    onlyBrokeLeft(before, removed, player, order.slice(firstLeft(phase)))
   ) {
     return showNotice(removed, order);
   }
@@ -257,7 +261,7 @@ export function awayInShop(
     if (phase.nobodyCanBuy && broke(state, player)) return marked;
     // On their turn or after it, the seat has passed: as when they leave.
     if (at <= index) return leaveShop(state, marked, player, meta);
-    return onlyBrokeLeft(state, marked, player, order.slice(index))
+    return onlyBrokeLeft(state, marked, player, order.slice(firstLeft(phase)))
       ? showNotice(marked, order)
       : marked;
   }

@@ -161,11 +161,9 @@ describe("shop with broke players", () => {
       opened,
       { type: "shopChoose", option: "defense", ...meta },
       { type: "shopBuy", ...meta },
+      { type: "shopContinue", ...meta },
     );
-    expect(next.events.map((e) => e.kind)).toEqual([
-      "shopBought",
-      "cardEarned",
-    ]);
+    expect(next.events.map((e) => e.kind)).toEqual(["shopContinued"]);
     expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
     expect(next.countdown).toBeNull();
   });

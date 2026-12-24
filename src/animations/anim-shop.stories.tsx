@@ -37,8 +37,6 @@ interface Purchase {
   hand: HeldCard[];
   option: ShopOption;
   discarded?: { card: CardId; index: number };
-  /** Davi buys next; otherwise the new round has started. */
-  next?: boolean;
 }
 
 /** The view right after a purchase, with its two events. */
@@ -48,7 +46,6 @@ function after({
   hand,
   option,
   discarded,
-  next = true,
 }: Purchase): PublicView {
   const bought = hand[hand.length - 1]!;
   const events: GameEvent[] = [
@@ -76,31 +73,25 @@ function after({
         makePlayer("nina", { name, score, hand }),
         makePlayer("davi", { name: "Davi", score: 9, hand: [up("shield")] }),
       ],
-      roundNumber: next ? 3 : 4,
+      roundNumber: 3,
       round: makeRound(),
-      turn: next ? null : { player: "nina" },
-      phase: next
-        ? { kind: "shop", order: ["nina", "davi"], index: 1, option: null }
-        : { kind: "turn" },
-      countdown: next
-        ? {
-            id: "1",
-            kind: "shop",
-            owner: null,
-            durationMs: 15_000,
-            endsAt: 15_000,
-            remainingMs: 15_000,
-          }
-        : null,
+      turn: null,
+      phase: {
+        kind: "shop",
+        order: ["nina", "davi"],
+        index: 0,
+        option: null,
+        bought: option,
+      },
       events,
       nextId: 3,
     }),
   );
 }
 
-/** What the screen shows under the layer: Davi's shop, or the new round. */
+/** What the screen shows under the layer: the shop waiting on Nina. */
 function Under({ view }: { view: PublicView }) {
-  const davi = view.players.find((p) => p.id === "davi")!;
+  const nina = view.players.find((p) => p.id === "nina")!;
   return (
     <Stage
       players={null}
@@ -116,9 +107,10 @@ function Under({ view }: { view: PublicView }) {
       overlay={
         view.phase.kind === "shop" && (
           <Shop
-            player={davi}
+            player={nina}
             prices={view.settings.shopPrices}
             option={null}
+            bought={view.phase.bought}
             timer={view.countdown}
             now={0}
           />
@@ -184,25 +176,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nina buys an Incomum and gets X-Ray, 17 → 13. Davi is next: the result holds 1 s. */
+/** Nina buys an Incomum and gets X-Ray, 17 → 13: the scene ends as the shop waits. */
 export const Buy: Story = {
   args: {
     view: after({
       score: 13,
       hand: [up("block"), up("x-ray")],
       option: "uncommon",
-    }),
-  },
-};
-
-/** The design's full hold, then the new round. */
-export const BuyLastBuyer: Story = {
-  args: {
-    view: after({
-      score: 13,
-      hand: [up("block"), up("x-ray")],
-      option: "uncommon",
-      next: false,
     }),
   },
 };
@@ -214,12 +194,11 @@ export const BuyDefense: Story = {
       score: 15,
       hand: [up("block"), down("reverse")],
       option: "defense",
-      next: false,
     }),
   },
 };
 
-/** X-Ray at slot 0 thrown away, Dobro bought: the cards close up when the layer goes. */
+/** X-Ray at slot 0 thrown away, Dobro bought: the cards close up and it lands last. */
 export const FullHandFirstCard: Story = {
   args: {
     view: after({
