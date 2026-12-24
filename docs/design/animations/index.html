@@ -491,10 +491,10 @@ $('dtV').after(sgT,sgC);sgC.after(rbT);obj('rbT',rbT,{});
 // Roubo de carta's own pieces: a switch that turns the page's attack (a Bloqueio) into a Card Steal for this scene only, and the "Qual carta de Davi?" board
 const rbCard=g=>{const c=$('dob').cloneNode(true);c.removeAttribute('id');c.querySelector('[aria-label^="Dobro esperando"]').remove();c.firstElementChild.firstElementChild.replaceWith(g.cloneNode(true));return c};
 const RBF={atk:$('atk').querySelector('[role=group]'),k0:$('kA0').firstElementChild,k:$('kA').firstElementChild,h:$('tHit').children};
-const RBS=document.getElementById('rbSteal').content.firstElementChild,RB0={atk:RBF.atk.outerHTML,k0:RBF.k0.textContent,h1:RBF.h[1].textContent,h2:RBF.h[2].textContent};
+const RBS=document.getElementById('rbSteal').content.firstElementChild,RB0={css:[RBF.k0,RBF.k].map(k=>k.style.cssText),atk:RBF.atk.outerHTML,k0:RBF.k0.textContent,h1:RBF.h[1].textContent,h2:RBF.h[2].textContent};
 obj('rbMode',document.createElement('i'),{v:0},(n,v)=>{const on=v.v>.5;if(n._on===on)return;n._on=on;
  const g=$('atk').querySelector('[role=group]');g.replaceWith(on?RBS.cloneNode(true):document.createRange().createContextualFragment(RB0.atk));
- for(const k of[RBF.k0,RBF.k]){k.textContent=on?'Pegue uma carta aberta de outro jogador.':RB0.k0;k.style.fontSize=on?'34px':'';k.style.width=on?'760px':'';k.style.marginLeft=on?'-96px':''}
+ [RBF.k0,RBF.k].forEach((k,i)=>{k.textContent=on?'Pegue uma carta aberta de outro jogador.':RB0.k0;k.style.cssText=RB0.css[i]+(on?';font-size:34px;width:760px;margin-left:-96px':'')});
  RBF.h[1].textContent=on?'não se defendeu!':RB0.h1;RBF.h[2].textContent=on?'':RB0.h2});
 const hNR=$('hNA').cloneNode(true);hNR.id='hNR';hNR.querySelectorAll('span')[1].textContent='rouba';
 const hWR=$('hDD').cloneNode(true);hWR.id='hWR';{const [q,n]=hWR.querySelectorAll('span');q.textContent='Qual carta de';const z=q.cloneNode();z.textContent='?';z.style.marginLeft='-16px';n.after(z);n.parentElement.style.gap='16px'}
