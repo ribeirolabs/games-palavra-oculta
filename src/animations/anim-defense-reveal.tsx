@@ -125,6 +125,7 @@ export default function DefenseRevealAnimation({
               tilt && (
                 <CardTurns
                   key={time.index}
+                  region={region}
                   tilt={tilt}
                   time={time}
                   shakeAt={scene.shakeAt}
@@ -329,11 +330,13 @@ function ListCloses({
 
 /** One face-down defense: the shake, the light behind it and the turn. */
 function CardTurns({
+  region,
   tilt,
   time,
   shakeAt,
   shown,
 }: {
+  region: HTMLElement;
   tilt: HTMLElement;
   time: RevealTime;
   shakeAt: number;
@@ -342,6 +345,8 @@ function CardTurns({
 }) {
   const glow = useRef<HTMLSpanElement>(null);
   const flash = useRef<HTMLSpanElement>(null);
+  // Before the first move
+  const [rest] = useState(() => home(tilt, region));
   // The card is zoomed, and a zoom also scales what moves it.
   const zoom = tilt.offsetWidth / 186;
   const { turnsAt } = time;
@@ -408,24 +413,21 @@ function CardTurns({
     return stop;
   }, [tilt, zoom, turnsAt, shown]);
 
-  const { offsetLeft: left, offsetTop: top } = tilt;
-  const { offsetWidth: width, offsetHeight: height } = tilt;
   return (
     <>
-      {/* In the cards' area, behind them all: in its own card it would cover the ones before. */}
+      {/* On the board, behind everything but the halves: it reaches the names and the band. */}
       {createPortal(
         <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -z-1"
-          style={{ left, top, width, height }}
+          className="pointer-events-none absolute"
+          style={{ left: rest.x, top: rest.y, width: rest.w, height: rest.h }}
         >
           <span
             ref={glow}
             data-part="defense-glow"
-            className="absolute -inset-[38%] bg-radial-[closest-side] from-gold-215/95 via-gold-260/45 via-55% to-transparent opacity-0"
+            className="absolute -inset-[38%] bg-radial-[closest-side_in_srgb] from-gold-205/95 via-gold-355/45 via-55% to-transparent opacity-0"
           />
         </span>,
-        tilt.offsetParent ?? tilt,
+        part(region, "defense-light") ?? region,
       )}
       {createPortal(
         <span
