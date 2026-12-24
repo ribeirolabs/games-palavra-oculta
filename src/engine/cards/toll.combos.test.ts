@@ -207,7 +207,7 @@ describe("what the round end tells about redirected and combined Tolls", () => {
   });
 
   it("a Toll taken with Card Steal lists the thief", () => {
-    const next = run(table({ ana: ["card-steal"], bruno: ["toll"] }), [
+    const next = run(table({ ana: ["card-steal"], bruno: ["toll", "curse"] }), [
       ...aim("ana", "card-steal", "bruno"),
       { type: "chooseSteal", from: "bruno", card: "toll" },
       ...aim("ana", "toll", "bruno"),
@@ -222,7 +222,10 @@ describe("what the round end tells about redirected and combined Tolls", () => {
     // The second Double is stolen: 12 doubled twice and tripled is 144.
     const next = run(
       table(
-        { ana: ["double", "card-steal", "all-or-nothing"], bruno: ["double"] },
+        {
+          ana: ["double", "card-steal", "all-or-nothing"],
+          bruno: ["double", "x-ray"],
+        },
         { ana: 5, carla: 2 },
         [["carla", "ana"]],
       ),

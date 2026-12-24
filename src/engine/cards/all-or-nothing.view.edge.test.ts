@@ -640,8 +640,9 @@ describe("any sequence of moves", () => {
     let bets = 0;
     let shut = 0;
     let withDouble = 0;
-    // More games since a streak card waits for Continuar, which takes a step.
-    for (let seed = 1; seed <= 200; seed++) {
+    // More games since a streak card waits for Continuar, which takes a step,
+    // and since a steal with one card to take, with no pick, changed the walks.
+    for (let seed = 1; seed <= 300; seed++) {
       const rng = createRng(seed, "all-or-nothing-views");
       const deal = () => {
         const left = [...deckCards];
@@ -697,5 +698,5 @@ describe("any sequence of moves", () => {
     expect(bets).toBeGreaterThan(50);
     expect(shut).toBeGreaterThan(5);
     expect(withDouble).toBeGreaterThan(5);
-  });
+  }, 30_000);
 });

@@ -218,7 +218,7 @@ describe("Card Steal onto a copy", () => {
     expect(hand(back, "ana")).toEqual([]);
     expect(hostView(back).playable).toEqual([]);
     expect(act(back, defend("reverse"))).toBe(back);
-    const next = act(back, through, steal("bruno", "reverse"));
+    const next = act(back, through);
     expect(hand(next, "ana")).toEqual([up("reverse")]);
     expect(hand(next, "bruno")).toEqual([]);
   });
@@ -248,7 +248,7 @@ describe("Card Steal onto a copy", () => {
     const open = act(
       game({
         ana: [up("card-steal"), down("shield"), down("shield")],
-        bruno: [down("shield"), down("shield")],
+        bruno: [down("shield"), down("shield"), up("double")],
         carla: [down("shield")],
       }),
       ...attack("card-steal", "bruno"),
@@ -269,7 +269,7 @@ describe("Card Steal onto a copy", () => {
     const next = act(
       game({
         ana: [up("card-steal"), down("shield")],
-        bruno: [down("shield"), down("shield")],
+        bruno: [down("shield"), down("shield"), up("double")],
         carla: [],
       }),
       ...attack("card-steal", "bruno"),
@@ -278,7 +278,7 @@ describe("Card Steal onto a copy", () => {
       steal("bruno", "shield"),
     );
     expect(hand(next, "ana")).toEqual([down("shield"), up("shield")]);
-    expect(hand(next, "bruno")).toEqual([up("shield")]);
+    expect(hand(next, "bruno")).toEqual([up("shield"), up("double")]);
   });
 
   it("going back to before a steal of a copy and choosing again takes exactly one", () => {

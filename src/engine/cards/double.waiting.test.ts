@@ -109,11 +109,10 @@ describe("playing Double", () => {
       effects: [],
     });
     state.players[1]!.hand = [up("double")];
-    const next = act(
-      play(play(state, "double"), "card-steal"),
-      { type: "chooseTarget", target: "bruno" },
-      { type: "chooseSteal", from: "bruno", card: "double" },
-    );
+    const next = act(play(play(state, "double"), "card-steal"), {
+      type: "chooseTarget",
+      target: "bruno",
+    });
     expect(handOfAna(next)).toEqual(["block", "double"]);
     expect(doubles(next)).toHaveLength(1);
     expect(next.pendingCards).toEqual([]);
@@ -308,13 +307,13 @@ describe("an attack sent back by Reverse leaves it waiting", () => {
   });
 
   it("Card Steal, which can't take it", () => {
-    const open = reversed("card-steal", ["x-ray"]);
+    const open = reversed("card-steal", ["x-ray", "toll"]);
     expect(open.phase.kind).toBe("choosingSteal");
     const take = (card: CardId) =>
       act(open, { type: "chooseSteal", from: "ana", card });
     expect(take("double")).toBe(open);
     const next = take("x-ray");
-    expect(handOfAna(next)).toEqual([]);
+    expect(handOfAna(next)).toEqual(["toll"]);
     expect(ofAna(next)).toEqual({ slot: 1, times: 2 });
   });
 });

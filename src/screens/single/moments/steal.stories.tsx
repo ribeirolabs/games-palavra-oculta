@@ -60,7 +60,7 @@ async function cancels(canvasElement: HTMLElement, dispatch: unknown) {
   await expect(sent(dispatch, "undo")).toBe(2);
 }
 
-/** Nina already has X-Ray, so only Block has a key. */
+/** Nina already has X-Ray, so only Block and Curse have a key. */
 export const Take: Story = {
   args: { dispatch: fn() },
   play: async ({ canvasElement, args }) => {
@@ -77,7 +77,7 @@ export const Take: Story = {
     await expect(
       pick.queryByRole("button", { name: "Pegar Raio-X" }),
     ).toBeNull();
-    await userEvent.keyboard("2");
+    await userEvent.keyboard("3");
     await expect(args.dispatch).not.toHaveBeenCalled();
     await userEvent.keyboard("1");
     await expect(args.dispatch).toHaveBeenCalledWith({

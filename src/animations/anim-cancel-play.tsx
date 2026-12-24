@@ -14,24 +14,19 @@ import { pickCancel } from "../screens/pickCancel";
 import { stealChoice } from "../screens/steal";
 import {
   BACKDROP,
-  BAND,
-  BAND_AT,
   CARD,
   FADE,
-  HALVES,
   HAND,
   HAND_AT,
   WORD,
 } from "./anim-cancel-play.timing";
 import { BACKDROP_IN, HAND_SLIDE } from "./anim-card-play.timing";
 import {
-  APART,
   boardParts,
   closeBoard,
-  overStage,
+  openBoard,
   partsNow,
   wordIn,
-  type BoardParts,
 } from "./attack-board";
 import {
   cardFlight,
@@ -284,54 +279,10 @@ const scaled = ({ x, y, w, h }: Box, s: number): Box => ({
   h: h * s,
 });
 
-/**
- * The board opens, as a duel ends in anim-attack-defend, and the band's word
- * becomes the stage's. Every part starts from its value in `values`.
- */
-function openBoard(
-  play: ReturnType<typeof timeline>["play"],
-  hide: (el: Element | null) => void,
-  stageWord: HTMLElement,
-  layer: HTMLElement,
-  parts: BoardParts,
-  values: ReturnType<typeof partsNow>,
-) {
-  const bandWord = wordIn(parts.bandWord);
-  if (!bandWord) return;
-  parts.board.style.background = "none";
-  const go = (
-    el: Element | undefined,
-    to: Keyframe,
-    at: number,
-    duration: number,
-    easing: string,
-  ) => {
-    const from = el && values.get(el);
-    play(el, [{ ...from }, { ...from, ...to }], at, duration, easing);
-  };
-  // Measured before the first move
-  const risen = overStage(toLayer(bandWord, layer), toLayer(stageWord, layer));
-  for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
-    go(parts[part], APART[part], 0, HALVES, io);
-  for (const part of [
-    parts.headline,
-    parts.who,
-    parts.caption,
-    ...parts.rows,
-    ...parts.extras,
-  ])
-    go(part, { opacity: 0 }, 0, FADE, inn);
-  go(parts.band, { opacity: 0 }, BAND_AT, BAND, io);
-  // The stage's word waits for the band's
-  go(parts.bandWord, risen, 0, WORD, io);
-  // Its slot, so a word guess opened at once waits too
-  hide(stageWord.parentElement);
-}
-
 const noop = () => {};
 
 /** The pick as its screen drew it, with its turn time stopped. */
-function PickCopy({ view }: { view: PublicView }) {
+export function PickCopy({ view }: { view: PublicView }) {
   const [now] = useState(Date.now);
   // Only the single screen's view has them.
   const targets = "targets" in view ? (view as HostView).targets : undefined;

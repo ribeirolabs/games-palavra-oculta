@@ -140,12 +140,10 @@ describe("turn cards at any point of the turn", () => {
     );
     expect(hostView(cursed).players[0]).toMatchObject({ cursed: true });
 
-    const robbed = act(
-      cursed,
-      play("card-steal"),
-      { type: "chooseTarget", target: "carla" },
-      { type: "chooseSteal", from: "carla", card: "double" },
-    );
+    const robbed = act(cursed, play("card-steal"), {
+      type: "chooseTarget",
+      target: "carla",
+    });
     expectPlayable(robbed, "double");
     expectPlayable(act(robbed, call("A")), "double");
   });
@@ -268,17 +266,20 @@ describe("turn cards at any point of the turn", () => {
     ],
     [
       "card-steal",
-      "the reverser can take a card she earned this turn",
+      "the reverser takes the card she earned this turn, the only one she has left",
       (back) => {
-        const [earned] = handOf(back, "ana");
-        const stolen = act(back, {
-          type: "chooseSteal",
-          from: "ana",
-          card: earned!,
-        });
-        expect(handOf(stolen, "bruno")).toEqual([earned]);
-        expect(stolen.phase).toEqual({ kind: "turn" });
-        expect(stolen.turn?.player).toBe("ana");
+        expect(handOf(back, "ana")).toEqual([]);
+        const [earned] = handOf(back, "bruno");
+        expect(handOf(back, "bruno")).toHaveLength(1);
+        expect(back.events).toContainEqual(
+          expect.objectContaining({
+            kind: "cardEarned",
+            player: "bruno",
+            card: earned,
+            source: "steal",
+          }),
+        );
+        expect(back.phase).toEqual({ kind: "turn" });
       },
     ],
   ])(
@@ -443,11 +444,6 @@ describe("turn cards at any point of the turn", () => {
       call("B"),
       play("card-steal"),
       target("bruno"),
-      {
-        type: "chooseSteal",
-        from: "bruno",
-        card: "toll",
-      },
     );
     // A stolen or captured rare card keeps its rounds.
     expect(get(robbed, "ana").hand).toMatchObject([

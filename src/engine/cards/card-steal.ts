@@ -35,12 +35,8 @@ export function stealVictim(state: GameState): PlayerId | null {
   );
 }
 
-/**
- * Moves the picked card as it is (face up, rounds left kept) straight into
- * the thief's hand: the Card Steal played left room, so no full-hand choice.
- * Anything else is refused by returning `state`, which keeps the choice open.
- */
-function take(
+/** The host's pick. A wrong one is refused by returning `state`, which keeps the choice open. */
+function pick(
   state: GameState,
   thief: PlayerId,
   choice: Extract<CardChoice, { kind: "steal" }>,
@@ -53,16 +49,33 @@ function take(
     (h) => h.card === choice.card,
   );
   if (!stolen) return state;
+  return take(
+    { ...state, effects: state.effects.filter((e) => e !== marker) },
+    thief,
+    choice.from,
+    stolen,
+  );
+}
+
+/**
+ * Moves the card as it is (face up, rounds left kept) straight into the
+ * thief's hand: the Card Steal played left room, so no full-hand choice.
+ */
+function take(
+  state: GameState,
+  thief: PlayerId,
+  victim: PlayerId,
+  stolen: HeldCard,
+): GameState {
   return {
     ...state,
     players: state.players.map((p) =>
-      p.id === choice.from
+      p.id === victim
         ? { ...p, hand: p.hand.filter((h) => h !== stolen) }
         : p.id === thief
           ? { ...p, hand: [...p.hand, stolen] }
           : p,
     ),
-    effects: state.effects.filter((e) => e !== marker),
     events: [
       ...state.events,
       {
@@ -72,6 +85,7 @@ function take(
         card: stolen.card,
         source: "steal",
         waits: false,
+        from: victim,
       },
     ],
     nextId: state.nextId + 1,
@@ -117,14 +131,16 @@ const cardSteal: CardDefinition = {
   },
 
   play(state, { player: thief }, _meta, choice) {
-    if (choice?.kind === "steal") return take(state, thief, choice);
+    if (choice?.kind === "steal") return pick(state, thief, choice);
     if (choice?.kind !== "target") return state;
     const victim = choice.target;
     const effects = state.effects.filter((e) => e.card !== "card-steal");
+    const [first, ...others] = takeable(state, thief, victim);
     // Nothing left to take: spent, no card.
-    if (takeable(state, thief, victim).length === 0) {
-      return { ...state, effects };
-    }
+    if (!first) return { ...state, effects };
+    // Nothing to choose: one card, or copies of one defense.
+    if (others.every((h) => h.card === first.card))
+      return take({ ...state, effects }, thief, victim, first);
     return {
       ...state,
       effects: [

@@ -172,7 +172,7 @@ describe("away players and targets, edge cases", () => {
   it("a deflected Card Steal goes back to the attacker when only an away player has other cards", () => {
     const s = attack(
       table({
-        ana: { hand: [up("card-steal"), up("double")] },
+        ana: { hand: [up("card-steal"), up("double"), up("x-ray")] },
         bruno: { hand: [toHeldCard("deflect")] },
         carla: {},
         dora: { hand: [up("curse"), toHeldCard("shield")], away: true },

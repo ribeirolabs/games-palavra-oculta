@@ -364,6 +364,35 @@ describe("hidden defenses", () => {
     expect(serialized(view)).not.toContain("reverse");
   });
 
+  it("a stolen card's event shows it face up, with the rounds it has left", () => {
+    const stolen = (card: CardId, roundsLeft: number | null) => {
+      const held = { card, faceUp: true, roundsLeft };
+      const { events } = publicView(
+        makeState({
+          players: [makePlayer("ana", { hand: [held] })],
+          events: [
+            {
+              id: 1,
+              kind: "cardEarned",
+              player: "ana",
+              card,
+              source: "steal",
+              waits: false,
+              from: "bruno",
+            },
+          ],
+        }),
+      );
+      return events[0];
+    };
+    expect(stolen("shield", null)).toMatchObject({
+      card: { faceDown: false, card: "shield" },
+    });
+    expect(stolen("toll", 1)).toMatchObject({
+      card: { card: "toll", roundsLeft: 1 },
+    });
+  });
+
   it("an earned defense's event shows only its back", () => {
     const earned = (id: number, card: CardId) => ({
       id,

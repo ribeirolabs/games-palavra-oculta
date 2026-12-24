@@ -27,8 +27,8 @@ function game(
   out: PlayerId[] = [],
 ): GameState {
   const all: Partial<Record<PlayerId, CardId[]>> = {
-    bruno: ["double"],
-    carla: ["curse"],
+    bruno: ["double", "x-ray"],
+    carla: ["curse", "x-ray"],
     ...hands,
   };
   return startTimer(
@@ -136,7 +136,7 @@ describe("the turn time a pick's cancel window starts from", () => {
 
   it("starts again when a Card Steal is let through", () => {
     const next = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [1000, play("card-steal")],
       [3000, target("bruno")],
       [7000, through],
@@ -148,7 +148,7 @@ describe("the turn time a pick's cancel window starts from", () => {
 
   it("starts again for the new thief after a Reverse", () => {
     const next = run(
-      game({ ana: ["card-steal", "curse"], bruno: ["reverse"] }),
+      game({ ana: ["card-steal", "curse", "x-ray"], bruno: ["reverse"] }),
       [1000, play("card-steal")],
       [3000, target("bruno")],
       [6000, defend("reverse")],
@@ -179,7 +179,7 @@ describe("the turn time a pick's cancel window starts from", () => {
     const next = run(
       game({
         ana: ["card-steal", "reverse", "curse"],
-        bruno: ["reverse", "double"],
+        bruno: ["reverse", "double", "x-ray"],
       }),
       [1000, play("card-steal")],
       [3000, target("bruno")],
@@ -239,7 +239,7 @@ describe("the cancel window every screen draws", () => {
 
   it("is a fresh one on the Card Steal pick after a countdown", () => {
     const open = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [1000, play("card-steal")],
       [3000, target("bruno")],
     );

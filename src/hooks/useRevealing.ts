@@ -1,5 +1,14 @@
 import { useLayoutEffect, useState } from "react";
 
+import {
+  DIRECT_LENGTH,
+  HIT_LENGTH,
+  REDUCED_LENGTH as REDUCED_HIT,
+} from "../animations/anim-attack-defend.timing";
+import {
+  FALLBACK_LENGTH,
+  REVERSE_LENGTH,
+} from "../animations/anim-attack-redirect.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
 import {
   CHOOSE_AT,
@@ -17,6 +26,10 @@ import { podiumSteps } from "../animations/anim-podium.timing";
 import { boughtSeconds, shopHold } from "../animations/anim-shop.timing";
 import { skipSeconds } from "../animations/anim-shop-skip.timing";
 import { roundEndSteps } from "../animations/anim-round-end.timing";
+import {
+  LENGTH as STEAL_LENGTH,
+  REDUCED_LENGTH as REDUCED_STEAL,
+} from "../animations/anim-steal.timing";
 import { reducedMotion } from "../animations/motion";
 import type { PublicGameEvent, PublicView } from "../engine/types";
 import { isHeldCard } from "../engine/view";
@@ -43,6 +56,8 @@ export function sceneSeconds(
     case "cardEarned": {
       // Nothing is drawn for these.
       if (event.source === "shop" || event.source === "start") return 0;
+      if (event.source === "steal")
+        return reduced ? REDUCED_STEAL : STEAL_LENGTH;
       if (event.source === "lastPlace" && view.lastPlaceCards) return 0;
       // The moment takes over where the scene ends, not under its tail: two
       // veils together would darken the stage for a moment.
@@ -59,6 +74,19 @@ export function sceneSeconds(
           ? Math.max(TRAY_HAND_LENGTH, HAND_LENGTH)
           : HAND_LENGTH;
     }
+    // Both can come before a steal's scene. Only a Deflect with nobody to pick
+    // has something after it, so the other's length doesn't matter.
+    case "attackRedirected":
+      if (reduced) return 0;
+      return event.defense === "reverse" ? REVERSE_LENGTH : FALLBACK_LENGTH;
+    case "attackHit":
+      return view.lastActionType === "letAttackThrough"
+        ? reduced
+          ? REDUCED_HIT
+          : HIT_LENGTH
+        : reduced
+          ? 0
+          : DIRECT_LENGTH;
     case "roundEnded":
       return reduced
         ? 0

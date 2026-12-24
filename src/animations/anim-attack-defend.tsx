@@ -23,11 +23,13 @@ import {
   HIT_CLASH,
   HIT_EXIT,
   HIT_LENGTH,
+  HIT_PICK_LENGTH,
   LUNGE_AT,
   REDUCED_LENGTH,
   SHIELD_EXIT,
   SHIELD_LENGTH,
 } from "./anim-attack-defend.timing";
+import { boardParts, openPick } from "./attack-board";
 import {
   ease,
   extraHeight,
@@ -64,7 +66,11 @@ interface Scene {
 }
 
 /** What the scene draws, in the state before the event. */
-function sceneOf(event: PublicGameEvent, view: PublicView): Scene | null {
+function sceneOf(
+  event: PublicGameEvent,
+  view: PublicView,
+  before: PublicView | null,
+): Scene | null {
   if (event.kind !== "attackHit" && event.kind !== "attackDefended")
     return null;
   const { attack } = event;
@@ -90,7 +96,8 @@ function sceneOf(event: PublicGameEvent, view: PublicView): Scene | null {
           });
           return { ...p, hand };
         })
-      : view.players;
+      : // A Card Steal may already have taken one of the defenses.
+        (before ?? view).players;
   // The reference's 2.6 s, read as 3
   const left = outcome === "hit" ? 0 : COUNTDOWN_LEFT_MS;
   const turn = view.turnTimer;
@@ -142,13 +149,14 @@ const kebab = (key: string) =>
 export default function AttackDefendAnimation({
   event,
   view,
+  before = null,
   onDone,
 }: AnimationProps) {
   const root = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const wave = useRef<HTMLDivElement>(null);
   const lone = useRef<HTMLDivElement>(null);
-  const [scene] = useState(() => sceneOf(event, view));
+  const [scene] = useState(() => sceneOf(event, view, before));
 
   useLayoutEffect(() => {
     const layer = root.current;
@@ -161,7 +169,12 @@ export default function AttackDefendAnimation({
       onDone();
       return;
     }
-    const { play, after, stop } = timeline("forwards");
+    const { play, after, stop: stopDuel } = timeline("forwards");
+    const pick = timeline();
+    const stop = () => {
+      stopDuel();
+      pick.stop();
+    };
     const { attack, outcome } = scene;
     const chain = attack.chain.length > 0;
 
@@ -415,6 +428,20 @@ export default function AttackDefendAnimation({
       move(wordBox, e, 0.6, rise, io);
       rest.forEach((el) => move(el, e + 0.1, 0.4, { opacity: 0 }));
     };
+    // Card Steal's pick opens under the duel: its own halves take over from the
+    // copy's, the attack card goes to its place and the rest comes in.
+    const toPick = (lead: HTMLElement, e: number) => {
+      const board = boardParts(lead);
+      const goal = home(lead, layer);
+      const tilt = parseFloat(getComputedStyle(lead).rotate) || 0;
+      leave([text.current], e);
+      for (const el of [backdrop, wordBox, ...rest]) set(el, e, { opacity: 0 });
+      const box = atk && homes.get(atk);
+      if (box)
+        move(atk, e, 0.5, place(box, goal.x, goal.y, goal.w / 186, tilt), io);
+      openPick(pick.play, board, e);
+      pick.play(lead, [{ opacity: 0 }, { opacity: 0 }], 0, HIT_PICK_LENGTH);
+    };
     const lift = (e: number) =>
       move(used, e, 0.35, { ...at(used, 190, 60, 1.7, -3), opacity: 0 }, inn);
 
@@ -485,18 +512,24 @@ export default function AttackDefendAnimation({
       set(text.current, h + 0.42, { scale: "1.22", opacity: 0 });
       move(text.current, h + 0.42, 0.3, { scale: "1", opacity: 1 }, out);
       const e = HIT_EXIT;
+      const lead = parts?.querySelector<HTMLElement>(
+        '[data-part="picker-card"]',
+      );
       if (!reduced) {
-        exit(e);
+        if (lead) toPick(lead, e);
+        else exit(e);
         // Into the target's panel: the defenses stay in the hand
         defenses.forEach((el) => {
           move(el, e, 0.45, onto(nameBox, el, 0.3), io);
           move(el, e + 0.4, 0.1, { opacity: 0 });
         });
-        move(atk, e + 0.05, 0.6, onto(markBox, atk, 0.24), io);
-        move(atk, e + 0.6, 0.12, { opacity: 0 });
-        pop(mark, e + 0.6, 1.9, 0.28);
+        if (!lead) {
+          move(atk, e + 0.05, 0.6, onto(markBox, atk, 0.24), io);
+          move(atk, e + 0.6, 0.12, { opacity: 0 });
+          pop(mark, e + 0.6, 1.9, 0.28);
+        }
       }
-      end = HIT_LENGTH;
+      end = lead ? HIT_PICK_LENGTH : HIT_LENGTH;
     }
 
     after(reduced ? REDUCED_LENGTH : end, onDone);
@@ -572,7 +605,9 @@ export default function AttackDefendAnimation({
               }`}
             >
               {outcome === "hit"
-                ? t(`i18n-cards.${attack.card}.short`)
+                ? // Card Steal's text would run over the diagonal
+                  attack.card !== "card-steal" &&
+                  t(`i18n-cards.${attack.card}.short`)
                 : t(
                     outcome === "capture"
                       ? "anim-attack-defend.keeps"

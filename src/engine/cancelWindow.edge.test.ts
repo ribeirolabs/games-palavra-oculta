@@ -30,8 +30,8 @@ function game(
   extra: Partial<GameState> = {},
 ): GameState {
   const all: Partial<Record<PlayerId, CardId[]>> = {
-    bruno: ["double"],
-    carla: ["curse"],
+    bruno: ["double", "x-ray"],
+    carla: ["curse", "x-ray"],
     ...hands,
   };
   const ids = ["ana", "bruno", "carla", ...("dora" in hands ? ["dora"] : [])];
@@ -124,7 +124,7 @@ describe("the cancel window of a chained Card Steal", () => {
     const state = run(
       game({
         ana: ["card-steal"],
-        bruno: ["deflect", "double"],
+        bruno: ["deflect", "double", "x-ray"],
         carla: ["reverse"],
       }),
       [1000, play("card-steal")],
@@ -145,7 +145,7 @@ describe("the cancel window of a chained Card Steal", () => {
   it("a second Deflect on the same Card Steal starts the 5 seconds only when it lands", () => {
     const once = run(
       game({
-        ana: ["card-steal", "toll"],
+        ana: ["card-steal", "toll", "x-ray"],
         bruno: ["deflect", "double"],
         carla: ["deflect"],
       }),
@@ -164,7 +164,7 @@ describe("the cancel window of a chained Card Steal", () => {
 
   it("a leave that sends a Deflect back to the attacker opens a fresh window, stopped while the menu is open", () => {
     const open = run(
-      game({ ana: ["card-steal", "toll"], bruno: ["deflect"] }),
+      game({ ana: ["card-steal", "toll", "x-ray"], bruno: ["deflect"] }),
       [1000, play("card-steal")],
       [5000, target("bruno")],
       [6000, defend("deflect")],
@@ -194,7 +194,7 @@ describe("the cancel window of a chained Card Steal", () => {
 
   it("a target picked after the window closed gets a new one when they could defend", () => {
     const state = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [1000, play("card-steal")],
       [9000, target("bruno")],
       [30000, through],
@@ -205,7 +205,7 @@ describe("the cancel window of a chained Card Steal", () => {
 
   it("the fresh window ends with the turn timer when less than 5 seconds are left", () => {
     const state = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [56000, play("card-steal")],
       [58000, target("bruno")],
       [70000, through],
@@ -217,7 +217,7 @@ describe("the cancel window of a chained Card Steal", () => {
 
   it("a steal pick that opens with the turn timer at zero has a closed window", () => {
     const state = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [57000, play("card-steal")],
       [63000, target("bruno")],
       [70000, through],
@@ -230,7 +230,7 @@ describe("the cancel window of a chained Card Steal", () => {
 
   it("a refused steal doesn't restart the window", () => {
     const state = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [1000, play("card-steal")],
       [2000, target("bruno")],
       [3000, through],
@@ -241,7 +241,7 @@ describe("the cancel window of a chained Card Steal", () => {
 
   it("a stolen Card Steal played at once gets its own 5 seconds", () => {
     const state = run(
-      game({ ana: ["card-steal"], bruno: ["card-steal"] }),
+      game({ ana: ["card-steal"], bruno: ["card-steal", "double"] }),
       [1000, play("card-steal")],
       [5000, target("bruno")],
       [7000, steal("bruno", "card-steal")],
@@ -494,7 +494,7 @@ describe("the cancel window after an undo", () => {
 
   it("cancelling a steal pick goes back to the countdown, and letting it through again starts 5 new seconds", () => {
     const countdown = run(
-      game({ ana: ["card-steal"], bruno: ["shield"] }),
+      game({ ana: ["card-steal"], bruno: ["shield", "double"] }),
       [1000, play("card-steal")],
       [4000, target("bruno")],
     );
@@ -722,7 +722,8 @@ describe("random games of picks, chains, pauses and undo", () => {
 
   it("the window is always 5 seconds of turn time, less what the pick used", () => {
     const total = { fresh: 0, carried: 0, closed: 0, zero: 0, undone: 0 };
-    for (let seed = 1; seed <= 60; seed++) {
+    // Enough games for picks after a countdown: a lone card opens none.
+    for (let seed = 1; seed <= 120; seed++) {
       const { seen } = randomGame(seed);
       for (const key of Object.keys(total) as (keyof typeof total)[])
         total[key] += seen[key];

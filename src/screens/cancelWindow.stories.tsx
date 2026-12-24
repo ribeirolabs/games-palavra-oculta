@@ -53,7 +53,10 @@ function picking(setup: Setup, now: number): GameState {
             )
           : [
               makePlayer("nina", { name: "Nina", score: 8, hand: [up(card)] }),
-              makePlayer("davi", { name: "Davi", hand: [up("block")] }),
+              makePlayer("davi", {
+                name: "Davi",
+                hand: [up("block"), up("double")],
+              }),
               makePlayer("leo", { name: "Leo", hand: [down("shield")] }),
             ],
         round: makeRound({ ...longRound, startingPlayer: "nina" }),

@@ -470,16 +470,6 @@ export const DeflectPick: Story = {
   },
   play: snaps(listed),
 };
-/** Card Steal's second pick, once its attack got through. */
-export const StealChoice: Story = {
-  args: {
-    ...CardSteal.args!,
-    hands: { davi: [up("toll"), down("shield")] },
-    opened: [playCard("card-steal"), aim("davi")],
-    then: [{ type: "letAttackThrough" }],
-  },
-  play: snaps(listed),
-};
 /** Rui leaves during the pick, and Desfazer brings the list back. */
 export const ListReopened: Story = {
   args: {
