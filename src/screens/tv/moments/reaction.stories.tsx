@@ -52,6 +52,24 @@ export const Countdown: Story = {
   },
 };
 
+/** Opened while Davi's two cards turn up: no trace of either before its turn. */
+export const Revealing: Story = {
+  args: { setup: { path: "countdown", sinceMs: 600 } },
+  play: async ({ canvasElement }) => {
+    await readOnly(canvasElement, "deflect", "shield", "reverse");
+    const region = within(
+      within(canvasElement).getByRole("region", { name: "Contagem da defesa" }),
+    );
+    await expect(region.queryByRole("timer")).toBeNull();
+    await expect(region.queryByText("vai se defender?")).toBeNull();
+    await expect(
+      await region.findByRole("timer", undefined, { timeout: 4_000 }),
+    ).toBeVisible();
+    await expect(region.getByText("Desvio")).toBeVisible();
+    await expect(region.getByText("Escudo")).toBeVisible();
+  },
+};
+
 /** tv-attack, "Reverso: o ataque volta": the third countdown, with the Reverse beside the attack. */
 export const Chained: Story = {
   args: { setup: { path: "reversed" } },

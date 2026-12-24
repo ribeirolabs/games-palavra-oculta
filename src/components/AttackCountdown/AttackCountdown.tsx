@@ -1,4 +1,5 @@
 import { defenses as defenseIds } from "../../engine/deck";
+import { isRevealing } from "../../engine/defenseReveal";
 import { timeLeft } from "../../engine/timer";
 import type {
   Attack,
@@ -16,7 +17,7 @@ import { countdown } from "./variants";
 export interface AttackCountdownProps {
   /** `phase.attack` while `phase.kind === "reaction"`. */
   attack: Attack;
-  /** `view.players`: names, and the target's revealed defenses. */
+  /** `view.players`: names, and the target's defenses. A face-down one draws its back until its turn. */
   players: PublicPlayer[];
   /** `view.countdown`, the defense countdown. */
   countdown: PublicTimer;
@@ -52,16 +53,18 @@ export function AttackCountdown({
   const chain = last !== undefined;
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? id;
 
-  // Face-down cards are never drawn, so no defense id reaches the screen.
+  // Only a defense can be face down, and it has no id here.
   const shown = (
     players.find((p) => p.id === attack.target)?.hand ?? []
   ).flatMap((card, index) =>
-    !card.faceDown && (defenseIds as readonly CardId[]).includes(card.card)
+    card.faceDown || (defenseIds as readonly CardId[]).includes(card.card)
       ? [{ card, index }]
       : [],
   );
   const count = Math.min(Math.max(shown.length, 1), 3) as 1 | 2 | 3;
 
+  // The 5 seconds start once every defense is up.
+  const revealing = isRevealing(timer);
   const s = countdown({ chain, tone: ringTone(timer, now) });
   const attackPlace = chain ? "right" : "left";
   const defensePlace = chain ? "left" : "right";
@@ -76,14 +79,21 @@ export function AttackCountdown({
     place: "left" | "right",
     side: "attack" | "defense",
     name: string,
-    text: string,
-  ) => (
-    <div className={s.headline({ place })}>
-      {place === "right" && <span className={s.verb({ side })}>{text}</span>}
-      <span className={s.name()}>{name}</span>
-      {place === "left" && <span className={s.verb({ side })}>{text}</span>}
-    </div>
-  );
+    text: string | null,
+  ) => {
+    const verb = text !== null && (
+      <span data-part="verb" className={s.verb({ side })}>
+        {text}
+      </span>
+    );
+    return (
+      <div data-part={`${side}-headline`} className={s.headline({ place })}>
+        {place === "right" && verb}
+        <span className={s.name()}>{name}</span>
+        {place === "left" && verb}
+      </div>
+    );
+  };
 
   const attackSide = (
     <div className={s.cardArea({ place: attackPlace })}>
@@ -117,7 +127,10 @@ export function AttackCountdown({
   const defenseSide = (
     <div className={s.cardArea({ place: defensePlace, defenses: count })}>
       {shown.map(({ card, index }) => {
-        const dim = playable !== undefined && !playable.includes(card.card);
+        const dim =
+          !card.faceDown &&
+          playable !== undefined &&
+          !playable.includes(card.card);
         return (
           <div key={index} className={s.column({ defenses: count })}>
             <div
@@ -133,9 +146,11 @@ export function AttackCountdown({
                 className={s.zoom({ defenses: count })}
               />
             </div>
-            <div className={s.caption({ defenses: count, dim })}>
-              {t(`i18n-cards.${card.card}.short`)}
-            </div>
+            {!card.faceDown && (
+              <div className={s.caption({ defenses: count, dim })}>
+                {t(`i18n-cards.${card.card}.short`)}
+              </div>
+            )}
           </div>
         );
       })}
@@ -169,17 +184,21 @@ export function AttackCountdown({
           />
         </svg>
       </div>
-      <div aria-hidden="true" className={s.glow()} />
-      <div className={s.ring()}>
-        <CountdownRing timer={timer} now={now} size="lg" />
-      </div>
+      {!revealing && (
+        <>
+          <div data-part="ring-glow" aria-hidden="true" className={s.glow()} />
+          <div data-part="ring" className={s.ring()}>
+            <CountdownRing timer={timer} now={now} size="lg" />
+          </div>
+        </>
+      )}
 
       {headline(attackPlace, "attack", nameOf(sender), t(verb))}
       {headline(
         defensePlace,
         "defense",
         nameOf(attack.target),
-        t("ui-attack-countdown.willDefend"),
+        revealing ? null : t("ui-attack-countdown.willDefend"),
       )}
       {attackSide}
       {defenseSide}

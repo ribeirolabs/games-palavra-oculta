@@ -47,6 +47,7 @@ const fileFor: Record<GameEvent["kind"] | "cardStolen", string> = {
   attackHit: "anim-attack-defend",
   attackDefended: "anim-attack-defend",
   attackRedirected: "anim-attack-redirect",
+  defensesRevealed: "anim-defense-reveal",
   roundEnded: "anim-round-end",
   podium: "anim-podium",
   cardPlayed: "anim-card-play",

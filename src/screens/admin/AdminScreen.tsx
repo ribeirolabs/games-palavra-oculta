@@ -20,6 +20,7 @@ import type {
   PublicView,
 } from "../../engine/types";
 import { activePlayer, hostView } from "../../engine/view";
+import { useDefenseReveal } from "../../hooks/useDefenseReveal";
 import { useRevealing } from "../../hooks/useRevealing";
 import { useSounds } from "../../hooks/useSounds";
 import { useTicker } from "../../hooks/useTicker";
@@ -113,7 +114,7 @@ function fitWord(box: HTMLElement) {
 
 /** The host's panel in split mode: a page of 1440 px at most, centered. */
 export function AdminScreen({ state, dispatch }: AdminScreenProps) {
-  const view = useMemo(() => hostView(state), [state]);
+  const view = useDefenseReveal(useMemo(() => hostView(state), [state]));
   useTicker(view, dispatch);
   useTicks(view);
   useSounds(view);

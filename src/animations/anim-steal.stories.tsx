@@ -164,6 +164,9 @@ export const RevealedDefense: Story = {
   },
   play: async (context) => {
     const { canvasElement: root } = context;
+    await eventually(() =>
+      expect(root.querySelector('main [role="timer"]')).not.toBeNull(),
+    );
     await act(root);
     // Still in the duel, which shows it being knocked aside.
     await eventually(() =>

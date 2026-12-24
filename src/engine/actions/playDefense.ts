@@ -12,7 +12,7 @@ import type { ActionHandlers, GameEvent, GameState } from "../types";
  * and events stay here, never in the card.
  */
 export default {
-  playDefense(state, { card, now, seed }) {
+  playDefense(state, { card, by, now, seed }) {
     const { phase } = state;
     if (
       phase.kind !== "reaction" ||
@@ -21,6 +21,7 @@ export default {
     )
       return state;
     const { attack } = phase;
+    if (by !== undefined && by !== attack.target) return state;
     const target = state.players.find((p) => p.id === attack.target);
     const index = target?.hand.findIndex((h) => h.card === card) ?? -1;
     const definition = getCard(card);

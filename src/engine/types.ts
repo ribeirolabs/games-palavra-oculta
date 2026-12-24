@@ -299,7 +299,7 @@ export interface Timer {
   durationMs: number;
   /** `null` while paused. */
   endsAt: number | null;
-  /** Running, but the count only starts then: a streak card's or a full-hand choice's scene plays first. */
+  /** Running, but the count only starts then: a streak card's, a full-hand choice's or a defense reveal's scene plays first. */
   heldUntil?: number;
   remainingMs: number;
   /** Reduced by `timerExpired` with fresh `now` and `seed`. The turn timer has none. */
@@ -344,7 +344,12 @@ export type Phase =
   | { kind: "choosingPosition"; play: CardPlay }
   | { kind: "choosingLetter"; play: CardPlay }
   | { kind: "choosingSteal"; play: CardPlay }
-  | { kind: "reaction"; attack: Attack }
+  | {
+      kind: "reaction";
+      attack: Attack;
+      /** The hand indexes of the target's defenses that this attack turns up. Missing with none, and in older saves. */
+      revealed?: number[];
+    }
   | { kind: "choosingRedirectTarget"; attack: Attack }
   | {
       kind: "afterMiss";
@@ -445,6 +450,13 @@ export type GameEvent = { id: number } & (
       defense: DefenseCardId;
       /** The defense's slot in the target's hand before it was played, as the countdown drew it. */
       index?: number;
+    }
+  /** The attack turns the target's face-down defenses up. It names none of them. */
+  | {
+      kind: "defensesRevealed";
+      attack: Attack;
+      /** Their hand indexes, in hand order. */
+      revealed: number[];
     }
   | {
       kind: "roundEnded";
@@ -608,7 +620,8 @@ export type ActionInput =
   | { type: "choosePosition"; position: number }
   | { type: "chooseLetter"; letter: Letter }
   | { type: "chooseSteal"; from: PlayerId; card: CardId }
-  | { type: "playDefense"; card: DefenseCardId }
+  /** `by`, from the screens: a second click finds the attack on someone else, and does nothing. */
+  | { type: "playDefense"; card: DefenseCardId; by?: PlayerId }
   | { type: "letAttackThrough" }
   | { type: "chooseRedirectTarget"; target: PlayerId }
   | { type: "declineAfterMiss" }

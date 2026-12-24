@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardWait, makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState, revealWait } from "../../fixtures";
 import { restore } from "../../storage/history";
 import { canPlayCard } from "../actions/playCard";
 import { isDefense } from "../deck";
@@ -417,9 +417,10 @@ describe("card-steal with nothing to choose", () => {
       [1000, play],
       [2000, target("bruno")],
     );
-    const taken = at(countdown, [4000, reverse]);
+    const answered = 4000 + revealWait();
+    const taken = at(countdown, [answered, reverse]);
     expect(hand(taken, "bruno")).toEqual(["curse"]);
-    const undone = restore({ state: countdown, at: 4000 }, taken, 10000);
+    const undone = restore({ state: countdown, at: answered }, taken, 10000);
     expect(undone.phase).toEqual(countdown.phase);
     expect(undone.players).toEqual(countdown.players);
     expect(undone.countdown?.endsAt).toBe(10000 + 3000);

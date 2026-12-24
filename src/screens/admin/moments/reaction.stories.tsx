@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { reduce } from "../../../engine/reduce";
 import type { ActionInput, GameState } from "../../../engine/types";
@@ -71,6 +71,16 @@ const button = (canvasElement: HTMLElement, name: string | RegExp) =>
   within(canvasElement).getByRole("button", { name });
 const click = (canvasElement: HTMLElement, name: string | RegExp) =>
   userEvent.click(button(canvasElement, name));
+/** An answer's button, once every defense of the target is up. */
+const answer = (canvasElement: HTMLElement, name: string | RegExp) =>
+  waitFor(
+    () => {
+      const el = button(canvasElement, name);
+      expect(el).toBeEnabled();
+      return el;
+    },
+    { timeout: 6_000 },
+  );
 const seconds = (canvasElement: HTMLElement) =>
   within(canvasElement).getByRole("timer").textContent;
 const heading = (canvasElement: HTMLElement, name: string) =>
@@ -112,6 +122,7 @@ export const Chain: Story = {
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "playDefense",
       card: "deflect",
+      by: "davi",
     });
     await click(canvasElement, "Mandar para Leo");
     await expect(args.dispatch).toHaveBeenLastCalledWith({
@@ -122,18 +133,33 @@ export const Chain: Story = {
     await expect(
       canvas.getByText("Davi desviou o ataque para Leo"),
     ).toBeVisible();
-    await click(canvasElement, /^Usar Reverso/);
+    await userEvent.click(await answer(canvasElement, /^Usar Reverso/));
     await expect(heading(canvasElement, "Davi vai se defender?")).toBeVisible();
     await expect(
       canvas.getByText("Leo devolveu o ataque para Davi"),
     ).toBeVisible();
-    await expect(button(canvasElement, /^Usar Escudo/)).toBeEnabled();
+    await expect(await answer(canvasElement, /^Usar Escudo/)).toBeEnabled();
     await click(canvasElement, /^Deixar passar/);
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "letAttackThrough",
     });
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(blockMarks(canvasElement)).toBe(1);
+  },
+};
+
+/** Davi's cards are still turning up: each has its place, and nothing answers. Then they do. */
+export const Revealing: Story = {
+  args: { setup: { path: "countdown", sinceMs: 800 }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    const choice = heading(canvasElement, "Davi vai se defender?");
+    await expect(choice).toBeVisible();
+    await expect(canvasElement).not.toHaveTextContent(/Desvio|Escudo/);
+    await off(canvasElement, args.dispatch, /^Deixar passar/);
+    await expect(await answer(canvasElement, /^Usar Escudo/)).toBeEnabled();
+    await expect(button(canvasElement, /^Usar Desvio/)).toBeEnabled();
+    await expect(button(canvasElement, /^Deixar passar/)).toBeEnabled();
+    await expect(seconds(canvasElement)).toBe("5");
   },
 };
 
@@ -272,7 +298,7 @@ export const BackToAttacker: Story = {
     await expect(
       within(canvasElement).getByText("Davi desviou o ataque para Nina"),
     ).toBeVisible();
-    await expect(button(canvasElement, /^Usar Escudo/)).toBeEnabled();
+    await expect(await answer(canvasElement, /^Usar Escudo/)).toBeEnabled();
   },
 };
 

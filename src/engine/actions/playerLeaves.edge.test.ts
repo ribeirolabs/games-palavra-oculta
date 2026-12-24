@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { makePlayer, makeRound, makeState, revealWait } from "../../fixtures";
 import { config } from "../config";
 import { openShop } from "../getting/shop";
 import { toHeldCard } from "../hand";
@@ -313,7 +313,7 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
       }
       if (next.phase.kind === "reaction") {
         expect(next.countdown?.owner).toBe(next.phase.attack.target);
-        expect(next.countdown?.endsAt).toBe(1000 + 5000);
+        expect(next.countdown?.endsAt).toBe(1000 + revealWait() + 5000);
         expect(next.pauseReasons).toContain("reaction");
       } else {
         expect(next.phase).toEqual({ kind: "turn" });

@@ -1,7 +1,9 @@
 import { startCancelWindow } from "./cancelWindow";
 import { getCard } from "./cards";
+import { redirectSeconds } from "./cardScene";
 import { config } from "./config";
 import { defenses } from "./deck";
+import { revealSeconds } from "./defenseReveal";
 import { setPauseReason, startTimer } from "./timer";
 import type { ActionMeta, Attack, CardId, GameState, PlayerId } from "./types";
 
@@ -26,7 +28,11 @@ export function startAttack(
 ): GameState {
   if (!hasDefense(state, attack.target)) return landAttack(state, attack, meta);
 
-  const revealed: GameState = {
+  const hand = state.players.find((p) => p.id === attack.target)?.hand ?? [];
+  const faceDown = hand.flatMap((h, i) =>
+    isDefense(h.card) && !h.faceUp ? [i] : [],
+  );
+  const open: GameState = {
     ...state,
     phase: { kind: "reaction", attack },
     players: state.players.map((p) =>
@@ -40,9 +46,9 @@ export function startAttack(
         : p,
     ),
   };
-  const paused = setPauseReason(revealed, "reaction", true, meta.now);
+  const paused = setPauseReason(open, "reaction", true, meta.now);
   // No `onExpire`: at zero the attack waits for the host.
-  return startTimer(
+  const started = startTimer(
     paused,
     "countdown",
     {
@@ -52,6 +58,50 @@ export function startAttack(
     },
     meta.now,
   );
+  return holdForReveal(started, attack, faceDown, meta.now);
+}
+
+/**
+ * The 5 seconds wait for the scene of a redirect in this same action, then for
+ * the target's `faceDown` defenses to turn up. A countdown that starts stopped
+ * waits for nothing: they are just open.
+ */
+function holdForReveal(
+  state: GameState,
+  attack: Attack,
+  faceDown: number[],
+  now: number,
+): GameState {
+  const timer = state.countdown;
+  if (!timer || timer.endsAt === null) return state;
+  const redirect = state.events.find((e) => e.kind === "attackRedirected");
+  const before =
+    redirect?.kind === "attackRedirected"
+      ? redirectSeconds(redirect.defense)
+      : faceDown.length > 0
+        ? config.defenseRevealSeconds.arrive
+        : 0;
+  const ms = Math.round((before + revealSeconds(faceDown.length)) * 1000);
+  if (ms === 0) return state;
+  const held: GameState = {
+    ...state,
+    countdown: { ...timer, endsAt: timer.endsAt + ms, heldUntil: now + ms },
+  };
+  if (faceDown.length === 0) return held;
+  return {
+    ...held,
+    phase: { kind: "reaction", attack, revealed: faceDown },
+    events: [
+      ...held.events,
+      {
+        id: held.nextId,
+        kind: "defensesRevealed",
+        attack,
+        revealed: faceDown,
+      },
+    ],
+    nextId: held.nextId + 1,
+  };
 }
 
 /** The attack hits: closes any window, then runs the attack card's rules. */

@@ -1,6 +1,7 @@
 // Sample states for tests and stories. Types and config only, so engine tests
 // can import it. Later tasks add `src/fixtures/<task-id>.ts` built from these.
 import { config } from "../engine/config";
+import { revealSeconds } from "../engine/defenseReveal";
 import type {
   GameState,
   Player,
@@ -83,6 +84,19 @@ export function makeState(overrides?: Partial<GameState>): GameState {
     ...overrides,
   };
 }
+
+/**
+ * How long the defense countdown waits to start, in ms: for `count` face-down
+ * defenses, after a pick or after a redirect's scene in the same action.
+ */
+export const revealWait = (count = 1, after?: "reversed" | "deflected") =>
+  Math.round(
+    1000 *
+      ((after
+        ? config.cardWaitSeconds[after]
+        : config.defenseRevealSeconds.arrive) +
+        revealSeconds(count)),
+  );
 
 /** How long the turn timer waits for these scenes of a played card, in ms. */
 export const cardWait = (...scenes: (keyof typeof config.cardWaitSeconds)[]) =>

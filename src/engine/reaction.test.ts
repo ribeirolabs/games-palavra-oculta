@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { makePlayer, makeState, revealWait } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { landAttack, startAttack } from "./reaction";
 import { setPauseReason, startTimer } from "./timer";
@@ -109,18 +109,22 @@ describe("startAttack", () => {
       up("deflect"),
     ]);
     expect(hand(next, "carla")).toEqual([toHeldCard("shield")]);
-    expect(next.phase).toEqual({ kind: "reaction", attack });
+    expect(next.phase).toEqual({
+      kind: "reaction",
+      attack,
+      revealed: [0, 2],
+    });
     expect(fakes.block!.play).not.toHaveBeenCalled();
   });
 
-  it("runs the defense countdown for 5 seconds", () => {
+  it("runs the defense countdown for 5 seconds, once the defense has turned up", () => {
     const state = game({ bruno: [toHeldCard("shield")] });
     const { countdown } = startAttack(state, attack, { now: 1000, seed: 4 });
     expect(countdown).toMatchObject({
       kind: "reaction",
       owner: "bruno",
       durationMs: 5000,
-      endsAt: 6000,
+      endsAt: 6000 + revealWait(),
     });
     expect(countdown?.onExpire).toBeUndefined();
   });
@@ -177,6 +181,9 @@ describe("landAttack", () => {
     });
     const next = landAttack(open, attack, { now: 1000, seed: 4 });
     expect(next.phase).toEqual({ kind: "turn" });
-    expect(next.events.map((e) => e.kind)).toEqual(["attackHit"]);
+    expect(next.events.map((e) => e.kind)).toEqual([
+      "defensesRevealed",
+      "attackHit",
+    ]);
   });
 });

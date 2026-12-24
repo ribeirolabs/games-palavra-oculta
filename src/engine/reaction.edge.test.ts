@@ -151,7 +151,10 @@ describe("reaction window edge cases", () => {
       kind: "reaction",
       attack: { from: "ana", target: "bruno" },
     });
-    expect(back.countdown).toMatchObject({ owner: "bruno", endsAt: 7000 });
+    expect(back.countdown).toMatchObject({
+      owner: "bruno",
+      endsAt: 7000 + cardWait("reversed"),
+    });
     expect(hand(back, "bruno")).toEqual([up("shield")]);
   });
 
@@ -264,14 +267,22 @@ describe("reaction window edge cases", () => {
     expect(hand(done, "ana")).toEqual([up("shield")]);
   });
 
-  it("opening a window adds no event, so nothing names a face-down defense", () => {
+  it("opening a window tells which places turn up, and names no face-down defense", () => {
     const state = makeState({
       players: [
         makePlayer("ana"),
         makePlayer("bruno", { hand: [toHeldCard("capture")] }),
       ],
     });
-    expect(startAttack(state, attack, { now: 0, seed: 1 }).events).toEqual([]);
+    const { events } = startAttack(state, attack, { now: 0, seed: 1 });
+    expect(events).toEqual([
+      {
+        id: expect.any(Number),
+        kind: "defensesRevealed",
+        attack,
+        revealed: [0],
+      },
+    ]);
   });
 
   it("a defense waits for the host's pause to end", () => {

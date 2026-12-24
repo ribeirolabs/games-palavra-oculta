@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { makePlayer, makeState, revealWait } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { startAttack } from "./reaction";
 import { reduce } from "./reduce";
@@ -245,10 +245,10 @@ describe("the attack card's details in every phase", () => {
 describe("countdowns while the details are open", () => {
   it("closing the attack card's details resumes the countdown where it stopped, and the turn stays paused for the attack", () => {
     const state = countdown();
-    const opened = openAt(state, { kind: "attack" }, 1000);
+    const opened = openAt(state, { kind: "attack" }, revealWait() + 1000);
     expect(opened.countdown).toMatchObject({ endsAt: null, remainingMs: 4000 });
-    const closed = close(opened, 3000);
-    expect(closed.countdown?.endsAt).toBe(7000);
+    const closed = close(opened, 5000);
+    expect(closed.countdown?.endsAt).toBe(9000);
     expect(closed.turnTimer?.endsAt).toBeNull();
     expect(closed.pauseReasons).toEqual(["reaction"]);
   });
@@ -429,12 +429,14 @@ describe("the full-hand pause reason", () => {
 
   it("turning the full-hand pause on and off at the same moment leaves every timer as it was", () => {
     const state = countdown();
-    const on = setPauseReason(state, "incomingCard", true, 1000);
-    const off = setPauseReason(on, "incomingCard", false, 1000);
+    const now = revealWait() + 1000;
+    const on = setPauseReason(state, "incomingCard", true, now);
+    const off = setPauseReason(on, "incomingCard", false, now);
     expect(off.turnTimer).toEqual(state.turnTimer);
     // A running timer's `remainingMs` is only read once it pauses again.
     expect(off.countdown).toEqual({
       ...state.countdown,
+      heldUntil: undefined,
       remainingMs: on.countdown?.remainingMs,
     });
   });

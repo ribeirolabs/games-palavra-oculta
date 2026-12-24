@@ -204,7 +204,12 @@ function placeOf(
 
   const place = placeIn(find());
   const label = card.faceDown ? t("i18n-cards.faceDown.label") : cardName(card);
-  return place?.card.getAttribute("aria-label") === label ? place : undefined;
+  // A defense closed during its reveal is up by now, in the same place.
+  const revealed =
+    card.faceDown && phase.kind === "reaction" && at.kind !== "attack";
+  return revealed || place?.card.getAttribute("aria-label") === label
+    ? place
+    : undefined;
 }
 
 /** Hides a card on the stage until the result is called. */

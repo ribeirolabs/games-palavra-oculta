@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { makePlayer, makeState, revealWait } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { redirectAttack } from "../redirect";
@@ -160,7 +160,10 @@ describe("reverse", () => {
     expect(player(next, "ana").hand).toEqual([
       { ...toHeldCard("shield"), faceUp: true },
     ]);
-    expect(next.countdown).toMatchObject({ owner: "ana", endsAt: 7000 });
+    expect(next.countdown).toMatchObject({
+      owner: "ana",
+      endsAt: 7000 + revealWait(1, "reversed"),
+    });
 
     const shielded = reduce(next, { ...play("shield"), now: 3000 });
     expect(shielded.phase).toEqual({ kind: "turn" });

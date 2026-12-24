@@ -71,6 +71,9 @@ const button = (canvasElement: HTMLElement, name: string | RegExp) =>
   within(canvasElement).getByRole("button", { name });
 const click = (canvasElement: HTMLElement, name: string | RegExp) =>
   userEvent.click(button(canvasElement, name));
+/** An answer's button, once every defense of the target is up. */
+const answer = (canvasElement: HTMLElement, name: string | RegExp) =>
+  within(canvasElement).findByRole("button", { name }, { timeout: 6_000 });
 const region = (canvasElement: HTMLElement) =>
   within(canvasElement).queryByRole("region", { name: "Contagem da defesa" });
 const seconds = (canvasElement: HTMLElement) =>
@@ -119,16 +122,18 @@ export const Chain: Story = {
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "playDefense",
       card: "deflect",
+      by: "davi",
     });
     await click(canvasElement, "Mandar para Leo");
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "chooseRedirectTarget",
       target: "leo",
     });
+    const reverse = await answer(canvasElement, "Usar Reverso");
     await expect(duel().getByText("desviou!")).toBeInTheDocument();
     await expect(duel().getByText("Leo")).toBeInTheDocument();
-    await click(canvasElement, "Usar Reverso");
-    await expect(button(canvasElement, "Usar Escudo")).toBeEnabled();
+    await userEvent.click(reverse);
+    await expect(await answer(canvasElement, "Usar Escudo")).toBeEnabled();
     await click(canvasElement, "Deixar passar");
     await expect(phaseOf(canvasElement)).toBe("turn");
     await expect(blockMarks(canvasElement)).toBe(1);
@@ -156,6 +161,33 @@ export const LetThrough: Story = {
     await expect(blockMarks(canvasElement)).toBe(1);
     await expect(button(canvasElement, "Desvio")).toBeVisible();
     await expect(button(canvasElement, "Escudo")).toBeVisible();
+  },
+};
+
+/** Davi's cards are still turning up: only Desfazer works, and no key answers. Then they do. */
+export const Revealing: Story = {
+  args: { setup: { path: "countdown", sinceMs: 800 }, dispatch: fn() },
+  play: async ({ canvasElement, args }) => {
+    await expect(
+      lineButtons(canvasElement).buttons.map((b) => [
+        b.textContent,
+        b.disabled,
+      ]),
+    ).toEqual([
+      ["Desfazer BloqueioCtrl Z", false],
+      ["Deixar passarEsc", true],
+      ["", false],
+    ]);
+    await expect(
+      within(region(canvasElement)!).queryByRole("timer"),
+    ).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expect(await answer(canvasElement, "Usar Desvio")).toBeEnabled();
+    await expect(button(canvasElement, "Usar Escudo")).toBeEnabled();
+    await expect(seconds(canvasElement)).toBe("5");
+    await userEvent.keyboard("{Escape}");
+    await expect(phaseOf(canvasElement)).toBe("turn");
   },
 };
 
@@ -338,7 +370,7 @@ export const FallsBack: Story = {
   play: async ({ canvasElement }) => {
     await click(canvasElement, "Usar Desvio");
     await expect(phaseOf(canvasElement)).toBe("reaction");
-    await expect(button(canvasElement, "Usar Escudo")).toBeEnabled();
+    await expect(await answer(canvasElement, "Usar Escudo")).toBeEnabled();
     await expect(button(canvasElement, "Desfazer defesa")).toBeEnabled();
   },
 };
@@ -429,10 +461,10 @@ export const BackToAttacker: Story = {
   },
   play: async ({ canvasElement }) => {
     await click(canvasElement, "Mandar para Nina");
+    await expect(await answer(canvasElement, "Usar Escudo")).toBeEnabled();
     const duel = within(region(canvasElement)!);
     await expect(duel.getByText("desviou!")).toBeInTheDocument();
     await expect(duel.getByText("Nina")).toBeInTheDocument();
-    await expect(button(canvasElement, "Usar Escudo")).toBeEnabled();
   },
 };
 

@@ -325,10 +325,16 @@ export const Attack: Story = {
     const click = steps(canvasElement);
     const played = ["attack-open 0.79 x1", "card-play 0 x1"];
     await click("block", played, "cardPlayed");
-    await click("Pick davi", ["stop", "attack-warning 0.45 x1"], "");
+    // The Shield's turn is on the engine's clock, which has run a little.
+    const turn = expect.stringMatching(/^card-turn 1\.[23]\d x1$/);
+    await click(
+      "Pick davi",
+      ["stop", turn, "attack-warning 0.45 x1"],
+      "defensesRevealed",
+    );
     await click("Again", []);
-    // Undo stops the low hit and the sword still to come.
-    await click("Undo", ["stop", "stop"]);
+    // Undo stops the low hit, the turn and the sword still to come.
+    await click("Undo", ["stop", "stop", "stop"]);
     await click("block", played);
     await click("Pick bia", ["stop", "attack-hit 0.3 x1"], "attackHit");
     await click("Undo", ["stop", "stop"]);
