@@ -1,4 +1,5 @@
 import { HostControls } from "../../components/HostControls/HostControls";
+import { lettersLeft } from "../../components/HostControls/lettersLeft";
 import { t } from "../../i18n";
 import { useGuessTyping } from "../guessTyping";
 import type { MomentProps } from "../moment";
@@ -51,12 +52,7 @@ export function useGuessLine({
         tone="gold"
         status={{
           text,
-          detail:
-            left === 0
-              ? t("ui-host-controls.ready")
-              : left === 1
-                ? t("ui-host-controls.oneLetterLeft")
-                : t("ui-host-controls.lettersLeft", { n: left }),
+          detail: lettersLeft(left),
           detailTone: left === 0 ? "gold" : "plain",
         }}
         actions={[

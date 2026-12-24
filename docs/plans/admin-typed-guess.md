@@ -10,6 +10,7 @@ In split mode the host can choose to type a player's word guess instead of click
 - [rules.md](../scope/rules.md), Turns: accents, and guesses refused under the host's pause.
 - [Owner decisions](owner-decisions.md) 124, 149, 151 to 153, 168.
 - **Owner (2026-12-23):** Acertou and Errou stay, and typing is an extra. The TV shows the letters live.
+- **Owner (2026-12-24):** no design step. The look is the single screen's typed guess: tiles, caret, "Faltam N letras", Conferir, Apagar and Cancelar. The way in is "Digitar a palavra".
 
 ## Files owned
 
@@ -32,7 +33,7 @@ In split mode the host can choose to type a player's word guess instead of click
 
 - **Way in:** a third control beside Acertou and Errou, in the turn and in the Cut In judging. Greyed under a pause, like them.
 - **While typing:** the host fills only the missing letters, by keyboard or by clicking the alphabet. Conferir works once every tile is filled. Apagar removes the last letter. Cancelar goes back to Acertou and Errou, in a Cut In too, since those buttons are still there to judge it.
-- **Closed while typing,** as on the single screen: calling a letter, playing a card, passing, the Cut In and Pressure offers. They are greyed or hidden as design says.
+- **Closed while typing,** as on the single screen: calling a letter, playing a card, passing, the Cut In and Pressure offers. They are greyed.
 - **Clock:** the turn's keeps running while the host types, as on the single screen. At zero the guess stays open and can still be checked. In a Cut In it is already stopped.
 - **Pause or menu:** the letters stay, Conferir, Apagar and Cancelar grey out, and no key types, checks, erases or cancels until the host resumes (149). Space doesn't start a pause while typing (153), but it resumes one.
 - **Undo:** as on the single screen, Ctrl Z and Cmd Z do nothing while the turn's guess is typed, and take the card back while a Cut In's is. The Desfazer button always works. The guess closes if the undo changes who is guessing or the hidden tiles (151).
@@ -53,7 +54,7 @@ In split mode the host can choose to type a player's word guess instead of click
 
 - Move out of `useGuessLine` what isn't the single screen's look: letters left, submit, add, erase, refocusing the input, and the shortcuts. `useGuessLine` calls it and keeps its behavior.
 - `WordGuessInput` takes `look="host"` with `word`, and passes it to `WordBoard`. Its Enter ignores Shift.
-- `WordBoard look="host"` takes `guess`: typed letters and the caret on the hidden tiles, as design draws them.
+- `WordBoard look="host"` takes `guess`: typed letters and the caret on the hidden tiles, in the stage look's colors.
 
 ### 3. The panel
 
@@ -62,7 +63,7 @@ In split mode the host can choose to type a player's word guess instead of click
 - `fitWord` finds the board by its `[role="group"]`, because the input adds a wrapper around it.
 - The moments get it as an optional `typing` prop in `MomentProps`. The single screen and the TV don't pass it.
 - Conferir dispatches `guessWord` with `by`, so a second press can't count for the next player.
-- `AdminTurn` and the Cut In's `Judge` draw the way in and the typing state, as design answers in `inbox/dev/admin-typed-guess.md`. The Cut In gains the alphabet while typing.
+- `AdminTurn` and the Cut In's `Judge` draw the way in and the typing state. The Cut In gains the alphabet while typing.
 - `adminKeys` drops Space while typing and not paused. The undo moment binds no keys while the turn's guess is typed. In a Cut In the input's own Ctrl Z is caught as the single screen does: that handler moves from its `cutIn.tsx` to `S/guessTyping.ts`.
 
 ### 4. The TV
@@ -70,7 +71,7 @@ In split mode the host can choose to type a player's word guess instead of click
 - `TvScreen` passes `useTypedGuess(live)` to its `WordBoard` as `guess`, with no `points` while it is there.
 - It passes `typed` to `Animations` as the single screen does, so the scene's copy of the word has no points either.
 
-Steps 1 and 2 don't depend on each other. Step 3 needs both and the design. Step 4 needs step 1.
+Steps 1 and 2 don't depend on each other. Step 3 needs both. Step 4 needs step 1.
 
 ## Stories
 
@@ -86,6 +87,6 @@ Steps 1 and 2 don't depend on each other. Step 3 needs both and the design. Step
 ## Scope wording to send with the merge request
 
 - **screens.md, split mode:** "In split mode the host sees the word and marks a guess right or wrong, or types it for the game to check."
-- **screens.md, Host panel word guess (new):** "Beside Acertou and Errou the host can type the guess, in the turn and in a Cut In, filling only the missing letters by keyboard or alphabet. The game checks it, and the TV shows the letters as they are typed. A pause keeps them; an undo that changes the guesser or the hidden letters closes it. Cancelar goes back to Acertou and Errou." The button's name follows the design's answer.
+- **screens.md, Host panel word guess (new):** "Beside Acertou and Errou, Digitar a palavra lets the host type the guess, in the turn and in a Cut In, filling only the missing letters by keyboard or alphabet. The game checks it, and the TV shows the letters as they are typed. A pause keeps them; an undo that changes the guesser or the hidden letters closes it. Cancelar goes back to Acertou and Errou."
 - **screens.md, Admin keyboard:** "While a guess is typed, letter keys fill it, Enter checks, ⌫ erases and Esc cancels. Space doesn't start a pause but resumes one. Shift + Enter and Shift + ⌫ don't judge. Ctrl Z and Cmd Z do nothing in the turn's guess and still undo in a Cut In's."
 - **cards.md, Cut In and Pressure rows:** "On the single screen" becomes "While the turn player's word guess is typed, in either setup".

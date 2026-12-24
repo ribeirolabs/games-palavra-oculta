@@ -13,6 +13,7 @@ const messages = {
   worth: "Vale {n}",
   correct: "Acertou",
   wrong: "Errou",
+  type: "Digitar a palavra",
   cards: "Jogou uma carta",
   play: "Jogar",
   playCard: "Jogar {card}",

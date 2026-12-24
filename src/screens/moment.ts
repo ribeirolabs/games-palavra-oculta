@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+
+import type { TypedGuessProps } from "../components/AdminTurn/TypedGuess";
 import type { HandPlace } from "../components/StageFooter/wells";
 import type {
   CardDetails,
@@ -20,6 +22,18 @@ export interface HostTyping {
   /** Undefined while no guess is typed. */
   open?: GuessTyping;
 }
+
+/** What the panel's Conferir, Apagar and Cancelar take. */
+export const typedGuess = (
+  { cancel }: HostTyping,
+  { left, stopped, submit, erase }: GuessTyping,
+): TypedGuessProps => ({
+  left,
+  stopped,
+  onCheck: submit,
+  onErase: erase,
+  onCancel: cancel,
+});
 
 export interface MomentProps<V extends PublicView = HostView> {
   view: V;

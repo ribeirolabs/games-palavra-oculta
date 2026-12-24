@@ -134,16 +134,23 @@ export const hostTile = tv({
     /** 7 px out of the bottom edge, from inside the border. */
     points:
       "absolute -bottom-[9px] left-1/2 h-5 -translate-x-1/2 rounded-md bg-gold-890 px-1.5 font-ui text-[15px]/5 font-bold text-gold-260 inset-ring-[1.5px] inset-ring-brass-470",
+    caret: "",
     /** Around a pickable tile, as on the stage look. */
     button: "group/pick flex-none cursor-pointer outline-none",
   },
   variants: {
-    hidden: {
-      true: {
+    state: {
+      open: { root: "border-brass-420" },
+      hidden: {
         root: "border-dashed from-iron-685 to-iron-845 text-iron-200",
         number: "text-brass-305",
       },
-      false: { root: "border-brass-420" },
+      // A letter of the typed guess, or the next one's caret: the stage look's.
+      guess: {
+        root: "border-gold-260 from-iron-595 to-iron-845 text-gold-260",
+        number: "text-gold-260",
+        caret: "h-[calc(var(--tile)*0.36+4px)] w-[3px] bg-gold-260",
+      },
     },
     prize: {
       // Over the next tile, which would cover the star on the corner.
@@ -160,7 +167,7 @@ export const hostTile = tv({
   // tailwind-merge isn't installed, so no two classes set the same property.
   compoundVariants: [
     {
-      hidden: false,
+      state: "open",
       prize: false,
       class: {
         root: "from-tile-50 from-60% to-tile-200 text-iron-750",
@@ -168,7 +175,7 @@ export const hostTile = tv({
       },
     },
     {
-      hidden: false,
+      state: "open",
       prize: true,
       class: {
         root: "from-prize-55 from-55% to-prize-235 text-prize-700",
@@ -176,10 +183,10 @@ export const hostTile = tv({
         star: "fill-prize-480 stroke-prize-480",
       },
     },
-    { hidden: true, prize: false, class: { root: "border-brass-535" } },
+    { state: "hidden", prize: false, class: { root: "border-brass-535" } },
     // The two purples below are from `host-panel-responsive`, not in colors.css.
     {
-      hidden: true,
+      state: "hidden",
       prize: true,
       class: {
         root: "border-[#9d7fb5]",
