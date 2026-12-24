@@ -1,0 +1,23 @@
+{
+  "themes": {},
+  "doubts": [],
+  "ideas": {
+    "animals": ["hipopótamo", "rinoceronte", "galinha", "cachorro"],
+    "food": [
+      "lasanha",
+      "estrogonofe",
+      "bolo de chocolate",
+      "queijo coalho",
+      "torta de limão",
+      "picanha",
+      "manga",
+      "canjica"
+    ],
+    "places": ["shopping", "salvador", "gramado"],
+    "objects": ["ar-condicionado", "chaveiro", "bicicleta", "abajur", "toalha"],
+    "jobs": ["porteiro", "ator", "juiz", "pintor"],
+    "sports": ["tênis", "boxe", "esgrima", "rugby"],
+    "moviesTv": ["que horas ela volta"],
+    "expressions": ["dar no pé", "estar com a corda toda"]
+  }
+}

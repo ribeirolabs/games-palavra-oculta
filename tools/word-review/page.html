@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Revisão das palavras</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --card: #fffdf8;
+      --ink: #2d2418;
+      --soft: #6d604d;
+      --line: #dccfb8;
+      --go: #1d6b4f;
+      --doubt: #a65300;
+      --bad: #a92c2c;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+    }
+    h1 {
+      font-size: 19px;
+      margin: 0;
+    }
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 8px 20px 60px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 11px;
+      min-height: 36px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: var(--ink);
+    }
+    :focus-visible {
+      outline: 3px solid #4a8fd8;
+      outline-offset: 1px;
+    }
+    button.on,
+    button.main {
+      background: var(--go);
+      border-color: var(--go);
+      color: #fff;
+    }
+    #search {
+      flex: 1 1 160px;
+      min-width: 130px;
+    }
+    #count {
+      color: var(--soft);
+    }
+    section {
+      margin-top: 28px;
+    }
+    .theme {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+    }
+    h2 {
+      font-size: 23px;
+      margin: 0;
+    }
+    .low {
+      color: var(--bad);
+      font-weight: 600;
+    }
+    .remark {
+      color: var(--doubt);
+      margin: 6px 0;
+    }
+    .note {
+      width: 100%;
+      margin: 8px 0;
+    }
+    .words {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .word {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .word.doubt {
+      grid-column: 1 / -1;
+      border-left: 5px solid var(--doubt);
+    }
+    .word.changed,
+    .word.kept {
+      border-left: 5px solid var(--go);
+    }
+    .word b {
+      flex: 1 1 110px;
+      font-size: 17px;
+      overflow-wrap: anywhere;
+    }
+    .word p {
+      flex-basis: 100%;
+      margin: 0;
+      color: var(--soft);
+    }
+    .word select {
+      width: 88px;
+    }
+    .word small {
+      flex-basis: 100%;
+      color: var(--go);
+      font-weight: 600;
+    }
+    s {
+      color: var(--soft);
+    }
+    .ideas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 10px;
+      color: var(--soft);
+    }
+    #error {
+      flex-basis: 100%;
+      color: var(--bad);
+      font-weight: 600;
+    }
+    #error:empty {
+      display: none;
+    }
+    #text {
+      width: 100%;
+      height: 200px;
+    }
+  </style>
+  <header>
+    <h1>Revisão das palavras</h1>
+    <span id="filters"></span>
+    <input
+      id="search"
+      type="search"
+      placeholder="Buscar palavra"
+      aria-label="Buscar palavra"
+    />
+    <span id="count" role="status"></span>
+    <button id="copy">Copiar escolhas</button>
+    <div id="error" role="alert"></div>
+  </header>
+  <main></main>
+  <script>
+    const DATA = /*DATA*/ null;
+    const KEY = DATA.key;
+    const MIN_WORDS = 40,
+      MAX_CHARS = 23,
+      MIN_LETTERS = 4,
+      MAX_LETTERS = 20;
+    // words: by original word, { kept, removed, to: theme, text }; added: [{ theme, word }]; themes: { name, note }
+    const state = Object.assign(
+      { words: {}, added: [], themes: {} },
+      JSON.parse(localStorage.getItem(KEY)),
+    );
+    const doubts = new Map(DATA.doubts.map((d) => [d.word, d]));
+    const themes = Object.keys(DATA.words);
+    const home = {};
+    for (const id of themes) for (const w of DATA.words[id]) home[w] = id;
+    // Doubts first, in the order of notes.json
+    const order = [...doubts.keys()];
+    const rank = (w) => (doubts.has(w) ? order.indexOf(w) : order.length);
+    let filter = doubts.size ? "doubts" : "all";
+    let editing = null,
+      renaming = null;
+    const main = document.querySelector("main"),
+      search = document.querySelector("#search");
+    const error = document.querySelector("#error");
+
+    const fold = (s) =>
+      s
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toLowerCase()
+        .replace(/[ -]/g, "");
+    const clean = (s) =>
+      s.normalize("NFC").toLocaleLowerCase("pt-BR").trim().replace(/\s+/g, " ");
+    const name = (id) => state.themes[id]?.name || DATA.names[id];
+    const themeOf = (w) => state.words[w]?.to || home[w];
+    const textOf = (w) => state.words[w]?.text || w;
+    const isChanged = (w) => {
+      const c = state.words[w];
+      return !!c && !!(c.removed || c.to || c.text);
+    };
+    const isDecided = (w) =>
+      !!state.words[w] ||
+      (doubts.get(w).fix === "rename" && !!state.themes[home[w]]?.name);
+    const result = (id) => [
+      ...Object.keys(home)
+        .filter((w) => themeOf(w) === id && !state.words[w]?.removed)
+        .map(textOf),
+      ...state.added.filter((a) => a.theme === id).map((a) => a.word),
+    ];
+    function problem(word, except) {
+      if (!/^\p{L}+([ -]\p{L}+)*$/u.test(word))
+        return "Use só letras, espaços e hífens.";
+      const letters = word.replace(/[ -]/g, "").length;
+      if (word.length > MAX_CHARS)
+        return `São ${word.length} caracteres; o máximo é ${MAX_CHARS}.`;
+      if (letters < MIN_LETTERS || letters > MAX_LETTERS)
+        return `São ${letters} letras; precisa ter de ${MIN_LETTERS} a ${MAX_LETTERS}.`;
+      for (const id of themes)
+        if (result(id).some((w) => w !== except && fold(w) === fold(word)))
+          return `“${word}” já está em ${name(id)}.`;
+      return "";
+    }
+    function save(message = "") {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      error.textContent = message;
+      render();
+    }
+    function change(w, patch) {
+      const next = { ...state.words[w], ...patch };
+      if (!patch.kept) delete next.kept;
+      if (next.to === home[w]) delete next.to;
+      if (next.text === w) delete next.text;
+      state.words[w] = next;
+      if (!Object.values(next).some(Boolean)) delete state.words[w];
+      save();
+    }
+    function undo(w) {
+      const before = state.words[w];
+      delete state.words[w];
+      // The old word may have been typed again elsewhere meanwhile
+      const same =
+        themes.flatMap(result).filter((x) => fold(x) === fold(w)).length > 1;
+      if (same) state.words[w] = before;
+      save(same ? `“${w}” já foi usada em outro lugar.` : "");
+    }
+    function edit(w, value) {
+      const word = clean(value);
+      const wrong = problem(word, textOf(w));
+      if (wrong) return void (error.textContent = wrong);
+      editing = null;
+      change(w, { text: word, removed: false });
+    }
+    function add(theme, value) {
+      const word = clean(value);
+      const wrong = problem(word);
+      if (wrong) return void (error.textContent = wrong);
+      state.added.push({ theme, word });
+      save();
+    }
+    function setTheme(id, patch) {
+      const next = { ...state.themes[id], ...patch };
+      if (next.name === DATA.names[id]) next.name = "";
+      for (const k of Object.keys(next)) if (!next[k]) delete next[k];
+      if (Object.keys(next).length) state.themes[id] = next;
+      else delete state.themes[id];
+      save();
+    }
+
+    function el(tag, props = {}, ...children) {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children.filter((c) => c != null && c !== false));
+      return node;
+    }
+    const button = (text, onclick, className = "") =>
+      el("button", { textContent: text, onclick, className });
+
+    function wordRow(w) {
+      const d = doubts.get(w),
+        c = state.words[w],
+        changed = isChanged(w);
+      const row = el("div", {
+        className: `word ${d ? "doubt" : ""} ${changed ? "changed" : c || (d && isDecided(w)) ? "kept" : ""}`,
+      });
+      row.dataset.word = w;
+      if (editing === w) {
+        const input = el("input", { value: textOf(w) });
+        input.setAttribute("aria-label", `Editar ${w}`);
+        input.onkeydown = (e) => {
+          if (e.key === "Enter") edit(w, input.value);
+          if (e.key === "Escape") {
+            editing = null;
+            save();
+          }
+        };
+        row.append(
+          input,
+          button("Salvar", () => edit(w, input.value), "main"),
+          button("Cancelar", () => {
+            editing = null;
+            save();
+          }),
+        );
+        queueMicrotask(() => input.select());
+        return row;
+      }
+      row.append(el("b", {}, c?.removed ? el("s", {}, w) : textOf(w)));
+      if (d && !c) {
+        const id = home[w];
+        if (d.fix === "rename" && !state.themes[id]?.name)
+          row.append(
+            button(
+              `Tema vira “${DATA.themes[id].rename}”`,
+              () => setTheme(id, { name: DATA.themes[id].rename }),
+              "main",
+            ),
+          );
+        if (d.fix === "edit")
+          row.append(
+            button(`Trocar por “${d.to}”`, () => edit(w, d.to), "main"),
+          );
+        row.append(button("Manter", () => change(w, { kept: true })));
+      }
+      if (c) row.append(button("Desfazer", () => undo(w)));
+      if (!c?.removed) {
+        const move = el(
+          "select",
+          { onchange: (e) => change(w, { to: e.target.value }) },
+          el("option", { textContent: "Mover", value: "" }),
+          ...themes
+            .filter((id) => id !== themeOf(w))
+            .map((id) => el("option", { value: id, textContent: name(id) })),
+        );
+        move.setAttribute("aria-label", `Mover ${w} para outro tema`);
+        row.append(
+          move,
+          button("Editar", () => {
+            editing = w;
+            save();
+          }),
+          button(
+            "Remover",
+            () => change(w, { removed: true }),
+            d?.fix === "remove" && !c ? "main" : "",
+          ),
+        );
+      }
+      if (d) row.append(el("p", {}, d.why));
+      const status = [
+        c?.removed && "Removida",
+        c?.kept && "Mantida",
+        c?.to && !c.removed && `Movida de ${name(home[w])}`,
+        c?.text && !c.removed && `Era “${w}”`,
+        d &&
+          !c &&
+          isDecided(w) &&
+          `Resolvida: o tema agora é “${name(home[w])}”`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      if (status) row.append(el("small", {}, status));
+      return row;
+    }
+
+    function rename(id) {
+      const input = el("input", { value: name(id) });
+      input.setAttribute("aria-label", `Novo nome de ${name(id)}`);
+      const done = () => {
+        renaming = null;
+        setTheme(id, { name: input.value.trim() });
+      };
+      input.onkeydown = (e) => {
+        if (e.key === "Enter") done();
+        if (e.key === "Escape") {
+          renaming = null;
+          render();
+        }
+      };
+      queueMicrotask(() => input.select());
+      return el("span", {}, input, " ", button("Salvar", done, "main"));
+    }
+
+    function themeBlock(id) {
+      const q = fold(search.value),
+        info = DATA.themes[id];
+      const match = (w) =>
+        !q || fold(w).includes(q) || fold(textOf(w)).includes(q);
+      const list = Object.keys(home)
+        .filter((w) => themeOf(w) === id && match(w))
+        .filter(
+          (w) =>
+            q ||
+            filter === "all" ||
+            (filter === "doubts" ? doubts.has(w) : isChanged(w)),
+        )
+        .sort((a, b) => rank(a) - rank(b));
+      const added = state.added.filter((a) => a.theme === id && match(a.word));
+      const total = result(id).length,
+        themeState = state.themes[id];
+      if (
+        q
+          ? !list.length && !added.length
+          : filter === "changed" && !list.length && !added.length && !themeState
+      )
+        return null;
+
+      const block = el("section", {});
+      block.dataset.theme = id;
+      block.append(
+        el(
+          "div",
+          { className: "theme" },
+          renaming === id ? rename(id) : el("h2", {}, name(id)),
+          themeState?.name && el("span", {}, `(era ${DATA.names[id]})`),
+          el(
+            "span",
+            { className: total < MIN_WORDS ? "low" : "" },
+            total < MIN_WORDS
+              ? `${total} palavras: faltam ${MIN_WORDS - total} para ${MIN_WORDS}`
+              : `${total} palavras`,
+          ),
+          renaming !== id &&
+            button("Renomear tema", () => {
+              renaming = id;
+              render();
+            }),
+          themeState?.name &&
+            button("Voltar ao nome antigo", () => setTheme(id, { name: "" })),
+        ),
+      );
+      if (info?.remark && !q)
+        block.append(
+          el(
+            "p",
+            { className: "remark" },
+            info.remark + " ",
+            info.rename &&
+              !themeState?.name &&
+              button(
+                `Renomear para “${info.rename}”`,
+                () => setTheme(id, { name: info.rename }),
+                "main",
+              ),
+          ),
+        );
+      if (!q) {
+        const note = el("input", {
+          className: "note",
+          value: themeState?.note || "",
+          placeholder: `Observação sobre ${name(id)} (opcional)`,
+        });
+        note.setAttribute("aria-label", note.placeholder);
+        // Saved while typing, without a render that would take the focus away
+        note.oninput = () => {
+          state.themes[id] = { ...state.themes[id], note: note.value };
+          if (!note.value) delete state.themes[id].note;
+          if (!Object.keys(state.themes[id]).length) delete state.themes[id];
+          localStorage.setItem(KEY, JSON.stringify(state));
+          counts();
+        };
+        block.append(note);
+      }
+      block.append(
+        el(
+          "div",
+          { className: "words" },
+          ...list.map(wordRow),
+          ...added.map((a) => {
+            const row = el(
+              "div",
+              { className: "word changed" },
+              el("b", {}, a.word),
+              button("Tirar", () => {
+                state.added.splice(state.added.indexOf(a), 1);
+                save();
+              }),
+              el("small", {}, "Nova"),
+            );
+            row.dataset.word = a.word;
+            return row;
+          }),
+        ),
+      );
+      if (!q) {
+        const input = el("input", { placeholder: "Nova palavra" });
+        input.setAttribute("aria-label", `Nova palavra em ${name(id)}`);
+        input.onkeydown = (e) => {
+          if (e.key === "Enter") add(id, input.value);
+        };
+        const used = new Set(themes.flatMap(result).map(fold));
+        block.append(
+          el(
+            "div",
+            { className: "ideas" },
+            input,
+            button("Adicionar", () => add(id, input.value)),
+            "Sugestões:",
+            ...DATA.ideas[id]
+              .filter((w) => !used.has(fold(w)) && !problem(w))
+              .map((w) => button(`+ ${w}`, () => add(id, w))),
+          ),
+        );
+      }
+      return block;
+    }
+
+    const changeCount = () =>
+      Object.keys(home).filter(isChanged).length +
+      state.added.length +
+      Object.values(state.themes).reduce((n, t) => n + !!t.name + !!t.note, 0);
+    function counts() {
+      const left = DATA.doubts.filter((d) => !isDecided(d.word)).length,
+        n = changeCount();
+      document.querySelector("#count").textContent =
+        `${left} ${left === 1 ? "dúvida" : "dúvidas"} sem resposta · ${n} ${n === 1 ? "mudança" : "mudanças"}`;
+    }
+    function render() {
+      counts();
+      document.querySelector("#filters").replaceChildren(
+        ...[
+          ["doubts", "Duvidosas"],
+          ["all", "Todas"],
+          ["changed", "Mudanças"],
+        ].flatMap(([id, text]) => {
+          const b = button(
+            text,
+            () => {
+              filter = id;
+              render();
+            },
+            filter === id ? "on" : "",
+          );
+          b.setAttribute("aria-pressed", filter === id);
+          return [b, " "];
+        }),
+      );
+      // Food first: the review started from guaraná
+      const shown = [...themes].sort((a, b) => (b === "food") - (a === "food"));
+      const blocks = shown.map(themeBlock).filter(Boolean);
+      const y = scrollY;
+      main.replaceChildren(
+        ...(blocks.length ? blocks : [el("p", {}, "Nada por aqui.")]),
+      );
+      scrollTo(0, y);
+    }
+    function summary() {
+      const lines = [];
+      for (const id of themes) {
+        const t = state.themes[id];
+        if (t?.name)
+          lines.push(`Tema ${DATA.names[id]}: renomear para ${t.name}`);
+        if (t?.note)
+          lines.push(`Tema ${DATA.names[id]}: observação: ${t.note}`);
+      }
+      for (const [w, c] of Object.entries(state.words)) {
+        const parts = c.removed
+          ? ["remover"]
+          : [
+              c.kept && "manter",
+              c.to && `mover para ${DATA.names[c.to]}`,
+              c.text && `trocar por ${c.text}`,
+            ].filter(Boolean);
+        lines.push(`${w} (${DATA.names[home[w]]}): ${parts.join(", ")}`);
+      }
+      for (const a of state.added)
+        lines.push(`${a.word}: adicionar em ${DATA.names[a.theme]}`);
+      return lines.join("\n") || "Nenhuma mudança.";
+    }
+    document.querySelector("#copy").onclick = async (e) => {
+      const b = e.target;
+      try {
+        await navigator.clipboard.writeText(summary());
+        b.textContent = "Copiado!";
+        setTimeout(() => (b.textContent = "Copiar escolhas"), 1500);
+      } catch {
+        document.querySelector("#text")?.remove();
+        main.prepend(
+          el("textarea", { id: "text", value: summary(), readOnly: true }),
+        );
+        document.querySelector("#text").select();
+        scrollTo(0, 0);
+      }
+    };
+    search.oninput = render;
+    render();
+  </script>
+</html>
