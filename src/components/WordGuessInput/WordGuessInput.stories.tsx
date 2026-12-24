@@ -11,8 +11,14 @@ const meta = {
   parameters: { layout: "fullscreen" },
   decorators: [
     // The Stage's word slot in single-screen.html.
-    (Story) => (
-      <div className="flex h-[390px] w-[1720px] items-center justify-center texture-stone">
+    (Story, { args }) => (
+      <div
+        className={
+          args.board?.look === "host"
+            ? "texture-stone p-5"
+            : "flex h-[390px] w-[1720px] items-center justify-center texture-stone"
+        }
+      >
         <Story />
       </div>
     ),

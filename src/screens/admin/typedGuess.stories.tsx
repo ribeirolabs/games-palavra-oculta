@@ -51,7 +51,7 @@ function Live({ start, dispatch }: { start: GameState; dispatch: Dispatch }) {
         dispatch(action);
         setGames((old) =>
           action.type === "undo"
-            ? old.slice(1)
+            ? old.slice(old.length > 1 ? 1 : 0)
             : [after(old[0]!, action), ...old],
         );
       }}
@@ -87,6 +87,7 @@ export const TurnRight: Story = {
   play: async ({ canvasElement: root, args }) => {
     await open(root);
     await expect(button(root, "Davi fura a fila")).toBeDisabled();
+    await expect(within(root).queryByText("Ctrl Z")).toBeNull();
     await userEvent.keyboard("exr{Backspace}{Backspace}rp");
     await expect(letters(root)).toBe("ERP");
     await userEvent.keyboard("{Enter}");
@@ -155,6 +156,24 @@ export const TurnPaused: Story = {
   },
 };
 
+/** Ctrl Z does nothing while the turn's guess is typed, and undoes under a pause. */
+export const TurnUndoKey: Story = {
+  args: {
+    start: { ...turn, lastAction: { type: "callLetter", letter: "T" } },
+  },
+  play: async ({ canvasElement: root, args }) => {
+    await open(root);
+    await userEvent.keyboard("er{Control>}z{/Control}");
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(args.dispatch).not.toHaveBeenCalled();
+    await expect(letters(root)).toBe("ER");
+    await press(root, "Pausar");
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await expect(args.dispatch).toHaveBeenLastCalledWith({ type: "undo" });
+  },
+};
+
 /** Card details over the guess: Esc closes only them. */
 export const TurnUnderDetails: Story = {
   play: async ({ canvasElement: root }) => {
@@ -168,6 +187,7 @@ export const TurnUnderDetails: Story = {
         within(root).queryByRole("button", { name: /^Conferir/ }),
       ).toBeNull(),
     );
+    await expect(button(root, "Jogar")).toBeDisabled();
     await userEvent.keyboard("{Escape}");
     await expect(button(root, "Conferir")).toBeVisible();
     await userEvent.keyboard("p");
@@ -238,6 +258,18 @@ export const CutInCancel: Story = {
       type: "judgeGuess",
       correct: true,
       by: "davi",
+    });
+  },
+};
+
+/** Ctrl Z in the word takes the Cut In back, once. */
+export const CutInUndoKey: Story = {
+  args: { start: cutIn },
+  play: async ({ canvasElement: root, args }) => {
+    await open(root);
+    await userEvent.keyboard("er{Control>}z{/Control}");
+    await expect(args.dispatch).toHaveBeenCalledExactlyOnceWith({
+      type: "undo",
     });
   },
 };

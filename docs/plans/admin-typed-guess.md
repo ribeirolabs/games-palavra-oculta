@@ -10,7 +10,8 @@ In split mode the host can choose to type a player's word guess instead of click
 - [rules.md](../scope/rules.md), Turns: accents, and guesses refused under the host's pause.
 - [Owner decisions](owner-decisions.md) 124, 149, 151 to 153, 168.
 - **Owner (2026-12-23):** Acertou and Errou stay, and typing is an extra. The TV shows the letters live.
-- **Owner (2026-12-24):** no design step. The look is the single screen's typed guess: tiles, caret, "Faltam N letras", Conferir, Apagar and Cancelar. The way in is "Digitar a palavra".
+- **Owner (2026-12-24):** no design step. The look is the single screen's typed guess: tiles, caret, "Faltam N letras", Conferir, Apagar and Cancelar.
+- **Assumed:** the way in is named "Digitar a palavra".
 
 ## Files owned
 
@@ -36,7 +37,7 @@ In split mode the host can choose to type a player's word guess instead of click
 - **Closed while typing,** as on the single screen: calling a letter, playing a card, passing, the Cut In and Pressure offers. They are greyed.
 - **Clock:** the turn's keeps running while the host types, as on the single screen. At zero the guess stays open and can still be checked. In a Cut In it is already stopped.
 - **Pause or menu:** the letters stay, Conferir, Apagar and Cancelar grey out, and no key types, checks, erases or cancels until the host resumes (149). Space doesn't start a pause while typing (153), but it resumes one.
-- **Undo:** as on the single screen, Ctrl Z and Cmd Z do nothing while the turn's guess is typed, and take the card back while a Cut In's is. The Desfazer button always works. The guess closes if the undo changes who is guessing or the hidden tiles (151).
+- **Undo:** as on the single screen, Ctrl Z and Cmd Z do nothing while the turn's guess is typed, unless the host paused it, and take the card back while a Cut In's is. The Desfazer button always works. The guess closes if the undo changes who is guessing or the hidden tiles (151).
 - **Shift + Enter and Shift + ⌫** judge a Cut In only while no guess is typed. While typing neither judges, and Shift + Enter does nothing, so a host used to it can't check by accident.
 - **Word shown or hidden:** typing works in both, and changes neither.
 - **Points on closed tiles** hide while typing, on the panel and the TV, as the scope says for a typed guess.
@@ -87,6 +88,6 @@ Steps 1 and 2 don't depend on each other. Step 3 needs both. Step 4 needs step 1
 ## Scope wording to send with the merge request
 
 - **screens.md, split mode:** "In split mode the host sees the word and marks a guess right or wrong, or types it for the game to check."
-- **screens.md, Host panel word guess (new):** "Beside Acertou and Errou, Digitar a palavra lets the host type the guess, in the turn and in a Cut In, filling only the missing letters by keyboard or alphabet. The game checks it, and the TV shows the letters as they are typed. A pause keeps them; an undo that changes the guesser or the hidden letters closes it. Cancelar goes back to Acertou and Errou."
-- **screens.md, Admin keyboard:** "While a guess is typed, letter keys fill it, Enter checks, ⌫ erases and Esc cancels. Space doesn't start a pause but resumes one. Shift + Enter and Shift + ⌫ don't judge. Ctrl Z and Cmd Z do nothing in the turn's guess and still undo in a Cut In's."
+- **screens.md, Host panel word guess (new):** "Beside Acertou and Errou, Digitar a palavra lets the host type the guess, in the turn and in a Cut In, as on the single screen: only the missing letters, by keyboard or alphabet, with the same look. Conferir works once every letter is filled, and the game checks the guess. The TV shows the letters as they are typed, and nothing else of the word. Meanwhile calling a letter, playing a card, passing and the Cut In and Pressure offers are greyed. The turn's clock keeps running, and at zero the guess can still be checked. A pause or the menu keeps the letters and stops typing, checking, erasing and cancelling. An undo that changes the guesser or the hidden letters closes the guess. Cancelar goes back to Acertou and Errou."
+- **screens.md, Admin keyboard:** add "While a guess is typed, the letter keys fill it, Enter checks, ⌫ erases and Esc cancels. Space doesn't start a pause, but resumes one; Pausar can still be clicked. Shift + Enter and Shift + ⌫ don't judge. Ctrl Z and Cmd Z do nothing in the turn's guess until it is paused, and still undo in a Cut In's." "Everything else in the admin panel is clicked" goes after it.
 - **cards.md, Cut In and Pressure rows:** "On the single screen" becomes "While the turn player's word guess is typed, in either setup".

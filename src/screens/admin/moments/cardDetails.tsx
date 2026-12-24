@@ -26,6 +26,7 @@ function Details({
   dispatch,
   details,
   cardPlay,
+  typing,
 }: MomentProps & {
   details: PublicCardDetails;
   cardPlay: ReturnType<typeof useCardPlay>;
@@ -33,6 +34,8 @@ function Details({
   const now = useNow();
   const reasonId = useId();
   const covered = view.pauseReasons.includes("menu");
+  // No card is played while the turn's guess is typed under the details.
+  const playOff = cardPlay?.disabled || typing?.open !== undefined;
   const close = () => dispatch({ type: "closeCardDetails" });
   useShortcuts(covered ? {} : { Escape: close }, { capture: true });
   const name = view.players.find((p) => p.id === details.owner)?.name;
@@ -65,14 +68,14 @@ function Details({
             <div className="flex flex-col items-center gap-1">
               <button
                 type="button"
-                disabled={cardPlay.disabled}
+                disabled={playOff}
                 aria-describedby={
                   cardPlay.closedReason === undefined ? undefined : reasonId
                 }
                 onClick={cardPlay.play}
                 className={adminButton({
-                  disabled: cardPlay.disabled,
-                  className: fadeOff({ off: cardPlay.disabled }),
+                  disabled: playOff,
+                  className: fadeOff({ off: playOff }),
                 })}
               >
                 {t("ui-admin-turn-controls.play")}

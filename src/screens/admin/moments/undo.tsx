@@ -27,8 +27,12 @@ const Undo: Moment = ({ view, dispatch, typing }) => {
     if (document.activeElement instanceof HTMLButtonElement)
       document.activeElement.blur();
   };
-  // As on the single screen, Ctrl Z is never the game's while the turn's guess is typed.
-  const typingTurn = typing?.open && view.phase.kind === "turn";
+  // As on the single screen, Ctrl Z is never the game's while the turn's guess
+  // is typed, but it is under the host's pause.
+  const typingTurn =
+    typing?.open !== undefined &&
+    view.phase.kind === "turn" &&
+    !view.pauseReasons.includes("manual");
   useShortcuts(
     enabled && !typingTurn
       ? Object.fromEntries(undoKeys.map((k) => [k, undo]))
@@ -41,7 +45,7 @@ const Undo: Moment = ({ view, dispatch, typing }) => {
     <button
       type="button"
       disabled={!enabled}
-      aria-keyshortcuts={undoAria}
+      aria-keyshortcuts={typingTurn ? undefined : undoAria}
       onClick={click}
       className={button({ disabled: !enabled })}
     >
@@ -53,9 +57,11 @@ const Undo: Moment = ({ view, dispatch, typing }) => {
         </b>
         {detail && <> {`· ${detail}`}</>}
       </span>
-      <span aria-hidden="true" className={keyChip}>
-        {t("ui-host-controls.keyUndo")}
-      </span>
+      {!typingTurn && (
+        <span aria-hidden="true" className={keyChip}>
+          {t("ui-host-controls.keyUndo")}
+        </span>
+      )}
     </button>
   );
 };
