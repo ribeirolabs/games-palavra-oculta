@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduceWith } from "../reduce";
@@ -129,7 +129,7 @@ describe("playDefense", () => {
     expect(next.phase).toEqual({ kind: "turn" });
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).not.toContain("reaction");
-    expect(next.turnTimer?.endsAt).toBe(62000);
+    expect(next.turnTimer?.endsAt).toBe(62000 + cardWait("shield"));
   });
 
   it("gives a reversed attack its own countdown", () => {

@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  FALLBACK_LENGTH,
-  REVERSE_LENGTH,
-} from "../../animations/anim-attack-redirect.timing";
-import { HIT_EXIT } from "../../animations/anim-attack-defend.timing";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { canPlayCard } from "../actions/playCard";
-import { config } from "../config";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer, timeLeft } from "../timer";
@@ -177,7 +171,9 @@ describe("playing Pressure", () => {
       const target = player === "ana" ? "bruno" : "carla";
       const landed = choose(aimed, target, T + 10000);
       expect(landed.pauseReasons).toEqual([]);
-      expect(landed.turnTimer?.endsAt).toBe(T + 10000 + 45000);
+      expect(landed.turnTimer?.endsAt).toBe(
+        T + 10000 + cardWait("hit") + 45000,
+      );
       expect(hostView(landed).cutIn).toEqual(["carla"]);
     },
   );
@@ -190,13 +186,13 @@ describe("where Pressure lands", () => {
     [3000, 3000],
     [0, 0],
   ])(
-    "the turn player with %i ms left has %i ms, counting at once",
+    "the turn player with %i ms left has %i ms, counting after the scene",
     (before, after) => {
       const at = 60000 - before;
       const s = press(table(), "ana", "bruno", at);
       expect(s.turnTimer).toMatchObject({
         durationMs: 5000,
-        endsAt: at + after,
+        endsAt: at + after + (before > 0 ? cardWait("hit") : 0),
       });
       expect(pressures(s)).toEqual([{ from: "bruno", on: "ana", spent: true }]);
     },
@@ -223,7 +219,7 @@ describe("where Pressure lands", () => {
       { type: "playCard", player: "ana", card: "second-chance" },
       T + 4000,
     );
-    expect(left(saved, T + 4000)).toBe(3000);
+    expect(left(saved, T + 4000)).toBe(3000 + cardWait("hit"));
     expect(left(call(saved, "A", T + 5000), T + 5000)).toBe(5000);
   });
 
@@ -299,21 +295,15 @@ describe("where Pressure lands", () => {
 });
 
 describe("the wait under the scene", () => {
-  const { letThrough: longWait, sentBack } = config.pressureWaitSeconds;
+  const longWait = cardWait("letThrough");
 
   /** Ana holds a Shield and lets bruno's Pressure through at `T`. */
   const covered = (s = table({ ana: ["shield"], bruno: ["pressure"] })) =>
     letThrough(press(s, "ana"));
 
-  it("covers the scenes' real lengths", () => {
-    expect(longWait).toBeGreaterThanOrEqual(HIT_EXIT);
-    expect(sentBack).toBeGreaterThanOrEqual(REVERSE_LENGTH);
-    expect(sentBack).toBeGreaterThanOrEqual(FALLBACK_LENGTH);
-  });
-
   it("shows 5 seconds until the scene of an attack let through ends, then counts down", () => {
     const s = covered();
-    const end = T + longWait * 1000;
+    const end = T + longWait;
     expect([T, end, end + 1000].map((now) => left(s, now))).toEqual([
       5000, 5000, 4000,
     ]);
@@ -321,23 +311,36 @@ describe("the wait under the scene", () => {
     expect(act(s, { type: "passTurn" }, end + 5000).turn?.player).toBe("bruno");
   });
 
-  it.each<[string, CardId, PlayerId[]]>([
-    ["Reverse", "reverse", ["ana", "bruno", "carla"]],
-    ["a Deflect with nobody to pick", "deflect", ["ana", "bruno"]],
-  ])("waits for the scene of %s onto the turn player", (_, card, players) => {
-    const s = defend(
-      press(
-        table({ ana: ["pressure"], bruno: [card] }, players),
-        "bruno",
-        "ana",
-      ),
-      card,
-    );
-    expect(s.turnTimer?.endsAt).toBe(T + sentBack * 1000 + 5000);
-    expect(left(s)).toBe(5000);
-  });
+  it.each<[string, CardId, PlayerId[], number]>([
+    [
+      "Reverse",
+      "reverse",
+      ["ana", "bruno", "carla"],
+      cardWait("reversed", "hit"),
+    ],
+    [
+      "a Deflect with nobody to pick",
+      "deflect",
+      ["ana", "bruno"],
+      cardWait("deflected", "hit"),
+    ],
+  ])(
+    "waits for the scene of %s onto the turn player",
+    (_, card, players, sentBack) => {
+      const s = defend(
+        press(
+          table({ ana: ["pressure"], bruno: [card] }, players),
+          "bruno",
+          "ana",
+        ),
+        card,
+      );
+      expect(s.turnTimer?.endsAt).toBe(T + sentBack + 5000);
+      expect(left(s)).toBe(5000);
+    },
+  );
 
-  it("a Deflect picked onto the turn player has no scene, so it counts at once", () => {
+  it("a Deflect picked onto the turn player waits only for its hit", () => {
     const s = redirect(
       defend(
         press(table({ bruno: ["pressure"], carla: ["deflect"] }), "carla"),
@@ -345,10 +348,10 @@ describe("the wait under the scene", () => {
       ),
       "ana",
     );
-    expect(s.turnTimer?.endsAt).toBe(T + 5000);
+    expect(s.turnTimer?.endsAt).toBe(T + cardWait("hit") + 5000);
   });
 
-  it("doesn't add time when less than 5 seconds were left", () => {
+  it("keeps less than 5 seconds as they were until the scene ends", () => {
     const at = 57000;
     const s = letThrough(
       press(
@@ -359,7 +362,8 @@ describe("the wait under the scene", () => {
       ),
       at,
     );
-    expect(s.turnTimer?.endsAt).toBe(at + 3000);
+    expect(left(s, at + longWait)).toBe(3000);
+    expect(s.turnTimer?.endsAt).toBe(at + longWait + 3000);
   });
 
   it("a pause during the wait ends it, with 5 seconds left", () => {
@@ -391,14 +395,14 @@ describe("the wait under the scene", () => {
 });
 
 describe("defending against Pressure", () => {
-  it.each<CardId>(["shield", "capture"])(
+  it.each(["shield", "capture"] as const)(
     "the turn player keeps their time through the countdown and after %s",
     (card) => {
       const s = press(table({ bruno: ["pressure"], carla: [card] }), "carla");
       expect(left(s, T + 5000)).toBe(45000);
       expect(marked(s)).toEqual([]);
       const done = defend(s, card, T + 5000);
-      expect(done.turnTimer?.endsAt).toBe(T + 5000 + 45000);
+      expect(done.turnTimer?.endsAt).toBe(T + 5000 + cardWait(card) + 45000);
       expect(marked(done)).toEqual([]);
     },
   );
@@ -783,7 +787,7 @@ describe("players leaving around a Pressure", () => {
   it("whoever cast it leaving ends the turn player's mark, not their 5 second limit", () => {
     const s = leave(press(table(), "ana"), "bruno", T + 1000);
     expect(marked(s)).toEqual([]);
-    expect(left(s, T + 1000)).toBe(4000);
+    expect(left(s, T + 1000)).toBe(4000 + cardWait("hit"));
     expect(left(call(s, "A", T + 2000), T + 2000)).toBe(5000);
   });
 });

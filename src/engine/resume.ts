@@ -1,9 +1,16 @@
+import { cardSceneMs } from "./cardScene";
 import { config } from "./config";
 import { continueNextRound } from "./actions/nextRound";
 import { lastPlaceHold } from "./getting/last-place";
 import { drawPrize } from "./getting/prize";
 import { holdTurnTimer, setPauseReason } from "./timer";
-import type { ActionMeta, GameState, HeldBack, PlayerId } from "./types";
+import type {
+  Action,
+  ActionMeta,
+  GameState,
+  HeldBack,
+  PlayerId,
+} from "./types";
 
 /**
  * Runs what a full-hand choice or the last-place cards held back, in order: a
@@ -53,23 +60,29 @@ function withoutLeavers(state: GameState): GameState {
  * cards.md, Hand rules: the game waits while a full-hand choice waits, or the
  * last-place cards are shown. Carries on with what was held back once neither
  * does, and turns the `incomingCard` pause on and off with the choices. The turn
- * timer or shop clock that goes on, or starts, still waits for the choice's scene.
+ * timer or shop clock that goes on, or starts, still waits for the choice's scene, and
+ * the turn timer for a played card's.
  */
 export function settleIncoming(
   before: GameState,
   after: GameState,
-  meta: ActionMeta,
+  action: Action,
 ): GameState {
   let state = withoutLeavers(after);
   if (isWaiting(before) && !isWaiting(state)) {
-    state = resumeHeldBack(state, meta);
+    state = resumeHeldBack(state, action);
   }
   const has = state.pendingCards.length > 0;
   // A timer the resumed step started paused resumes at the same `now`.
   if (before.pendingCards.length > 0 !== has)
-    state = setPauseReason(state, "incomingCard", has, meta.now);
+    state = setPauseReason(state, "incomingCard", has, action.now);
   const ms = choiceSceneMs(state);
-  return holdShopClock(holdTurnTimer(state, ms, meta.now), ms, meta.now);
+  const held = holdTurnTimer(
+    state,
+    ms + cardSceneMs(state.events, action),
+    action.now,
+  );
+  return holdShopClock(held, ms, action.now);
 }
 
 /** Owner decision 219: a running shop clock also waits for the choice's scene. */

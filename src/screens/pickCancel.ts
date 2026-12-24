@@ -1,4 +1,5 @@
 import { msLeft } from "../components/CountdownRing/variants";
+import { isPaused } from "../engine/timer";
 import type { PublicTimer, PublicView } from "../engine/types";
 import { stealChoice } from "./steal";
 
@@ -6,7 +7,7 @@ import { stealChoice } from "./steal";
  * Cancelar on a played card's open pick, for all three screens. It undoes the
  * play, card and time back (decision 110): only that play, never something
  * else done while picking, such as a player who leaves. That closes the window
- * for good, while a stopped clock only stops it.
+ * for good, while a stopped or held clock only stops it.
  */
 export function pickCancel(
   view: PublicView,
@@ -30,6 +31,6 @@ export function pickCancel(
     };
   return {
     window: cancelWindow,
-    usable: cancelWindow.endsAt !== null && msLeft(cancelWindow, now) > 0,
+    usable: !isPaused(cancelWindow, now) && msLeft(cancelWindow, now) > 0,
   };
 }

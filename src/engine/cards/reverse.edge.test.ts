@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { redirectAttack } from "../redirect";
@@ -216,7 +216,9 @@ describe("reverse edge cases", () => {
       expect(done.turn?.player).toBe("ana");
       expect(done.pauseReasons).not.toContain("reaction");
       expect(done.countdown).toBeNull();
-      expect(done.turnTimer).toMatchObject({ endsAt: 63000 });
+      expect(done.turnTimer).toMatchObject({
+        endsAt: 63000 + cardWait("shield"),
+      });
     });
 
     it("each redirect reports one attackRedirected with the attack it answered", () => {

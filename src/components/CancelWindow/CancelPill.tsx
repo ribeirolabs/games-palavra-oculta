@@ -1,5 +1,6 @@
 import { useRef } from "react";
 
+import { isPaused } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { useDrain } from "../../hooks/useDrain";
 import { t } from "../../i18n";
@@ -29,7 +30,7 @@ export function CancelPill({
   const arc = useRef<SVGCircleElement>(null);
   const ms = msLeft(window, now);
   const open = ms > 0;
-  const stopped = open && window.endsAt === null;
+  const stopped = open && isPaused(window, now);
   const usable = open && !stopped;
   const dash = (left: number) => ({
     strokeDasharray: `${(left / window.durationMs) * CIRCUMFERENCE} ${CIRCUMFERENCE}`,

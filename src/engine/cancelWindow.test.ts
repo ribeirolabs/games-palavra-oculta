@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { cardWait, makePlayer, makeState } from "../fixtures";
 import { reduce } from "./reduce";
 import { setPauseReason, startTimer, timeLeft } from "./timer";
 import type {
@@ -96,7 +96,7 @@ describe("the turn time a pick's cancel window starts from", () => {
       [9000, play("banned-letter")],
     );
     expect(next.phase.kind).toBe("choosingLetter");
-    expect(from(next)).toBe(51000);
+    expect(from(next)).toBe(51000 + cardWait("revealed"));
   });
 
   it("is left alone by a card with nothing to choose", () => {
@@ -198,7 +198,7 @@ describe("the turn time a pick's cancel window starts from", () => {
       game({ ana: ["block"] }),
       [1000, play("block")],
       [2000, target("bruno")],
-      [60000, { type: "passTurn" }],
+      [60000 + cardWait("hit"), { type: "passTurn" }],
     );
     expect(next.turn).toEqual({ player: "carla" });
   });
