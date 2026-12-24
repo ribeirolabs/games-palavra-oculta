@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
+import {
+  cardWait,
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../fixtures";
 // The real undo, so a card taken back and played again is what the host gets.
 import { followUp, noHistory, restore } from "../storage/history";
 import { toHeldCard } from "./hand";
@@ -136,8 +142,8 @@ describe("the cancel window of a chained Card Steal", () => {
     );
     expect(thief(state)).toBe("carla");
     expect(left(state, 48000)).toBe(5000);
-    expect(left(state, 52000)).toBe(1000);
-    expect(left(state, 53000)).toBe(0);
+    expect(left(state, 52000 + cardWait("reversed", "hit"))).toBe(1000);
+    expect(left(state, 53000 + cardWait("reversed", "hit"))).toBe(0);
     // The chain cost Ana nothing but the 5 seconds before it.
     expect(turnLeft(state, 48000)).toBe(55000);
   });
@@ -200,7 +206,7 @@ describe("the cancel window of a chained Card Steal", () => {
       [30000, through],
     );
     expect(left(state, 30000)).toBe(5000);
-    expect(left(state, 34000)).toBe(1000);
+    expect(left(state, 34000 + cardWait("letThrough"))).toBe(1000);
   });
 
   it("the fresh window ends with the turn timer when less than 5 seconds are left", () => {
@@ -211,7 +217,7 @@ describe("the cancel window of a chained Card Steal", () => {
       [70000, through],
     );
     expect(left(state, 70000)).toBe(2000);
-    expect(left(state, 72000)).toBe(0);
+    expect(left(state, 72000 + cardWait("letThrough"))).toBe(0);
     expect(shown(state)?.endsAt).toBe(state.turnTimer?.endsAt);
   });
 
@@ -236,7 +242,7 @@ describe("the cancel window of a chained Card Steal", () => {
       [3000, through],
     );
     refused(state, 5000, steal("carla", "curse"));
-    expect(left(state, 5000)).toBe(3000);
+    expect(left(state, 5000)).toBe(5000);
   });
 
   it("a stolen Card Steal played at once gets its own 5 seconds", () => {
@@ -272,7 +278,7 @@ describe("the cancel window when a player leaves", () => {
   it("goes on for the new thief when someone outside the steal leaves", () => {
     const state = run(brunoPicks(), [7000, leave("dora")]);
     expect(thief(state)).toBe("bruno");
-    expect(left(state, 7000)).toBe(3000);
+    expect(left(state, 7000)).toBe(3000 + cardWait("hit"));
   });
 
   it.each(["ana", "bruno", "carla"])(
@@ -307,25 +313,25 @@ describe("the cancel window and turn time that changes", () => {
       [20000, target("ana")],
       [22000, play("block")],
     );
-    expect(left(state, 22000)).toBe(3000);
-    expect(left(state, 25000)).toBe(0);
-    expect(turnLeft(state, 25000)).toBe(0);
+    expect(left(state, 22000)).toBe(3000 + cardWait("hit"));
+    expect(left(state, 25000 + cardWait("hit"))).toBe(0);
+    expect(turnLeft(state, 25000 + cardWait("hit"))).toBe(0);
   });
 
-  it("a card played while Pressure's scene still covers the word waits with the turn timer", () => {
+  it("a card played during Pressure's scene ends its wait", () => {
     const state = run(
       game({ ana: ["block", "shield"], bruno: ["pressure"] }),
       [1000, play("pressure", "bruno")],
       [2000, target("ana")],
-      // The scene covers the word until 12900; the 5 seconds count from there.
+      // The scene plays until 13790, and the new card ends its wait.
       [10000, through],
       [11000, play("block")],
     );
     expect(left(state, 11000)).toBe(5000);
-    expect(left(state, 12900)).toBe(5000);
-    expect(left(state, 14900)).toBe(3000);
-    expect(left(state, 17900)).toBe(0);
-    for (const now of [11000, 12900, 14900, 17900])
+    expect(left(state, 12900)).toBe(3100);
+    expect(left(state, 14900)).toBe(1100);
+    expect(left(state, 16000)).toBe(0);
+    for (const now of [11000, 12900, 14900, 16000])
       expect(left(state, now)).toBe(turnLeft(state, now));
   });
 
@@ -334,11 +340,11 @@ describe("the cancel window and turn time that changes", () => {
       game({ ana: ["pressure"], bruno: ["block"] }),
       [1000, play("pressure")],
       [2000, target("bruno")],
-      [61000, { type: "passTurn" }],
-      [62000, play("block", "bruno")],
+      [61000 + cardWait("hit"), { type: "passTurn" }],
+      [62000 + cardWait("hit"), play("block", "bruno")],
     );
-    expect(left(state, 62000)).toBe(4000);
-    expect(left(state, 66000)).toBe(0);
+    expect(left(state, 62000 + cardWait("hit"))).toBe(4000);
+    expect(left(state, 66000 + cardWait("hit"))).toBe(0);
   });
 
   it("Pressure can't cut a window short, nor a letter stretch it: both wait for the pick", () => {
@@ -358,7 +364,7 @@ describe("the cancel window and turn time that changes", () => {
       [30000, target("bruno")],
       [31000, play("block")],
     );
-    expect(turnLeft(state, 31000)).toBe(58000);
+    expect(turnLeft(state, 31000)).toBe(58000 + cardWait("hit"));
     expect(left(state, 31000)).toBe(5000);
   });
 

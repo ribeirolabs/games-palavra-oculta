@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { countDownRareCards } from "../expiry";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
@@ -312,7 +312,10 @@ describe("capture edge cases", () => {
     expect(fakes.block!.play).not.toHaveBeenCalled();
     expect(hand(next, "bruno")).toEqual([up("block")]);
     expect(next.countdown).toBeNull();
-    expect(next.turnTimer).toMatchObject({ endsAt: 68000, remainingMs: 59000 });
+    expect(next.turnTimer).toMatchObject({
+      endsAt: 68000 + cardWait("capture"),
+      remainingMs: 59000,
+    });
   });
 
   it("capture is refused with no attack, and for a player who isn't the target", () => {

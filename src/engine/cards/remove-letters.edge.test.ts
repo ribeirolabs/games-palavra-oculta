@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -202,7 +202,7 @@ describe("the removed letters' event in unusual sequences", () => {
         letters: next.round!.removed.slice(1),
       },
     ]);
-    expect(next.turnTimer?.endsAt).toBe(23000);
+    expect(next.turnTimer?.endsAt).toBe(23000 + cardWait("hit") + 2800);
   });
 
   it("played again from the saved state, the same seed gives the same game and the state before is untouched", () => {

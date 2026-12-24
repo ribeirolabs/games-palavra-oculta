@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduce } from "../reduce";
@@ -139,7 +139,7 @@ describe("shield edge cases", () => {
     cancelled(next, reversed);
     expect(next.turn?.player).toBe("ana");
     expect(hand(next, "ana")).toEqual([]);
-    expect(next.turnTimer?.endsAt).toBe(61000);
+    expect(next.turnTimer?.endsAt).toBe(61000 + cardWait("shield"));
   });
 
   it("a Shield can't be played while a deflected attack waits for its new target", () => {
@@ -165,7 +165,7 @@ describe("shield edge cases", () => {
     const next = reduce(closed, shield(11000));
     cancelled(next);
     // 1 s of turn time ran before the attack; the rest comes back.
-    expect(next.turnTimer?.endsAt).toBe(70000);
+    expect(next.turnTimer?.endsAt).toBe(70000 + cardWait("shield"));
   });
 
   it.each(["manual", "menu", "peek"] as const)(
@@ -188,7 +188,7 @@ describe("shield edge cases", () => {
     expect(expired).toBe(state);
     const next = reduce(expired, shield(9000));
     cancelled(next);
-    expect(next.turnTimer?.endsAt).toBe(68000);
+    expect(next.turnTimer?.endsAt).toBe(68000 + cardWait("shield"));
     expect(reduce(next, act({ type: "letAttackThrough" }, 9500))).toBe(next);
   });
 

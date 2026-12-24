@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { cardWait, makePlayer, makeState } from "../fixtures";
 import { toHeldCard } from "./hand";
 import { startAttack } from "./reaction";
 import { redirectAttack } from "./redirect";
@@ -183,7 +183,9 @@ describe("redirect edge cases", () => {
 
     it("gives back the attacker's turn with the time it had when the attack started", () => {
       const next = play(start(), actions);
-      expect(next.turnTimer).toMatchObject({ endsAt: 66000 });
+      expect(next.turnTimer).toMatchObject({
+        endsAt: 66000 + cardWait("hit"),
+      });
     });
 
     it("uses each defense once and leaves the hands empty", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { config } from "../config";
 import {
+  cardWait,
   makePlayer,
   makeRound,
   makeState,
@@ -153,7 +154,9 @@ describe("Second Chance around the wait", () => {
     const missed = act(turn(["second-chance"]), bet, miss);
     const next = at(missed, NOW + 60000, saved);
     expect(said(next)).toEqual([]);
-    expect(next.turnTimer?.endsAt).toBe(NOW + 60000 + 40000);
+    expect(next.turnTimer?.endsAt).toBe(
+      NOW + 60000 + 40000 + cardWait("secondChance"),
+    );
   });
 
   it("a second miss in the saved turn wipes nothing and waits for nothing, even with a Double lost", () => {
@@ -252,7 +255,7 @@ describe("the next player during the wait", () => {
     expect(next.turnTimer?.endsAt).toBe(NOW + 500 + TURN);
   });
 
-  it("a Pressure landing on them leaves 5 seconds, never the wait on top", () => {
+  it("a Pressure landing on them leaves 5 seconds, never the wipe's wait on top", () => {
     const next = at(
       wiped({ carla: ["pressure"] }),
       NOW + 500,
@@ -261,7 +264,7 @@ describe("the next player during the wait", () => {
     );
     expect(next.turnTimer).toMatchObject({
       durationMs: PRESSED,
-      endsAt: NOW + 500 + PRESSED,
+      endsAt: NOW + 500 + PRESSED + cardWait("hit"),
     });
   });
 

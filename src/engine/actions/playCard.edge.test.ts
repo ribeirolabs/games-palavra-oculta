@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardWait,
   makePlayer,
   makeRound,
   makeState,
@@ -227,7 +228,9 @@ describe("turn cards at any point of the turn", () => {
     });
     const back = at(attacked, 23000, { type: "playDefense", card: "shield" });
     expect(back.phase).toEqual({ kind: "turn" });
-    expect(back.turnTimer).toMatchObject({ endsAt: 68000 });
+    expect(back.turnTimer).toMatchObject({
+      endsAt: 68000 + cardWait("shield"),
+    });
     expect(back.turn).toEqual(attacked.turn);
     expect(back.round?.revealed).toEqual(called.round?.revealed);
     expect(get(back, "ana").streak).toBe(1);
@@ -300,7 +303,13 @@ describe("turn cards at any point of the turn", () => {
       // hand held the timer after it.
       const held = 5000 + config.choiceWaitSeconds.keep * 1000;
       expect(back.turnTimer).toMatchObject({
-        endsAt: 23000 + 60000 - (20000 - held),
+        endsAt:
+          23000 +
+          60000 -
+          (20000 - held) +
+          (card === "card-steal"
+            ? cardWait("reversed", "hit", "stolen")
+            : cardWait("reversed", "hit")),
       });
       check(back);
     },

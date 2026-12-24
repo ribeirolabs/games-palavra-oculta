@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { cardWait, makePlayer, makeState } from "../fixtures";
 import { offerAfterMiss } from "./afterMiss";
 import { toHeldCard } from "./hand";
 import { reduce } from "./reduce";
@@ -120,7 +120,10 @@ describe("after-miss window edge cases", () => {
       14000,
     );
     expect(next.turn?.player).toBe("ana");
-    expect(next.turnTimer).toMatchObject({ owner: "ana", endsAt: 64000 });
+    expect(next.turnTimer).toMatchObject({
+      owner: "ana",
+      endsAt: 64000 + cardWait("secondChance"),
+    });
     expect(next.pauseReasons).toEqual([]);
   });
 
@@ -208,7 +211,7 @@ describe("after-miss window edge cases", () => {
     expect(resumed.turnTimer).toMatchObject({ endsAt: null });
     const next = play(resumed, "ana", "second-chance", 31000);
     // The turn timer was held by the pause from the start, so 60 s are left.
-    expect(next.turnTimer?.endsAt).toBe(91000);
+    expect(next.turnTimer?.endsAt).toBe(91000 + cardWait("secondChance"));
   });
 
   it("card details mid-window hold the countdown and keep its time left", () => {

@@ -45,7 +45,7 @@ export function timeLeft(timer: Timer, now: number): number {
       );
 }
 
-/** Stopped by a pause reason, or held while a streak card's or a full-hand choice's scene plays. */
+/** Stopped by a pause reason, or held while a played card's, a streak card's or a full-hand choice's scene plays. */
 export function isPaused(
   timer: Pick<Timer, "endsAt" | "heldUntil">,
   now: number,
@@ -53,7 +53,10 @@ export function isPaused(
   return timer.endsAt === null || now < (timer.heldUntil ?? now);
 }
 
-/** Holds a running turn timer for `ms`; then it counts on by itself. */
+/**
+ * Holds a running turn timer for `ms`; then it counts on by itself. One at zero
+ * stays there, or it would reach zero again.
+ */
 export function holdTurnTimer(
   state: GameState,
   ms: number,
@@ -61,9 +64,12 @@ export function holdTurnTimer(
 ): GameState {
   const timer = state.turnTimer;
   if (!timer || timer.endsAt === null || ms === 0) return state;
+  const left = timeLeft(timer, now);
+  if (left === 0) return state;
   return {
     ...state,
-    turnTimer: { ...timer, endsAt: timer.endsAt + ms, heldUntil: now + ms },
+    // From the time shown: a wiped bet's own wait ends with its scene.
+    turnTimer: { ...timer, endsAt: now + left + ms, heldUntil: now + ms },
   };
 }
 
@@ -102,28 +108,23 @@ export function addTurnTime(
 
 /**
  * Cuts the turn timer, running or paused, to `ms` long with at most `ms` left
- * (Pressure). Running, with all of `ms` left, it starts counting after
- * `waitMs`; `timeLeft` shows `ms` until then, and a pause or a letter drops
- * the wait. The new id makes the screens redraw the bar.
+ * (Pressure). The new id makes the screens redraw the bar.
  */
 export function capTurnTime(
   state: GameState,
   ms: number,
-  waitMs: number,
   now: number,
 ): GameState {
   const timer = state.turnTimer;
   if (!timer) return state;
-  const before = timeLeft(timer, now);
-  const left = Math.min(ms, before);
-  const wait = before < ms ? 0 : waitMs;
+  const left = Math.min(ms, timeLeft(timer, now));
   return {
     ...state,
     turnTimer: {
       ...timer,
       id: String(state.nextId),
       durationMs: Math.min(timer.durationMs, ms),
-      endsAt: timer.endsAt === null ? null : now + wait + left,
+      endsAt: timer.endsAt === null ? null : now + left,
       remainingMs: left,
     },
     nextId: state.nextId + 1,

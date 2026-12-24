@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardWait,
   makePlayer,
   makeRound,
   makeState,
@@ -27,7 +28,8 @@ import { hostView, isHeldCard, publicView } from "../view";
 // screens.md (Player leaves) and docs/plans/card-pressure-anytime.md.
 
 const T = 15000;
-const { letThrough: longWait, sentBack } = config.pressureWaitSeconds;
+const longWait = cardWait("letThrough");
+const sentBack = cardWait("reversed", "hit");
 
 const act = (state: GameState, action: ActionInput, now = T) =>
   reduce(state, { ...action, now, seed: 1 } as Action);
@@ -150,14 +152,14 @@ describe("Pressure hitting a turn with other cards in it", () => {
     );
     const s = play(hit, "ana", "extra-life", T + 2000);
     expect(publicView(s).players[0]?.maxWrongGuesses).toBe(3);
-    expect(s.turnTimer?.endsAt).toBe(T + 5000);
+    expect(s.turnTimer?.endsAt).toBe(T + 5000 + cardWait("hit", "extraLife"));
   });
 
   it("ana aiming her own Pressure under Pressure stops what is left of her 5 seconds", () => {
     const hit = press(table({ ana: ["pressure"], bruno: ["pressure"] }), "ana");
     const aimed = play(hit, "ana", "pressure", T + 2000);
     const s = choose(aimed, "bruno", T + 20000);
-    expect(s.turnTimer?.endsAt).toBe(T + 20000 + 3000);
+    expect(s.turnTimer?.endsAt).toBe(T + 20000 + 3000 + cardWait("hit", "hit"));
     expect(turnOf(pass(s))).toEqual(["bruno", 5000]);
   });
 
@@ -194,7 +196,7 @@ describe("Pressure and Cut In", () => {
     const cut = play(press(table(hands), "ana"), "carla", "cut-in", T + 2000);
     const s = judge(cut, false, T + 30000);
     expect(s.turn?.player).toBe("ana");
-    expect(s.turnTimer?.endsAt).toBe(T + 30000 + 3000);
+    expect(s.turnTimer?.endsAt).toBe(T + 30000 + 3000 + cardWait("hit"));
     expect(marked(s)).toEqual(["ana"]);
   });
 
@@ -205,7 +207,7 @@ describe("Pressure and Cut In", () => {
       T + 9000,
     );
     const hit = press(s, "ana", "bruno", T + 9000);
-    expect(hit.turnTimer?.endsAt).toBe(T + 9000 + 5000);
+    expect(hit.turnTimer?.endsAt).toBe(T + 9000 + cardWait("hit") + 5000);
   });
 
   it("a Cut In miss that puts bruno out takes his Pressure away from this round", () => {
@@ -265,7 +267,7 @@ describe("Pressure changing hands", () => {
     expect(cards(captured, "ana")).toEqual(["block", "curse", "pressure"]);
     expect(captured.pendingCards).toEqual([]);
     const s = press(captured, "bruno", "ana", T + 3000);
-    expect(s.turnTimer?.endsAt).toBe(T + 3000 + 45000);
+    expect(s.turnTimer?.endsAt).toBe(T + 3000 + cardWait("hit") + 45000);
     expect(cards(s, "ana")).toEqual(["block", "curse"]);
     expect(turnOf(pass(s))).toEqual(["bruno", 5000]);
   });
@@ -315,7 +317,7 @@ describe("chains of an out-of-turn Pressure", () => {
     expect(left(onAna, T + 12000)).toBe(45000);
     const s = defend(onAna, "reverse", T + 12000);
     expect(pressures(s)).toEqual([{ from: "ana", on: "carla", spent: false }]);
-    expect(s.turnTimer?.endsAt).toBe(T + 12000 + 45000);
+    expect(s.turnTimer?.endsAt).toBe(T + 12000 + sentBack + 45000);
     const bruno = pass(s);
     expect(turnOf(bruno)).toEqual(["bruno", 60000]);
     expect(turnOf(pass(bruno))).toEqual(["carla", 5000]);
@@ -340,7 +342,7 @@ describe("chains of an out-of-turn Pressure", () => {
       "reverse",
     );
     expect(pressures(s)).toEqual([{ from: "carla", on: "ana", spent: true }]);
-    expect(s.turnTimer?.endsAt).toBe(T + sentBack * 1000 + 5000);
+    expect(s.turnTimer?.endsAt).toBe(T + sentBack + 5000);
   });
 
   it("deflected onto ana, who has a defense and lets it through: the long wait", () => {
@@ -355,7 +357,7 @@ describe("chains of an out-of-turn Pressure", () => {
       "ana",
     );
     const s = letThrough(onAna);
-    expect(s.turnTimer?.endsAt).toBe(T + longWait * 1000 + 5000);
+    expect(s.turnTimer?.endsAt).toBe(T + longWait + 5000);
     expect(cards(s, "ana")).toEqual(["shield"]);
   });
 
@@ -369,7 +371,7 @@ describe("chains of an out-of-turn Pressure", () => {
     expect(s.phase.kind).toBe("turn");
     expect(pressures(s)).toEqual([{ from: "bruno", on: "ana", spent: true }]);
     expect(s.players.flatMap((p) => p.hand)).toEqual([]);
-    expect(s.turnTimer?.endsAt).toBe(T + 3000 + sentBack * 1000 + 5000);
+    expect(s.turnTimer?.endsAt).toBe(T + 3000 + sentBack + 5000);
   });
 
   it("an out player can deflect it onto ana", () => {
@@ -442,11 +444,11 @@ describe("the wait under the scene, interrupted", () => {
         "ana",
       ),
     );
-    expect(hit.turnTimer?.endsAt).toBe(T + longWait * 1000 + 5000);
+    expect(hit.turnTimer?.endsAt).toBe(T + longWait + 5000);
     const s = interrupt(hit);
     expect(turnOf(s)).toEqual(["ana", 5000]);
     expect(s.pauseReasons).toEqual([]);
-    expect(s.turnTimer?.endsAt).toBe(back + 5000);
+    expect(left(s, back)).toBe(5000);
   });
 
   it("a wrong letter during it passes the turn, with a normal timer", () => {
@@ -543,7 +545,7 @@ describe("leaving around a Pressure, three players down to two", () => {
     );
     const s = leave(picking, "carla", T + 6000);
     expect(pressures(s)).toEqual([{ from: "ana", on: "bruno", spent: false }]);
-    expect(s.turnTimer?.endsAt).toBe(T + 6000 + 45000);
+    expect(s.turnTimer?.endsAt).toBe(T + 6000 + cardWait("hit") + 45000);
     expect(turnOf(pass(s))).toEqual(["bruno", 5000]);
   });
 
@@ -560,7 +562,9 @@ describe("leaving around a Pressure, three players down to two", () => {
     expect(s.countdown?.endsAt).toBe(T + 11000);
     expect(left(s, T + 10000)).toBe(45000);
     const shielded = defend(s, "shield", T + 10000);
-    expect(shielded.turnTimer?.endsAt).toBe(T + 10000 + 45000);
+    expect(shielded.turnTimer?.endsAt).toBe(
+      T + 10000 + cardWait("shield") + 45000,
+    );
     expect(marked(shielded)).toEqual([]);
   });
 
@@ -587,7 +591,7 @@ describe("leaving around a Pressure, three players down to two", () => {
       "ana",
     );
     const s = press(leave(hit, "bruno", T + 1000), "ana", "carla", T + 2000);
-    expect(s.turnTimer?.endsAt).toBe(T + 5000);
+    expect(s.turnTimer?.endsAt).toBe(T + 5000 + cardWait("hit", "hit"));
     expect(marked(s)).toEqual(["ana"]);
   });
 

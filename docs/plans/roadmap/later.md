@@ -398,3 +398,11 @@ Asked for, but in no wave yet. `wire-admin-shortcuts` was parked by the owner on
 - **Files owned:** As in its plan, `docs/plans/sound-defenses.md`
 - **Depends on:** sound-attack-hit, anim-attack-defend, anim-attack-redirect (merged)
 - **Done when:** As its plan says.
+
+### sound-podium
+
+- **Goal:** Make the podium's three sounds with the owner and play them as each group rises, as the winners rise and as the title arrives.
+- **Covers:** `docs/design/sounds.md` (the `pedestal-rise`, `podium-roll` and `podium-win` rows), owner request of 2026-12-24
+- **Files owned:** `src/sounds/cues.ts`, `src/sounds/cues.test.ts`, the three mp3 files, `src/animations/anim-podium.timing.ts`, `tools/sound-test/podium.json`
+- **Depends on:** anim-podium (merged)
+- **Done when:** The owner's picks play in the game, with tests.

@@ -52,7 +52,13 @@ import type {
 } from "../engine/types";
 import { hostView } from "../engine/view";
 import { positionsOf } from "../engine/word";
-import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
+import {
+  cardWait,
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../fixtures";
 import { reacting } from "../fixtures/wire-reaction";
 import { sceneSeconds } from "../hooks/useRevealing";
 import { restore } from "../storage/history";
@@ -101,6 +107,20 @@ const hear = (
 /** Without the floating-point tails of the added times. */
 const rounded = (cues: Cue[]) =>
   cues.map(({ name, at, speed }) => [name, Number(at.toFixed(3)), speed]);
+/** The podium's sounds for these scores. */
+const podium = (scores: number[], reduced = false) =>
+  rounded(
+    soundsFor(
+      { id: 1, kind: "podium", winners: [] },
+      hostView(
+        makeState({
+          phase: { kind: "podium", winners: [] },
+          players: scores.map((score, i) => makePlayer(`p${i}`, { score })),
+        }),
+      ),
+      reduced,
+    ),
+  );
 const pointsOf = (cues: Cue[]) =>
   rounded(cues)
     .filter(([name]) => name === "points-up")
@@ -1457,7 +1477,7 @@ test("a turn that stays with the same player is silent", () => {
   );
   expect(passing(alone, again)).toEqual([]);
 
-  const capped = capTurnTime(before, 10_000, 0, 0);
+  const capped = capTurnTime(before, 10_000, 0);
   expect(capped.turnTimer!.durationMs).not.toBe(before.turnTimer!.durationMs);
   expect(passing(before, capped)).toEqual([]);
 });
@@ -1780,9 +1800,11 @@ describe("timer ticks", () => {
     expect(ticks(act(timed(55), letterR).turnTimer)).toEqual(each(50, 10));
   });
 
-  test("Pressure during a turn ticks after its wait, or on with less time left", () => {
-    expect(ticks(pressed(40).turnTimer)).toEqual(each(2.9, 5));
-    expect(ticks(pressed(3.4).turnTimer)).toEqual([0.4, 1.4, 2.4]);
+  test("Pressure during a turn ticks after its scene, with 5 seconds or less", () => {
+    expect(ticks(pressed(40).turnTimer)).toEqual(
+      each(cardWait("letThrough") / 1000, 5),
+    );
+    expect(ticks(pressed(3.4).turnTimer)).toEqual([4.19, 5.19, 6.19]);
   });
 
   test("a letter under Pressure ticks for the 5 seconds again", () => {
@@ -1845,7 +1867,7 @@ describe("timer ticks", () => {
     expect(ends(reacting({ path: "countdown" }, "split", 0).countdown)).toEqual(
       [],
     );
-    expect(ends(pressed(40).turnTimer)).toEqual([7.9]);
+    expect(ends(pressed(40).turnTimer)).toEqual([8.79]);
     expect(ends(act(timed(3), letterR).turnTimer)).toEqual([13]);
   });
 
@@ -2401,4 +2423,44 @@ describe("a defense is used", () => {
       now("attack-hit"),
     ]);
   });
+});
+
+test("the podium's groups rise each higher than the one before, then the winner has its own sounds", () => {
+  expect(podium([10, 50, 30, 20, 40])).toEqual([
+    ["pedestal-rise", 0.9, 1],
+    ["pedestal-rise", 2, 1.12],
+    ["pedestal-rise", 3.15, 1.26],
+    ["pedestal-rise", 4.5, 1.5],
+    ["podium-roll", 6.25, 1],
+    ["podium-win", 8.25, 1],
+  ]);
+});
+
+test("tied players rise to one sound, also as winners", () => {
+  expect(podium([10, 10, 30, 30]).map(([name, at]) => [name, at])).toEqual([
+    ["pedestal-rise", 0.9],
+    ["podium-roll", 2.4],
+    ["podium-win", 4.4],
+  ]);
+});
+
+test("podium groups that start almost together make one sound", () => {
+  const eight = podium([1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(eight.filter(([name]) => name === "pedestal-rise")).toEqual([
+    ["pedestal-rise", 0.9, 1],
+    ["pedestal-rise", 2.3, 1.12],
+    ["pedestal-rise", 3.45, 1.26],
+    ["pedestal-rise", 4.8, 1.5],
+  ]);
+});
+
+test("with everyone tied only the winners' sounds play", () => {
+  expect(podium([5, 5, 5])).toEqual([
+    ["podium-roll", 0.9, 1],
+    ["podium-win", 2.9, 1],
+  ]);
+});
+
+test("with reduced motion the podium plays only the win, at once", () => {
+  expect(podium([10, 20, 30], true)).toEqual([["podium-win", 0, 1]]);
 });

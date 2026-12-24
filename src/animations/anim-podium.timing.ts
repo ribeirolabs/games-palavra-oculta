@@ -23,7 +23,7 @@ const HOLD = 2.8;
 export const placeOf = (score: number, scores: number[]) =>
   1 + scores.filter((other) => other > score).length;
 
-/** The scene's step times, up to `length`, when it ends. */
+/** The scene's step times, up to `length`, when it ends. `places` are those below first, worst first. */
 export function podiumSteps(scores: number[]) {
   const places = [...new Set(scores.map((score) => placeOf(score, scores)))]
     .filter((place) => place > 1)
@@ -39,5 +39,5 @@ export function podiumSteps(scores: number[]) {
   const last = places.length ? rise(places.at(-1)!) : null;
   const winnersAt = last ? last[0] + last[1] + WINNERS_GAP : ALL_TIED_AT;
   const titleAt = winnersAt + WINNERS + TITLE_GAP;
-  return { rise, winnersAt, titleAt, length: titleAt + HOLD };
+  return { places, rise, winnersAt, titleAt, length: titleAt + HOLD };
 }

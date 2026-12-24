@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -237,7 +237,7 @@ describe("deflect edge cases", () => {
     expect(s.phase).toEqual({ kind: "turn" });
     expect(s.effects).toEqual([]);
     // 1 s used before the attack opened at 1000.
-    expect(s.turnTimer?.endsAt).toBe(3000 + 59000);
+    expect(s.turnTimer?.endsAt).toBe(3000 + 59000 + cardWait("shield"));
   });
 
   it("in a two-player game a deflected Toll pays the deflector when the attacker guesses the word", () => {
@@ -394,7 +394,7 @@ describe("deflect edge cases", () => {
     expect(s.countdown).toBeNull();
     expect(s.pauseReasons).toEqual([]);
     // 1 s used before the attack opened at 1000.
-    expect(s.turnTimer?.endsAt).toBe(4000 + 59000);
+    expect(s.turnTimer?.endsAt).toBe(4000 + 59000 + cardWait("shield"));
   });
 
   it("the new target's Capture keeps the deflected Toll with its rounds left", () => {
@@ -539,7 +539,7 @@ describe("deflect edge cases", () => {
     expect(effectsOf(s)).toEqual([
       { card: "block", from: "bruno", on: "carla" },
     ]);
-    expect(s.turnTimer?.endsAt).toBe(4000 + 59000);
+    expect(s.turnTimer?.endsAt).toBe(4000 + 59000 + cardWait("hit"));
   });
 
   it("open card details refuse the pick, and the attack card shown is ana's", () => {
@@ -637,11 +637,11 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     expect(effectsOf(s)).toEqual([
       { card: "pressure", from: "bruno", on: "ana" },
     ]);
-    // The scene of the Deflect covers the word for 2.4 s first.
+    // The scenes of the Deflect and its hit play first.
     expect(s.turnTimer).toMatchObject({
       owner: "ana",
       durationMs: 5000,
-      endsAt: 2000 + 2400 + 5000,
+      endsAt: 2000 + cardWait("deflected", "hit") + 5000,
     });
     const bruno = pass(s);
     expect(bruno.turnTimer).toMatchObject({
@@ -687,7 +687,7 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     const s = defend(again, "shield", 4000);
     expect(s.phase).toEqual({ kind: "turn" });
     expect(s.effects).toEqual([]);
-    expect(s.turnTimer?.endsAt).toBe(4000 + 59000);
+    expect(s.turnTimer?.endsAt).toBe(4000 + 59000 + cardWait("shield"));
   });
 
   it("in a two-player game the attacker's Reverse lands the deflected-back Block on the deflector", () => {
@@ -776,7 +776,7 @@ describe("deflect fall-back on the attacker, colliding with other rules", () => 
     const s = act(late, { type: "letAttackThrough" }, 14000);
     expect(effectsOf(s)).toEqual([{ card: "block", from: "bruno", on: "ana" }]);
     expect(s.pauseReasons).toEqual([]);
-    expect(s.turnTimer?.endsAt).toBe(14000 + 59000);
+    expect(s.turnTimer?.endsAt).toBe(14000 + 59000 + cardWait("letThrough"));
   });
 
   it("in a two-player game a deflected Card Steal lets the deflector take a face-up card from the attacker", () => {
@@ -961,7 +961,7 @@ describe("deflect picked back at the attacker, with other players to choose from
       expect(s.turn?.player).toBe("ana");
       expect(s.pauseReasons).toEqual([]);
       // 1 s used before the attack opened at 1000.
-      expect(s.turnTimer?.endsAt).toBe(3000 + 59000);
+      expect(s.turnTimer?.endsAt).toBe(3000 + 59000 + cardWait("hit"));
       expect(nobodyHolds(s, card)).toBe(true);
     },
   );
@@ -1019,7 +1019,7 @@ describe("deflect picked back at the attacker, with other players to choose from
     s = redirect(deflect(s, now), "bruno", now + 500);
     expect(effectsOf(s)).toEqual([{ card: "block", from: "ana", on: "bruno" }]);
     expect(s.players.flatMap((p) => p.hand)).toEqual([]);
-    expect(s.turnTimer?.endsAt).toBe(now + 500 + 59000);
+    expect(s.turnTimer?.endsAt).toBe(now + 500 + 59000 + cardWait("hit"));
   });
 
   it.each([

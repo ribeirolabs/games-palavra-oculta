@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, waitFor, within } from "storybook/test";
 
+import { isPaused } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { useNow } from "../../hooks/useTicker";
 import { PickActions } from "../AdminMoment/PickActions";
@@ -28,7 +29,7 @@ const meta = {
         window={args.window}
         now={args.now}
         onCancel={
-          args.window.endsAt !== null && args.window.remainingMs > 0
+          !isPaused(args.window, args.now) && args.window.remainingMs > 0
             ? args.onCancel
             : undefined
         }
@@ -78,6 +79,19 @@ export const Paused: Story = {
       "stroke-iron-480",
     );
     await expect(bar(canvasElement)).toHaveClass("bg-iron-480");
+  },
+};
+
+/** A card's scene plays: the clock is held, so it looks stopped and nothing drains. */
+export const Held: Story = {
+  args: { window: { ...timer(5), endsAt: 8000, heldUntil: 3000 } },
+  play: async (context) => {
+    await Paused.play!(context);
+    const { canvasElement } = context;
+    await expect(pill(canvasElement)).toHaveAccessibleDescription(
+      "5 segundos para cancelar",
+    );
+    await expect(bar(canvasElement).getAnimations()).toHaveLength(0);
   },
 };
 

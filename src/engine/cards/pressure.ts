@@ -1,5 +1,4 @@
 import { config } from "../config";
-import { hasDefense } from "../reaction";
 import { capTurnTime } from "../timer";
 import type {
   ActiveEffect,
@@ -16,15 +15,6 @@ const underPressure = (state: GameState, player: PlayerId) =>
       e.on === player &&
       (!e.spent || state.turn?.player === player),
   );
-
-/** Seconds the scene of this landing covers the turn player's word. */
-function sceneSeconds(state: GameState, target: PlayerId): number {
-  const { letThrough, sentBack } = config.pressureWaitSeconds;
-  if (hasDefense(state, target)) return letThrough;
-  // Sent back in this same action, by a Reverse or a Deflect with nobody to
-  // pick. A picked target's hit has no scene over the word.
-  return state.events.some((e) => e.kind === "attackRedirected") ? sentBack : 0;
-}
 
 /**
  * The target has 5 seconds to play (cards.md, Pressure): at once when it is
@@ -63,14 +53,7 @@ const pressure: CardDefinition = {
       ],
       nextId: state.nextId + 1,
     };
-    return current
-      ? capTurnTime(
-          hit,
-          config.pressureSeconds * 1000,
-          sceneSeconds(state, target) * 1000,
-          now,
-        )
-      : hit;
+    return current ? capTurnTime(hit, config.pressureSeconds * 1000, now) : hit;
   },
 
   // `allCards()` runs hooks in file order, so Block's `turnStart` has already
