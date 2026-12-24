@@ -100,7 +100,8 @@ function Countdown({
                 label: label(card),
                 tone: "gold" as const,
                 disabled: !view.playable.includes(card),
-                onClick: () => dispatch({ type: "playDefense", card }),
+                onClick: () =>
+                  dispatch({ type: "playDefense", card, by: attack.target }),
               })),
               {
                 label: t("ui-admin-choice.letThrough"),

@@ -620,7 +620,8 @@ export type ActionInput =
   | { type: "choosePosition"; position: number }
   | { type: "chooseLetter"; letter: Letter }
   | { type: "chooseSteal"; from: PlayerId; card: CardId }
-  | { type: "playDefense"; card: DefenseCardId }
+  /** `by`, from the screens: a second click finds the attack on someone else, and does nothing. */
+  | { type: "playDefense"; card: DefenseCardId; by?: PlayerId }
   | { type: "letAttackThrough" }
   | { type: "chooseRedirectTarget"; target: PlayerId }
   | { type: "declineAfterMiss" }

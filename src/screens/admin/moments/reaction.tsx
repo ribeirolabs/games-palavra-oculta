@@ -45,7 +45,9 @@ function Countdown({
       playable={view.playable}
       // The engine refuses both answers under these pauses.
       locked={pauseReasons.some((r) => heldByHost.includes(r))}
-      onDefend={(card) => dispatch({ type: "playDefense", card })}
+      onDefend={(card) =>
+        dispatch({ type: "playDefense", card, by: attack.target })
+      }
       onLetThrough={() => dispatch({ type: "letAttackThrough" })}
       onOpenAttack={() =>
         dispatch({ type: "openCardDetails", details: { kind: "attack" } })

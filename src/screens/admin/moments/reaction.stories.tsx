@@ -122,6 +122,7 @@ export const Chain: Story = {
     await expect(args.dispatch).toHaveBeenLastCalledWith({
       type: "playDefense",
       card: "deflect",
+      by: "davi",
     });
     await click(canvasElement, "Mandar para Leo");
     await expect(args.dispatch).toHaveBeenLastCalledWith({

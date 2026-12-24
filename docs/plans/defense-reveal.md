@@ -61,6 +61,9 @@ The timing file reads `config.defenseRevealSeconds`, so the engine and the scene
 - The host can't answer, not even "Deixar passar", until the reveal ends: at most 2.21 s after a pick, about 4 s with a redirect's scene before it.
 - The 5 seconds also wait for a redirect's scene when the new target's defenses are all open. Today they run under it and about 2 s are lost. It is the same rule: the time counts once the player can see the board.
 
+- The screens lock the answers, and say whose defense they play (`by`), so a quick second click on Reverse can't play the other player's hidden one.
+- An attack that opens while the game is stopped shows its defenses at once. A pause in the middle doesn't stop the cards from turning.
+
 ## Tests
 
 `src/engine/defenseReveal.test.ts`, through `reduce`: the 5 seconds count after the reveal, with one and three cards; a mix turns only the hidden ones; an open defense waits for nothing; each step of a chain reveals the new target's; the view never names a card before its turn, in hand, details, `playable` or events; nor do the times, which are the same for all four defenses; a pause in the middle gives the full 5 seconds; undo; two copies of a defense with one open; a target removed from the menu; an older save without `revealed`. Also the cue's test in `cues.test.ts`.
