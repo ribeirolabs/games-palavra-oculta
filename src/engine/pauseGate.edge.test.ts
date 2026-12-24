@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeRound, makePlayer, makeState } from "../fixtures";
+import { cardWait, makeRound, makePlayer, makeState } from "../fixtures";
 import { openShop } from "./getting/shop";
 import { toHeldCard } from "./hand";
 import { startAttack } from "./reaction";
@@ -170,7 +170,9 @@ describe("pause gate edge cases", () => {
       expect(hit.phase).toEqual({ kind: "turn" });
       expect(hit.pauseReasons).toEqual([]);
       // Ana gets back the 50 s she had when she attacked.
-      expect(hit.turnTimer?.endsAt).toBe(15000 + 50000);
+      expect(hit.turnTimer?.endsAt).toBe(
+        15000 + 50000 + cardWait("letThrough"),
+      );
     });
 
     it("an attack let through after the host resumed keeps the menu's pause if the menu is still open", () => {

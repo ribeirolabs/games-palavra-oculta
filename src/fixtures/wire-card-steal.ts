@@ -1,5 +1,5 @@
 import { reduce } from "../engine/reduce";
-import { startTimer } from "../engine/timer";
+import { releaseTurnTimer, startTimer } from "../engine/timer";
 import type {
   ActionInput,
   CardId,
@@ -119,10 +119,12 @@ export function stealing(
     { kind: "turn", owner: "nina", durationMs: 60_000 },
     now - 22_000,
   );
-  const open = steps[path].reduce<GameState>(
+  const played = steps[path].reduce<GameState>(
     (state, action) => reduce(state, { ...action, now, seed: 1 }),
     start,
   );
+  // As if the attack's scene had ended: the turn timer no longer waits for it.
+  const open = releaseTurnTimer(played, now);
   const shown =
     path === "faceDown"
       ? {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -439,7 +439,10 @@ describe("banned letter edge cases", () => {
     const resumed = at(held, pause(false), 100000);
     expect(resumed.phase.kind).toBe("choosingLetter");
     const banned = at(resumed, { type: "chooseLetter", letter: "B" }, 102000);
-    expect(banned.turnTimer).toMatchObject({ owner: "ana", endsAt: 145000 });
+    expect(banned.turnTimer).toMatchObject({
+      owner: "ana",
+      endsAt: 145000 + cardWait("banned"),
+    });
   });
 
   it("a miss saved by Second Chance keeps the turn and the ban from earlier in it", () => {

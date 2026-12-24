@@ -55,7 +55,13 @@ import type {
 } from "../engine/types";
 import { hostView } from "../engine/view";
 import { positionsOf } from "../engine/word";
-import { makePlayer, makeRound, makeState, sampleSettings } from "../fixtures";
+import {
+  cardWait,
+  makePlayer,
+  makeRound,
+  makeState,
+  sampleSettings,
+} from "../fixtures";
 import { reacting } from "../fixtures/wire-reaction";
 import { sceneSeconds } from "../hooks/useRevealing";
 import { restore } from "../storage/history";
@@ -1474,7 +1480,7 @@ test("a turn that stays with the same player is silent", () => {
   );
   expect(passing(alone, again)).toEqual([]);
 
-  const capped = capTurnTime(before, 10_000, 0, 0);
+  const capped = capTurnTime(before, 10_000, 0);
   expect(capped.turnTimer!.durationMs).not.toBe(before.turnTimer!.durationMs);
   expect(passing(before, capped)).toEqual([]);
 });
@@ -1810,9 +1816,11 @@ describe("timer ticks", () => {
     expect(ticks(act(timed(55), letterR).turnTimer)).toEqual(each(50, 10));
   });
 
-  test("Pressure during a turn ticks after its wait, or on with less time left", () => {
-    expect(ticks(pressed(40).turnTimer)).toEqual(each(2.9, 5));
-    expect(ticks(pressed(3.4).turnTimer)).toEqual([0.4, 1.4, 2.4]);
+  test("Pressure during a turn ticks after its scene, with 5 seconds or less", () => {
+    expect(ticks(pressed(40).turnTimer)).toEqual(
+      each(cardWait("letThrough") / 1000, 5),
+    );
+    expect(ticks(pressed(3.4).turnTimer)).toEqual([4.19, 5.19, 6.19]);
   });
 
   test("a letter under Pressure ticks for the 5 seconds again", () => {
@@ -1875,7 +1883,7 @@ describe("timer ticks", () => {
     expect(ends(reacting({ path: "countdown" }, "split", 0).countdown)).toEqual(
       [],
     );
-    expect(ends(pressed(40).turnTimer)).toEqual([7.9]);
+    expect(ends(pressed(40).turnTimer)).toEqual([8.79]);
     expect(ends(act(timed(3), letterR).turnTimer)).toEqual([13]);
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { config } from "../config";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeRound, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -143,7 +143,7 @@ describe("pressure edge cases", () => {
     ]);
     expect(reversed.turnTimer).toMatchObject({
       durationMs: 5000,
-      endsAt: 2000 + 2400 + 5000,
+      endsAt: 2000 + cardWait("reversed", "hit") + 5000,
     });
     expect(passes(reversed, 3).turns).toEqual([
       ["bruno", 60000],
@@ -280,7 +280,9 @@ describe("pressure edge cases", () => {
     expect(attacked.phase.kind).toBe("reaction");
     expect(defend(attacked, "reverse", at + 500)).toBe(attacked);
     const hit = act(attacked, { type: "letAttackThrough" }, at + 500);
-    expect(hit.turnTimer?.endsAt).toBe(at + 500 + 4000);
+    expect(hit.turnTimer?.endsAt).toBe(
+      at + 500 + 4000 + cardWait("letThrough"),
+    );
     expect(passes(hit, 3).turns).toEqual([
       ["carla", 5000],
       ["ana", 60000],
@@ -416,7 +418,9 @@ describe("pressure edge cases", () => {
     expect(missed.phase.kind).toBe("afterMiss");
     const kept = play(missed, "second-chance", "bruno", start + 3000);
     expect(turnOf(kept)).toEqual(["bruno", 5000]);
-    expect(kept.turnTimer?.endsAt).toBe(start + 7000);
+    expect(kept.turnTimer?.endsAt).toBe(
+      start + 7000 + cardWait("secondChance"),
+    );
     expect(pressures(kept)).toEqual([
       { from: "ana", on: "bruno", spent: true },
     ]);

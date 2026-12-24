@@ -29,13 +29,14 @@ export function cancelWindow(state: GameState): PublicTimer | null {
   if (!("play" in phase) || !turnTimer || fromMs === null) return null;
   const durationMs = config.cancelWindowSeconds * 1000;
   const after = Math.max(0, fromMs - durationMs);
-  const { id, kind, owner, endsAt, remainingMs } = turnTimer;
+  const { id, kind, owner, endsAt, heldUntil, remainingMs } = turnTimer;
   return {
     id,
     kind,
     owner,
     durationMs,
     endsAt: endsAt === null ? null : endsAt - after,
+    heldUntil,
     remainingMs: Math.min(durationMs, Math.max(0, remainingMs - after)),
   };
 }

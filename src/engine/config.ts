@@ -64,9 +64,29 @@ export const config = {
   correctLetterSeconds: 10,
   // Scope (cards.md): turn seconds under Pressure
   pressureSeconds: 5,
-  // Scope (owner's answer, 2026-12-20): seconds those 5 wait while a scene
-  // covers the word. They cover the lengths in the animations' timing files.
-  pressureWaitSeconds: { letThrough: 2.9, sentBack: 2.4 },
+  // Scope (rules.md, Turns): seconds the turn timer waits for a played card's
+  // scene. They cover the animations' timing files.
+  cardWaitSeconds: {
+    removed: 2.35,
+    // Several cards spread first, then leave one after the other.
+    removedSeveral: 0.15,
+    removedNext: 0.15,
+    // Double and All or Nothing, played from their details.
+    waiting: 1.14,
+    revealed: 3.7,
+    revealedNext: 0.3,
+    banned: 0.99,
+    secondChance: 0.77,
+    extraLife: 0.88,
+    hit: 0.9,
+    letThrough: 3.79,
+    shield: 4.08,
+    capture: 4.68,
+    reversed: 2.03,
+    // A Deflect with nobody to pick.
+    deflected: 2.38,
+    stolen: 2.64,
+  },
   // Scope (rules.md, Turns): seconds the turn timer waits for the scene of a
   // Continuar on a streak or prize card, or of a full-hand choice. They cover
   // the animations' timing files.

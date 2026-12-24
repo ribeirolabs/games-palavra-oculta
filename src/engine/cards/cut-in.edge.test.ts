@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeRound, makeState } from "../../fixtures";
 import { continueHeldCards } from "../../fixtures/fix-streak-card-dismiss";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -82,15 +82,19 @@ describe("cut-in edge cases", () => {
       8000,
     );
     // 55 s left at the miss, resumed at 8000.
-    expect(kept.turnTimer).toMatchObject({ endsAt: 63000 });
+    expect(kept.turnTimer).toMatchObject({
+      endsAt: 63000 + cardWait("secondChance"),
+    });
     const opened = cutIn(kept, 10000);
     expect(opened.phase).toMatchObject({ kind: "cutInGuess", player: "bruno" });
     expect(opened.turnTimer).toMatchObject({
       endsAt: null,
-      remainingMs: 53000,
+      remainingMs: 53000 + cardWait("secondChance"),
     });
     const next = judge(opened, false, 30000);
-    expect(next.turnTimer).toMatchObject({ endsAt: 83000 });
+    expect(next.turnTimer).toMatchObject({
+      endsAt: 83000 + cardWait("secondChance"),
+    });
     expect(next.turn).toEqual(kept.turn);
   });
 
@@ -519,7 +523,9 @@ describe("cut-in edge cases", () => {
       expect(next.phase).toEqual({ kind: "turn" });
       expect(next.turn).toEqual(state.turn);
       expect(next.effects).toEqual(state.effects);
-      expect(next.turnTimer).toMatchObject({ endsAt: 85000 });
+      expect(next.turnTimer).toMatchObject({
+        endsAt: 85000 + cardWait("waiting"),
+      });
       expect(player(next, "ana")).toEqual(player(state, "ana"));
     });
 
@@ -550,16 +556,19 @@ describe("cut-in edge cases", () => {
           1000,
         ),
       );
-      expect(pressed.turnTimer).toMatchObject({ owner: "ana", endsAt: 65000 });
-      // The letter fills the 5 s up again: it ends at 67000.
+      expect(pressed.turnTimer).toMatchObject({
+        owner: "ana",
+        endsAt: 65000 + cardWait("hit"),
+      });
+      // The letter fills the 5 s up again: it ends at 67000. The Double holds it.
       const state = anaPlays(call(pressed, "O", 62000), "double", 63000);
       const opened = cutIn(state, 64000);
       expect(opened.turnTimer).toMatchObject({
         endsAt: null,
-        remainingMs: 3000,
+        remainingMs: 4000,
       });
       expect(judge(opened, false, 90000).turnTimer).toMatchObject({
-        endsAt: 93000,
+        endsAt: 94000,
       });
     });
 

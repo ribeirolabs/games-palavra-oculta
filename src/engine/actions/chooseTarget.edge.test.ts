@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -302,7 +302,7 @@ describe("chooseTarget, the countdown or the immediate hit", () => {
     const next = choose(game(), "bruno");
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).toEqual([]);
-    expect(next.turnTimer).toMatchObject({ endsAt: 60000 });
+    expect(next.turnTimer).toMatchObject({ endsAt: 60000 + cardWait("hit") });
   });
 
   it("only the target's defenses turn face up, not the attacker's or a bystander's", () => {
@@ -366,7 +366,9 @@ describe("chooseTarget, the countdown or the immediate hit", () => {
     expect(shielded.phase).toEqual({ kind: "turn" });
     expect(shielded.countdown).toBeNull();
     expect(shielded.pauseReasons).toEqual([]);
-    expect(shielded.turnTimer).toMatchObject({ endsAt: 3000 + 59000 });
+    expect(shielded.turnTimer).toMatchObject({
+      endsAt: 3000 + 59000 + cardWait("shield"),
+    });
     expect(fakes.curse!.play).not.toHaveBeenCalled();
   });
 });

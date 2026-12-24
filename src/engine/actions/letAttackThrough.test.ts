@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduceWith } from "../reduce";
@@ -66,7 +66,7 @@ describe("letAttackThrough", () => {
     expect(next.events.map((e) => e.kind)).toEqual(["attackHit"]);
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).not.toContain("reaction");
-    expect(next.turnTimer?.endsAt).toBe(62000);
+    expect(next.turnTimer?.endsAt).toBe(62000 + cardWait("letThrough"));
   });
 
   it("keeps an unused defense in the hand, face up", () => {

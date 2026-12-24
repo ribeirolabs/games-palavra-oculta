@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -279,7 +279,9 @@ describe("Second Chance edge cases", () => {
     const saved = play(missed, late);
     expect(saved.phase).toEqual({ kind: "turn" });
     expect(saved.turn?.player).toBe("ana");
-    expect(saved.turnTimer?.endsAt).toBe(late + 50000);
+    expect(saved.turnTimer?.endsAt).toBe(
+      late + 50000 + cardWait("secondChance"),
+    );
   });
 
   it("under the host's pause it is refused; after resuming it keeps the time the turn had at the miss", () => {
@@ -289,7 +291,7 @@ describe("Second Chance edge cases", () => {
     const resumed = pause(held, false, 20000);
     expect(resumed.countdown?.endsAt).toBe(25000);
     const saved = play(resumed, 21000);
-    expect(saved.turnTimer?.endsAt).toBe(71000);
+    expect(saved.turnTimer?.endsAt).toBe(71000 + cardWait("secondChance"));
     expect(saved.pauseReasons).toEqual([]);
   });
 
@@ -304,7 +306,7 @@ describe("Second Chance edge cases", () => {
     const closed = act(open, { type: "closeCardDetails" }, 13000);
     const saved = play(closed, 14000);
     expect(saved.turn?.player).toBe("ana");
-    expect(saved.turnTimer?.endsAt).toBe(64000);
+    expect(saved.turnTimer?.endsAt).toBe(64000 + cardWait("secondChance"));
   });
 
   it("with a full-hand choice waiting it is refused, and so is moving on", () => {

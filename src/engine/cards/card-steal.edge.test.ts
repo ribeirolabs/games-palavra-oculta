@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { restore } from "../../storage/history";
 import { canPlayCard } from "../actions/playCard";
 import { isDefense } from "../deck";
@@ -371,7 +371,10 @@ describe("card-steal with nothing to choose", () => {
       ["double"],
     ]);
     // 2 s of ana's turn went by before the first countdown.
-    expect(next.turnTimer).toMatchObject({ owner: "ana", endsAt: 63000 });
+    expect(next.turnTimer).toMatchObject({
+      owner: "ana",
+      endsAt: 63000 + cardWait("reversed", "hit", "stolen"),
+    });
   });
 
   it.each(["playerLeaves", "playerAway"] as const)(
@@ -552,8 +555,8 @@ describe("card-steal with nothing to choose", () => {
           expect(state.countdown, story).toBeNull();
           expect(state.pauseReasons, story).toEqual([]);
           expect(state.turn?.player, story).toBe("ana");
-          expect(state.turnTimer!.endsAt, story).toBe(
-            now + timeLeft(before.turnTimer!, now),
+          expect(timeLeft(state.turnTimer!, now), story).toBe(
+            timeLeft(before.turnTimer!, now),
           );
           if (chain.length > 0) seen.redirected++;
           break;

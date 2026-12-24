@@ -83,3 +83,9 @@ export function makeState(overrides?: Partial<GameState>): GameState {
     ...overrides,
   };
 }
+
+/** How long the turn timer waits for these scenes of a played card, in ms. */
+export const cardWait = (...scenes: (keyof typeof config.cardWaitSeconds)[]) =>
+  Math.round(
+    1000 * scenes.reduce((sum, s) => sum + config.cardWaitSeconds[s], 0),
+  );

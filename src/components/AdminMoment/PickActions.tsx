@@ -1,5 +1,6 @@
 import { useRef } from "react";
 
+import { isPaused } from "../../engine/timer";
 import type { PublicTimer } from "../../engine/types";
 import { useDrain } from "../../hooks/useDrain";
 import { t } from "../../i18n";
@@ -63,7 +64,7 @@ export function PickActions({
 function WindowBar({ window, now }: { window: PublicTimer; now: number }) {
   const bar = useRef<HTMLSpanElement>(null);
   const ms = msLeft(window, now);
-  const stopped = window.endsAt === null;
+  const stopped = isPaused(window, now);
   const scale = (left: number) => ({
     transform: `scaleX(${left / window.durationMs})`,
   });

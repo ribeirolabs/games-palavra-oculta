@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardWait,
   makePlayer,
   makeRound,
   makeState,
@@ -375,7 +376,9 @@ describe("the clock after a wipe", () => {
     const missed = act(timed(turn(["second-chance"])), bet, miss);
     const next = at(missed, NOW + 500, play("second-chance"));
     expect(next.turn?.player).toBe("ana");
-    expect(next.turnTimer?.endsAt).toBe(NOW + 500 + 40000);
+    expect(next.turnTimer?.endsAt).toBe(
+      NOW + 500 + 40000 + cardWait("secondChance"),
+    );
   });
 
   it("a pause during the wait gives the full time back with no wait", () => {

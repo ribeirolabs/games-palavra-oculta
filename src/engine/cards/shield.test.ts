@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { startAttack } from "../reaction";
 import { reduce } from "../reduce";
@@ -127,7 +127,7 @@ describe("shield", () => {
     expect(next.turn?.player).toBe("ana");
     expect(next.countdown).toBeNull();
     expect(next.pauseReasons).not.toContain("reaction");
-    expect(next.turnTimer?.endsAt).toBe(61000);
+    expect(next.turnTimer?.endsAt).toBe(61000 + cardWait("shield"));
   });
 
   it("works after the countdown's zero", () => {
