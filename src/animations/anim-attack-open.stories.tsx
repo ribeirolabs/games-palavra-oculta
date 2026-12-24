@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import type { ActionInput, CardId } from "../engine/types";
+import { revealWait } from "../fixtures";
 import {
   aim,
   boardNow,
@@ -653,13 +654,15 @@ export const EarlyHitKey: Story = {
   play: finishes(0.9, () => userEvent.keyboard("3"), marked),
 };
 
-/** Davi holds a Shield. The ring appears after the finish, on the engine's time. */
+/** Davi holds a Shield, face down after the finish. The ring appears once it turned up, on the engine's time. */
 const defended: Story = {
   args: { ...hit.args!, hands: { davi: [down("shield"), up("toll")] } },
 };
 const onTime = async (root: HTMLElement, pickedAt: number) => {
-  const ring = root.querySelector('[role="timer"]')!;
-  await expect(ring).not.toBeNull();
+  const timer = () => root.querySelector('[role="timer"]');
+  await expect(timer()).toBeNull();
+  await eventually(() => expect(timer()).not.toBeNull());
+  const ring = timer()!;
   const arc = ring.querySelectorAll("circle")[2]!;
   const [dash, whole] = arc
     .getAttribute("stroke-dasharray")!
@@ -668,8 +671,8 @@ const onTime = async (root: HTMLElement, pickedAt: number) => {
   // What the first drawn arc has left of its 5 s
   const left = (dash! / whole!) * 5000;
   const gone = Date.now() - pickedAt;
-  await expect(left).toBeLessThanOrEqual(5000 - FINISH * 1000 + 30);
-  await expect(Math.abs(5000 - left - gone)).toBeLessThan(300);
+  await expect(left).toBeLessThanOrEqual(5000);
+  await expect(Math.abs(5000 - left - (gone - revealWait()))).toBeLessThan(300);
 };
 export const EarlyCountdown: Story = {
   ...defended,
