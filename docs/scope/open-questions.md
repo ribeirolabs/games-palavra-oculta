@@ -20,10 +20,15 @@ In Coup, a card you had to show is swapped for a new one, because now everybody 
 
 What it changes from today: today all the target's defenses are revealed, any of them can be used, and an unused one stays face up.
 
+The owner has settled (2026-12-24):
+
+- Whether refusing is worth it is up to the player.
+- Stronger defense cards may be added.
+- The "Tremble" reveal stays (owner decision 247).
+
 To settle with the owner:
 
 - [ ] Is the new card always a defense, dealt face down? Can it be the same one again?
-- [ ] Is refusing tempting enough? Defending stops the attack, so refusing may only make sense against a weak one, such as Pressure.
 - [ ] Card Steal can only take a defense that is face up, and none would stay face up. Is it fine that defenses can never be stolen?
 - [ ] If the revealed Deflect can't be played because nobody can take the attack, is it still swapped?
 - [ ] In a chain, does each new target also reveal only one? And does a swapped card wait for the whole attack to end?
