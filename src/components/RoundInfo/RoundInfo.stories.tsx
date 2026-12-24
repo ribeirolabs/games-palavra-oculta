@@ -30,7 +30,7 @@ export const Points: Story = {
 
 export const Rounds: Story = {
   args: {
-    hint: "Comida",
+    hint: "Comida ou bebida",
     round: 3,
     gameEnd: { kind: "rounds", rounds: 10 },
     worth: 12,
