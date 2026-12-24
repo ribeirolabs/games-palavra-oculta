@@ -1,5 +1,6 @@
 import { config } from "../../engine/config";
 import { defenses } from "../../engine/deck";
+import { isRevealing } from "../../engine/defenseReveal";
 import { timeLeft } from "../../engine/timer";
 import type {
   Attack,
@@ -78,7 +79,7 @@ function Lead({
 export interface AdminCountdownProps {
   /** `phase.attack` while `phase.kind === "reaction"`. */
   attack: Attack;
-  /** `view.players`: names and the target's revealed defenses. */
+  /** `view.players`: names and the target's defenses. A face-down one can't be used until its turn. */
   players: PublicPlayer[];
   /** `view.countdown`. */
   countdown: PublicTimer;
@@ -96,7 +97,7 @@ export interface AdminCountdownProps {
   onResume?: () => void;
 }
 
-/** "Davi vai se defender?": one button per face-up defense, and Deixar passar. */
+/** "Davi vai se defender?": one button per defense, and Deixar passar. Nobody answers until they are all up. */
 export function AdminCountdown({
   attack,
   players,
@@ -126,10 +127,10 @@ export function AdminCountdown({
         target: nameOf(attack.target),
       });
 
-  // Face-down cards are never drawn, so no defense id reaches the panel.
+  // Only a defense can be face down, and it has no id here.
   const shown = (
     players.find((p) => p.id === attack.target)?.hand ?? []
-  ).flatMap((card) => (!card.faceDown && isDefense(card.card) ? [card] : []));
+  ).filter((card) => card.faceDown || isDefense(card.card));
   const four = shown.length === 3 ? "beside" : "no";
   const s = choice({ four });
 
@@ -167,12 +168,22 @@ export function AdminCountdown({
               key={i}
               tone="use"
               art={<Card card={card} className={optionCard} />}
-              label={t("ui-after-miss-prompt.use", {
-                card: t(`i18n-cards.${card.card}.name`),
-              })}
-              detail={t(`i18n-cards.${card.card}.short`)}
-              disabled={locked || !playable.includes(card.card)}
-              onClick={() => isDefense(card.card) && onDefend(card.card)}
+              label={
+                card.faceDown
+                  ? t("i18n-cards.faceDown.title")
+                  : t("ui-after-miss-prompt.use", { card: cardName(card) })
+              }
+              detail={t(
+                card.faceDown
+                  ? "i18n-cards.faceDown.nobodyKnows"
+                  : `i18n-cards.${card.card}.short`,
+              )}
+              disabled={
+                locked || card.faceDown || !playable.includes(card.card)
+              }
+              onClick={() =>
+                !card.faceDown && isDefense(card.card) && onDefend(card.card)
+              }
             />
           ))}
           <ChoiceOption
@@ -180,7 +191,7 @@ export function AdminCountdown({
             art={<SkipArt />}
             label={t("ui-admin-choice.letThrough")}
             detail={t(`i18n-cards.${attack.card}.short`)}
-            disabled={locked}
+            disabled={locked || isRevealing(countdown)}
             onClick={onLetThrough}
           />
         </div>

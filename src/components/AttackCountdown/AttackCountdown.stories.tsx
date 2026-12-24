@@ -52,6 +52,8 @@ interface Setup {
   revealed?: number[];
   left?: number;
   paused?: boolean;
+  /** The target's defenses are still turning up. */
+  held?: boolean;
 }
 
 /** Props from the engine's own public view, so the masking is real. */
@@ -63,6 +65,7 @@ function setup({
   revealed = [0, 3],
   left = 3,
   paused = false,
+  held = false,
 }: Setup = {}): AttackCountdownProps {
   const ids = ["nina", "davi", "bia"] as const;
   const view = publicView(
@@ -85,7 +88,11 @@ function setup({
       ...attack,
     },
     players: view.players,
-    countdown: timer(left, 5, "reaction", paused),
+    countdown: {
+      ...timer(left, 5, "reaction", paused),
+      // The seconds count once the wait is over.
+      ...(held && { heldUntil: 1000, endsAt: (left + 1) * 1000 }),
+    },
     // The turn timer always waits while a defense is chosen.
     turnTimer: timer(45, 60, "turn", true),
     now,
@@ -124,6 +131,27 @@ export const ThreeDefenses: Story = {
     hands: { davi: [up("shield"), up("deflect"), up("capture")] },
     left: 4,
   }),
+};
+
+/** The first is up, the others wait: no ring, and nobody is asked yet. */
+export const Revealing: Story = {
+  args: setup({
+    hands: { davi: [up("shield"), down("reverse"), down("capture")] },
+    left: 5,
+    held: true,
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("timer")).toBeNull();
+    await expect(canvas.queryByText("vai se defender?")).toBeNull();
+    await expect(canvas.getByText("Escudo")).toBeVisible();
+    await expect(canvasElement).not.toHaveTextContent(/Reverso|Captura/);
+  },
+};
+
+/** One hidden card, drawn large. */
+export const RevealingOne: Story = {
+  args: setup({ hands: { davi: [down("shield")] }, left: 5, held: true }),
 };
 
 /** The attack waits for the host. */

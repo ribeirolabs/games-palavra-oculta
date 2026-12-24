@@ -21,6 +21,7 @@ import type {
   PublicView,
 } from "../../engine/types";
 import { activePlayer, publicView } from "../../engine/view";
+import { useDefenseReveal } from "../../hooks/useDefenseReveal";
 import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
@@ -59,7 +60,7 @@ export function TvScreen({ state }: TvScreenProps) {
 
 function TvStage({ state }: { state: GameState }) {
   const { view: live, finishing } = useOpeningFinish(
-    useMemo(() => publicView(state), [state]),
+    useDefenseReveal(useMemo(() => publicView(state), [state])),
   );
   const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
   const view = useMarkExits(useTurnSlide(useHeldRoundEnd(live), idle), true);

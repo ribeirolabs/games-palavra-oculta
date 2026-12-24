@@ -23,6 +23,7 @@ import type {
 } from "../../engine/types";
 import { activePlayer, singleView } from "../../engine/view";
 import { useBeforeLetter } from "../../hooks/useBeforeLetter";
+import { useDefenseReveal } from "../../hooks/useDefenseReveal";
 import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useSounds } from "../../hooks/useSounds";
@@ -47,7 +48,7 @@ const moments = Object.entries(
 
 /** The whole game on one notebook: the stage with one line of controls under it. */
 export function SingleScreen({ state, dispatch }: SingleScreenProps) {
-  const live = useMemo(() => singleView(state), [state]);
+  const live = useDefenseReveal(useMemo(() => singleView(state), [state]));
   useTicker(live, dispatch);
   useTicks(live);
   const before = useBeforeLetter(live);

@@ -2,6 +2,7 @@ import { AttackCountdown } from "../../../components/AttackCountdown/AttackCount
 import { HostControls } from "../../../components/HostControls/HostControls";
 import { TargetPicker } from "../../../components/TargetPicker/TargetPicker";
 import { isDefense } from "../../../engine/deck";
+import { isRevealing } from "../../../engine/defenseReveal";
 import type { Attack, CardId, PublicTimer } from "../../../engine/types";
 import { useShortcuts, type Shortcuts } from "../../../hooks/useShortcuts";
 import { useNow } from "../../../hooks/useTicker";
@@ -36,6 +37,8 @@ function Countdown({
   const covered = isCovered(view);
   // The engine refuses both answers until it ends.
   const paused = view.pauseReasons.includes("manual");
+  // Nobody answers until every defense is up.
+  const revealing = isRevealing(countdown);
   const hand = view.players.find((p) => p.id === attack.target)?.hand ?? [];
   // One button for two copies of a defense.
   const defenses = [
@@ -58,7 +61,7 @@ function Countdown({
     if (paused)
       shortcuts.Space = () =>
         dispatch({ type: "setPause", reason: "manual", paused: false });
-    else shortcuts.Escape = letThrough;
+    else if (!revealing) shortcuts.Escape = letThrough;
   }
   useShortcuts(shortcuts, { capture: true });
 
@@ -75,7 +78,10 @@ function Countdown({
           now={now}
           tiles={view.tiles}
           prizePosition={view.prizePosition}
-          playable={view.playable}
+          // None yet while the cards turn up, which dims nothing.
+          playable={
+            countdown.heldUntil === undefined ? view.playable : undefined
+          }
           onOpenAttack={() =>
             dispatch({ type: "openCardDetails", details: { kind: "attack" } })
           }
@@ -90,7 +96,7 @@ function Countdown({
             tone="gold"
             lead={undoAction(view, dispatch)}
             actions={[
-              ...defenses.map((card) => ({
+              ...(revealing ? [] : defenses).map((card) => ({
                 label: label(card),
                 tone: "gold" as const,
                 disabled: !view.playable.includes(card),
@@ -101,6 +107,7 @@ function Countdown({
                 keys: [t("ui-host-controls.keyEsc")],
                 shortcut: "Escape",
                 tone: "neutral",
+                disabled: revealing,
                 onClick: letThrough,
               },
             ]}

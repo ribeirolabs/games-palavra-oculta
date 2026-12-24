@@ -86,6 +86,8 @@ interface CountdownSetup {
   holder?: string;
   playable?: CardId[];
   left?: number;
+  /** The target's defenses are still turning up. */
+  held?: boolean;
   locked?: boolean;
   onResume?: () => void;
   names?: Partial<Record<string, string>>;
@@ -97,6 +99,7 @@ function countdown({
   holder = "davi",
   playable,
   left = 4,
+  held,
   locked,
   onResume,
   names = {},
@@ -115,7 +118,11 @@ function countdown({
       ...attack,
     },
     players: all,
-    countdown: timer(left, 5, "reaction", locked),
+    countdown: {
+      ...timer(left, 5, "reaction", locked),
+      // The seconds count once the wait is over.
+      ...(held && { heldUntil: 1000, endsAt: (left + 1) * 1000 }),
+    },
     turnTimer: timer(45, 60, "turn", true),
     now,
     playable: playable ?? hand.map((h) => h.card),
@@ -219,6 +226,27 @@ export const CountdownThreeDefenses: Story = {
       })}
     />
   ),
+};
+
+/** The first is up, the others wait in their places. Nothing answers yet. */
+export const CountdownRevealing: Story = {
+  render: () => (
+    <AdminCountdown
+      {...countdown({
+        hand: [up("shield"), down("reverse"), down("capture")],
+        playable: [],
+        left: 5,
+        held: true,
+      })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement).not.toHaveTextContent(/Reverso|Captura/);
+    for (const name of [/^Usar Escudo/, /^Deixar passar/])
+      await expect(
+        within(canvasElement).getByRole("button", { name }),
+      ).toBeDisabled();
+  },
 };
 
 /** At zero only the ring changes: the host still decides. */
