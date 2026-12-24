@@ -192,6 +192,8 @@ export function AttackCountdown({
           </div>
         </>
       )}
+      {/* anim-defense-reveal's light: under the names, the cards and the band. */}
+      <div data-part="defense-light" aria-hidden="true" />
 
       {headline(attackPlace, "attack", nameOf(sender), t(verb))}
       {headline(
