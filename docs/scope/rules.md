@@ -4,11 +4,11 @@ Terms such as turn, lap, round and game are defined in the [scope index](README.
 
 ## Words and hints
 
-Every word belongs to a category, such as animal or food, and the category is shown on screen from the start of the round.
+Every word belongs to a category, such as animal or food and drink, and the category is shown on screen from the start of the round.
 
 - **Hints:** a lobby option shows or hides the category for the whole game. It is on by default.
 - **No difficulty levels:** words are not marked easy or hard.
-- **Categories:** animals, food, places, objects, jobs, sports, movies and TV, and Brazilian expressions.
+- **Categories:** animals, food and drink, places, objects, jobs, the world of sports (sports and things from them, such as goleiro or pênalti), movies and TV, and Brazilian expressions. Each has at least 40 words.
 - **Word list:** one JSON file in the code, generated beforehand (an LLM may write it) and reviewed by the owner. The game never generates words while it runs. The host can also type a word on the words page ([screens.md](screens.md)).
 - **Characters:** a word holds only letters (accents and ç included), spaces and hyphens. No apostrophes, digits or other symbols.
 - **Phrases:** the list has single words and phrases, such as "pão de queijo". Spaces and hyphens are shown from the start and don't count as letters, so that phrase has 11.
