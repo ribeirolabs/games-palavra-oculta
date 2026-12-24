@@ -373,7 +373,6 @@ describe("double edge cases", () => {
         state,
         { type: "playCard", player: "ana", card: "card-steal" },
         { type: "chooseTarget", target: "bruno" },
-        { type: "chooseSteal", from: "bruno", card: "double" },
       );
       expect(player(stolen, "ana").hand.map((h) => h.card)).toEqual(["double"]);
       expect(hostView(stolen).playable).toContain("double");
@@ -591,7 +590,6 @@ describe("a Double when others act in its turn", () => {
       play(state, "card-steal"),
       { type: "chooseTarget", target: "bruno" },
       { type: "playDefense", card: "reverse" },
-      { type: "chooseSteal", from: "ana", card: "double" },
     );
     expect(cards(state, "bruno")).toEqual(["curse", "double"]);
     state = call(state, "E");

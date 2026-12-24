@@ -380,7 +380,7 @@ export const StealFinished: Story = {
 export const StealTakesCardSteal: Story = {
   args: {
     ...Steal.args!,
-    hands: { davi: [up("card-steal")] },
+    hands: { davi: [up("card-steal"), up("toll")] },
     then: [{ type: "chooseSteal", from: "davi", card: "card-steal" }],
   },
   play: snaps(inHand("card-steal"), act),

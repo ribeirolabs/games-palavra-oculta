@@ -700,7 +700,7 @@ const earns =
         kind: "cardEarned",
         player: "nina",
         card: held.card,
-        source: "steal",
+        source: "prize",
         waits: false,
       },
     ],

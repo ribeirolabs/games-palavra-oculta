@@ -295,20 +295,20 @@ describe("Word skipped: a card still open goes back to who played it", () => {
 
   it("a Card Steal pick: nothing stolen", () => {
     const open = run(
-      game({ ana: hand("card-steal"), bruno: hand("double") }),
+      game({ ana: hand("card-steal"), bruno: hand("double", "x-ray") }),
       play("ana", "card-steal"),
       at("bruno"),
     );
     expect(open.phase.kind).toBe("choosingSteal");
     const next = ended(open);
     expect(handOf(next, "ana")).toEqual(hand("card-steal"));
-    expect(handOf(next, "bruno")).toEqual(hand("double"));
+    expect(handOf(next, "bruno")).toEqual(hand("double", "x-ray"));
   });
 
   it("a reversed Card Steal pick: to the turn player, never a second copy", () => {
     const open = run(
       game({
-        ana: hand("card-steal", "double"),
+        ana: hand("card-steal", "double", "x-ray"),
         bruno: hand("reverse", "card-steal"),
       }),
       play("ana", "card-steal"),
@@ -320,7 +320,7 @@ describe("Word skipped: a card still open goes back to who played it", () => {
       play: { player: "bruno" },
     });
     const next = ended(open);
-    expect(handOf(next, "ana")).toEqual(hand("double", "card-steal"));
+    expect(handOf(next, "ana")).toEqual(hand("double", "x-ray", "card-steal"));
     expect(handOf(next, "bruno")).toEqual(hand("card-steal"));
   });
 

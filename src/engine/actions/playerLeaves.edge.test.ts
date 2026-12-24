@@ -513,7 +513,7 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
   it("a leave that empties the pick of a deflected Card Steal lets the deflector rob the attacker", () => {
     const state = picking(
       [
-        makePlayer("ana", { hand: [{ ...toHeldCard("x-ray"), faceUp: true }] }),
+        makePlayer("ana", { hand: [toHeldCard("x-ray"), toHeldCard("curse")] }),
         makePlayer("bruno", { hand: [toHeldCard("shield")] }),
         makePlayer("carla", {
           hand: [{ ...toHeldCard("double"), faceUp: true }],
@@ -534,7 +534,7 @@ describe("playerLeaves while a Deflect could fall back on the attacker", () => {
       now: 2000,
       seed: 0,
     });
-    expect(held(taken)).toEqual(["shield", "x-ray"]);
+    expect(held(taken)).toEqual(["curse", "shield", "x-ray"]);
   });
 
   it("a leave that empties the pick of a deflected Card Steal on an attacker with nothing to take discards it", () => {

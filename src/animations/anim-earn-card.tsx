@@ -25,13 +25,10 @@ import {
 } from "./anim-earn-card.timing";
 import {
   ease,
-  GLIDE,
   handWell,
   home,
-  moveHand,
   partsRoot,
   place,
-  placesChange,
   reducedMotion,
   sizeName,
   timeline,
@@ -497,9 +494,6 @@ export default function EarnCardAnimation({
         waiting,
       } as const;
       sizeName(tl.play, flying, hand, 3.15, 0.55, io);
-      // Continuar opens the new place of a streak or prize card, in anim-discard.
-      if (placesChange(hand) && scene.source === "steal")
-        moveHand(tl.play, parts, el, hand, 0, GLIDE);
     } else {
       const name = [...parts.querySelectorAll("*")].find(
         (e) =>

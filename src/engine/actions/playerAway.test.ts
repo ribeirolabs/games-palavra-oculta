@@ -454,14 +454,14 @@ describe("open picks and countdowns end, with the card back to who played it", (
     const state = run(
       game({
         ana: { hand: [up("card-steal")] },
-        bruno: { hand: [up("curse")] },
+        bruno: { hand: [up("curse"), up("double")] },
       }),
       [1000, play("card-steal")],
       [2000, target("bruno")],
       [3000, away(id)],
     );
     expect(hand(state, "ana")).toEqual(["card-steal"]);
-    expect(hand(state, "bruno")).toEqual(["curse"]);
+    expect(hand(state, "bruno")).toEqual(["curse", "double"]);
     expect(state.effects).toEqual([]);
     expectTurnOf(state, turn);
   });
@@ -475,7 +475,7 @@ describe("open picks and countdowns end, with the card back to who played it", (
       game({
         ana: { hand: [up("card-steal")] },
         bruno: { hand: [up("deflect"), up("card-steal")] },
-        carla: { hand: [up("curse")] },
+        carla: { hand: [up("curse"), up("double")] },
       }),
       [1000, play("card-steal")],
       [2000, target("bruno")],
@@ -489,7 +489,7 @@ describe("open picks and countdowns end, with the card back to who played it", (
     const next = run(state, [5000, away(id)]);
     expect(hand(next, "ana")).toEqual(["card-steal"]);
     expect(hand(next, "bruno")).toEqual(["card-steal"]);
-    expect(hand(next, "carla")).toEqual(["curse"]);
+    expect(hand(next, "carla")).toEqual(["curse", "double"]);
     expect(next.effects).toEqual([]);
     expectTurnOf(next, turn);
   });

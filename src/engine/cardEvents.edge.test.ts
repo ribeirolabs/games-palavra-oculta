@@ -81,7 +81,7 @@ describe("which plays are announced", () => {
 
   it("a Card Steal sent back by Reverse isn't announced again for its new thief", () => {
     const aimed = act(
-      game({ ana: ["card-steal", "x-ray"], bruno: ["reverse"] }),
+      game({ ana: ["card-steal", "x-ray", "curse"], bruno: ["reverse"] }),
       play("card-steal"),
       { type: "chooseTarget", target: "bruno" },
     );

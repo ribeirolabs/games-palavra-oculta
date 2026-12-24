@@ -3,7 +3,9 @@ import { describe, expect, test } from "vitest";
 import {
   DEFENDED_CLASH,
   DIRECT_HIT,
+  DIRECT_LENGTH,
   HIT_CLASH,
+  HIT_LENGTH,
 } from "../animations/anim-attack-defend.timing";
 import {
   CLASH,
@@ -11,6 +13,7 @@ import {
   REVERSE_LENGTH,
   REVERSE_TURN_AT,
 } from "../animations/anim-attack-redirect.timing";
+import { HOME_LANDS_AT } from "../animations/anim-steal.timing";
 import { discardSteps } from "../animations/anim-discard.timing";
 import { FLIP_AT, HELD_LENGTH } from "../animations/anim-earn-card.timing";
 import { CLOSE } from "../animations/anim-last-place.timing";
@@ -695,8 +698,8 @@ const earned = (source: Earned["source"], card: Earned["card"]): Earned => ({
 const turn = (at: number): Cue => ({ name: "card-turn", at, speed: 1 });
 const arrive = (at: number): Cue => ({ name: "card-arrive", at, speed: 1 });
 
-test("a prize, stolen or lone last-place card arrives, then turns over", () => {
-  for (const source of ["prize", "steal", "lastPlace"] as const) {
+test("a prize or lone last-place card arrives, then turns over", () => {
+  for (const source of ["prize", "lastPlace"] as const) {
     expect(hear(earned(source, faceUp)), source).toEqual([
       arrive(0.45),
       turn(FLIP_AT),
@@ -2108,7 +2111,8 @@ describe("an attack that lands", () => {
 
   test("Card Steal sounds once as it lands, and the stolen card only arrives", () => {
     const xRay = { ...toHeldCard("x-ray"), faceUp: true };
-    const stealing = aimed([xRay], { card: "card-steal" });
+    const toll = { ...toHeldCard("toll"), faceUp: true };
+    const stealing = aimed([xRay, toll], { card: "card-steal" });
     expect(stealing.phase.kind).toBe("choosingSteal");
     expect(hits(stealing)).toEqual(hitAt(DIRECT_HIT));
     const stolen = after(stealing, {
@@ -2116,9 +2120,26 @@ describe("an attack that lands", () => {
       from: "bruno",
       card: "x-ray",
     });
-    const names = allOf(hostView(stolen)).map(([name]) => name);
-    expect(names).toContain("card-arrive");
-    expect(names).not.toContain("attack-hit");
+    expect(allOf(hostView(stolen))).toEqual([
+      ["card-arrive", seconds(HOME_LANDS_AT), 1],
+    ]);
+  });
+
+  test("a steal with no pick arrives after the attack's scenes", () => {
+    const xRay = { ...toHeldCard("x-ray"), faceUp: true };
+    const card = "card-steal";
+    const landing = (state: GameState) =>
+      only(hostView(state), ["card-arrive"]);
+    const arrives = (at: number) => [
+      ["card-arrive", seconds(at + HOME_LANDS_AT), 1],
+    ];
+    const direct = aimed([xRay], { card });
+    expect(hits(direct)).toEqual(hitAt(DIRECT_HIT));
+    expect(landing(direct)).toEqual(arrives(DIRECT_LENGTH));
+    const through = after(aimed(["shield"], { card }), {
+      type: "letAttackThrough",
+    });
+    expect(landing(through)).toEqual(arrives(HIT_LENGTH));
   });
 
   test("with reduced motion, it sounds at once", () => {

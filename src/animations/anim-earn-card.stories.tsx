@@ -281,11 +281,6 @@ export const RareCard: Story = {
   args: { view: earned("nina", "all-or-nothing", "streak") },
 };
 
-/** Stolen: pops in at the center and drops into the thief's hand. */
-export const Steal: Story = {
-  args: { view: earned("nina", "x-ray", "steal") },
-};
-
 export const FullHandStreak: Story = {
   args: {
     view: earned("nina", "extra-life", "streak", { waits: true }),
@@ -344,14 +339,14 @@ export const Tall1440x1080: Story = {
   args: { ...Streak.args, width: 1440, height: 1080 },
 };
 
-/** Stolen beside a Double waiting in `double`: the card lands in `well`. */
-const stealBeside = (
+/** Won beside a Double waiting in `double`: the card lands in `well`. */
+const landsBeside = (
   double: number | undefined,
   well: number,
   people = players,
   bet?: number,
 ): Story => ({
-  args: { view: earned("nina", "x-ray", "steal", { double, bet, people }) },
+  args: { view: earned("nina", "x-ray", "prize", { double, bet, people }) },
   play: async ({ canvasElement }) => {
     const flying = canvasElement.querySelector(".transform-3d")!;
     const target = canvasElement.querySelector(
@@ -370,17 +365,8 @@ const stealBeside = (
   },
 });
 
-export const StealBesideDoubleFirst: Story = stealBeside(0, 2);
-export const StealBesideDoubleLast: Story = stealBeside(2, 1);
+export const BesideDoubleFirst: Story = landsBeside(0, 2);
+export const BesideDoubleLast: Story = landsBeside(2, 1);
 
-/** A third held card: the fourth place opens before it lands there. */
-const twoHeld = players.map((p) =>
-  p.id === "nina" ? { ...p, hand: [up("block"), up("second-chance")] } : p,
-);
-export const StealToFourthPlace: Story = stealBeside(0, 3, twoHeld);
-/** The Double was played from the last of three. */
-export const StealToFourthPlaceDoubleLast: Story = stealBeside(2, 3, twoHeld);
-
-/** Beside a bet, and into the fifth place beside a Double too. */
-export const StealBesideBet: Story = stealBeside(undefined, 2, players, 0);
-export const StealToFifthPlace: Story = stealBeside(0, 4, twoHeld, 2);
+/** Beside a bet. */
+export const BesideBet: Story = landsBeside(undefined, 2, players, 0);

@@ -17,6 +17,13 @@ import {
   WORD,
   WORD_AT,
 } from "./anim-attack-open.timing";
+import {
+  BAND as OPEN_BAND,
+  BAND_AT as OPEN_BAND_AT,
+  FADE as OPEN_FADE,
+  HALVES as OPEN_HALVES,
+  WORD as OPEN_WORD,
+} from "./anim-cancel-play.timing";
 import { FLY_UP } from "./anim-card-play.timing";
 import {
   ease,
@@ -29,7 +36,7 @@ import {
   type timeline,
 } from "./motion";
 
-const { out, io } = ease;
+const { out, io, inn } = ease;
 
 // The board of TargetPicker and StealPicker, for the scenes that close it over
 // the stage (anim-attack-open) and open it again (anim-cancel-play).
@@ -181,3 +188,91 @@ export const partsNow = ({ board, rows, extras, ...parts }: BoardParts) =>
       el ? [[el, now(el)] as const] : [],
     ),
   );
+
+/**
+ * The board opens, as a duel ends in anim-attack-defend, and the band's word
+ * becomes the stage's. Every part starts from its value in `values`.
+ */
+export function openBoard(
+  play: ReturnType<typeof timeline>["play"],
+  hide: (el: Element | null) => void,
+  stageWord: HTMLElement,
+  layer: HTMLElement,
+  parts: BoardParts,
+  values: ReturnType<typeof partsNow>,
+) {
+  const bandWord = wordIn(parts.bandWord);
+  if (!bandWord) return;
+  parts.board.style.background = "none";
+  const go = (
+    el: Element | undefined,
+    to: Keyframe,
+    at: number,
+    duration: number,
+    easing: string,
+  ) => {
+    const from = el && values.get(el);
+    play(el, [{ ...from }, { ...from, ...to }], at, duration, easing);
+  };
+  // Measured before the first move
+  const risen = overStage(toLayer(bandWord, layer), toLayer(stageWord, layer));
+  for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
+    go(parts[part], APART[part], 0, OPEN_HALVES, io);
+  for (const part of [
+    parts.headline,
+    parts.who,
+    parts.caption,
+    ...parts.rows,
+    ...parts.extras,
+  ])
+    go(part, { opacity: 0 }, 0, OPEN_FADE, inn);
+  go(parts.band, { opacity: 0 }, OPEN_BAND_AT, OPEN_BAND, io);
+  // The stage's word waits for the band's
+  go(parts.bandWord, risen, 0, OPEN_WORD, io);
+  // Its slot, so a word guess opened at once waits too
+  hide(stageWord.parentElement);
+}
+
+/**
+ * Card Steal's pick comes in as a duel ends, at `e`: the halves meet again from
+ * where the hit pushed them, then the texts and the target's cards. "Qual carta
+ * de Davi?" in the design's "Roubo de carta".
+ */
+export function openPick(
+  play: ReturnType<typeof timeline>["play"],
+  parts: BoardParts,
+  e: number,
+) {
+  // 1600 px at the top, as anim-attack-defend leaves the duel
+  const pushed = {
+    attackHalf: {
+      clipPath: "polygon(0px 0px, 1600px 0px, 1440px 784px, 0px 784px)",
+    },
+    playersHalf: {
+      clipPath: "polygon(1600px 0px, 1920px 0px, 1920px 784px, 1440px 784px)",
+    },
+    diagonal: { translate: "560px 0px" },
+  };
+  const comeIn = (
+    el: Element | undefined,
+    start: Keyframe,
+    at: number,
+    duration = TEXT,
+    easing = out,
+  ) => play(el, [{ ...start, offset: 0 }], e + at, duration, easing);
+  for (const part of ["attackHalf", "playersHalf", "diagonal"] as const)
+    comeIn(parts[part], pushed[part], 0, OPEN_HALVES, io);
+  comeIn(parts.headline, { opacity: 0, translate: "-90px 0px" }, 0.2);
+  comeIn(parts.who, { opacity: 0, translate: "90px 0px" }, 0.25);
+  comeIn(parts.caption, { opacity: 0, translate: "0px 20px" }, 0.4);
+  for (const part of parts.extras) comeIn(part, { opacity: 0 }, 0.3);
+  // The first row holds the cards, each with its label.
+  [...(parts.rows[0]?.children ?? [])].forEach((slot, i) =>
+    comeIn(
+      slot,
+      { opacity: 0, translate: "160px 0px" },
+      0.35 + ROW_STEP * i,
+      ROW,
+    ),
+  );
+}

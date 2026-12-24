@@ -7,6 +7,7 @@ import { redirectAttack } from "../redirect";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
 import type { Action, Attack, GameState, HeldCard } from "../types";
+import { publicView } from "../view";
 import { getCard } from "./index";
 
 const meta = { now: 1000, seed: 1 };
@@ -130,13 +131,18 @@ describe("card-steal", () => {
   });
 
   it("A card the thief already holds can't be taken", () => {
-    const open = aim(setup({ ana: [up("card-steal"), up("double")] }), "bruno");
+    const state = setup({
+      ana: [up("card-steal"), up("double")],
+      bruno: [up("double"), up("x-ray"), up("curse")],
+    });
+    const open = aim(state, "bruno");
+    expect(open.phase.kind).toBe("choosingSteal");
     expect(act(open, steal("bruno", "double"))).toBe(open);
   });
 
   it("A stolen rare card keeps its count", () => {
     const state = setup({
-      bruno: [{ card: "toll", faceUp: true, roundsLeft: 1 }],
+      bruno: [{ card: "toll", faceUp: true, roundsLeft: 1 }, up("double")],
     });
     const next = act(aim(state, "bruno"), steal("bruno", "toll"));
     expect(hand(next, "ana").find((h) => h.card === "toll")?.roundsLeft).toBe(
@@ -182,7 +188,7 @@ describe("card-steal", () => {
 
   it("A reversed Card Steal lets the reverser steal", () => {
     const reversed = redirectAttack(attack, "reverse", "ana");
-    const state = setup({ ana: [up("extra-life")] });
+    const state = setup({ ana: [up("extra-life"), up("curse")] });
     const next = landAttack(state, reversed, meta);
     expect(next.phase).toEqual({
       kind: "choosingSteal",
@@ -192,7 +198,9 @@ describe("card-steal", () => {
     const stolen = act(next, steal("ana", "extra-life"));
     expect(hand(stolen, "bruno").map((h) => h.card)).toContain("extra-life");
 
-    const shielded = setup({ ana: [up("extra-life"), toHeldCard("shield")] });
+    const shielded = setup({
+      ana: [up("extra-life"), up("curse"), toHeldCard("shield")],
+    });
     const opened = startAttack(shielded, reversed, meta);
     expect(opened.phase.kind).toBe("reaction");
     const landed = act(opened, through);
@@ -201,7 +209,7 @@ describe("card-steal", () => {
 
   it("A deflected Card Steal lets the deflector steal from the new target", () => {
     const state = {
-      ...setup({ carla: [up("curse")] }),
+      ...setup({ carla: [up("curse"), up("block")] }),
       phase: { kind: "choosingRedirectTarget", attack },
     } as GameState;
     const next = act(state, {
@@ -238,13 +246,13 @@ describe("card-steal", () => {
   it("A revealed defense the thief holds can still be taken", () => {
     const state = setup({
       ana: [up("card-steal"), up("shield")],
-      bruno: [toHeldCard("shield")],
+      bruno: [toHeldCard("shield"), up("curse")],
     });
     const choosing = act(aim(state, "bruno"), through);
     expect(choosing.phase.kind).toBe("choosingSteal");
     const next = act(choosing, steal("bruno", "shield"));
     expect(hand(next, "ana")).toEqual([up("shield"), up("shield")]);
-    expect(hand(next, "bruno")).toEqual([]);
+    expect(hand(next, "bruno")).toEqual([up("curse")]);
   });
 
   it("A player whose only face-up cards are defenses the thief holds can be targeted", () => {
@@ -267,11 +275,108 @@ describe("card-steal", () => {
     expect(canPlayCard(state, "ana", "card-steal")).toBe(true);
   });
 
-  it("Only one of two revealed copies is taken", () => {
+  it("Card Steal takes the only card there is to take, with no pick", () => {
+    const next = aim(setup({ bruno: [up("double")] }), "bruno");
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(hand(next, "ana")).toEqual([up("double")]);
+    expect(hand(next, "bruno")).toEqual([]);
+    expect(markers(next)).toEqual([]);
+    expect(next.events.filter((e) => e.kind === "cardEarned")).toMatchObject([
+      { player: "ana", card: "double", source: "steal", waits: false },
+    ]);
+  });
+
+  it("Cards the thief already holds don't count for the pick", () => {
+    const state = setup({
+      ana: [up("card-steal"), up("double"), up("x-ray")],
+      bruno: [up("double"), up("curse"), up("x-ray")],
+    });
+    const next = aim(state, "bruno");
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(hand(next, "ana").at(-1)).toEqual(up("curse"));
+    expect(hand(next, "bruno")).toEqual([up("double"), up("x-ray")]);
+  });
+
+  it("A revealed defense that is the only card to take is taken after the countdown", () => {
+    const opened = aim(setup({ bruno: [toHeldCard("capture")] }), "bruno");
+    expect(opened.phase.kind).toBe("reaction");
+    expect(hand(opened, "bruno")).toHaveLength(1);
+    const next = act(opened, through);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(hand(next, "ana")).toEqual([up("capture")]);
+    expect(hand(next, "bruno")).toEqual([]);
+  });
+
+  it("With two different cards to take, one of them a revealed defense, the pick opens", () => {
+    const state = setup({ bruno: [toHeldCard("shield"), up("double")] });
+    const next = act(aim(state, "bruno"), through);
+    expect(next.phase.kind).toBe("choosingSteal");
+    expect(hand(next, "bruno")).toHaveLength(2);
+  });
+
+  it("A reversed Card Steal takes the only card for the reverser", () => {
+    const state = setup({
+      ana: [up("card-steal"), up("curse")],
+      bruno: [toHeldCard("reverse")],
+    });
+    const next = act(aim(state, "bruno"), {
+      type: "playDefense",
+      card: "reverse",
+    } as Action);
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(hand(next, "ana")).toEqual([]);
+    expect(hand(next, "bruno")).toEqual([up("curse")]);
+  });
+
+  it("A deflected Card Steal takes the only card for the deflector", () => {
+    const state = setup({
+      bruno: [toHeldCard("deflect")],
+      carla: [up("curse")],
+      ana: [up("card-steal"), up("x-ray")],
+    });
+    const next = act(
+      aim(state, "bruno"),
+      { type: "playDefense", card: "deflect" } as Action,
+      { type: "chooseRedirectTarget", target: "carla" } as Action,
+    );
+    expect(next.phase).toEqual({ kind: "turn" });
+    expect(next.turn?.player).toBe("ana");
+    expect(hand(next, "bruno")).toEqual([up("curse")]);
+    expect(hand(next, "carla")).toEqual([]);
+    expect(hand(next, "ana")).toEqual([up("x-ray")]);
+  });
+
+  it("A stolen rare card keeps its count, with no pick too", () => {
+    const toll: HeldCard = { card: "toll", faceUp: true, roundsLeft: 1 };
+    const next = aim(setup({ bruno: [toll] }), "bruno");
+    expect(hand(next, "ana")).toEqual([toll]);
+  });
+
+  it("No Cancelar window is left after a steal with no pick", () => {
+    const picking = act(setup({ bruno: [up("double")] }), {
+      type: "playCard",
+      player: "ana",
+      card: "card-steal",
+    } as Action);
+    expect(publicView(picking).cancelWindow).not.toBeNull();
+    const next = act(picking, {
+      type: "chooseTarget",
+      target: "bruno",
+    } as Action);
+    expect(publicView(next).cancelWindow).toBeNull();
+
+    const hidden = aim(setup({ bruno: [toHeldCard("shield")] }), "bruno");
+    expect(publicView(act(hidden, through)).cancelWindow).toBeNull();
+  });
+
+  it("Two copies of one revealed defense: one is taken with no pick", () => {
     const state = setup({
       bruno: [toHeldCard("shield"), toHeldCard("shield")],
     });
-    const next = act(aim(state, "bruno"), through, steal("bruno", "shield"));
+    const next = act(aim(state, "bruno"), through);
+    expect(next.phase).toEqual({ kind: "turn" });
     expect(hand(next, "ana")).toEqual([up("shield")]);
     expect(hand(next, "bruno")).toEqual([up("shield")]);
   });

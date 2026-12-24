@@ -29,7 +29,7 @@ export type StealPath =
   | "reversed"
   | "deflected"
   | "playerLeft"
-  /** Davi also holds a face-down Shield. Built by hand: an attack reveals every defense. */
+  /** A face-down Shield in the place of Davi's Curse. Built by hand: an attack reveals every defense. */
   | "faceDown";
 
 const attack = (target: PlayerId): ActionInput[] => [
@@ -82,12 +82,14 @@ export function stealing(
             up("card-steal"),
             up("x-ray"),
             ...(path === "letThrough" ? [down("shield")] : []),
+            // With one card to take, the steal opens no pick.
+            ...(path === "reversed" ? [up("double")] : []),
           ],
         }),
         makePlayer("davi", {
           name: name("Davi"),
           score: 4,
-          hand: [up("block"), up("x-ray")],
+          hand: [up("block"), up("x-ray"), up("curse")],
         }),
         makePlayer("bia", {
           name: "Bia",
@@ -126,7 +128,9 @@ export function stealing(
       ? {
           ...open,
           players: open.players.map((p) =>
-            p.id === "davi" ? { ...p, hand: [...p.hand, down("shield")] } : p,
+            p.id === "davi"
+              ? { ...p, hand: [...p.hand.slice(0, 2), down("shield")] }
+              : p,
           ),
         }
       : open;

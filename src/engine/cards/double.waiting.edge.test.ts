@@ -185,8 +185,8 @@ describe("Card Steal while Doubles wait", () => {
     let state = game(
       {
         ana: [up("block"), up("card-steal"), up("double")],
-        bruno: [up("card-steal")],
-        carla: [up("double")],
+        bruno: [up("card-steal"), up("curse")],
+        carla: [up("double"), up("curse")],
       },
       { effects: [] },
     );
@@ -328,7 +328,7 @@ describe("players leaving and joining", () => {
   it("the robbed player leaves during the pick: Card Steal comes back, at most three in all", () => {
     const state = game({
       ana: [up("card-steal"), up("block")],
-      bruno: [up("curse")],
+      bruno: [up("curse"), up("x-ray")],
     });
     const picking = act(play(state, "card-steal"), {
       type: "chooseTarget",
