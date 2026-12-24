@@ -317,6 +317,11 @@ function Scene({ scene, onDone }: { scene: SceneData; onDone: () => void }) {
           [up, 0, { opacity: 1 }, lin],
         ]);
       });
+    // The discard step's float stops while the hand is away: at rest it lies still.
+    after(q, () => {
+      for (const el of handRow.querySelectorAll<HTMLElement>(".idle-float"))
+        el.style.animation = "none";
+    });
     for (const el of discarded ? [discarded] : empty) {
       const i = handKids.indexOf(el);
       // The emptied well moves to the last place, under the new card.
