@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { slideOf } from "../../../animations/turn-slide.timing";
 import { CutInTabs } from "../../../components/CutInTab/CutInTab";
@@ -6,10 +6,9 @@ import { heldByHost } from "../../../engine/reduce";
 import type { HostView, PlayerId } from "../../../engine/types";
 import { useFit } from "../../../hooks/useFit";
 import { t } from "../../../i18n";
-import { playClick } from "../../../sounds/click";
 import type { Dispatch } from "../../../storage/useGame";
+import { undoInInput } from "../../guessTyping";
 import type { Moment, MomentProps } from "../../moment";
-import { canUndo, undoKeys } from "../../undo";
 import { isCovered } from "../covered";
 import { useGuessLine } from "../guessLine";
 import { SingleStage } from "../SingleScreen";
@@ -104,34 +103,15 @@ function Guess({
       dispatch({ type: "guessWord", guess: filledGuess, by: player }),
   });
 
-  // The undo moment skips keys typed in an input, so the guess input's Ctrl Z
-  // is caught here. Off the input, the undo moment takes it.
-  const undoInInput = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
-    const combo =
-      (e.ctrlKey ? "Ctrl+" : "") +
-      (e.metaKey ? "Meta+" : "") +
-      e.key.toUpperCase();
-    if (
-      e.altKey ||
-      e.shiftKey ||
-      e.repeat ||
-      !(undoKeys as readonly string[]).includes(combo) ||
-      !canUndo(view)
-    )
-      return;
-    e.preventDefault();
-    playClick();
-    dispatch({ type: "undo" });
-  };
-
   return (
     <>
       <SingleStage
         view={view}
         onCardClick={onCardClick}
         inert={covered}
-        word={<div onKeyDownCapture={undoInInput}>{line.word}</div>}
+        word={
+          <div onKeyDownCapture={undoInInput(view, dispatch)}>{line.word}</div>
+        }
         dimFooter
         onLetter={line.addLetter}
         controls={line.controls}

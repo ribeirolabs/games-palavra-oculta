@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type {
   CardId,
@@ -125,6 +125,7 @@ const meta = {
     onLetter: fn(),
     onCorrect: fn(),
     onWrong: fn(),
+    onType: fn(),
     onPlay: fn(),
     onOpenCard: fn(),
     shortcuts: ["Space"],
@@ -838,4 +839,43 @@ export const BetWaiting340: Story = {
 export const BetWaiting400: Story = {
   args: BetWaiting.args,
   parameters: { boxWidth: 400 },
+};
+
+/** The guess is typed on the word: the letters fill it, and the rest is closed. */
+export const TypingGuess: Story = {
+  args: {
+    canPass: true,
+    typing: {
+      left: 2,
+      stopped: false,
+      onCheck: fn(),
+      onErase: fn(),
+      onCancel: fn(),
+      onLetter: fn(),
+    },
+  },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByText("chuta", { exact: false })).toBeVisible();
+    await expect(canvas.getByText("Faltam 2 letras")).toBeVisible();
+    for (const name of [/^Conferir/, /^Passar a vez/, /^Jogar Bloqueio/])
+      await expect(canvas.getByRole("button", { name })).toBeDisabled();
+    // Banned: the word may still hold it.
+    await userEvent.click(canvas.getByRole("button", { name: /\bG\b/ }));
+    await expect(args.typing!.onLetter).toHaveBeenCalledWith("G");
+    await expect(args.onLetter).not.toHaveBeenCalled();
+  },
+};
+
+/** A narrow center, where everything stacks. */
+export const TypingGuessFullNarrow: Story = {
+  args: {
+    typing: { ...TypingGuess.args!.typing!, left: 0, onLetter: undefined },
+  },
+  parameters: { boxWidth: 320 },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Pronto para conferir")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /^Conferir/ }),
+    ).toBeEnabled();
+  },
 };

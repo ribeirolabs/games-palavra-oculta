@@ -10,11 +10,11 @@ import { letterWorth } from "../../../engine/letterWorth";
 import { heldByHost } from "../../../engine/reduce";
 import { timeLeft } from "../../../engine/timer";
 import { useNow } from "../../../hooks/useTicker";
-import { handDetails, type Moment } from "../../moment";
+import { handDetails, typedGuess, type Moment } from "../../moment";
 import { adminKeys } from "../shortcuts";
 
-/** The host runs the turn: letters, Acertou and Errou, pass, pause and Jogar. */
-const Turn: Moment = ({ view, dispatch }) => {
+/** The host runs the turn: letters, Acertou and Errou or a typed guess, pass, pause and Jogar. */
+const Turn: Moment = ({ view, dispatch, typing }) => {
   const now = useNow();
   // The letters a card has just removed. As in AnimationQueue, events seen on
   // mount are done, and an empty list (after an undo) resets the ids seen.
@@ -41,6 +41,7 @@ const Turn: Moment = ({ view, dispatch }) => {
     return null;
 
   const { maxWrongLetters } = view.settings;
+  const open = typing?.open;
   const paused = pauseReasons.includes("manual");
   const canCallLetters =
     maxWrongLetters === null || player.wrongLetters < maxWrongLetters;
@@ -67,7 +68,7 @@ const Turn: Moment = ({ view, dispatch }) => {
       waiting={waitingOf(player)}
       playable={view.playable}
       closedReason={view.allOrNothingClosed}
-      shortcuts={adminKeys(view)}
+      shortcuts={adminKeys(view, open !== undefined)}
       onPause={() =>
         dispatch({ type: "setPause", reason: "manual", paused: !paused })
       }
@@ -75,6 +76,11 @@ const Turn: Moment = ({ view, dispatch }) => {
       onLetter={(letter) => dispatch({ type: "callLetter", letter })}
       onCorrect={() => dispatch({ type: "judgeGuess", correct: true })}
       onWrong={() => dispatch({ type: "judgeGuess", correct: false })}
+      onType={() => typing?.start()}
+      typing={
+        typing &&
+        open && { ...typedGuess(typing, open), onLetter: open.addLetter }
+      }
       onPlay={(card) => dispatch({ type: "playCard", player: player.id, card })}
       onOpenCard={(place) =>
         dispatch({

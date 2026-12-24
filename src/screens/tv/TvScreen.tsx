@@ -25,6 +25,7 @@ import { useHeldRoundEnd } from "../../hooks/useHeldRoundEnd";
 import { useOpeningFinish } from "../../hooks/useOpeningFinish";
 import { useNow } from "../../hooks/useTicker";
 import { useTvHeartbeat } from "../../tv/presence";
+import { useTypedGuess } from "../../tv/typedGuess";
 import type { Moment } from "../moment";
 
 export interface TvScreenProps {
@@ -63,6 +64,8 @@ function TvStage({ state }: { state: GameState }) {
   const [idle, setIdle] = useState<PublicGameEvent[] | null>(null);
   const view = useMarkExits(useTurnSlide(useHeldRoundEnd(live), idle), true);
   const now = useNow();
+  // The admin's typed word guess, letter by letter.
+  const guess = useTypedGuess(live);
   const slide = slideOf(view);
   const current = drawnCurrent(activePlayer(view), slide);
   const player = view.players.find((p) => p.id === current);
@@ -81,7 +84,8 @@ function TvStage({ state }: { state: GameState }) {
             look="stage"
             tiles={view.tiles}
             prizePosition={view.prizePosition}
-            points={closedTilePoints(view)}
+            points={guess === undefined ? closedTilePoints(view) : undefined}
+            guess={guess}
           />
         }
         info={<StageInfo view={view} />}
@@ -108,7 +112,12 @@ function TvStage({ state }: { state: GameState }) {
         }
       />
       <LeavingContext value={leavingOf(view)}>
-        <Animations view={live} finishing={finishing} onIdle={setIdle} />
+        <Animations
+          view={live}
+          finishing={finishing}
+          typed={live.lastActionType === "guessWord"}
+          onIdle={setIdle}
+        />
       </LeavingContext>
     </main>
   );

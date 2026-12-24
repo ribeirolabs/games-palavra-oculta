@@ -16,6 +16,7 @@ import { adminButton, keyChip } from "../AdminMoment/variants";
 import { Alphabet } from "../Alphabet/Alphabet";
 import { Card } from "../Card/Card";
 import { DoubleBadge } from "../DoubleBadge/DoubleBadge";
+import { lettersLeft } from "../HostControls/lettersLeft";
 import { fadeOff } from "../HostControls/variants";
 import {
   betCard,
@@ -28,6 +29,7 @@ import {
 import { BET_TIMES, type ValueIcon } from "../ValueIcons/icons";
 import { ValueIcons } from "../ValueIcons/ValueIcons";
 import { ClosedReason } from "./ClosedReason";
+import { TypedGuess, type TypedGuessProps } from "./TypedGuess";
 import { turnBody } from "./variants";
 
 export interface AdminTurnProps {
@@ -66,6 +68,13 @@ export interface AdminTurnProps {
   onLetter: (letter: Letter) => void;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Digitar a palavra: the host types the guess on the word. */
+  onType: () => void;
+  /** While the guess is typed: the letters fill it, and everything else the player could do is closed. */
+  typing?: TypedGuessProps & {
+    /** Undefined when it takes no letter: stopped, or full. */
+    onLetter?: (letter: Letter) => void;
+  };
   onPlay: (card: CardId) => void;
   /** Open a card's details, which the TV mirrors. */
   onOpenCard: (place: HandPlace) => void;
@@ -119,6 +128,8 @@ export function AdminTurn({
   onLetter,
   onCorrect,
   onWrong,
+  onType,
+  typing,
   onPlay,
   onOpenCard,
   shortcuts = [],
@@ -127,9 +138,14 @@ export function AdminTurn({
   const reasonId = useId();
   const space = shortcuts.includes("Space");
   const late = turnTimer !== null && timeLeft(turnTimer, now) === 0;
-  const named = (key: "turnOf" | "whatDid" | "noCards") => (
+  const passOff = !canPass || typing !== undefined;
+  const named = (key: "turnOf" | "whatDid" | "noCards" | "guessing") => (
     <NamedText
-      text={t(`ui-admin-turn-controls.${key}`)}
+      text={
+        key === "guessing"
+          ? t("ui-host-controls.guessing")
+          : t(`ui-admin-turn-controls.${key}`)
+      }
       name={playerName}
       oneLine={key !== "turnOf"}
     />
@@ -149,7 +165,11 @@ export function AdminTurn({
       now={now}
       warnSeconds={config.timerWarningSeconds}
       title={named("turnOf")}
-      subtitle={late ? t("ui-admin-turn-controls.timeUp") : named("whatDid")}
+      subtitle={
+        late
+          ? t("ui-admin-turn-controls.timeUp")
+          : named(typing ? "guessing" : "whatDid")
+      }
       late={late}
       actions={
         <>
@@ -173,11 +193,11 @@ export function AdminTurn({
           </button>
           <button
             type="button"
-            disabled={!canPass}
+            disabled={passOff}
             onClick={onPass}
             className={adminButton({
               tone: late ? "danger" : "plain",
-              disabled: !canPass,
+              disabled: passOff,
             })}
           >
             <Icon d="M4 4l10 8-10 8zM16 4h4v16h-4z" />
@@ -190,7 +210,9 @@ export function AdminTurn({
         <div>
           <div className={s.sectionHead()}>
             <div className={s.sectionTitle()}>
-              {t("ui-admin-turn-controls.letters")}
+              {t(
+                typing ? "ui-alphabet.group" : "ui-admin-turn-controls.letters",
+              )}
             </div>
             {letterWorth !== undefined && (
               <div className={s.letterWorth()}>
@@ -211,8 +233,9 @@ export function AdminTurn({
             letters={letters}
             size="admin"
             highlight={highlight}
-            onLetter={onLetter}
-            off={!canCallLetters || locked}
+            guess={typing !== undefined}
+            onLetter={typing ? typing.onLetter : onLetter}
+            off={typing ? typing.stopped : !canCallLetters || locked}
           />
         </div>
 
@@ -220,7 +243,9 @@ export function AdminTurn({
           <div>
             <div className={s.sectionHead()}>
               <div className={s.sectionTitle()}>
-                {t("ui-admin-turn-controls.guess")}
+                {typing
+                  ? lettersLeft(typing.left)
+                  : t("ui-admin-turn-controls.guess")}
               </div>
               <div className={s.worth()}>
                 {t("ui-admin-turn-controls.worth", { n: wordValue })}
@@ -229,29 +254,44 @@ export function AdminTurn({
                 )}
               </div>
             </div>
-            <div className={s.guess()}>
-              {(
-                [
-                  ["correct", "correct", "M4 13l5 5L20 6", onCorrect],
-                  ["wrong", "danger", "M5 5l14 14M19 5L5 19", onWrong],
-                ] as const
-              ).map(([label, tone, d, onClick]) => (
+            {typing ? (
+              <TypedGuess {...typing} />
+            ) : (
+              <div className={s.guess()}>
+                {(
+                  [
+                    ["correct", "correct", "M4 13l5 5L20 6", onCorrect],
+                    ["wrong", "danger", "M5 5l14 14M19 5L5 19", onWrong],
+                  ] as const
+                ).map(([label, tone, d, onClick]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={locked}
+                    onClick={onClick}
+                    className={adminButton({
+                      size: "lg",
+                      tone,
+                      disabled: locked,
+                    })}
+                  >
+                    <Icon d={d} stroke />
+                    <span>{t(`ui-admin-turn-controls.${label}`)}</span>
+                  </button>
+                ))}
                 <button
-                  key={label}
                   type="button"
                   disabled={locked}
-                  onClick={onClick}
+                  onClick={onType}
                   className={adminButton({
-                    size: "lg",
-                    tone,
                     disabled: locked,
+                    className: "col-span-full",
                   })}
                 >
-                  <Icon d={d} stroke />
-                  <span>{t(`ui-admin-turn-controls.${label}`)}</span>
+                  {t("ui-admin-turn-controls.type")}
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
 
           <div>
@@ -313,7 +353,10 @@ export function AdminTurn({
                     // An empty place keeps a waiting card in its own.
                     if (!card) return i < last ? <div key={i} /> : null;
                     const off =
-                      card.faceDown || locked || !playable.includes(card.card);
+                      card.faceDown ||
+                      locked ||
+                      typing !== undefined ||
+                      !playable.includes(card.card);
                     const isBet =
                       !card.faceDown && card.card === "all-or-nothing";
                     return (

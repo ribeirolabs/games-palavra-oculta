@@ -27,8 +27,11 @@ import { useTicks } from "../../hooks/useTicks";
 import { t } from "../../i18n";
 import type { Dispatch } from "../../storage/useGame";
 import { openTvWindow, useTvConnected } from "../../tv/presence";
+import { guessKey, usePublishGuess } from "../../tv/typedGuess";
+import { undoInInput, useGuessTyping } from "../guessTyping";
 import { handDetails, type Moment, type Panel } from "../moment";
 import Undo from "./moments/undo";
+import { isCovered } from "../single/covered";
 import { rowNote } from "./rowNote";
 import { useAdminShortcuts } from "./shortcuts";
 
@@ -93,7 +96,8 @@ const page = tv({
  * row. Past that a word breaks in two rows, so it is never cut.
  */
 function fitWord(box: HTMLElement) {
-  const words = [...box.firstElementChild!.children];
+  // Not the first child: typing a guess wraps the board.
+  const words = [...box.querySelector('[role="group"]')!.children];
   const rowsOf = (parts: Element[]) =>
     new Set(
       parts
@@ -113,7 +117,6 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   useTicker(view, dispatch);
   useTicks(view);
   useSounds(view);
-  useAdminShortcuts(view, dispatch);
   const tvConnected = useTvConnected();
   // The list draws the marks leaving, at once.
   const { players } = useMarkExits(view, false);
@@ -143,6 +146,37 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   // walking by doesn't see it.
   const [shownWord, setShownWord] = useState<string | null>(null);
   const showWord = shownWord === view.word;
+
+  // A guess is open only for the key it started with, so a checked one closes
+  // as its result arrives. Dropped, not just hidden: an undo brings the key back.
+  const key = guessKey(view);
+  const [typed, setTyped] = useState<{ key: string; guess: string } | null>(
+    null,
+  );
+  if (typed && typed.key !== key) setTyped(null);
+  const guess = typed && typed.key === key ? typed.guess : null;
+  const setGuess = (next: string) => key && setTyped({ key, guess: next });
+  const closeGuess = () => setTyped(null);
+  usePublishGuess(key, guess);
+  useAdminShortcuts(view, dispatch, guess !== null);
+  const line = useGuessTyping({
+    view,
+    dispatch,
+    guess,
+    setGuess,
+    board: { look: "host", word: showWord ? view.word : "" },
+    stopped: isCovered(view) || view.pauseReasons.includes("manual"),
+    onCheck: (filled) =>
+      dispatch({
+        type: "guessWord",
+        guess: filled,
+        by:
+          view.phase.kind === "cutInGuess"
+            ? view.phase.player
+            : view.turn?.player,
+      }),
+    onCancel: closeGuess,
+  });
 
   // The last player stays current while the TV reveals the word, not after:
   // host-panel-round-end has none.
@@ -187,7 +221,12 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
   const held = view.pauseReasons.some((r) => heldByHost.includes(r));
   const { maxWrongLetters, streakLength } = view.settings;
 
-  const moment = { view, dispatch, panel, setPanel };
+  const typing = {
+    start: () => setGuess(""),
+    cancel: closeGuess,
+    open: line.typing,
+  };
+  const moment = { view, dispatch, panel, setPanel, typing };
 
   return (
     <main ref={pageRef} data-phase={phase.kind} className={page.base()}>
@@ -292,21 +331,30 @@ export function AdminScreen({ state, dispatch }: AdminScreenProps) {
                 )}
               </button>
             </div>
-            <div ref={wordRef}>
-              <WordBoard
-                look="host"
-                word={showWord ? view.word : ""}
-                tiles={view.tiles}
-                prizePosition={view.prizePosition}
-                points={closedTilePoints(view)}
-                onPick={
-                  picking && !held
-                    ? (position) =>
-                        dispatch({ type: "choosePosition", position })
-                    : undefined
-                }
-                dimmed={picking && held}
-              />
+            <div
+              ref={wordRef}
+              onKeyDownCapture={
+                phase.kind === "cutInGuess"
+                  ? undoInInput(view, dispatch)
+                  : undefined
+              }
+            >
+              {line.word ?? (
+                <WordBoard
+                  look="host"
+                  word={showWord ? view.word : ""}
+                  tiles={view.tiles}
+                  prizePosition={view.prizePosition}
+                  points={closedTilePoints(view)}
+                  onPick={
+                    picking && !held
+                      ? (position) =>
+                          dispatch({ type: "choosePosition", position })
+                      : undefined
+                  }
+                  dimmed={picking && held}
+                />
+              )}
             </div>
             <div className={page.line()} />
           </div>
