@@ -27,19 +27,22 @@
     "borboleta",
     "formiga",
     "abelha",
-    "gato siamês",
-    "arara vermelha",
+    "arara-vermelha",
     "coelho",
     "tubarão-branco",
     "urso-polar",
-    "baleia jubarte",
-    "tartaruga marinha",
+    "baleia-jubarte",
+    "tartaruga-marinha",
     "cobra-coral",
     "pica-pau",
     "joaninha",
     "cavalo-marinho",
     "peixe-boi",
-    "zebra"
+    "zebra",
+    "crocodilo",
+    "morcego",
+    "canguru",
+    "polvo"
   ],
   "food": [
     "pão de queijo",
@@ -68,7 +71,7 @@
     "morango",
     "guaraná",
     "caldo de cana",
-    "arroz e feijão",
+    "arroz com feijão",
     "bolo de cenoura",
     "pé de moleque",
     "cachorro-quente",
@@ -123,7 +126,12 @@
     "biblioteca",
     "zoológico",
     "praça",
-    "cinema"
+    "cinema",
+    "parque de diversões",
+    "cristo redentor",
+    "fernando de noronha",
+    "estados unidos",
+    "museu"
   ],
   "objects": [
     "guarda-chuva",
@@ -164,8 +172,11 @@
     "óculos",
     "carteira",
     "secador de cabelo",
-    "porta-retrato",
-    "caixa de correio"
+    "porta-retratos",
+    "caixa de correio",
+    "saca-rolhas",
+    "fone de ouvido",
+    "furadeira"
   ],
   "jobs": [
     "bombeiro",
@@ -207,7 +218,11 @@
     "técnico de futebol",
     "caixa de supermercado",
     "marceneiro",
-    "confeiteiro"
+    "confeiteiro",
+    "taxista",
+    "psicólogo",
+    "farmacêutico",
+    "manicure"
   ],
   "sports": [
     "vôlei de praia",
@@ -242,14 +257,15 @@
     "patinação",
     "polo aquático",
     "hipismo",
-    "remo",
     "caratê",
     "vôlei",
-    "frescobol",
-    "queimada",
     "medalha de ouro",
     "trave",
-    "boliche"
+    "boliche",
+    "nado sincronizado",
+    "salto com vara",
+    "automobilismo",
+    "arco e flecha"
   ],
   "moviesTv": [
     "o rei leão",
@@ -261,7 +277,6 @@
     "a pequena sereia",
     "a bela e a fera",
     "a fuga das galinhas",
-    "central do brasil",
     "o mágico de oz",
     "frozen",
     "shrek",
@@ -273,7 +288,6 @@
     "madagascar",
     "o menino maluquinho",
     "bob esponja",
-    "o pequeno príncipe",
     "branca de neve",
     "cinderela",
     "pinóquio",
@@ -289,9 +303,15 @@
     "vida de inseto",
     "a bela adormecida",
     "os vingadores",
-    "galinha pintadinha",
     "o cravo e a rosa",
-    "ratatouille"
+    "ratatouille",
+    "cidade de deus",
+    "o auto da compadecida",
+    "avenida brasil",
+    "harry potter",
+    "titanic",
+    "tropa de elite",
+    "homem-aranha"
   ],
   "expressions": [
     "pisar na bola",
@@ -320,7 +340,6 @@
     "dar um jeitinho",
     "tirar onda",
     "comer mosca",
-    "água mole em pedra dura",
     "falar pelos cotovelos",
     "dar uma mãozinha",
     "sem pé nem cabeça",
@@ -333,6 +352,14 @@
     "pé na tábua",
     "bicho de sete cabeças",
     "conversa fiada",
-    "mamão com açúcar"
+    "mamão com açúcar",
+    "enfiar o pé na jaca",
+    "viajar na maionese",
+    "ir catar coquinho",
+    "acertar na mosca",
+    "dormir no ponto",
+    "queimar o filme",
+    "puxar o saco",
+    "soltar a franga"
   ]
 }

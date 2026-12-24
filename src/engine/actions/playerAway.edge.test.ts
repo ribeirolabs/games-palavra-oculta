@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   makePlayer,
   makeRound,
@@ -25,10 +25,22 @@ import type {
 } from "../types";
 import { hostView } from "../view";
 
+// Fixed words, so a change to the game's list doesn't change the random games.
+vi.mock("../../words", () => ({
+  words: [
+    "pão de queijo",
+    "beija-flor",
+    "geladeira",
+    "bombeiro",
+    "natação",
+  ].map((word) => ({ word, category: "food" })),
+}));
+
 // screens.md, Corrections during a game, Player away: unusual sequences, and
 // random games that check what must always hold. Nobody is due a last-place
 // card (joinedRound) and the shop is off: another task owns both.
 
+// Seeds 100 to 199: 142 is one of the few games where the victim of a steal goes away.
 const GAMES = 100;
 const ACTIONS = 120;
 
@@ -376,7 +388,7 @@ describe("random games that mix away and back with everything else", () => {
   let games: ReturnType<typeof playRandom>[] = [];
 
   it("keep every rule after every action", () => {
-    games = Array.from({ length: GAMES }, (_, i) => playRandom(i));
+    games = Array.from({ length: GAMES }, (_, i) => playRandom(100 + i));
   });
 
   it("reach every step a player can go away in", () => {
