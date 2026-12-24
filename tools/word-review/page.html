@@ -328,7 +328,9 @@
             save();
           }),
         );
-        queueMicrotask(() => input.select());
+        queueMicrotask(
+          () => document.activeElement !== search && input.select(),
+        );
         return row;
       }
       row.append(el("b", {}, c?.removed ? el("s", {}, w) : textOf(w)));
@@ -403,7 +405,7 @@
           render();
         }
       };
-      queueMicrotask(() => input.select());
+      queueMicrotask(() => document.activeElement !== search && input.select());
       return el("span", {}, input, " ", button("Salvar", done, "main"));
     }
 
@@ -608,6 +610,8 @@
         scrollTo(0, 0);
       }
     };
+    // Another tab saved: reload, so this one never writes over its choices
+    addEventListener("storage", (e) => e.key === KEY && location.reload());
     search.oninput = render;
     render();
   </script>
