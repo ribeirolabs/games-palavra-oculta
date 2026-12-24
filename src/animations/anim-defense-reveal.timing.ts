@@ -31,6 +31,8 @@ export const ROW_OUT_AT = 0.2;
 export const FLY = 0.45;
 export const FLY_AT = ARRIVE - FLY;
 export const FLY_STEP = 0.04;
+/** An open one's caption comes in, from its card leaving. */
+export const OPEN_CAPTION_AT = 0.33;
 /** The attack takes its place, and the names come in. */
 export const NAME_AT = 0.25;
 export const NAME = 0.35;

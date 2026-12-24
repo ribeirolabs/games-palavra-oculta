@@ -31,6 +31,7 @@ import {
   NAME,
   NAME_AT,
   OPEN,
+  OPEN_CAPTION_AT,
   PICKED,
   ROW_OUT_AT,
   SHRINK,
@@ -275,7 +276,13 @@ function ListCloses({
         }
         play(tilt, [{ opacity: 0 }, {}], leavesAt, JUMP);
         // Only a card already open has one now.
-        from(tilt.nextElementSibling, 0, CAPTION);
+        play(
+          tilt.nextElementSibling,
+          [{ opacity: 0, translate: "0px 20px" }, {}],
+          leavesAt + OPEN_CAPTION_AT,
+          CAPTION,
+          out,
+        );
       });
     });
 
@@ -401,23 +408,36 @@ function CardTurns({
     return stop;
   }, [tilt, zoom, turnsAt, shown]);
 
-  return createPortal(
+  const { offsetLeft: left, offsetTop: top } = tilt;
+  const { offsetWidth: width, offsetHeight: height } = tilt;
+  return (
     <>
-      <span
-        ref={glow}
-        aria-hidden="true"
-        data-part="defense-glow"
-        className="pointer-events-none absolute -inset-[38%] -z-1 bg-radial-[closest-side] from-gold-215/95 via-gold-260/45 via-55% to-transparent opacity-0"
-      />
-      <span
-        ref={flash}
-        aria-hidden="true"
-        data-part="defense-flash"
-        style={{ zoom }}
-        className="pointer-events-none absolute inset-0 rounded-[22px] bg-cream-80 opacity-0"
-      />
-    </>,
-    tilt,
+      {/* In the cards' area, behind them all: in its own card it would cover the ones before. */}
+      {createPortal(
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -z-1"
+          style={{ left, top, width, height }}
+        >
+          <span
+            ref={glow}
+            data-part="defense-glow"
+            className="absolute -inset-[38%] bg-radial-[closest-side] from-gold-215/95 via-gold-260/45 via-55% to-transparent opacity-0"
+          />
+        </span>,
+        tilt.offsetParent ?? tilt,
+      )}
+      {createPortal(
+        <span
+          ref={flash}
+          aria-hidden="true"
+          data-part="defense-flash"
+          style={{ zoom }}
+          className="pointer-events-none absolute inset-0 rounded-[22px] bg-cream-80 opacity-0"
+        />,
+        tilt,
+      )}
+    </>
   );
 }
 
