@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeState } from "../../fixtures";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
 import { startTimer } from "../timer";
@@ -90,7 +90,7 @@ describe("Second Chance", () => {
 
   it("lets the turn timer go on with the time it had left", () => {
     const next = play(miss(game()));
-    expect(next.turnTimer?.endsAt).toBe(62000);
+    expect(next.turnTimer?.endsAt).toBe(62000 + cardWait("secondChance"));
     expect(next.pauseReasons).not.toContain("afterMiss");
     expect(next.countdown).toBeNull();
   });

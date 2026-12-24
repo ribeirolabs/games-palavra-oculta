@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeState } from "../fixtures";
+import { cardWait, makePlayer, makeState } from "../fixtures";
 import defenseHandlers from "./actions/playDefense";
 import throughHandlers from "./actions/letAttackThrough";
 import timerHandlers from "./actions/timerExpired";
@@ -163,7 +163,10 @@ describe("reaction window edge cases", () => {
     const onAna = run(state, defend("reverse", 23000));
     const done = run(onAna, defend("shield", 26000));
     expect(done.phase).toEqual({ kind: "turn" });
-    expect(done.turnTimer).toMatchObject({ endsAt: 66000, remainingMs: 40000 });
+    expect(done.turnTimer).toMatchObject({
+      endsAt: 66000 + cardWait("shield"),
+      remainingMs: 40000,
+    });
   });
 
   it("the first countdown's expiry is stale once a Reverse opened a new one", () => {

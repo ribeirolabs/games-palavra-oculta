@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makePlayer, makeRound, makeState } from "../../fixtures";
+import { cardWait, makePlayer, makeRound, makeState } from "../../fixtures";
 import { newRound } from "../actions/startRound";
 import { toHeldCard } from "../hand";
 import { reduce } from "../reduce";
@@ -110,11 +110,14 @@ describe("banned letter", () => {
     expect(player(scored, "ana").score).toBe(2);
   });
 
-  it("playing it leaves the turn timer running", () => {
+  it("playing it leaves the turn timer running, after its scene", () => {
     const state = setup();
     const next = ban("B", state);
-    expect(next.turnTimer).toEqual(state.turnTimer);
-    expect(next.turnTimer).toMatchObject({ owner: "ana", endsAt: 60000 });
+    expect(next.turnTimer).toMatchObject({
+      id: state.turnTimer!.id,
+      owner: "ana",
+      endsAt: 60000 + cardWait("banned"),
+    });
   });
 
   it("is refused outside your own turn", () => {
