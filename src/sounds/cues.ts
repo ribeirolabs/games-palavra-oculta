@@ -18,6 +18,7 @@ import {
 import { CLOSE, FIRST_AT } from "../animations/anim-last-place.timing";
 import { LANDS_AT } from "../animations/anim-played-card.timing";
 import { HOME_LANDS_AT } from "../animations/anim-steal.timing";
+import { podiumSteps } from "../animations/anim-podium.timing";
 import { landsAt } from "../animations/anim-remove-letters.timing";
 import { FLY_UP } from "../animations/anim-card-play.timing";
 import {
@@ -94,6 +95,9 @@ const names = [
   "round-end",
   "score-grow",
   "card-free",
+  "pedestal-rise",
+  "podium-roll",
+  "podium-win",
   "click",
   "timer-tick",
   "timer-up",
@@ -159,6 +163,9 @@ const SWING = 0.3;
 
 /** An earned card appears this long into anim-earn-card, unless it leaves the streak tray. */
 const ARRIVES_AT = 0.45;
+/** Podium groups that start this close, in seconds, share one sound. */
+const TOGETHER = 0.2;
+
 /** The same for every card, so it never tells a face-down defense. */
 const cardArrive = (at: number): Cue => ({
   name: "card-arrive",
@@ -268,6 +275,28 @@ function sceneSounds(
         ...(view.afterRound?.lastPlace.length
           ? [sound("card-free", scene.freeCardAt)]
           : []),
+      ];
+    }
+    case "podium": {
+      const before = secondsBefore(event, view);
+      const { places, rise, winnersAt, titleAt } = podiumSteps(
+        view.players.map((p) => p.score),
+      );
+      const win: Cue = { name: "podium-win", at: before + titleAt, speed: 1 };
+      // Nothing rises with reduced motion.
+      if (reduced) return [win];
+      // The worst groups can start almost together: one sound for all of them.
+      const starts = places
+        .map((place) => rise(place)[0])
+        .filter((at, i, all) => i === 0 || at - all[i - 1]! > TOGETHER);
+      return [
+        ...starts.map((at, i): Cue => ({
+          name: "pedestal-rise",
+          at: before + at,
+          speed: steps[i]!,
+        })),
+        { name: "podium-roll", at: before + winnersAt, speed: 1 },
+        win,
       ];
     }
     case "cardEarned": {

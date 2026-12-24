@@ -1,0 +1,24 @@
+{
+  "scene": "rd_podio",
+  "sounds": [
+    {
+      "file": "pedestal-rise",
+      "label": "1. Each group rises",
+      "level": 0.4,
+      "at": [0.9, 2, 3.15, 4.5],
+      "speeds": [1, 1.12, 1.26, 1.5]
+    },
+    {
+      "file": "podium-roll",
+      "label": "2. The winner rises",
+      "level": 0.5,
+      "at": [6.25]
+    },
+    {
+      "file": "podium-win",
+      "label": "3. The title",
+      "level": 0.8,
+      "at": [8.25]
+    }
+  ]
+}
