@@ -66,6 +66,19 @@ function goOn(state: GameState, seed = 1): GameState {
       { type: "resolveIncomingCard", pending, discard: "new" },
       seed,
     );
+    // A card held with room in the hand can only be kept, in the empty slot.
+    const owner = next.players.find(
+      (p) => p.id === before.pendingCards[0]?.player,
+    );
+    next = act(
+      next,
+      {
+        type: "resolveIncomingCard",
+        pending,
+        discard: owner?.hand.length ?? 0,
+      },
+      seed,
+    );
     if (next === before) throw new Error("The next round never came");
   }
   return next;
