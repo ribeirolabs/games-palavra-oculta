@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+
+import type { TypedGuessProps } from "../components/AdminTurn/TypedGuess";
 import type { HandPlace } from "../components/StageFooter/wells";
 import type {
   CardDetails,
@@ -7,9 +9,31 @@ import type {
   PublicView,
 } from "../engine/types";
 import type { Dispatch } from "../storage/useGame";
+import type { GuessTyping } from "./guessTyping";
 
 /** Local overlay a moment opens. Everything else is driven by the state. */
 export type Panel = "guess" | null;
+
+/** The admin panel's typed word guess, beside Acertou and Errou. */
+export interface HostTyping {
+  start: () => void;
+  /** Back to Acertou and Errou. */
+  cancel: () => void;
+  /** Undefined while no guess is typed. */
+  open?: GuessTyping;
+}
+
+/** What the panel's Conferir, Apagar and Cancelar take. */
+export const typedGuess = (
+  { cancel }: HostTyping,
+  { left, stopped, submit, erase }: GuessTyping,
+): TypedGuessProps => ({
+  left,
+  stopped,
+  onCheck: submit,
+  onErase: erase,
+  onCancel: cancel,
+});
 
 export interface MomentProps<V extends PublicView = HostView> {
   view: V;
@@ -17,6 +41,8 @@ export interface MomentProps<V extends PublicView = HostView> {
   dispatch: Dispatch;
   panel: Panel;
   setPanel: (panel: Panel) => void;
+  /** Only the admin panel passes it: the word sits outside its moments. */
+  typing?: HostTyping;
   /** Single and admin dispatch `openCardDetails`. The TV passes none. */
   onCardClick?: (owner: PlayerId, place: HandPlace) => void;
 }

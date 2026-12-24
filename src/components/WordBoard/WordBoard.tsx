@@ -16,7 +16,7 @@ type WordBoardProps = {
   tiles: (string | null)[];
   /** Index into tiles, or null. */
   prizePosition: number | null;
-  /** When given, each hidden tile is a button that calls it with its index in `tiles` (the engine's position). On the stage look it is ignored while `guess` is given. */
+  /** When given, each hidden tile is a button that calls it with its index in `tiles` (the engine's position). It is ignored while `guess` is given. */
   onPick?: (position: number) => void;
   /** The paused pick: every tile grey, no tabs, no buttons. It wins over `onPick`. */
   dimmed?: boolean;
@@ -43,6 +43,8 @@ type WordBoardProps = {
       look: "host";
       /** HostView.word, to show hidden letters dashed; "" leaves them blank. The tiles are `--t` wide, 75 px when it isn't set. */
       word: string;
+      /** As the stage look's. A typed letter wins over the word's. */
+      guess?: string;
     }
 );
 
@@ -76,6 +78,17 @@ function TilePoints({
 
 const pickLabel = (number: number, prize: boolean) =>
   [t("ui-position-picker.pick", { n: number }), prize && t("ui-word.prize")]
+    .filter(Boolean)
+    .join(". ");
+
+/** A typed letter's tile, or the caret's. */
+const guessLabel = (number: number, prize: boolean, typed?: string) =>
+  [
+    typed
+      ? t("ui-word-guess-input.typed", { n: number, letter: upper(typed) })
+      : t("ui-word-guess-input.caret", { n: number }),
+    prize && t("ui-word.prize"),
+  ]
     .filter(Boolean)
     .join(". ");
 
@@ -140,16 +153,12 @@ function StageTile({
 
   if (typed || caret) {
     const s = tile({ state: typed ? "typed" : "caret" });
-    const label = [
-      typed
-        ? t("ui-word-guess-input.typed", { n: number, letter: upper(typed) })
-        : t("ui-word-guess-input.caret", { n: number }),
-      prize && t("ui-word.prize"),
-    ]
-      .filter(Boolean)
-      .join(". ");
     return (
-      <div role="img" aria-label={label} className={s.root()}>
+      <div
+        role="img"
+        aria-label={guessLabel(number, prize, typed)}
+        className={s.root()}
+      >
         <div ref={inStep} className={s.face()} style={idleAt}>
           <div className={s.letter()}>
             {typed ? upper(typed) : <span className={s.caret()} />}
@@ -248,6 +257,8 @@ function HostTile({
   shading,
   points,
   order,
+  typed,
+  caret,
 }: {
   slot: Slot;
   prize: boolean;
@@ -259,10 +270,31 @@ function HostTile({
   points?: number;
   /** Its `z-index`. */
   order?: number;
+  /** As the stage tile's. */
+  typed?: string;
+  caret?: boolean;
 }) {
+  if (typed || caret) {
+    const s = hostTile({ state: "guess" });
+    return (
+      <div
+        role="img"
+        aria-label={guessLabel(slot.number, prize, typed)}
+        className={s.root()}
+      >
+        <span className={s.number()}>{slot.number}</span>
+        {typed ? upper(typed) : <span className={s.caret()} />}
+      </div>
+    );
+  }
+
   const hidden = slot.letter === null;
   const letter = upper(slot.letter ?? chars[slot.index] ?? "");
-  const s = hostTile({ hidden, prize, pickable: pick !== undefined });
+  const s = hostTile({
+    state: hidden ? "hidden" : "open",
+    prize,
+    pickable: pick !== undefined,
+  });
   const label = [
     // No letter: the admin panel has the word hidden.
     letter === ""
@@ -310,7 +342,15 @@ export function WordBoard(props: WordBoardProps) {
     onPickHover,
     points,
   } = props;
-  const guessing = props.look === "stage" && props.guess !== undefined;
+  const { guess } = props;
+  const guessing = guess !== undefined;
+  let hiddenCount = 0;
+  /** What the guess puts on a tile; tiles are drawn in order. */
+  const guessAt = (slot: Slot) => {
+    if (guess === undefined || slot.letter !== null) return {};
+    const k = hiddenCount++;
+    return { typed: guess[k], caret: k === guess.length };
+  };
   const picking = onPick !== undefined && !dimmed && !guessing;
   const pick = (slot: Slot): TilePick | undefined =>
     picking && slot.letter === null
@@ -368,6 +408,7 @@ export function WordBoard(props: WordBoardProps) {
                   slot={slot}
                   prize={slot.index === prizePosition}
                   chars={chars}
+                  {...guessAt(slot)}
                   pick={pick(slot)}
                   shading={shadeOf(slot)}
                   points={points}
@@ -387,9 +428,8 @@ export function WordBoard(props: WordBoardProps) {
 
   const lines = rows(parts);
   const zoom = stageZoom(tiles, props.maxWidth);
-  const { guess, raised } = props;
+  const { raised } = props;
   const up = raisedLook();
-  let hiddenCount = 0;
 
   return (
     <div
@@ -419,7 +459,6 @@ export function WordBoard(props: WordBoardProps) {
             ) : (
               <div key={i} className="flex flex-none">
                 {part.slots.map((slot, j) => {
-                  const k = slot.letter === null ? hiddenCount++ : -1;
                   const lifted = raised?.includes(slot.index) ?? false;
                   const badged = lifted && points !== undefined;
                   return (
@@ -439,10 +478,7 @@ export function WordBoard(props: WordBoardProps) {
                       <StageTile
                         slot={slot}
                         prize={slot.index === prizePosition}
-                        typed={
-                          guess !== undefined && k >= 0 ? guess[k] : undefined
-                        }
-                        caret={guess !== undefined && k === guess.length}
+                        {...guessAt(slot)}
                         badged={badged}
                         points={points}
                         pick={pick(slot)}

@@ -18,7 +18,7 @@ const button = tv({
 });
 
 /** Desfazer under the players column, in every phase; `Ctrl Z` and `Cmd Z` press it. */
-const Undo: Moment = ({ view, dispatch }) => {
+const Undo: Moment = ({ view, dispatch, typing }) => {
   const enabled = canUndo(view);
   const undo = () => dispatch({ type: "undo" });
   const click = () => {
@@ -27,8 +27,16 @@ const Undo: Moment = ({ view, dispatch }) => {
     if (document.activeElement instanceof HTMLButtonElement)
       document.activeElement.blur();
   };
+  // As on the single screen, Ctrl Z is never the game's while the turn's guess
+  // is typed, but it is under the host's pause.
+  const typingTurn =
+    typing?.open !== undefined &&
+    view.phase.kind === "turn" &&
+    !view.pauseReasons.includes("manual");
   useShortcuts(
-    enabled ? Object.fromEntries(undoKeys.map((k) => [k, undo])) : {},
+    enabled && !typingTurn
+      ? Object.fromEntries(undoKeys.map((k) => [k, undo]))
+      : {},
     { capture: true },
   );
   const detail = undoDetail(view);
@@ -37,7 +45,7 @@ const Undo: Moment = ({ view, dispatch }) => {
     <button
       type="button"
       disabled={!enabled}
-      aria-keyshortcuts={undoAria}
+      aria-keyshortcuts={typingTurn ? undefined : undoAria}
       onClick={click}
       className={button({ disabled: !enabled })}
     >
@@ -49,9 +57,11 @@ const Undo: Moment = ({ view, dispatch }) => {
         </b>
         {detail && <> {`· ${detail}`}</>}
       </span>
-      <span aria-hidden="true" className={keyChip}>
-        {t("ui-host-controls.keyUndo")}
-      </span>
+      {!typingTurn && (
+        <span aria-hidden="true" className={keyChip}>
+          {t("ui-host-controls.keyUndo")}
+        </span>
+      )}
     </button>
   );
 };

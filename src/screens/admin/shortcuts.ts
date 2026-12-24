@@ -11,16 +11,24 @@ import { isCovered } from "../single/covered";
  * under the menu or a peek, so this is the guard. Card details and a waiting
  * card already pause every timer.
  */
-export function adminKeys(view: HostView): readonly string[] {
-  return view.phase.kind === "turn" && view.turn && !isCovered(view)
+export function adminKeys(view: HostView, typing = false): readonly string[] {
+  return view.phase.kind === "turn" &&
+    view.turn &&
+    !isCovered(view) &&
+    // Decision 153: no pause from a typed guess, but Space resumes one.
+    (!typing || view.pauseReasons.includes("manual"))
     ? ["Space"]
     : [];
 }
 
 /** Space pauses and resumes the turn. A moment's own keys win (no `capture`). */
-export function useAdminShortcuts(view: HostView, dispatch: Dispatch): void {
+export function useAdminShortcuts(
+  view: HostView,
+  dispatch: Dispatch,
+  typing: boolean,
+): void {
   useShortcuts(
-    adminKeys(view).includes("Space")
+    adminKeys(view, typing).includes("Space")
       ? {
           Space: () =>
             dispatch({

@@ -11,8 +11,14 @@ const meta = {
   parameters: { layout: "fullscreen" },
   decorators: [
     // The Stage's word slot in single-screen.html.
-    (Story) => (
-      <div className="flex h-[390px] w-[1720px] items-center justify-center texture-stone">
+    (Story, { args }) => (
+      <div
+        className={
+          args.board?.look === "host"
+            ? "texture-stone p-5"
+            : "flex h-[390px] w-[1720px] items-center justify-center texture-stone"
+        }
+      >
         <Story />
       </div>
     ),
@@ -104,3 +110,17 @@ export const NothingRevealed: Story = {
 // Type (accents fold: "çá1 " adds C and A), Backspace, Enter only when
 // full, Esc. See the Actions panel.
 export const Interactive: Story = {};
+
+/** The host panel's flat tiles, with the word hidden. */
+export const Host: Story = {
+  args: { board: { look: "host", word: "" }, value: "ER" },
+};
+
+/** The word shown: a typed letter wins over it, even a wrong one. */
+export const HostWordShown: Story = {
+  args: { board: { look: "host", word: "aeroporto" }, value: "EL" },
+};
+
+export const HostFull: Story = {
+  args: { board: { look: "host", word: "" }, value: "ERPR" },
+};
