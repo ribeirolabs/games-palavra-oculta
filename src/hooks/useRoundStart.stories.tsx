@@ -30,7 +30,13 @@ const lobby = makeState({
 });
 /** The last buyer of the shop before round 2, with a common card picked. */
 const lastBuyer = makeState({
-  phase: { kind: "shop", order: ["ana", "bruno"], index: 1, option: "common" },
+  phase: {
+    kind: "shop",
+    order: ["ana", "bruno"],
+    index: 1,
+    option: null,
+    bought: "common",
+  },
   settings: { ...sampleSettings, shop: true },
   players: [
     makePlayer("ana", { score: 10 }),
@@ -82,7 +88,7 @@ function Demo({
     ],
     ["Next", () => act({ type: "nextRound" })],
     ["Continue", () => act({ type: "closeLastPlaceCards" })],
-    ["Buy", () => act({ type: "shopBuy" })],
+    ["Leave shop", () => act({ type: "shopContinue" })],
     ["End", () => act({ type: "endGame" })],
     ["Play again", () => act({ type: "playAgain" })],
     ["Undo", undo],
@@ -191,9 +197,9 @@ export const UndoStopsIt: Story = {
   args: { start: lastBuyer },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
-    await userEvent.click(page.getByRole("button", { name: "Buy" }));
+    await userEvent.click(page.getByRole("button", { name: "Leave shop" }));
     await page.findByText("turn 2");
-    // It waits for the purchase's scene.
+    // It waits for the shop's close.
     await expect(page.getByLabelText("Asked")).toHaveTextContent(
       /^round-start [1-9]/,
     );

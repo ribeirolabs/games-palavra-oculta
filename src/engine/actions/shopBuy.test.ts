@@ -212,8 +212,16 @@ describe("shopBuy", () => {
     expect(ana(next).hand).toHaveLength(1);
   });
 
-  it("buying passes to the next shopper", () => {
-    const next = reduce(chosen("common"), buy());
+  it("a purchase waits on the buyer with no clock, and Continuar passes to the next shopper", () => {
+    const waiting = reduce(chosen("common"), buy());
+    expect(waiting.phase).toMatchObject({
+      kind: "shop",
+      index: 0,
+      option: null,
+      bought: "common",
+    });
+    expect(waiting.countdown).toBeNull();
+    const next = reduce(waiting, { type: "shopContinue", now: 1000, seed: 3 });
     expect(next.phase).toMatchObject({ kind: "shop", index: 1, option: null });
     expect(next.countdown).toMatchObject({
       owner: "bruno",
@@ -221,7 +229,7 @@ describe("shopBuy", () => {
     });
   });
 
-  it("the last purchase starts the round", () => {
+  it("the last purchase's Continuar starts the round", () => {
     const opened = shop();
     const atCarla: GameState = {
       ...opened,
@@ -230,7 +238,9 @@ describe("shopBuy", () => {
         p.id === "carla" ? { ...p, score: 10 } : p,
       ),
     };
-    const next = reduce(reduce(atCarla, choose("common")), buy());
+    const waiting = reduce(reduce(atCarla, choose("common")), buy());
+    expect(waiting.phase).toMatchObject({ kind: "shop", bought: "common" });
+    const next = reduce(waiting, { type: "shopContinue", now: 1000, seed: 3 });
     expect(next.roundNumber).toBe(2);
     expect(next.phase.kind).not.toBe("shop");
     expect(next.players.find((p) => p.id === "carla")!.score).toBe(8);

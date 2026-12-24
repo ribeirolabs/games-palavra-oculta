@@ -2,7 +2,7 @@
 // when each one starts. Values from MK in docs/design/animations/index.html.
 import type { PlayerId, PublicView } from "../engine/types";
 import { FIRST_TILE_AT } from "./anim-letter.timing";
-import { boughtSeconds } from "./anim-shop.timing";
+import { skipSeconds } from "./anim-shop-skip.timing";
 import { landsAt, moves, showTime, SLIDE, slideOf } from "./turn-slide.timing";
 
 /**
@@ -70,10 +70,10 @@ function startOf(
     const slide = slideOf(view);
     if (slide && moves(slide))
       return { start: landsAt(slide), withSlide: true };
-    // The last purchase starts the round: the mark waits for its scene to clear.
-    const bought = view.events.find((e) => e.kind === "shopBought");
-    if (bought?.kind === "shopBought")
-      return after(boughtSeconds(bought, view) + MARK_EXIT.wait);
+    // A purchase's Continuar starts the round: the mark waits for its scene to clear.
+    const closing = view.events.find((e) => e.kind === "shopContinued");
+    if (closing)
+      return after(skipSeconds(closing, view, false) + MARK_EXIT.wait);
     return after((showTime(before, view) ?? 0) + MARK_EXIT.wait);
   }
   return after(0);

@@ -66,15 +66,6 @@ describe("shopSkip", () => {
     expect(next.players).toEqual(players);
   });
 
-  it("running out of time counts as skipping", () => {
-    const state = shop();
-    const next = reduce(state, expire(state.countdown!.id, 16000));
-    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
-    expect(next.events).toEqual([
-      { id: expect.any(Number), kind: "shopSkipped", player: "ana" },
-    ]);
-  });
-
   it("a stale expiry doesn't skip twice", () => {
     const state = shop();
     const skipped = reduce(state, skip);
@@ -177,29 +168,10 @@ describe("shopSkip edge cases", () => {
     expect(reduce(state, expire(state.countdown!.id, 15999))).toBe(state);
   });
 
-  it("the shop timer runs out exactly at its end time", () => {
-    const state = shop();
-    const next = reduce(state, expire(state.countdown!.id, 16000));
-    expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
-  });
-
   it("a stale tick from the previous shopper never skips the next one", () => {
     const state = shop();
     const bruno = reduce(state, skip);
     expect(reduce(bruno, expire(state.countdown!.id, 99999))).toBe(bruno);
-  });
-
-  it("the last shopper running out of time ends the shop", () => {
-    let state = reduce(reduce(shop(), skip), skip);
-    expect(state.countdown?.owner).toBe("carla");
-    state = reduce(
-      state,
-      expire(state.countdown!.id, state.countdown!.endsAt!),
-    );
-    expect(state.countdown).toBeNull();
-    expect(skips(state)).toEqual([
-      { id: expect.any(Number), kind: "shopSkipped", player: "carla" },
-    ]);
   });
 
   it("the same skips with the same values give the same shop", () => {

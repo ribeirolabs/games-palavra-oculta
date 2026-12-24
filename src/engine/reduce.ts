@@ -47,6 +47,7 @@ const refusedWhileHeld: Record<Action["type"], boolean> = {
   shopChoose: true,
   shopBuy: true,
   shopSkip: true,
+  shopContinue: false,
   playerLeaves: false,
   playerAway: false,
   playerBack: false,

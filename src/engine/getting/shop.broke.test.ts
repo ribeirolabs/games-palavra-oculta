@@ -133,23 +133,6 @@ describe("shop with broke players", () => {
     expect(event).not.toHaveProperty("reason");
   });
 
-  it("running out of time is a skip with no reason", () => {
-    const opened = act(atRoundEnd({ ana: 10, bruno: 10 }), nextRound);
-    const next = act(opened, {
-      type: "timerExpired",
-      timerId: opened.countdown!.id,
-      now: opened.countdown!.endsAt!,
-      seed: 3,
-    });
-    const [event] = next.events;
-    expect(event).toStrictEqual({
-      id: expect.any(Number),
-      kind: "shopSkipped",
-      player: "ana",
-    });
-    expect(event).not.toHaveProperty("reason");
-  });
-
   it("a buy followed by broke players hands the shop to a clockless turn", () => {
     const opened = act(
       atRoundEnd({ ana: 10, bruno: 0, carla: 0 }),
@@ -161,11 +144,9 @@ describe("shop with broke players", () => {
       opened,
       { type: "shopChoose", option: "defense", ...meta },
       { type: "shopBuy", ...meta },
+      { type: "shopContinue", ...meta },
     );
-    expect(next.events.map((e) => e.kind)).toEqual([
-      "shopBought",
-      "cardEarned",
-    ]);
+    expect(next.events.map((e) => e.kind)).toEqual(["shopContinued"]);
     expect(next.phase).toMatchObject({ kind: "shop", index: 1 });
     expect(next.countdown).toBeNull();
   });

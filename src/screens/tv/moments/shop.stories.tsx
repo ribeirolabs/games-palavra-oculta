@@ -2,7 +2,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import type { GameState } from "../../../engine/types";
-import { notice, shopping, useShopClock } from "../../../fixtures/wire-shop";
+import {
+  boughtBy,
+  clockAtZero,
+  down,
+  notice,
+  shopping,
+  up,
+  useShopClock,
+} from "../../../fixtures/wire-shop";
 import { t } from "../../../i18n";
 import { TvScreen } from "../TvScreen";
 
@@ -25,6 +33,33 @@ export const Main: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(/quer comprar uma carta/)).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(document.body.innerHTML).not.toMatch(/shield|escudo/i);
+  },
+};
+
+/** The clock ran out: the room still sees Nina's options, and the clock's 0. */
+export const AtZero: Story = {
+  args: { state: shopping({}, { countdown: clockAtZero }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/quer comprar uma carta/)).toBeVisible();
+    await expect(canvas.getByRole("timer")).toHaveTextContent("0");
+  },
+};
+
+/** Nina bought a defense: it waits in her hand, face down, with nothing to click. */
+export const Bought: Story = {
+  args: {
+    state: boughtBy("defense", { hand: [up("block"), down("shield")] }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Nina comprou uma Defesa")).toBeVisible();
+    await expect(
+      canvas.getByText(t("shop-leave-rules.continue")),
+    ).toBeVisible();
+    await expect(canvas.getByText(/pontos suficientes/)).not.toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(document.body.innerHTML).not.toMatch(/shield|escudo/i);
   },

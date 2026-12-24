@@ -45,6 +45,7 @@ const what: Record<ActionInput["type"], MessageKey | null> = {
   shopChoose: "wire-undo.shopChoose",
   shopBuy: "wire-undo.shopBuy",
   shopSkip: "wire-undo.shopSkip",
+  shopContinue: "wire-undo.shopContinue",
   playerLeaves: "wire-undo.playerLeaves",
   playerAway: "sit-out-types.playerAway",
   playerBack: "sit-out-types.playerBack",

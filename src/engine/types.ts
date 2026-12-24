@@ -382,6 +382,11 @@ export type Phase =
        * (`closeNobodyCanBuy`). `index` is `order.length`, so nobody has a turn.
        */
       nobodyCanBuy?: true;
+      /**
+       * What the player at `index` just bought: the shop waits for Continuar
+       * (`shopContinue`) with no clock. Missing in older saves.
+       */
+      bought?: ShopOption;
     }
   | { kind: "podium"; winners: PlayerId[] };
 
@@ -499,8 +504,10 @@ export type GameEvent = { id: number } & (
       /** The hand slot `discarded` came from, or `null`. */
       discardedIndex: number | null;
     }
-  /** A shop turn that ended without a purchase: Pular, or the time ran out. */
+  /** A shop turn that ended without a purchase: Pular. */
   | { kind: "shopSkipped"; player: PlayerId }
+  /** Continuar after a purchase: the next buyer comes in, or the shop closes. */
+  | { kind: "shopContinued"; player: PlayerId; option: ShopOption }
   /** Nobody can afford the cheapest option: the "nobody can buy" notice comes up. */
   | { kind: "shopSkipped"; player: null; reason: "nobodyCanBuy" }
   /** The last-place cards come up together and wait for the host. */
@@ -613,6 +620,8 @@ export type ActionInput =
   | { type: "shopChoose"; option: ShopOption | null }
   | { type: "shopBuy"; discard?: number }
   | { type: "shopSkip" }
+  /** Continuar, once the bought card is in the hand. */
+  | { type: "shopContinue" }
   // Corrections
   | { type: "playerLeaves"; player: PlayerId }
   | { type: "playerAway"; player: PlayerId }

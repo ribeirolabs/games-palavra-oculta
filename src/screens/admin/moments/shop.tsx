@@ -1,6 +1,7 @@
 import { AdminShop } from "../../../components/AdminChoice/AdminChoice";
 import { AdminMoment } from "../../../components/AdminMoment/AdminMoment";
 import { adminButton } from "../../../components/AdminMoment/variants";
+import { optionName } from "../../../components/Shop/optionName";
 import { config } from "../../../engine/config";
 import { heldByHost } from "../../../engine/reduce";
 import type { Phase } from "../../../engine/types";
@@ -23,22 +24,43 @@ const ShopMoment: Moment = (props) => {
     view.pendingCards.length > 0
   )
     return null;
-  if (view.phase.nobodyCanBuy) {
-    // The TV carries the notice: here only its Continuar, which the host's pause doesn't stop, once the TV's scene ends.
+  const { phase } = view;
+  const { bought } = phase;
+  const buyer =
+    bought && view.players.find((p) => p.id === phase.order[phase.index]);
+  if (phase.nobodyCanBuy || buyer) {
+    // The TV carries the notice, or the bought card in the hand: here only Continuar, which the host's pause doesn't stop, once the TV's scene ends.
     const title = t("ui-admin-choice.shopTitle", { n: view.roundNumber + 1 });
     return (
       <AdminMoment
         label={title}
         timer={null}
         now={0}
-        title={title}
-        subtitle={t("shop-leave-rules.nobodyCanBuy")}
+        title={
+          buyer
+            ? t("ui-shop.bought", {
+                name: buyer.name,
+                option: optionName(bought),
+              })
+            : title
+        }
+        subtitle={
+          !buyer
+            ? t("shop-leave-rules.nobodyCanBuy")
+            : buyer.score === 1
+              ? t("ui-admin-choice.hasOnePoint")
+              : t("ui-admin-choice.hasPoints", { n: buyer.score })
+        }
         actions={
           // ResumeButton's look, disabled while the TV still plays the last scene.
           <button
             type="button"
             disabled={revealing}
-            onClick={() => props.dispatch({ type: "closeNobodyCanBuy" })}
+            onClick={() =>
+              props.dispatch({
+                type: buyer ? "shopContinue" : "closeNobodyCanBuy",
+              })
+            }
             className={adminButton({ disabled: revealing })}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -52,7 +74,7 @@ const ShopMoment: Moment = (props) => {
       </AdminMoment>
     );
   }
-  return <Buyer {...props} phase={view.phase} revealing={revealing} />;
+  return <Buyer {...props} phase={phase} revealing={revealing} />;
 };
 
 export default ShopMoment;

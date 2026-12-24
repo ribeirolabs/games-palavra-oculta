@@ -19,15 +19,11 @@ import { adminButton, optionCard } from "../AdminMoment/variants";
 import { Card, type CardFace } from "../Card/Card";
 import { cardName } from "../CardDetails/cardName";
 import { ChoiceOption, SkipArt } from "./ChoiceOption";
+import { optionName } from "../Shop/optionName";
 import { choice } from "./variants";
 
 const isDefense = (id: CardId): id is DefenseCardId =>
   (defenses as readonly CardId[]).includes(id);
-
-const optionName = (option: ShopOption) =>
-  option === "defense"
-    ? t("i18n-cards.type.defense")
-    : t(`i18n-cards.rarity.${option}`);
 
 /** The pause icon and "45 vez em pausa", on the right of the head. */
 export function TurnPaused({

@@ -6,7 +6,10 @@ import { reduce } from "../../../engine/reduce";
 import type { Dispatch } from "../../../storage/useGame";
 
 import {
+  boughtBy,
+  clockAtZero,
   brokeResults,
+  down,
   shopping,
   up,
   useShopClock,
@@ -82,6 +85,24 @@ export const Options: Story = {
   },
 };
 
+/** The clock ran out: nothing happens by itself, and Pular still works. */
+export const AtZero: Story = {
+  args: { state: shopping({}, { countdown: clockAtZero }) },
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() =>
+      expect(args.dispatch).toHaveBeenCalledWith(sent("timerExpired")),
+    );
+    await expect(args.dispatch).toHaveBeenCalledTimes(1);
+    await expect(canvas.getAllByRole("timer")[0]).toHaveTextContent("0");
+    await userEvent.click(canvas.getByRole("button", { name: /^Pular/ }));
+    await waitFor(() =>
+      expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopSkip")),
+    );
+  },
+};
+
 /** A full hand that chose Comum: a card leaves, or Voltar goes back to the options. */
 export const Discard: Story = {
   args: {
@@ -128,19 +149,31 @@ export const CarriedPause: Story = {
   },
 };
 
-/** Nina buys: Leo's choices wait while the TV plays her purchase. */
+/** Nina buys: only Continuar, once the TV's scene ends. Then Leo, his choices locked while he comes in. */
 export const LastScene: Story = {
-  render: ({ state }) => <Live state={state} />,
-  play: async ({ canvasElement }) => {
+  render: ({ state, dispatch }) => <Live state={state} spy={dispatch} />,
+  play: async ({ args, canvasElement }) => {
     await userEvent.click(
       shopIn(canvasElement).getByRole("button", { name: /^Incomum/ }),
     );
-    await waitFor(() =>
-      expect(regionIn(canvasElement)).toHaveTextContent("Leo quer comprar?"),
+    await expect(regionIn(canvasElement)).toHaveTextContent(
+      "Nina comprou uma Incomum",
     );
-    const shop = shopIn(canvasElement);
+    const buttons = shopIn(canvasElement).getAllByRole("button");
+    await expect(buttons.map((b) => b.textContent)).toEqual([
+      t("ui-host-controls.resume"),
+    ]);
+    await expect(buttons[0]).toBeDisabled();
+    await waitFor(() => expect(buttons[0]).toBeEnabled(), { timeout: 10_000 });
+    await userEvent.click(buttons[0]!);
+    await expect(args.dispatch).toHaveBeenLastCalledWith(sent("shopContinue"));
+    await expect(regionIn(canvasElement)).toHaveTextContent(
+      "Leo quer comprar?",
+    );
     for (const name of [/^Defesa/, /^Comum/, /^Pular/])
-      await expect(shop.getByRole("button", { name })).toBeDisabled();
+      await expect(
+        shopIn(canvasElement).getByRole("button", { name }),
+      ).toBeDisabled();
     await waitFor(
       () =>
         expect(
@@ -148,6 +181,19 @@ export const LastScene: Story = {
         ).toBeEnabled(),
       { timeout: 10_000 },
     );
+  },
+};
+
+/** A bought defense waits: the admin doesn't say which. */
+export const BoughtDefense: Story = {
+  args: {
+    state: boughtBy("defense", { hand: [up("block"), down("shield")] }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(regionIn(canvasElement)).toHaveTextContent(
+      "Nina comprou uma Defesa",
+    );
+    await expect(document.body.innerHTML).not.toMatch(/shield|escudo/i);
   },
 };
 

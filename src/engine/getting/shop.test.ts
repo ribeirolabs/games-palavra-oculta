@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makePlayer, makeRound, makeState } from "../../fixtures";
 import { reduce } from "../reduce";
-import type {
-  GameEvent,
-  GameState,
-  HeldCard,
-  ShopOption,
-  Timer,
-} from "../types";
+import type { GameEvent, GameState, ShopOption, Timer } from "../types";
 import shopBuy from "../actions/shopBuy";
 import shopSkip from "../actions/shopSkip";
 import { setPauseReason, timeLeft } from "../timer";
@@ -47,7 +41,6 @@ function shopAt(
       durationMs: 15000,
       endsAt: 15000,
       remainingMs: 15000,
-      onExpire: { type: "shopSkip" },
     },
     ...overrides,
   });
@@ -92,7 +85,6 @@ describe("openShop", () => {
       owner: "ana",
       durationMs: 15000,
       endsAt: 16000,
-      onExpire: { type: "shopSkip" },
     });
   });
 
@@ -293,43 +285,28 @@ describe("nextShopper", () => {
   });
 });
 
-// Owner decision 227: the next buyer's 15 seconds start when the TV's purchase
-// or skip scene ends. Literal lengths, from the timing files.
+// Owner decision 227: the next buyer's 15 seconds start when the scene of
+// Pular or a purchase's Continuar ends. Literal lengths, from the timing files.
 describe("the shop clock waits for the scene", () => {
   beforeEach(() => vi.mocked(reduce).mockClear());
 
-  const fullHand: HeldCard[] = [
-    { card: "double", faceUp: true, roundsLeft: null },
-    { card: "x-ray", faceUp: true, roundsLeft: null },
-    { card: "block", faceUp: true, roundsLeft: null },
-  ];
-  const buy = (state: GameState, discard?: number) =>
-    shopBuy.shopBuy(state, { type: "shopBuy", ...meta, discard });
+  const buy = (state: GameState) =>
+    shopBuy.shopBuy(state, { type: "shopBuy", ...meta });
+  const goOn = (state: GameState) =>
+    shopSkip.shopContinue(state, { type: "shopContinue", ...meta });
   const skip = (state: GameState) =>
     shopSkip.shopSkip(state, { type: "shopSkip", ...meta });
 
-  it("after a purchase the next buyer's clock ends at now + the purchase scene + 15 s", () => {
-    const next = buy(shopAt(0, {}, "rare"));
+  it("after a purchase's Continuar the next buyer's clock ends at now + its scene + 15 s", () => {
+    const next = goOn(buy(shopAt(0, {}, "rare")));
     expect(next.countdown).toMatchObject({
       owner: "bruno",
-      endsAt: 1000 + 5010 + 15000,
-      heldUntil: 1000 + 5010,
+      endsAt: 1000 + 1590 + 15000,
+      heldUntil: 1000 + 1590,
     });
     expect(timeLeft(next.countdown!, 1000)).toBe(15000);
-    expect(timeLeft(next.countdown!, 6010)).toBe(15000);
-    expect(timeLeft(next.countdown!, 7010)).toBe(14000);
-  });
-
-  it("a full-hand discard and a face-down defense lengthen the purchase scene", () => {
-    const players = [
-      makePlayer("ana", { score: 10, hand: fullHand }),
-      ...rich.slice(1),
-    ];
-    const next = buy(shopAt(0, { players }, "defense"), 0);
-    expect(next.countdown).toMatchObject({
-      owner: "bruno",
-      endsAt: 1000 + 5460 + 15000,
-    });
+    expect(timeLeft(next.countdown!, 2590)).toBe(15000);
+    expect(timeLeft(next.countdown!, 3590)).toBe(14000);
   });
 
   it("after a skip the next buyer's clock ends at now + the skip scene + 15 s", () => {
@@ -343,20 +320,22 @@ describe("the shop clock waits for the scene", () => {
 
   it("a broke next player still has no clock after a purchase or a skip", () => {
     const players = scored({ ana: 10, bruno: 0, carla: 10 });
-    expect(buy(shopAt(0, { players }, "rare")).countdown).toBeNull();
+    expect(goOn(buy(shopAt(0, { players }, "rare"))).countdown).toBeNull();
     expect(skip(shopAt(0, { players })).countdown).toBeNull();
   });
 
   it("the last purchase or skip starts the round at now", () => {
-    buy(
-      shopAt(2, {
-        phase: {
-          kind: "shop",
-          order: ["ana", "bruno", "carla"],
-          index: 2,
-          option: "rare",
-        },
-      }),
+    goOn(
+      buy(
+        shopAt(2, {
+          phase: {
+            kind: "shop",
+            order: ["ana", "bruno", "carla"],
+            index: 2,
+            option: "rare",
+          },
+        }),
+      ),
     );
     skip(shopAt(2));
     expect(vi.mocked(reduce).mock.calls.map((c) => c[1])).toEqual([
@@ -378,7 +357,7 @@ describe("the shop clock waits for the scene", () => {
   });
 
   it("the same actions replay to the same game", () => {
-    const play = () => skip(buy(shopAt(0, {}, "rare")));
+    const play = () => skip(goOn(buy(shopAt(0, {}, "rare"))));
     expect(play()).toEqual(play());
   });
 });

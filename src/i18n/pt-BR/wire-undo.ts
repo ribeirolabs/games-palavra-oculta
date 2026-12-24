@@ -15,6 +15,7 @@ const messages = {
   shopChoose: "escolha na loja",
   shopBuy: "compra",
   shopSkip: "pulo na loja",
+  shopContinue: "fim da compra",
   startRound: "rodada nova",
   nextRound: "rodada nova",
   podium: "pódio",

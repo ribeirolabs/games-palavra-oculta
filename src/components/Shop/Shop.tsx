@@ -12,6 +12,7 @@ import { Card } from "../Card/Card";
 import { CountdownRing } from "../CountdownRing/CountdownRing";
 import { HAND_APART, inStep } from "../idle";
 import { isBroke } from "./broke";
+import { optionName } from "./optionName";
 import { bought, shop } from "./variants";
 
 export interface ShopProps {
@@ -21,6 +22,8 @@ export interface ShopProps {
   prices: Record<ShopOption, number>;
   /** `phase.option`: set once a full-hand buyer has chosen (step 2). */
   option: ShopOption | null;
+  /** `phase.bought`: the card is in the hand and Continuar takes Pular's place. */
+  bought?: ShopOption;
   /** `view.countdown`, the shop timer. */
   timer: PublicTimer | null;
   now: number;
@@ -29,18 +32,12 @@ export interface ShopProps {
   onDiscard?: (handIndex: number) => void;
   /** The design's Voltar at the discard step; the caller sends `shopChoose(null)`. */
   onBack?: () => void;
+  /** Pular, or Continuar after a purchase. */
   onSkip?: () => void;
   onOpenCard?: (handIndex: number) => void;
 }
 
 const options = ["defense", "common", "uncommon", "rare"] as const;
-
-/** The option's own word: "Defesa", "Comum", "Incomum", "Rara". */
-function optionName(option: ShopOption) {
-  return option === "defense"
-    ? t("i18n-cards.type.defense")
-    : t(`i18n-cards.rarity.${option}`);
-}
 
 function cardName(card: PublicCard) {
   return card.faceDown
@@ -57,6 +54,7 @@ export function Shop({
   player,
   prices,
   option,
+  bought,
   timer,
   now,
   onChoose,
@@ -65,13 +63,23 @@ export function Shop({
   onSkip,
   onOpenCard,
 }: ShopProps) {
-  const s = shop();
+  const s = shop({ bought: bought !== undefined });
   const full = player.hand.length >= config.handSize;
   const discarding = full && option !== null;
   // Only the name is cut when it's long, so the question stays readable.
   const [before, after] = t(
     isBroke(player, prices) ? "anim-shop-skip.broke" : "ui-shop.ask",
   ).split("{name}");
+  const points =
+    player.score === 1
+      ? t("ui-shop.pointsOne")
+      : t("ui-shop.pointsN", { n: player.score });
+  const leave = (
+    <>
+      {bought ? t("shop-leave-rules.continue") : t("ui-shop.skip")}
+      {bought ? <ContinueIcon /> : <SkipIcon />}
+    </>
+  );
 
   return (
     <div data-discarding={discarding || undefined} className={s.root()}>
@@ -85,12 +93,7 @@ export function Shop({
           {after}
         </div>
         <div className={s.points()}>
-          {t("ui-shop.points")}{" "}
-          <b className={s.score()}>
-            {player.score === 1
-              ? t("ui-shop.pointsOne")
-              : t("ui-shop.pointsN", { n: player.score })}
-          </b>
+          {t("ui-shop.points")} <b className={s.score()}>{points}</b>
         </div>
       </div>
       {timer && (
@@ -212,15 +215,29 @@ export function Shop({
             />
           ),
         )}
-        {full && (
+        {bought ? (
           <div className={s.note()}>
             <div className={s.noteTitle()}>
-              {t(discarding ? "ui-shop.whichLeaves" : "ui-shop.fullHand")}
+              {t("ui-shop.bought", {
+                name: player.name,
+                option: optionName(bought),
+              })}
             </div>
             <div className={s.noteHint()}>
-              {t(discarding ? "ui-shop.onlyIfBuy" : "ui-shop.fullHandHint")}
+              {t("ui-shop.points")} <b className={s.score()}>{points}</b>
             </div>
           </div>
+        ) : (
+          full && (
+            <div className={s.note()}>
+              <div className={s.noteTitle()}>
+                {t(discarding ? "ui-shop.whichLeaves" : "ui-shop.fullHand")}
+              </div>
+              <div className={s.noteHint()}>
+                {t(discarding ? "ui-shop.onlyIfBuy" : "ui-shop.fullHandHint")}
+              </div>
+            </div>
+          )
         )}
         <div className={s.actions()}>
           {discarding && onBack && (
@@ -230,14 +247,10 @@ export function Shop({
           )}
           {onSkip ? (
             <button type="button" onClick={onSkip} className={s.skip()}>
-              {t("ui-shop.skip")}
-              <SkipIcon />
+              {leave}
             </button>
           ) : (
-            <div className={s.skip()}>
-              {t("ui-shop.skip")}
-              <SkipIcon />
-            </div>
+            <div className={s.skip()}>{leave}</div>
           )}
         </div>
       </div>
@@ -268,6 +281,21 @@ function SkipIcon() {
       className="shrink-0 fill-current"
     >
       <path d="M4 4l12 8-12 8zM17 4h3.5v16H17z" />
+    </svg>
+  );
+}
+
+/** Continuar's, beside its word. */
+export function ContinueIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="40"
+      height="40"
+      viewBox="0 0 24 24"
+      className="shrink-0 fill-current"
+    >
+      <path d="M5 4l14 8-14 8z" />
     </svg>
   );
 }

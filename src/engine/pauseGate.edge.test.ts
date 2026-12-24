@@ -228,22 +228,24 @@ describe("pause gate edge cases", () => {
     it("a shopper keeps the seconds they had when the host paused", () => {
       const paused = reduce(shop(), pause("manual", 5000));
       const resumed = reduce(paused, resume("manual", 100000));
-      expect(reduce(resumed, expire(resumed, 109999))).toBe(resumed);
-      const skipped = reduce(resumed, expire(resumed, 110000));
-      expect(skipped.phase).toMatchObject({ kind: "shop", index: 1 });
-      expect(skipped.countdown).toMatchObject({
-        owner: "bruno",
-        endsAt: 110000 + 1590 + 15000,
+      expect(resumed.countdown).toMatchObject({
+        owner: "ana",
+        endsAt: 110000,
       });
     });
 
-    it("a shop timer that hit zero just before the pause skips at the resume, not during the pause", () => {
+    it("a shop clock paused at zero still waits for the host after the resume", () => {
       // The tick at 15 s was missed; the host pauses at 16 s.
       const paused = reduce(shop(), pause("menu", 16000));
       expect(paused.countdown).toMatchObject({ endsAt: null, remainingMs: 0 });
-      expect(reduce(paused, expire(paused, 16500))).toBe(paused);
       const resumed = reduce(paused, resume("menu", 40000));
-      const skipped = reduce(resumed, expire(resumed, 40000));
+      expect(reduce(resumed, expire(resumed, 40000))).toBe(resumed);
+      expect(resumed.phase).toMatchObject({ kind: "shop", index: 0 });
+      const skipped = reduce(resumed, {
+        type: "shopSkip",
+        now: 41000,
+        seed: 1,
+      });
       expect(skipped.phase).toMatchObject({ kind: "shop", index: 1 });
     });
 

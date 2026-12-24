@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PublicGameEvent, PublicView } from "../engine/types";
 import { DROP, endedSeconds } from "./anim-played-card.timing";
-import { shopSteps } from "./anim-shop.timing";
+import { SHOP_CLOSE, TAP } from "./anim-shop-skip.timing";
 import {
   CURSE_LEAVES_AT,
   MARK_EXIT,
@@ -244,24 +244,10 @@ describe("when a mark leaves a player", () => {
     ).toEqual({ ana: [{ card: "block", start: at(0.55) }] });
   });
 
-  it("the last shop buy starts the round: the Block waits for the scene", () => {
-    const events = [
-      {
-        id: 1,
-        kind: "shopBought",
-        player: "bia",
-        option: "common",
-        discarded: null,
-        discardedIndex: null,
-      },
-      {
-        id: 2,
-        kind: "cardEarned",
-        player: "bia",
-        source: "shop",
-        card: { faceDown: false, card: "x-ray", roundsLeft: null },
-      },
-    ] as PublicGameEvent[];
+  it("the last purchase's Continuar starts the round: the Block waits for the scene", () => {
+    const events: PublicGameEvent[] = [
+      { id: 1, kind: "shopContinued", player: "bia", option: "common" },
+    ];
     expect(
       leave(
         {
@@ -275,7 +261,7 @@ describe("when a mark leaves a player", () => {
       ana: [
         {
           card: "block",
-          start: at(shopSteps(false, 4, false, false).end + MARK_EXIT.wait),
+          start: at(TAP + SHOP_CLOSE + MARK_EXIT.wait),
         },
       ],
     });
