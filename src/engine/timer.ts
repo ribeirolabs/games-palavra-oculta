@@ -64,10 +64,12 @@ export function holdTurnTimer(
 ): GameState {
   const timer = state.turnTimer;
   if (!timer || timer.endsAt === null || ms === 0) return state;
-  if (timeLeft(timer, now) === 0) return state;
+  const left = timeLeft(timer, now);
+  if (left === 0) return state;
   return {
     ...state,
-    turnTimer: { ...timer, endsAt: timer.endsAt + ms, heldUntil: now + ms },
+    // From the time shown: a wiped bet's own wait ends with its scene.
+    turnTimer: { ...timer, endsAt: now + left + ms, heldUntil: now + ms },
   };
 }
 

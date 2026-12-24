@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { reduce } from "../engine/reduce";
+import { releaseTurnTimer } from "../engine/timer";
 import type {
   ActionInput,
   GameState,
@@ -84,7 +85,9 @@ export function UndoGame({
       state: deal({ ...start, players: playing }, hands),
       history: [],
     });
-    return { ...open, state: deal(open.state, late) };
+    // As if the scenes before the pick had ended: the turn timer runs again.
+    const state = releaseTurnTimer(open.state, Date.now());
+    return { ...open, state: deal(state, late) };
   });
   const dispatch = (action: ActionInput) => setGame((g) => step(g, action));
   const [played, setPlayed] = useState(0);

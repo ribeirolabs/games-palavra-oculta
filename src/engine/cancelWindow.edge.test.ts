@@ -318,7 +318,7 @@ describe("the cancel window and turn time that changes", () => {
     expect(turnLeft(state, 25000 + cardWait("hit"))).toBe(0);
   });
 
-  it("a card played while Pressure's scene still covers the word waits with the turn timer", () => {
+  it("a card played during Pressure's scene ends its wait", () => {
     const state = run(
       game({ ana: ["block", "shield"], bruno: ["pressure"] }),
       [1000, play("pressure", "bruno")],
